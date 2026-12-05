@@ -1,1 +1,12 @@
-{"signedContributors": []}
+{
+  "signedContributors": [
+    {
+      "name": "VladB-evs",
+      "id": 185926605,
+      "comment_id": 7431995119,
+      "created_at": "2026-12-05T04:38:35Z",
+      "repoId": 1445188591,
+      "pullRequestNo": 10
+    }
+  ]
+}
