@@ -72,6 +72,7 @@
   "noResults": "No results",
   "moveUp": "Move up",
   "moveDown": "Move down",
+  "noActions": "No actions available",
   "moveToPanel": "Move to panel",
   "moveToPage": "Move to page",
   "removeFromLayout": "Remove from layout",

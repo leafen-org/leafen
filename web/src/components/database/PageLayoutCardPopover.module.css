@@ -138,6 +138,15 @@
   padding-top: 8px;
 }
 
+/* A card with no move to make. */
+.empty {
+  margin: 0;
+  padding: 4px 8px;
+  color: var(--text-tertiary);
+  font-size: 13px;
+  line-height: 18px;
+}
+
 .action {
   display: flex;
   align-items: center;

@@ -158,11 +158,13 @@
 .panelToggle {
   position: absolute;
   top: 4px;
-  inset-inline-end: 4px;
+  /* With the panel folded, the page's scroll bar runs down the frame's end: the "«" stands clear of it. */
+  inset-inline-end: 20px;
   display: grid;
   place-items: center;
   width: 24px;
   height: 24px;
+  padding: 0;
   border-radius: 6px;
   color: var(--icon-secondary);
 }
@@ -406,6 +408,8 @@
   place-items: center;
   width: 22px;
   height: 22px;
+  /* As a card head's "⋯": the browser's own side padding would put the mark off center. */
+  padding: 0;
   border-radius: 4px;
   color: var(--icon-secondary);
 }
@@ -414,6 +418,13 @@
 .listRow button:focus-visible {
   background: var(--bg-active);
   outline: none;
+}
+
+/* A section name's "Done" is a word, not a mark: as wide as its language writes it. */
+.listRow button[type="submit"] {
+  flex: none;
+  width: auto;
+  padding: 0 6px;
 }
 
 .listRow[data-section="true"] > span {

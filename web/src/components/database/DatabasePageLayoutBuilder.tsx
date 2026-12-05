@@ -480,6 +480,8 @@ export function DatabasePageLayoutBuilder({ session, pageId, dataSourceId, title
                 } : undefined} />
             ) : null}
             <div className={popoverStyles.actions}>
+              {/* The content with nothing to pass has no move, and says so rather than opening blank. */}
+              {moduleActions(chosenModule).length === 0 ? <p className={popoverStyles.empty}>{t("noActions")}</p> : null}
               {moduleActions(chosenModule).map((action) => action.key === "advanced" ? <PageLayoutCardAdvanced key={action.key} onGroup={action.run} /> : (
                 <button key={action.key} type="button" role={chosenModule.kind === "comments" || chosenModule.kind === "content" ? "menuitem" : undefined}
                   className={popoverStyles.action} onClick={action.run} data-layout-module-action={action.key}>

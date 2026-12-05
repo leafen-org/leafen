@@ -70,6 +70,7 @@
   "noResults": "결과 없음",
   "moveUp": "위로 이동",
   "moveDown": "아래로 이동",
+  "noActions": "사용할 수 있는 작업 없음",
   "moveToPanel": "패널로 옮기기",
   "moveToPage": "페이지로 옮기기",
   "removeFromLayout": "레이아웃에서 제거",

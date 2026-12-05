@@ -261,6 +261,8 @@ export function PhonePageLayoutBuilder({ rootRef, escapeRef, title, layout, onLa
               : canRemoveModule(module) ? <PhoneSheetRow icon={<Trash size="regular" />} label={t("removeFromLayout")} more={false}
                 onPress={() => change(removeModule(layout, module.id))} data={{ "data-layout-module-action": "remove" }} /> : null}
           </PhoneSheetGroup>
+          {module.kind === "content" && !canMoveModule(layout, module.id, -1) && !canMoveModule(layout, module.id, 1)
+            ? <p className={styles.empty}>{t("noActions")}</p> : null}
         </PhoneSheet>
       ) : null}
     </div>
