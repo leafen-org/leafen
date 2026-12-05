@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { useDialog } from "react-aria";
 import type { GraphBlock } from "@/contentGraph";
 import { api } from "@/api";
@@ -246,6 +246,35 @@ export function ButtonBlock({ adapter, block }: { adapter: NativeEditorGraphAdap
   </div>;
 }
 
+/** The least width the settings are drawn at, where the column list has it. */
+const SETUP_MIN_WIDTH = 400;
+
+// In a narrower column the settings were as narrow as it, their actions too
+// narrow to change: they go past the column, over the ones beside it, and
+// stay within the outermost column list.
+function useWidthPastNarrowColumn(ref: RefObject<HTMLElement | null>) {
+  useLayoutEffect(() => {
+    const panel = ref.current, holder = panel?.parentElement;
+    const column = panel?.closest<HTMLElement>("[data-native-column]");
+    let list = column?.closest<HTMLElement>("[data-native-column-list]");
+    for (let outer = list; outer; outer = outer.parentElement?.closest<HTMLElement>("[data-native-column-list]")) list = outer;
+    if (!panel || !holder || !column || !list) return;
+    const fit = () => {
+      Object.assign(panel.style, { position: "", width: "", left: "" });
+      const bounds = list.getBoundingClientRect(), width = Math.min(SETUP_MIN_WIDTH, bounds.width);
+      if (holder.getBoundingClientRect().width >= width) return;
+      Object.assign(panel.style, { position: "relative", width: `${width}px` });
+      const natural = panel.getBoundingClientRect().left;
+      panel.style.left = `${Math.max(bounds.left, Math.min(natural, bounds.right - width)) - natural}px`;
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(column);
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, [ref]);
+}
+
 // The settings open in the page under the button, as Notion's do, and close
 // with "Done" or the gear alone: Escape and a press elsewhere leave them
 // open, as Notion's (seen 2026-11-04).
@@ -257,6 +286,7 @@ function ButtonSetup({ adapter, block, name, nameKeys, actions, pages, propertie
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
   const { dialogProps } = useDialog({ "aria-label": blockItemText("button.configure") }, panelRef);
+  useWidthPastNarrowColumn(panelRef);
   return <div ref={panelRef} className={styles.buttonConfig} {...dialogProps} data-page-button-setup data-block-panel>
     <div className={styles.buttonConfigTitle}>
       <PageButtonIcon adapter={adapter} block={block} picker />
