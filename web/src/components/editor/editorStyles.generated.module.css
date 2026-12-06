@@ -3592,12 +3592,17 @@ iframe.videoPlayer {
   border-radius: 1px;
   background: var(--bg-soft);
 }
+/* A frame's page stands on the page's own ground, as Notion's (seen
+   2026-12-06: its frame and wrapper on its primary background, rgb(25, 25,
+   25) in dark). WebKit (Safari, the Mac app) draws the page
+   in it on whole pixels, so at some widths a pixel of the frame's own ground
+   shows along its side: white, it stood as a thin line beside the embed. */
 .embedFrame iframe {
   display: block;
   width: 100%;
   height: 420px;
   border: 0;
-  background: #fff;
+  background: var(--bg-default);
 }
 /* A Word, Excel or PowerPoint embed, as Notion's (measured 2026-11-06, -07):
    its name in a 34px head above, the document drawn by Leafen's document
@@ -3649,8 +3654,8 @@ iframe.videoPlayer {
   width: calc(100% + 2px);
 }
 /* A link's embed, as Notion's (seen 2026-10-31): no line, its height set on
-   the frame (320px until resized), the page white inside, cut 1px round as
-   Notion's frame is (its 10px box clips nothing — measured 2026-11-01). */
+   the frame (320px until resized), cut 1px round as Notion's frame is (its
+   10px box clips nothing — measured 2026-11-01). */
 .webEmbedFrame {
   min-height: 0;
   border: 0;
@@ -3751,6 +3756,14 @@ iframe.videoPlayer {
    2026-11-12: its mark 3.5px in and 6px down). */
 .fileEmbedRow {
   padding: 2px;
+}
+/* No caret stands beside an embed, as Notion's: a text caret left in its
+   block draws no line along its frame. Its caption keeps its own. */
+:global([data-native-block][data-kind="embed"]) {
+  caret-color: transparent;
+}
+:global([data-native-block][data-kind="embed"]) :is([data-native-caption], [data-native-children]) {
+  caret-color: auto;
 }
 /* The frame lets the pointer go while a handle is dragged over it. */
 .embedBlock[data-resizing] :is(iframe, .linkedPicture),
