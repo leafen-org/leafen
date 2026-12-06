@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useDialog } from "react-aria";
 import type { GraphBlock } from "@/contentGraph";
 import { api } from "@/api";
@@ -28,6 +28,8 @@ import { serverHoldsText } from "@/lib/serverTextLacks";
 import { useBlockSetupRequest } from "./blockSetup";
 import styles from "./editorStyles.generated.module.css";
 import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
+import { useFocusWhenLayerJoins } from "@/lib/popoverLayer";
+import { PageButtonSetupFloating, useSetupFloats } from "./PageButtonSetupFloating";
 
 function buttonActions(block: GraphBlock): AutomationAction[] {
   const document = block.content.buttonActionDocument as PageButtonActionDocument | undefined;
@@ -85,6 +87,9 @@ export function ButtonBlock({ adapter, block }: { adapter: NativeEditorGraphAdap
   const label = name.trim() || blockItemText("button.newButton");
   const actions = buttonActions(block);
   const writable = !adapter.readOnly;
+  // Its block, whose room says where the settings open (useSetupFloats), and the button they open from.
+  const roomRef = useRef<HTMLDivElement>(null), pillRef = useRef<HTMLButtonElement>(null);
+  const floats = useSetupFloats(roomRef, setupOpen && writable);
   useBlockSetupRequest(block.id, () => {
     if (!writable) return;
     setNameKeys(false);
@@ -224,9 +229,13 @@ export function ButtonBlock({ adapter, block }: { adapter: NativeEditorGraphAdap
   const problem = actions.length === 0 ? "blockItem:button.noActions" : actionProblem;
   const idle = Boolean(problem);
   const marked = setupOpen ? openWarned ?? Boolean(actionProblem) : idle;
-  return <div className={styles.pageButton} data-page-button>
+  const setup = setupOpen && writable && floats !== null ? <ButtonSetup adapter={adapter} block={block} name={name} nameKeys={nameKeys} actions={actions}
+    pages={actionPages(adapter)} properties={actionProperties(adapter)}
+    onName={(next) => save({ name: next })} onActions={(next) => save({ actions: next })}
+    onWarnings={setOpenWarned} onClose={closeSetup} /> : null;
+  return <div ref={roomRef} className={styles.pageButton} data-page-button>
     <div className={styles.buttonBlock}>
-      <button type="button" className={styles.buttonAction} aria-busy={running || undefined}
+      <button ref={pillRef} type="button" className={styles.buttonAction} aria-busy={running || undefined}
         data-unnamed={name.trim() ? undefined : "true"} data-icon-tip={problem && marked && writable ? i18next.t(problem) : undefined}
         data-tip-keys={marked && writable ? blockItemText("button.clickToEdit") : undefined}
         disabled={!writable || !adapter.session || running} onClick={() => { if (idle) openSetup(); else void execute(); }}>
@@ -236,10 +245,7 @@ export function ButtonBlock({ adapter, block }: { adapter: NativeEditorGraphAdap
       {writable ? <button type="button" className={styles.buttonSettings} aria-label={blockItemText("button.configure")}
         aria-expanded={setupOpen} onClick={() => { if (setupOpen) closeSetup(); else openSetup(); }}><Settings size="small" aria-hidden="true" /></button> : null}
     </div>
-    {setupOpen && writable ? <ButtonSetup adapter={adapter} block={block} name={name} nameKeys={nameKeys} actions={actions}
-      pages={actionPages(adapter)} properties={actionProperties(adapter)}
-      onName={(next) => save({ name: next })} onActions={(next) => save({ actions: next })}
-      onWarnings={setOpenWarned} onClose={closeSetup} /> : null}
+    {setup && floats ? <PageButtonSetupFloating anchor={pillRef} onClose={closeSetup}>{setup}</PageButtonSetupFloating> : setup}
     {challenge ? <ButtonConfirmationDialog challenge={challenge} busy={running}
       onCancel={() => void execute(challenge.confirmationToken, true)}
       onConfirm={() => void execute(challenge.confirmationToken)} /> : null}
@@ -248,19 +254,24 @@ export function ButtonBlock({ adapter, block }: { adapter: NativeEditorGraphAdap
 
 // The settings open in the page under the button, as Notion's do, and close
 // with "Done" or the gear alone: Escape and a press elsewhere leave them
-// open, as Notion's (seen 2026-11-04).
+// open, as Notion's (seen 2026-11-04). In a block too narrow for them they
+// open over the page instead, which a press beside closes (PageButtonSetupFloating).
 function ButtonSetup({ adapter, block, name, nameKeys, actions, pages, properties, onName, onActions, onWarnings, onClose }: {
   adapter: NativeEditorGraphAdapter; block: GraphBlock;
   name: string; nameKeys: boolean; actions: AutomationAction[]; pages: Page[];
   properties: DbProperty[];
   onName(name: string): void; onActions(actions: AutomationAction[]): void; onWarnings(shown: boolean): void; onClose(): void;
 }) {
-  const panelRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null), nameRef = useRef<HTMLInputElement>(null);
   const { dialogProps } = useDialog({ "aria-label": blockItemText("button.configure") }, panelRef);
+  // Opened by a press, its name takes the keys as it opens — over the page, once that layer is ready for it.
+  const whenLayerJoins = useFocusWhenLayerJoins();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => { if (nameKeys) whenLayerJoins(() => nameRef.current?.focus()); }, []);
   return <div ref={panelRef} className={styles.buttonConfig} {...dialogProps} data-page-button-setup data-block-panel>
     <div className={styles.buttonConfigTitle}>
       <PageButtonIcon adapter={adapter} block={block} picker />
-      <input className={styles.buttonConfigName} value={name} autoFocus={nameKeys} placeholder={blockItemText("button.newButton")}
+      <input ref={nameRef} className={styles.buttonConfigName} value={name} placeholder={blockItemText("button.newButton")}
       aria-label={blockItemText("button.name")} onFocus={(event) => event.currentTarget.select()} onChange={(event) => onName(event.currentTarget.value)} /></div>
     <div className={styles.buttonConfigBody}>
     <div className={styles.buttonConfigLabel}>{blockItemText("button.when")}</div>

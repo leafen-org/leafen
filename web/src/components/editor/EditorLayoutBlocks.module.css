@@ -142,6 +142,26 @@
   color: var(--text-default);
   font-size: 14px;
 }
+/* Over the page, for a block too narrow for them in place (PageButtonSetupFloating):
+   400 wide, drawn as a menu — 10 round, its ring and shadow — with the page's own
+   colour inside, as Notion's (measured 2026-12-05: its frame #252525 under a
+   #191919 box, 0 0 0 1px #383836 and the menu's shadow in dark). */
+.buttonConfigFloating {
+  position: fixed;
+  z-index: 20;
+  box-sizing: border-box;
+  width: 400px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-menu);
+}
+.buttonConfigFloating > .buttonConfig {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
 /* Its own border is all a new button's settings show, as Notion's (seen
    2026-11-04): the box holding the keys draws no ring. */
 .buttonConfig:focus {
