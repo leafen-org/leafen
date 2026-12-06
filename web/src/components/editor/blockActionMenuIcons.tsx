@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import {
   ArrowBendUpRightIcon, ArrowDown, ArrowsLeftRight, ArrowUpRightIcon, BracesIcon, CaptionIcon, CodeCopyIcon, CodeWrapIcon, CommentIcon, ComposeIcon, Copy, DotsHorizontal, DownloadCircleIcon,
   FileText, GridIcon, ImageReplaceIcon, LinkIcon, MergeCsvIcon, LinkPlusIcon, LockIcon, NewWindowIcon, OpenAsPage, OpenInNew, PaintRollerIcon, PresentIcon, SmileIcon, SuggestEditIcon, SyncIcon,
-  TableFitWidthIcon, Trash, TurnIntoIcon, ZoomInIcon, ArchiveIcon, SidePeekIcon, FullPagePeekIcon, Star, ImageAlignIcon, QuoteSizeIcon,
+  TableFitWidthIcon, Trash, TurnIntoIcon, ZoomInIcon, ArchiveIcon, SidePeekIcon, FullPagePeekIcon, Star, ImageAlignIcon, QuoteSizeIcon, ClickEffectIcon,
 } from "@/icons/leafen";
 import { LightningIcon } from "@/icons/leafen/databaseIcons";
 
@@ -68,4 +68,6 @@ export const ACTION_ICONS: Record<string, ReactNode> = {
   "insert-below": <ArrowDown size="regular" />,
   // A quote's "인용 크기", which takes a list's "목록 형식" place; a list draws its own (Notion's, seen 2026-11-11).
   listFormat: <QuoteSizeIcon size="regular" />,
+  // A button's "효과 클릭", a tapping hand (Notion's, seen 2026-12-06).
+  clickEffect: <ClickEffectIcon size="regular" />,
 };

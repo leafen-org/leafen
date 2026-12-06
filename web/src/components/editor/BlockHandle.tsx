@@ -47,7 +47,7 @@ import { rememberUsedEditorColor, storedEditorColor } from "./colorMemory";
 import { type EditorBlockCommand, type EditorBlockMenuAnchor, requestEditorSelectionCommand, runChosenBlockKey, useEditorBlockCommand } from "./editorCommands";
 import { syncedBlockActions } from "./SyncedBlockContent";
 import { turnBookmarkIntoMention } from "./bookmarkMention";
-import { requestCalloutIconEdit } from "./CalloutIcon";
+import { blockOwnMenuRows } from "./blockOwnMenuRows";
 import { codeMenu } from "./codeBlockMenu";
 import { placeSlashBlock } from "./slashBlockPlacement";
 import { SLASH_INLINE_REQUEST, type SlashInlineRequest } from "./slashInlineEvents";
@@ -557,7 +557,7 @@ export function ActiveBlockHandle({
           onPageIn={adapter.moveContext && !adapter.readOnly ? setPageInPlace : undefined}
           onTurnDatabase={turnDatabase}
           code={block.type === "code" && !adapter.readOnly ? codeMenu(adapter, block, () => setActionOpen(false), notify) : undefined}
-          onEditIcon={block.type === "callout" && !adapter.readOnly ? () => { setActionOpen(false); requestCalloutIconEdit(block.id); } : undefined}
+          {...blockOwnMenuRows(adapter, block, () => setActionOpen(false))}
           bookmark={bookmarkUrl && !adapter.readOnly ? {
             onTurnMention: () => { setActionOpen(false); turnBookmarkIntoMention(adapter, block, bookmarkUrl); },
             onCopySource: () => {

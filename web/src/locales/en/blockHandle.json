@@ -42,6 +42,11 @@
     },
     "quoteSize": "Quote size",
     "quoteLarge": "Large",
+    "clickEffect": "Click effect",
+    "clickEffects": {
+      "confetti": "Confetti",
+      "none": "None"
+    },
     "turnIntoPage": "Turn into page",
     "turnIntoInline": "Turn into inline database",
     "turnIntoDatabase": "Turn into database",

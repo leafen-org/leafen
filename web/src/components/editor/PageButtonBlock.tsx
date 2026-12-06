@@ -21,7 +21,9 @@ import { useRouter } from "@/lib/router";
 import type { AutomationAction, DbProperty, Page, PageButtonActionDocument, PropertyConfig } from "@/lib/types";
 import { blockItemText } from "./blockItemLabels";
 import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
-import { PageButtonIcon } from "./PageButtonIcon";
+import { PageButtonIcon, PageButtonMenuIconPicker } from "./PageButtonIcon";
+import { buttonClickEffect } from "./blockOwnMenuRows";
+import { confettiBurst } from "@/lib/confettiBurst";
 import type { InteractiveAutomationExecuteResponse } from "@/interactiveAutomationWire.generated";
 import { usePageButtonExecutionState } from "./pageButtonExecutionState";
 import { serverHoldsText } from "@/lib/serverTextLacks";
@@ -98,6 +100,15 @@ export function ButtonBlock({ adapter, block }: { adapter: NativeEditorGraphAdap
   const openSetup = () => {
     setNameKeys(true);
     setSetupOpen(true);
+  };
+  // Pressed to run, a button with the confetti click effect throws its paper
+  // from its middle at once — before its actions run and whether or not they
+  // ask first, so once a press; one with nothing it can run opens its settings
+  // with none, as Notion's (seen 2026-12-06 in two tabs).
+  const press = () => {
+    const box = pillRef.current?.getBoundingClientRect();
+    if (box && buttonClickEffect(block) === "confetti") confettiBurst({ x: box.left + box.width / 2, y: box.top + box.height / 2 });
+    void execute();
   };
 
   function save(change: { name?: string; actions?: AutomationAction[] }) {
@@ -238,7 +249,7 @@ export function ButtonBlock({ adapter, block }: { adapter: NativeEditorGraphAdap
       <button ref={pillRef} type="button" className={styles.buttonAction} aria-busy={running || undefined}
         data-unnamed={name.trim() ? undefined : "true"} data-icon-tip={problem && marked && writable ? i18next.t(problem) : undefined}
         data-tip-keys={marked && writable ? blockItemText("button.clickToEdit") : undefined}
-        disabled={!writable || !adapter.session || running} onClick={() => { if (idle) openSetup(); else void execute(); }}>
+        disabled={!writable || !adapter.session || running} onClick={() => { if (idle) openSetup(); else press(); }}>
         <PageButtonIcon adapter={adapter} block={block} /><span className={styles.buttonLabel}>{label}</span>
         {marked ? <WarningFillIcon className={styles.buttonIdleMark} size="small" aria-hidden="true" /> : null}
       </button>
@@ -246,6 +257,7 @@ export function ButtonBlock({ adapter, block }: { adapter: NativeEditorGraphAdap
         aria-expanded={setupOpen} onClick={() => { if (setupOpen) closeSetup(); else openSetup(); }}><Settings size="small" aria-hidden="true" /></button> : null}
     </div>
     {setup && floats ? <PageButtonSetupFloating anchor={pillRef} onClose={closeSetup}>{setup}</PageButtonSetupFloating> : setup}
+    {writable ? <PageButtonMenuIconPicker adapter={adapter} block={block} buttonRef={pillRef} /> : null}
     {challenge ? <ButtonConfirmationDialog challenge={challenge} busy={running}
       onCancel={() => void execute(challenge.confirmationToken, true)}
       onConfirm={() => void execute(challenge.confirmationToken)} /> : null}

@@ -8,7 +8,7 @@ import { blockItemText } from "./blockItemLabels";
 import { blockMenuShape, type BlockMenuShape, type SeveralBlockKind } from "./blockMenuShape";
 import type { BlockListFormat } from "./BlockMenuSubmenu";
 import { selectedRootsInOrder } from "./blockSelectionKeyboard";
-import { requestCalloutIconEdit } from "./CalloutIcon";
+import { requestBlockIconEdit } from "./CalloutIcon";
 import { codeLanguageOptions } from "./codeLanguages";
 import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 import { inlineDatabaseShownView } from "./useBlockDatabaseMenu";
@@ -91,7 +91,7 @@ export function blockMenuSeveral(adapter: NativeEditorGraphAdapter, selectedIds:
       close();
       // Its picker takes them as it opens, at once; none left over for its own menu's next opening.
       setIconCompanions(first.id, roots.slice(1).map((root) => root.id));
-      if (first.type === "callout") requestCalloutIconEdit(first.id); else requestInlineDatabase(first.id, "icon");
+      if (first.type === "callout") requestBlockIconEdit(first.id); else requestInlineDatabase(first.id, "icon");
       takeIconCompanions(first.id);
     } : undefined,
     language: editable && alike && lead === "code" ? severalLanguages(adapter, roots, close) : undefined,

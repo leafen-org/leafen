@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Builds the license notices of the software Leafen is distributed with —
-// the packages bundled into its screens, the Go modules linked into its
+// the packages bundled into its screens and the code adapted into them from
+// other projects, the Go modules linked into its
 // executable and into its desktop and phone apps, the libraries in the
 // screens the executable carries (the built-in apps', the file preview's) and
 // those its Android app carries — one
@@ -348,6 +349,18 @@ function emojiData() {
   ]
 }
 
+// Code adapted from another project into the screens' own source rather than
+// installed as a package, each with its project's license, which the file it
+// is in also carries at its head; the license text is kept in
+// web/vendor-licenses as that project's release has it.
+function adaptedCode() {
+  const text = (path) => readFileSync(path, 'utf8').replace(/\r\n/g, '\n').trim()
+  return [
+    { name: 'canvas-confetti 1.9.4 (https://github.com/catdad/canvas-confetti: the button confetti\'s piece motion, adapted in web/src/lib/confettiBurst.ts)',
+      text: text(join(web, 'vendor-licenses/canvas-confetti-1.9.4.LICENSE')) },
+  ]
+}
+
 // Packages under the same license text are listed together.
 function section(title, entries) {
   const groups = new Map()
@@ -380,6 +393,7 @@ const programModules = (tags, extra = []) => {
 const embedded = { full: embeddedFiles(''), noapps: embeddedFiles('leafen_noapps') }
 const screens = section('Leafen\'s screens (JavaScript packages bundled into the web client)', npmPackages(web))
 const screenData = section('Leafen\'s screens (data bundled into the web client)', emojiData())
+const screenCode = section('Leafen\'s screens (code adapted from other projects into the web client)', adaptedCode())
 const android = section('Leafen\'s Android app (Android libraries)', androidLibraries())
 const appendix = section('Appendix: the Apache License, Version 2.0, which the entries above that name it refer to',
   [{ name: 'Apache License, Version 2.0', text: readFileSync(join(product, 'sdk/app/LICENSE'), 'utf8').trim() }])
@@ -405,6 +419,8 @@ const notices = {
     '',
     screenData,
     '',
+    screenCode,
+    '',
     section('The Leafen program — its desktop and phone apps and its Docker image (Go modules)',
       programModules('')),
     '',
@@ -428,6 +444,8 @@ const notices = {
     screens,
     '',
     screenData,
+    '',
+    screenCode,
     '',
     section('The Leafen program without the app platform — its phone apps, its Mac App Store edition and any build tagged leafen_noapps (Go modules)',
       programModules('leafen_noapps', [['darwin', 'arm64', 'appstore,leafen_noapps'], ['darwin', 'amd64', 'appstore,leafen_noapps']])),

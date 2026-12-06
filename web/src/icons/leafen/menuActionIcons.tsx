@@ -1,4 +1,4 @@
-import { GearSix as PhosphorGearSix, LinkSimple as PhosphorLinkSimple } from "@phosphor-icons/react";
+import { GearSix as PhosphorGearSix, HandTap as PhosphorHandTap, LinkSimple as PhosphorLinkSimple } from "@phosphor-icons/react";
 import { ICON_SIZES, IconSvg, PhosphorIconSvg, smallMark, type LeafenIconProps } from "./iconPrimitives";
 
 // The marks of a menu's everyday rows — rename, show as, add to the sidebar,
@@ -158,5 +158,18 @@ export const NewWindowIcon = (p: LeafenIconProps) => (
       + "a2.125 2.125 0 0 1-2.125-2.125v-7.5A2.125 2.125 0 0 1 4.5 4.125ZM3.625 7.5v6.25c0 .483.392.875.875.875h11"
       + "a.875.875 0 0 0 .875-.875V7.5ZM4.008 5.81a.625.625 0 1 0 1.25 0 .625.625 0 1 0-1.25 0Zm2 0a.625.625 0 1 0 1.25 0"
       + " .625.625 0 1 0-1.25 0Zm2 0a.625.625 0 1 0 1.25 0 .625.625 0 1 0-1.25 0Z"} />
+  </IconSvg>
+);
+
+/** A button's "효과 클릭": a hand whose raised finger taps, arcs over its tip, where Notion's hand tap stands (seen 2026-12-06). */
+export const ClickEffectIcon = (p: LeafenIconProps) => <PhosphorIconSvg {...p} icon={PhosphorHandTap} />;
+
+/**
+ * "컨페티": eight short rays round an empty middle, 4.2 to 7.6 from it on the
+ * 20 grid, where Notion's burst puts its ink (seen 2026-12-06, drawn at 160px).
+ */
+export const ConfettiBurstIcon = (p: LeafenIconProps) => (
+  <IconSvg {...p} viewBox="0 0 20 20" glyph="confetti-burst" strokeWidth="1.25">
+    <path d="M10 2.4v3.4M10 14.2v3.4M2.4 10h3.4M14.2 10h3.4M4.63 4.63l2.4 2.4M12.97 12.97l2.4 2.4M15.37 4.63l-2.4 2.4M7.03 12.97l-2.4 2.4" />
   </IconSvg>
 );

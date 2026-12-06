@@ -40,7 +40,7 @@ export type { BlockMenuPanel, BlockPageInAnchor, DatabasePageLeftovers } from ".
  * Its rows are blockActionMenuItems'.
  */
 export function BlockActionMenu(props: BlockActionMenuProps) {
-  const { activeColor, activeType, captionVisible, direction, image, emptyImage, file, database, listFormat, selectionCount, several, turnIntoSynced = true,
+  const { activeColor, activeType, captionVisible, direction, image, emptyImage, file, database, listFormat, clickEffect, selectionCount, several, turnIntoSynced = true,
     onClose, onColor, onDuplicate, onDuplicateWithoutContent, toggleCaption, turnInto, onPageIn, onTurnDatabase, code, table, initialPanel = "main",
     anchor, footer, returnFocusRef, readOnly = false, pressed = false, onBlockKey } = props;
   // A short menu has the search only where its handle says (ReadOnlyBlockHandle).
@@ -143,15 +143,18 @@ export function BlockActionMenu(props: BlockActionMenuProps) {
   const listFormats = useNativeSubmenu({ triggerKey: "listFormat", rootTrigger: picker.rootTrigger, parentMenuRef: menuRef, submenuRef: listFormatMenuRef, triggerRef: listFormatRef });
   const languageRef = useRef<HTMLButtonElement>(null), languageMenuRef = useRef<HTMLDivElement>(null);
   const languages = useNativeSubmenu({ triggerKey: "language", rootTrigger: picker.rootTrigger, parentMenuRef: menuRef, submenuRef: languageMenuRef, triggerRef: languageRef });
-  const submenus = { turn, color, direction: textDirection, more, duplicate: duplicates, align: alignMenu, openWith, listFormat: listFormats, language: languages };
+  const effectRef = useRef<HTMLButtonElement>(null), effectMenuRef = useRef<HTMLDivElement>(null);
+  const effects = useNativeSubmenu({ triggerKey: "clickEffect", rootTrigger: picker.rootTrigger, parentMenuRef: menuRef, submenuRef: effectMenuRef, triggerRef: effectRef });
+  const submenus = { turn, color, direction: textDirection, more, duplicate: duplicates, align: alignMenu, openWith, listFormat: listFormats, language: languages,
+    clickEffect: effects };
   const triggerRefs = { turn: turnRef, color: colorRef, direction: directionRef, more: moreRef, duplicate: duplicateRef,
-    align: alignRef, openWith: openWithRef, listFormat: listFormatRef, language: languageRef };
+    align: alignRef, openWith: openWithRef, listFormat: listFormatRef, language: languageRef, clickEffect: effectRef };
   // A submenu its row's press opened takes the keys at its first row, unringed till a key moves; the keys' opening
   // rings it at once (Notion's, seen 2026-11-11: "전환" pressed, "텍스트" only greyed).
   const [pressedOpen, setPressedOpen] = useState<BlockSubmenu | null>(null);
   useLayoutEffect(() => { if (pressedOpen && !submenus[pressedOpen].state.isOpen) setPressedOpen(null); });
   const submenuRefs = { turn: turnMenuRef, color: colorMenuRef, direction: directionMenuRef, more: moreMenuRef, duplicate: duplicateMenuRef, align: alignMenuRef, openWith: openWithMenuRef,
-    listFormat: listFormatMenuRef, language: languageMenuRef };
+    listFormat: listFormatMenuRef, language: languageMenuRef, clickEffect: effectMenuRef };
   const duplicateEntries = [
     { id: "duplicate", label: t("blockHandle:menu.duplicateWithContent"), icon: null, run: onDuplicate, hint: blockMenuKeys("duplicateBlock") },
     { id: "duplicate-empty", label: t("blockHandle:menu.duplicateWithoutContent"), icon: null, run: onDuplicateWithoutContent ?? onDuplicate, hint: blockMenuKeys("duplicateBlockWithoutContent") },
@@ -194,7 +197,7 @@ export function BlockActionMenu(props: BlockActionMenuProps) {
     const kindName = readOnly || panel === "main" ? image && !many ? blockTypeLabel("image") : file && !many ? file.label ?? blockTypeLabel(activeType as GraphBlockType)
       : database && !many ? database.header : table && !many ? blockTypeLabel("table") : activeType !== "mixed" ? blockTypeLabel(activeType) : undefined : undefined;
     return <BlockActionPhoneSheet typeLabel={kindName} groups={panel === "main" ? rows : []} footer={panel === "main" ? footer : undefined}
-      source={kind => ({ activeColor, activeType, selectionCount, direction, choices: turnChoices, alignment: file?.align ?? image?.align, listFormat,
+      source={kind => ({ activeColor, activeType, selectionCount, direction, choices: turnChoices, alignment: file?.align ?? image?.align, listFormat, clickEffect,
         language: many ? several?.language : code?.language, entries: kind === "more" ? moreEntries : kind === "duplicate" ? duplicateEntries : kind === "openWith" ? openWithEntries : undefined })}
       panel={panel === "main" ? undefined : { title: actions.find(action => action.id === "back")?.label ?? "", onBack: () => setPanel("main"), rows: rows.flat(),
         children: panel === "turnInline" && leftovers ? <>
@@ -279,12 +282,12 @@ export function BlockActionMenu(props: BlockActionMenuProps) {
       </Fragment>)}
       {panel === "main" && !query.trim() && footer ? <>{divider}{footer}</> : null}</BlockMenuList>
     </div>
-    {(["turn", "color", "direction", "more", "duplicate", "align", "openWith", "listFormat", "language"] as const).map(kind => submenus[kind].state.isOpen && panel === "main" && !query.trim()
+    {(["turn", "color", "direction", "more", "duplicate", "align", "openWith", "listFormat", "language", "clickEffect"] as const).map(kind => submenus[kind].state.isOpen && panel === "main" && !query.trim()
       ? <BlockMenuSubmenu key={kind} kind={kind} main={menuRef} triggerRef={triggerRefs[kind]} menuRef={submenuRefs[kind]}
           mainPlace={placed ?? undefined} activeColor={activeColor} activeType={activeType} selectionCount={selectionCount}
           onBack={submenus[kind].state.close} onClose={onClose} onColor={onColor} turnInto={turnInto} onPageIn={onPageIn} direction={direction} onKeys={takeKey}
           entries={kind === "more" ? moreEntries : kind === "duplicate" ? duplicateEntries : kind === "openWith" ? openWithEntries : undefined}
-          choices={turnChoices} alignment={file?.align ?? image?.align} listFormat={listFormat} language={many ? several?.language : code?.language}
+          choices={turnChoices} alignment={file?.align ?? image?.align} listFormat={listFormat} language={many ? several?.language : code?.language} clickEffect={clickEffect}
           // Opened by the pointer too, the list takes the keys at its first row, unringed until a key moves
           // (Notion's: ↓ then goes to the second row, seen 2026-11-15; ← or Esc gives them back to the menu, 2026-11-01).
           menuOptions={submenus[kind].submenuProps} focusOnOpen openedByKeys={submenus[kind].state.focusStrategy !== null && pressedOpen !== kind} /> : null)}

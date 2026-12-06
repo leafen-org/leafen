@@ -2,7 +2,7 @@ import { Fragment, type KeyboardEvent, type ReactNode, type RefObject, useEffect
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import type { GraphBlockType } from "@/contentGraph";
-import { ArrowsLeftRight, CheckIcon, ChevronRight, ImageAlignIcon, LeftToRightIcon, RightToLeftIcon, TurnIntoIcon } from "@/icons/leafen";
+import { ArrowsLeftRight, CheckIcon, ChevronRight, ConfettiBurstIcon, ImageAlignIcon, LeftToRightIcon, RightToLeftIcon, TurnIntoIcon, XCircleOutlineIcon } from "@/icons/leafen";
 import { shortcutCompactLabel } from "@/lib/keyboardShortcuts";
 import { isMenuMoveKey } from "@/lib/menuKeyboard";
 import { NativeMenuItem, useNativeMenu, useNativeSubmenu } from "@/lib/nativeMenu";
@@ -26,8 +26,9 @@ import { PhoneMenuHeader } from "./PhoneMenuHeader";
 import phoneStyles from "./PhoneMenu.module.css";
 import { inlineEndKey } from "@/lib/readingDirection";
 import { useTurnPageInRow } from "./turnPageInRow";
+import type { BlockClickEffect } from "./blockOwnMenuRows";
 
-export type BlockSubmenu = "turn" | "color" | "direction" | "more" | "duplicate" | "align" | "openWith" | "listFormat" | "language";
+export type BlockSubmenu = "turn" | "color" | "direction" | "more" | "duplicate" | "align" | "openWith" | "listFormat" | "language" | "clickEffect";
 
 /** A list's "목록 형식" or a code block's "언어": the choices, as the block's menu offers them. */
 export type BlockListFormat<Format extends string = string> = {
@@ -39,6 +40,8 @@ export type BlockListFormat<Format extends string = string> = {
 /** A plain row of a submenu that runs one action, as an image's "추가 옵션"; one that `opens` another list leads there instead. */
 export type BlockSubmenuEntry = { id: string; label: string; icon: ReactNode; run(): void; hint?: string; opens?: BlockSubmenu };
 const DIRECTION_ICONS = { auto: ArrowsLeftRight, ltr: LeftToRightIcon, rtl: RightToLeftIcon } as const;
+/** The lists of entries whose rows are choices, one of them the block's own: radio rows, not plain actions. */
+const CHOSEN_KINDS: ReadonlySet<BlockSubmenu> = new Set(["align", "language", "clickEffect"]);
 export type BlockSubmenuChoice = { id: string; label: string; group?: string; turn?: BlockTurnChoice; color?: string; direction?: TextDirection;
   checked: boolean; recent?: boolean; backgroundDefault?: boolean; entry?: BlockSubmenuEntry };
 type Choice = BlockSubmenuChoice;
@@ -49,12 +52,12 @@ export type BlockSubmenuSource = {
   direction?: { active: TextDirection | null; onSelect(direction: TextDirection): void };
   entries?: BlockSubmenuEntry[]; choices?: BlockTurnChoice[];
   alignment?: { active: "left" | "center" | "right"; onSelect(value: "left" | "center" | "right"): void };
-  listFormat?: BlockListFormat; language?: BlockListFormat;
+  listFormat?: BlockListFormat; language?: BlockListFormat; clickEffect?: BlockClickEffect;
 };
 
 export function blockSubmenuChoices(kind: BlockSubmenu, source: BlockSubmenuSource, t: TFunction<"blockHandle">,
   options: { phone: boolean; recent: string | null }): { label: string; items: Choice[] } {
-  const { activeColor, activeType, selectionCount, direction, entries, choices, alignment, listFormat, language } = source;
+  const { activeColor, activeType, selectionCount, direction, entries, choices, alignment, listFormat, language, clickEffect } = source;
   const { phone, recent } = options;
   const colorName = (color: string) => t(`colors.${color}`, { defaultValue: t("colors.default") });
   const textColorName = (color: string) => t("menu.textColorNamed", { color: colorName(color) });
@@ -77,6 +80,11 @@ export function blockSubmenuChoices(kind: BlockSubmenu, source: BlockSubmenuSour
     : kind === "align" && alignment ? (["left", "center", "right"] as const).map((value, index) => ({ id: value, label: t(`align.${value}`),
       group: index === 0 && !phone ? t("media.fit") : undefined, checked: alignment.active === value,
       entry: { id: value, label: t(`align.${value}`), icon: <ImageAlignIcon align={value} size="regular" />, run: () => alignment.onSelect(value) } }))
+    // A button's "효과 클릭 ›": "컨페티" then "미적용", each by its mark, its own checked, no name over
+    // them, as Notion's (seen 2026-12-06 at 1440, dpr 1: a burst of rays, an x in a circle).
+    : kind === "clickEffect" && clickEffect ? (["confetti", "none"] as const).map(value => ({ id: value, label: t(`menu.clickEffects.${value}`),
+      checked: clickEffect.active === value, entry: { id: value, label: t(`menu.clickEffects.${value}`),
+        icon: value === "confetti" ? <ConfettiBurstIcon size="regular" /> : <XCircleOutlineIcon size="regular" />, run: () => clickEffect.onSelect(value) } }))
     : (kind === "listFormat" || kind === "language") && (kind === "language" ? language : listFormat) ? (() => {
       const own = (kind === "language" ? language : listFormat)!;
       // A list's format and a quote's size are words alone under the
@@ -91,7 +99,7 @@ export function blockSubmenuChoices(kind: BlockSubmenu, source: BlockSubmenuSour
   const label = kind === "listFormat" && listFormat?.label ? listFormat.label
     : t(kind === "turn" ? "menu.turnInto" : kind === "direction" ? "menu.textDirection" : kind === "more" ? "media.moreOptions"
     : kind === "duplicate" ? "menu.duplicate" : kind === "openWith" ? "media.openWith" : kind === "align" ? "media.fit" : kind === "listFormat" ? "menu.listFormat"
-    : kind === "language" ? "menu.codeLanguage" : "menu.color");
+    : kind === "language" ? "menu.codeLanguage" : kind === "clickEffect" ? "menu.clickEffect" : "menu.color");
   return { label, items };
 }
 
@@ -119,7 +127,7 @@ export function BlockColorSwatch({ color, className, chosen }: { color: string; 
 /** Aria owns focus, hover, press and nested keys. Native choices/checked
  * values and the page destination command stay with the block owner. */
 export function BlockMenuSubmenu({ kind, main, mainPlace, triggerRef, menuRef: ref, menuOptions, focusOnOpen, openedByKeys,
-  activeColor, activeType, selectionCount, onBack, onClose, onColor, turnInto, onPageIn, direction, entries, choices, alignment, listFormat, language, onKeys }: {
+  activeColor, activeType, selectionCount, onBack, onClose, onColor, turnInto, onPageIn, direction, entries, choices, alignment, listFormat, language, clickEffect, onKeys }: {
   kind: BlockSubmenu; main: RefObject<HTMLDivElement | null>; mainPlace?: { left: number; top: number };
   triggerRef: RefObject<HTMLButtonElement | null>; menuRef: RefObject<HTMLDivElement | null>;
   menuOptions: NonNullable<Parameters<typeof useNativeMenu>[0]["menuOptions"]>; focusOnOpen: boolean;
@@ -134,13 +142,14 @@ export function BlockMenuSubmenu({ kind, main, mainPlace, triggerRef, menuRef: r
   alignment?: { active: "left" | "center" | "right"; onSelect(value: "left" | "center" | "right"): void };
   listFormat?: BlockListFormat;
   language?: BlockListFormat;
+  clickEffect?: BlockClickEffect;
   /** The menu's own keys (rows' and the block's), heard in the list beside it too. */
   onKeys?(event: KeyboardEvent<HTMLElement>): void;
 }) {
   const { t } = useTranslation("blockHandle");
   const { phone } = useSidebarLayout(true);
   const [recent] = useState(() => kind === "color" ? storedEditorColor() : null);
-  const { label, items } = blockSubmenuChoices(kind, { activeColor, activeType, selectionCount, direction, entries, choices, alignment, listFormat, language },
+  const { label, items } = blockSubmenuChoices(kind, { activeColor, activeType, selectionCount, direction, entries, choices, alignment, listFormat, language, clickEffect },
     t, { phone, recent });
   // Beside the menu, 4px over its edge, centred on its row and at most 70%
   // of the window tall, 12px from the window's edges, as Notion's block menu
@@ -208,8 +217,8 @@ export function BlockMenuSubmenu({ kind, main, mainPlace, triggerRef, menuRef: r
   }
   const row = (item: Choice) => (
         <NativeMenuItem key={item.id} state={picker.state} itemKey={item.id} buttonRef={item.id === "align" && kind === "more" ? alignRef : item.turn?.placeIn ? pageIn.rowRef : undefined}
-          className={phone ? phoneStyles.row : item.color ? styles.colorItem : styles.turnItem} data-block-menu-item role={item.entry && kind !== "align" && kind !== "language" ? "menuitem" : "menuitemradio"}
-          aria-checked={item.entry && kind !== "align" && kind !== "language" ? undefined : item.checked} data-submenu-row={item.id}
+          className={phone ? phoneStyles.row : item.color ? styles.colorItem : styles.turnItem} data-block-menu-item role={item.entry && !CHOSEN_KINDS.has(kind) ? "menuitem" : "menuitemradio"}
+          aria-checked={item.entry && !CHOSEN_KINDS.has(kind) ? undefined : item.checked} data-submenu-row={item.id}
           data-submenu={item.id === "align" && kind === "more" ? "align" : undefined}
           data-turn-type={item.turn?.key} data-text-direction-choice={item.direction} data-block-color-choice={item.color}
           data-block-color-recent={item.recent || undefined} data-block-color-group={item.backgroundDefault ? "background" : undefined}

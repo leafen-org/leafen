@@ -46,6 +46,7 @@ const KEPT = [
   ['components/database/chartExport.ts', '', "an exported chart picture's grounds, drawn on its canvas in Notion's picture colours"],
   ['components/developers/ConnectionIcon.tsx', 'MARK_COLORS', "a connection's letter mark in Notion's seven mark colours, the same in both themes"],
   ['components/sidebar/MembershipAskPicture.tsx', 'const RED', "Leafen's picture over a guest's ask, its marks the same fills in both themes"],
+  ['lib/confettiBurst.ts', 'const COLORS', "a button's confetti, its paper drawn on its canvas in the colours of Notion's, the same in both themes"],
   ['lib/covers.ts', 'linear-gradient', 'cover values kept in pages, never changed once given'],
   ['lib/covers.ts', '"#e6a2a2"', 'cover values kept in pages, never changed once given'],
 ]

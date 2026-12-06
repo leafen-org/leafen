@@ -9,15 +9,22 @@ import { blockItemText } from "./blockItemLabels";
 import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 import styles from "./editorStyles.generated.module.css";
 
-const EDIT_CALLOUT_ICON = "leafen:edit-callout-icon";
+const EDIT_BLOCK_ICON = "leafen:edit-block-icon";
 
 /** A callout's picker suggests these in its "콜아웃" row, Notion's, in its order (seen 2026-11-06). */
 const CALLOUT_EMOJIS = ["💡", "👉", "☝️", "👌", "🔑", "🚧", "⚠️", "🔥", "📌", "✂️", "❓", "🚫", "⛔", "⏰", "☎️",
   "🚨", "♻️", "✅", "🔒", "📎", "📖", "🗣️", "➡️", "📢", "🛠️", "⚙️"] as const;
 
-/** Opens a callout's icon picker, as its menu's "아이콘 편집" does (seen 2026-10-11). */
-export function requestCalloutIconEdit(blockId: string) {
-  window.dispatchEvent(new CustomEvent<string>(EDIT_CALLOUT_ICON, { detail: blockId }));
+/** Opens a callout's or a button's icon picker, as its menu's "아이콘 편집" does (seen 2026-10-11, a button's 2026-12-06). */
+export function requestBlockIconEdit(blockId: string) {
+  window.dispatchEvent(new CustomEvent<string>(EDIT_BLOCK_ICON, { detail: blockId }));
+}
+
+/** Calls `open` while it listens, whenever the block's "아이콘 편집" asks for its picker (requestBlockIconEdit). */
+export function listenForBlockIconEdit(blockId: string, open: () => void) {
+  const listener = (event: Event) => { if ((event as CustomEvent<string>).detail === blockId) open(); };
+  window.addEventListener(EDIT_BLOCK_ICON, listener);
+  return () => window.removeEventListener(EDIT_BLOCK_ICON, listener);
 }
 
 /** The callout's icon button, which opens the page icon picker as Notion's does. */
@@ -27,15 +34,11 @@ export function CalloutIcon({ adapter, block }: { adapter: NativeEditorGraphAdap
   const buttonRef = useRef<HTMLButtonElement>(null);
   // Several chosen callouts' "아이콘 편집" opens this one's picker for them all (blockIconCompanions).
   const companions = useRef<readonly string[]>([]);
-  useEffect(() => {
-    const listener = (event: Event) => {
-      if ((event as CustomEvent<string>).detail !== block.id || adapter.readOnly) return;
-      companions.current = takeIconCompanions(block.id);
-      setOpen(true);
-    };
-    window.addEventListener(EDIT_CALLOUT_ICON, listener);
-    return () => window.removeEventListener(EDIT_CALLOUT_ICON, listener);
-  }, [adapter.readOnly, block.id]);
+  useEffect(() => listenForBlockIconEdit(block.id, () => {
+    if (adapter.readOnly) return;
+    companions.current = takeIconCompanions(block.id);
+    setOpen(true);
+  }), [adapter.readOnly, block.id]);
   // Taken away, it has none and its lines start where it stood; "아이콘 편집"
   // in its menu brings the picker back (Notion's, seen 2026-11-05).
   const none = block.content.iconType === "none";

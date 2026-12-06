@@ -14,7 +14,7 @@ const EVERY_ROW: BlockMenuShape = { turn: true, color: true, comment: true, sugg
  * keep only the link, duplicate, move and delete rows; a table of contents
  * and a link to a page add color to those; a breadcrumb has no turn or
  * color; an equation and a code block no color; a bookmark turns only into a
- * mention.
+ * mention, and a button into nothing.
  *
  * Several blocks keep only the rows every one of them has, and none comments
  * or suggests, as Notion's (seen 2026-11-13: lines with a divider or a picture
@@ -38,8 +38,11 @@ export function blockMenuShape(type: GraphBlockType | "mixed" | readonly Several
     case "equation":
     case "code":
       return { ...EVERY_ROW, color: false };
-    // A bookmark turns only into a mention, a row of its own.
+    // A bookmark turns only into a mention, a row of its own; a button turns
+    // into nothing, alone or with a line (Notion's, seen 2026-12-06: its own
+    // "버튼" — 색, 효과 클릭, 아이콘 편집 — and "블록 2개" with a line, 색 only).
     case "bookmark":
+    case "button":
       return { ...EVERY_ROW, turn: false };
     default:
       return EVERY_ROW;

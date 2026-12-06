@@ -5,7 +5,7 @@ import type { GraphBlockType } from "@/contentGraph";
 import { menuKeyHint, shortcutMenuHint } from "@/lib/menuKeyHint";
 import type { KeyboardShortcutId } from "@/lib/keyboardShortcuts";
 import type { TextDirection } from "@/lib/textDirection";
-import { BulletedListIcon, TableHeaderColumnIcon, TableHeaderRowIcon } from "@/icons/leafen";
+import { BulletedListIcon, CheckIcon, ConfettiBurstIcon, TableHeaderColumnIcon, TableHeaderRowIcon, XCircleOutlineIcon } from "@/icons/leafen";
 import { ACTION_ICONS } from "./blockActionMenuIcons";
 import { BLOCK_DEFS } from "./blockDefinitions";
 import { blockDefLabel } from "./blockDefinitionLabels";
@@ -25,6 +25,7 @@ import type { BlockMenuSeveral } from "./blockMenuSeveral";
 import type { DimmedRowTip } from "@/lib/dimmedRowTips";
 import { addFileMenuRows } from "./blockActionMenuFileRows";
 import { addImageMenuRows, type BlockMenuImage, type BlockMenuImageFields } from "./blockActionMenuImageRows";
+import type { BlockClickEffect } from "./blockOwnMenuRows";
 
 export type BlockMenuPanel = "main" | "turnInline";
 
@@ -100,8 +101,10 @@ export type BlockActionMenuProps = {
   onTurnTableDatabase?: () => void;
   /** A code block's own rows, after its caption, as Notion's (seen 2026-10-11): copy, wrap and language. */
   code?: { onCopy(): void; wrap: boolean; onToggleWrap(): void; language: BlockListFormat; onFormat?: () => void };
-  /** A callout's "아이콘 편집", after its color, as Notion's (seen 2026-10-11). */
+  /** A callout's or a button's "아이콘 편집", after its color, as Notion's (seen 2026-10-11, a button's 2026-12-06). */
   onEditIcon?: () => void;
+  /** A button's "효과 클릭 ›", between its color and its icon (blockOwnMenuRows). */
+  clickEffect?: BlockClickEffect;
   /** A bookmark becomes a mention of its link, and copies the link, as Notion's (seen 2026-10-11). */
   bookmark?: { onTurnMention(): void; onCopySource(): void };
   /** A link to a page opens it in a new tab or a side peek, as Notion's (seen 2026-10-11). */
@@ -153,7 +156,7 @@ export const blockMenuKeys = shortcutMenuHint;
 export function blockActionMenuItems(props: BlockActionMenuProps, menu: BlockActionMenuState): BlockMenuAction[] {
   const { activeType, captionVisible, direction, image, emptyImage, file, database, listFormat, readOnly, onColor, onComment, onSuggest, onPresent,
     onCopyLink, onCopyLinks, onDelete, onDuplicate, onDuplicateWithoutContent, onInsertBelow, onMove, onSyncedBlock, syncedBlock, onUnsyncAll,
-    toggleCaption, turnInto, onTurnDatabase, onTurnTableDatabase, code, onEditIcon, bookmark, openPage, table, onSuggestRemoval, several } = props;
+    toggleCaption, turnInto, onTurnDatabase, onTurnTableDatabase, code, onEditIcon, clickEffect, bookmark, openPage, table, onSuggestRemoval, several } = props;
   const { t, panel, setPanel, query, many, shape, turnChoices, fileMore, kindHead, sheet, touch, leftovers, turnDatabase } = menu;
   const keysFor = blockMenuKeys;
   // The delete row: "삭제" with its key; a page's or a database's own menu, and several chosen led by a sub-page,
@@ -263,7 +266,21 @@ export function blockActionMenuItems(props: BlockActionMenuProps, menu: BlockAct
         action.content = labelProps => <><BlockColorSwatch color={color} /><span {...labelProps}>{title}</span></>;
       } } });
     }
+    // A button's "효과 클릭" choices under its name, its own checked (Notion's, seen 2026-12-06: "confetti" found 컨페티, "click effect" both).
+    const effectNames = { confetti: "Confetti", none: "None" } as const;
+    const effects = blockMenuFound(query, clickEffect && !many ? (["confetti", "none"] as const) : [], effect =>
+      blockMenuActionSearchNames(t(`blockHandle:menu.clickEffects.${effect}`), effectNames[effect]), [t("blockHandle:menu.clickEffect"), "Click effect"]);
+    groups.push({ best: effects.best, list: () => { for (const [index, effect] of effects.items.entries()) {
+      const title = t(`blockHandle:menu.clickEffects.${effect}`), own = clickEffect?.active === effect;
+      const action = add(`clickEffect:${effect}`, title, () => clickEffect?.onSelect(effect), { role: "menuitemradio", "aria-checked": own });
+      if (index === 0) action.before = searchLabel(t("blockHandle:menu.clickEffect"));
+      action.content = labelProps => <><span aria-hidden="true">{effect === "confetti" ? <ConfettiBurstIcon size="regular" /> : <XCircleOutlineIcon size="regular" />}</span>
+        <span {...labelProps}>{title}</span>{own ? <CheckIcon className={styles.colorCheck} size="small" aria-hidden="true" /> : null}</>;
+    } } });
+    const editIconRow = many ? several?.onEditIcon : onEditIcon;
     const foundActions = [
+      // "아이콘 편집" where the menu has it (Notion's button's, seen 2026-12-06: "icon" found it alone).
+      editIconRow ? { id: "edit-icon", title: t("blockHandle:database.editIcon"), en: "edit icon", run: editIconRow } : null,
       // A database's turn into a page (or inline) is found as its menu shows it first (2026-11-07: it was left out).
       onTurnDatabase && !many && !database?.structureLocked ? { id: "turn-database",
         title: t(onTurnDatabase.into === "page" ? "blockHandle:menu.turnIntoPage" : "blockHandle:menu.turnIntoInline"),
@@ -403,8 +420,10 @@ export function blockActionMenuItems(props: BlockActionMenuProps, menu: BlockAct
     if (shape.turn) child("turn", t("blockHandle:menu.turnInto"));
     if (bookmark && !many) add("turn-mention", t("blockHandle:menu.turnIntoMention"), bookmark.onTurnMention, { "data-turn-mention": true });
     if (shape.color) child("color", t("blockHandle:menu.color"));
-    // A touch screen's menu has it too, as Notion's iPad (seen 2026-11-13: a bookmark's "⋯").
-    if ((sheet || touch) && onInsertBelow && !many) add("insert-below", t("blockHandle:menu.insertBelow"), onInsertBelow);
+    // A touch screen's menu has it too, as Notion's iPad (seen 2026-11-13: a bookmark's "⋯"); a button's
+    // after its own rows (Notion's phone sheet, seen 2026-12-06: 색, 효과 클릭, 아이콘 편집, 아래에 삽입).
+    const insertBelow = (sheet || touch) && onInsertBelow && !many ? () => add("insert-below", t("blockHandle:menu.insertBelow"), onInsertBelow) : null;
+    if (!clickEffect) insertBelow?.();
     if (listFormat && !many) {
       const title = listFormat.label ?? t("blockHandle:menu.listFormat");
       child("listFormat", title);
@@ -412,9 +431,12 @@ export function blockActionMenuItems(props: BlockActionMenuProps, menu: BlockAct
       if (!listFormat.label) actions[actions.length - 1].content = labelProps => <>
         <span aria-hidden="true"><BulletedListIcon size="regular" /></span><span {...labelProps}>{title}</span></>;
     }
+    // A button's "효과 클릭 ›" after its color (blockOwnMenuRows).
+    if (clickEffect && !many) child("clickEffect", t("blockHandle:menu.clickEffect"));
     // Several of a kind edit their icons together, and code blocks their language, after their color (blockMenuSeveral).
     const editIcon = many ? several?.onEditIcon : onEditIcon;
     if (editIcon) add("edit-icon", t("blockHandle:database.editIcon"), editIcon, many ? undefined : { "data-edit-callout-icon": true });
+    if (clickEffect) insertBelow?.();
     if (many && several?.language) child("language", t("blockHandle:menu.codeLanguage"));
     if (direction) child("direction", t("blockHandle:menu.textDirection"));
     if (openPage && !many) {

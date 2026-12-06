@@ -160,6 +160,14 @@ notice in their inbox naming it, its database and the reason.
 Pressing the button runs its actions in order. **Whoever clicked** and
 **This page** name the person and the page in its messages and values.
 
+The button's block menu (its ⋮⋮ handle) starts with **Color**,
+**Click effect** and **Edit icon**. **Click effect** › **Confetti** throws a
+burst of paper from the button the moment you press it, before its actions
+run and once a press, even when an action asks first; **None**, the default,
+shows nothing. The effect is kept with the block, so everyone who presses it
+sees it, and it stays still when the computer asks for reduced motion.
+**Edit icon** opens the button's icon picker under its handle.
+
 ### The Button property
 
 A Button property puts a button in every row of a database. Add it like any
@@ -188,7 +196,8 @@ the native API, for example `GET /api/leafen/v1/pages/{pageId}/databases/{databa
 to list them and `POST /api/leafen/v1/pages/{pageId}/databases/{databaseId}/automations`
 to make one; `leafen_operations` lists these operations with their contracts,
 and `leafen_call` runs them. A Button block runs with
-`POST /api/leafen/v1/pages/{pageId}/buttons/{blockId}/execute`. See
+`POST /api/leafen/v1/pages/{pageId}/buttons/{blockId}/execute`; its content's
+`clickEffect` is `"confetti"` for the burst, left out for none. See
 [Building on Leafen](../developers.md#find-the-operations).
 
 ## Differences from Notion
