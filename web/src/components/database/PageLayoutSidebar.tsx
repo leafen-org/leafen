@@ -1,6 +1,6 @@
 import { SwitchMark } from "@/components/Switch";
 import { OptionInfoTip } from "@/components/IconTipButton";
-import { Fragment, useRef, useState, type ReactNode } from "react";
+import { Fragment, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { GraphProperty } from "@/contentGraph";
@@ -9,6 +9,7 @@ import { ArrowRight, ChevronRight, DragHandleIcon, EyeClosedIcon, EyeIcon, EyeSl
 import { PhoneSheet, PhoneSheetGroup, PhoneSheetRow } from "@/components/shell/PhoneSheet";
 import { PAGE_LAYOUT_MAX_PINNED, type DatabasePageLayout } from "@/lib/databasePageLayout";
 import type { DatabasePropertyEditing } from "./DatabasePropertyEditPanel";
+import { PageLayoutSectionRow } from "./PageLayoutSectionRow";
 import { PropertyIcon } from "./PropertyIcon";
 import {
   addSection, dropGroupItem, dropPinned, moduleLocation, moveModuleTo, pinProperty, propertyGroupItems, removeSection, renameSection, unpinProperty,
@@ -61,7 +62,8 @@ export function PageLayoutSidebar({ layout, properties, selected, editing, onLay
   const { t } = useTranslation(["pageLayout", "rowProperties"]);
   const [query, setQuery] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
-  const [renaming, setRenaming] = useState<string | null>(null);
+  // The section whose name is asked, and what has the focus back after.
+  const [renaming, setRenaming] = useState<{ id: string; returnTo: HTMLElement | null } | null>(null);
   const [visibilityFor, setVisibilityFor] = useState<{ id: string; button: HTMLButtonElement } | null>(null);
   const [inlineMenu, setInlineMenu] = useState(false);
   const inlineButton = useRef<HTMLButtonElement>(null);
@@ -88,9 +90,9 @@ export function PageLayoutSidebar({ layout, properties, selected, editing, onLay
   const pinnedDrag = usePageLayoutDrag(layout.heading.pinned.map((_, index) => index),
     (from, to, after) => onLayout(dropPinned(layout, from, to, after)));
   // A row's "⠿" drags it among the rows of its list.
-  const handle = (name: string, props: ReturnType<typeof groupDrag.handle>) => (
+  const handle = (name: string, props: ReturnType<typeof groupDrag.handle>, size: "tiny" | "small" = "tiny") => (
     <span role="button" tabIndex={0} className={`${styles.dragHandle} ${moduleStyles.dragHandle}`} aria-label={t("dragRow", { name })} {...props}>
-      <DragHandleIcon size="tiny" aria-hidden="true" />
+      <DragHandleIcon size={size} aria-hidden="true" />
     </span>
   );
   const propertyRow = (property: GraphProperty, action: ReactNode, drag?: { handle: ReturnType<typeof groupDrag.handle>; target: ReturnType<typeof groupDrag.target> }) => (
@@ -175,10 +177,10 @@ export function PageLayoutSidebar({ layout, properties, selected, editing, onLay
     const ids = listed.map((property) => property.id);
     const items = propertyGroupItems(layout, ids);
     const visibility = visibilityFor ? listed.find((property) => property.id === visibilityFor.id) : undefined;
-    const newSection = () => {
+    const newSection = (event: MouseEvent<HTMLElement>) => {
       const next = addSection(layout, ids, t("newSection"));
       onLayout(next);
-      setRenaming(next.propertyGroup[0].kind === "section" ? next.propertyGroup[0].id : null);
+      setRenaming(next.propertyGroup[0].kind === "section" ? { id: next.propertyGroup[0].id, returnTo: event.currentTarget } : null);
     };
     return (
       <div className={sideClass} data-layout-side="properties">
@@ -191,19 +193,11 @@ export function PageLayoutSidebar({ layout, properties, selected, editing, onLay
         {group("search", search)}
         {group("items", <>{items.map((item, index) => {
           if (item.kind === "section") {
-            return renaming === item.id ? (
-              <form key={item.id} className={styles.listRow} data-section="true" onSubmit={(event) => { event.preventDefault(); setRenaming(null); }}>
-                <input autoFocus defaultValue={item.name} aria-label={t("sectionName")} onFocus={(event) => event.currentTarget.select()}
-                  onChange={(event) => onLayout(renameSection(layout, item.id, event.target.value.slice(0, 100)))} />
-                <button type="submit">{t("done")}</button>
-              </form>
-            ) : (
-              <div key={item.id} className={styles.listRow} data-section="true" data-layout-list-section={item.id} {...groupDrag.target(index)}>
-                {handle(item.name || t("newSection"), groupDrag.handle(index))}
-                <span onDoubleClick={() => setRenaming(item.id)}>{item.name || t("newSection")}</span>
-                <button type="button" aria-label={t("removeSection")} onClick={() => onLayout(removeSection(layout, item.id))}><X size="small" aria-hidden="true" /></button>
-              </div>
-            );
+            return <PageLayoutSectionRow key={item.id} name={item.name} label={item.name || t("newSection")} renaming={renaming?.id === item.id ? renaming : null}
+              phone={phone} handle={handle(item.name || t("newSection"), groupDrag.handle(index), "small")} target={groupDrag.target(index)}
+              data={{ "data-layout-list-section": item.id }} onRenameOpen={(returnTo) => setRenaming({ id: item.id, returnTo })}
+              onRenameClose={() => setRenaming(null)} onRename={(name) => onLayout(renameSection(layout, item.id, name))}
+              onRemove={() => onLayout(removeSection(layout, item.id))} />;
           }
           const property = byId(item.propertyId);
           if (!property || !matches(property)) return null;

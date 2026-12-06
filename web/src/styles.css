@@ -121,8 +121,11 @@ textarea { resize: none; }
    let a row squeeze it to a syllable or letter a line despite keep-all
    (2026-10-16: "비/밀", "사용/량" in Server › Apps): a long token still
    breaks rather than overflow, but never shrinks the button below its word.
-   A button's own class may still say otherwise. */
-:where(button) { overflow-wrap: break-word; }
+   It starts with no padding, as every Notion button does, so a square icon
+   button's mark sits in its middle (2026-12-05: the browser's own 6px a side
+   pushed the layout builder's 16px marks 2–3px right in their 22 and 24px
+   buttons). A button's own class may still say otherwise. */
+:where(button) { overflow-wrap: break-word; padding: 0; }
 /* A row of a menu, a list or a sheet with a line under its name saying what
    it does (data-described) is a row, not a squeezed button: its Korean breaks
    between any two syllables, as Notion's — its menu rows and their notes are

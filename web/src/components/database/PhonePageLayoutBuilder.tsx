@@ -111,6 +111,20 @@ export function PhonePageLayoutBuilder({ rootRef, escapeRef, title, layout, onLa
   const at = selected && selected !== "heading" && !selected.startsWith(TAB_SELECTION) ? moduleLocation(layout, selected) : null;
   const module = at ? layout[at.place][at.index] : null;
   const change = (next: DatabasePageLayout) => { onLayout(next); close(); };
+  // What the chosen module can do; with nothing, its card is chosen and no sheet opens, as Notion's content card with "페이지" off.
+  const moduleRows = !module || !at ? [] : [
+    canMoveModule(layout, module.id, -1) ? <PhoneSheetRow key="up" icon={<ArrowUp size="regular" />} label={t("moveUp")} more={false}
+      onPress={() => change(moveModule(layout, module.id, -1))} data={{ "data-layout-module-action": "up" }} /> : null,
+    canMoveModule(layout, module.id, 1) ? <PhoneSheetRow key="down" icon={<ArrowDown size="regular" />} label={t("moveDown")} more={false}
+      onPress={() => change(moveModule(layout, module.id, 1))} data={{ "data-layout-module-action": "down" }} /> : null,
+    module.kind === "property" ? <PhoneSheetRow key="place" icon={at.place === "page" ? <ArrowRight size="regular" /> : <ArrowLeft size="regular" />}
+      label={t(at.place === "page" ? "moveToPanel" : "moveToPage")} more={false}
+      onPress={() => change(moveModuleTo(layout, module.id, at.place === "page" ? "panel" : "page"))} data={{ "data-layout-module-action": "place" }} /> : null,
+    module.kind === "comments" ? <PhoneSheetRow key="hide" icon={<EyeSlashIcon size="regular" weight="regular" />} label={t("hidePageComments")} more={false}
+      onPress={() => change({ ...layout, options: { ...layout.options, pageComments: false } })} data={{ "data-layout-module-action": "hide" }} />
+      : canRemoveModule(module) ? <PhoneSheetRow key="remove" icon={<Trash size="regular" />} label={t("removeFromLayout")} more={false}
+        onPress={() => change(removeModule(layout, module.id))} data={{ "data-layout-module-action": "remove" }} /> : null,
+  ].filter(Boolean);
   const areaName = (place: PageLayoutPlace) => t(place === "page" ? "areaPage" : "areaPanel");
   const sidebar = (selection: PageLayoutSelection) => (
     <PageLayoutSidebar layout={layout} properties={properties} selected={selection} editing={editing} phone
@@ -245,22 +259,10 @@ export function PhonePageLayoutBuilder({ rootRef, escapeRef, title, layout, onLa
       {selected === "heading" || tab || module?.kind === "properties" ? (
         <PhoneSheet title={selected === "heading" ? t("modules.heading") : tab ? tab.name || t("untitled") : t("modules.properties")} onClose={close}
           data={{ "data-layout-module-sheet": selected === "heading" ? "heading" : tab ? "tab" : "properties" }}>{sidebar(selected)}</PhoneSheet>
-      ) : module && at ? (
+      ) : module && moduleRows.length > 0 ? (
         // A module's moves, those it can make, as Notion's (its discussion "숨기기", which turns "페이지" off).
         <PhoneSheet title={moduleName} size="half" onClose={close} data={{ "data-layout-module-sheet": module.kind }}>
-          <PhoneSheetGroup>
-            {canMoveModule(layout, module.id, -1) ? <PhoneSheetRow icon={<ArrowUp size="regular" />} label={t("moveUp")} more={false}
-              onPress={() => change(moveModule(layout, module.id, -1))} data={{ "data-layout-module-action": "up" }} /> : null}
-            {canMoveModule(layout, module.id, 1) ? <PhoneSheetRow icon={<ArrowDown size="regular" />} label={t("moveDown")} more={false}
-              onPress={() => change(moveModule(layout, module.id, 1))} data={{ "data-layout-module-action": "down" }} /> : null}
-            {module.kind === "property" ? <PhoneSheetRow icon={at.place === "page" ? <ArrowRight size="regular" /> : <ArrowLeft size="regular" />}
-              label={t(at.place === "page" ? "moveToPanel" : "moveToPage")} more={false}
-              onPress={() => change(moveModuleTo(layout, module.id, at.place === "page" ? "panel" : "page"))} data={{ "data-layout-module-action": "place" }} /> : null}
-            {module.kind === "comments" ? <PhoneSheetRow icon={<EyeSlashIcon size="regular" weight="regular" />} label={t("hidePageComments")} more={false}
-              onPress={() => change({ ...layout, options: { ...layout.options, pageComments: false } })} data={{ "data-layout-module-action": "hide" }} />
-              : canRemoveModule(module) ? <PhoneSheetRow icon={<Trash size="regular" />} label={t("removeFromLayout")} more={false}
-                onPress={() => change(removeModule(layout, module.id))} data={{ "data-layout-module-action": "remove" }} /> : null}
-          </PhoneSheetGroup>
+          <PhoneSheetGroup>{moduleRows}</PhoneSheetGroup>
         </PhoneSheet>
       ) : null}
     </div>

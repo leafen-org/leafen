@@ -1,0 +1,121 @@
+/* A section's name fills its row and opens its menu: 14px/500 in the
+   secondary ink, as Notion's section names (seen 2026-12-05). */
+.name {
+  flex: 1;
+  align-self: stretch;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The row draws its ring, not its name (below). */
+.row .name:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+/* The keys' focus on its name rings the row (data-keys-within), as Notion's after its name box closes by Enter. */
+.row[data-keys-within] {
+  box-shadow: var(--keyboard-focus-ring);
+}
+
+/* Its name box, as Notion's (seen 2026-12-05 at 1440, dpr 1): 268 wide and
+   40 high, round 10, 6px in; a 28px field round 6 with 10px either side of
+   its words, and 4px after it a blue "완료" as wide as its word, 8px either
+   side, 14px/500. */
+.nameBox {
+  position: fixed;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 268px;
+  padding: 6px;
+  border-radius: 10px;
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-menu);
+}
+
+.nameBox input {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--name-field-bg);
+  box-shadow: var(--name-field-ring);
+  color: var(--text-default);
+  font-size: 14px;
+  outline: none;
+}
+
+.nameBox input:focus {
+  box-shadow: var(--name-field-ring-focus);
+}
+
+.nameBox button {
+  flex: none;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 6px;
+  background: var(--accent-blue);
+  color: var(--accent-blue-text);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.nameBox button:hover,
+.nameBox button:focus-visible {
+  background: var(--accent-blue-hover);
+  outline: none;
+}
+
+/* Its menu's marks 8px from their words, as Notion's plain menus (the shared
+   menu's icon rows stand 6px apart, a rule this outweighs). */
+[data-layout-section-menu][data-layout-section-menu] > [role="menuitem"] {
+  gap: 8px;
+}
+
+/* "삭제" and its note stand in the middle of a 45px row, as Notion's here (seen
+   2026-12-05: 4.7 over the name and under the note), not the shared 4 and 3. */
+[data-layout-section-menu][data-layout-section-menu] > [role="menuitem"][data-described="true"] {
+  align-items: center;
+  min-height: 45px;
+  padding-block: 0;
+}
+
+/* In a phone's sheet its name is the row's words, grey, as before; a tap on it opens its sheet. */
+.row .phoneName {
+  flex: 1;
+  align-self: stretch;
+  width: auto;
+  height: auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-secondary);
+  font: inherit;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The phone's name field: the sheet's white group, its words 8px in, 17px, as Notion's (seen 2026-12-05 at 411). */
+.phoneField {
+  box-sizing: border-box;
+  width: 100%;
+  height: 43px;
+  padding-block: 0;
+  padding-inline: 8px;
+  border: 0;
+  background: transparent;
+  color: var(--text-default);
+  font-size: 17px;
+  outline: none;
+}

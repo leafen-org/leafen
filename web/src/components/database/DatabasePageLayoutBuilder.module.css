@@ -401,17 +401,17 @@
   color: var(--icon-secondary);
 }
 
-.listRow button {
+/* A row's icon button — 👁, 📌 — 24px round 6 round its 16px mark, as Notion's (seen 2026-12-05). */
+.listRow button:where([aria-label]) {
   display: grid;
   place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 4px;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
   color: var(--icon-secondary);
 }
-
-.listRow button:hover,
-.listRow button:focus-visible {
+.listRow button:where([aria-label]):hover,
+.listRow button:where([aria-label]):focus-visible {
   background: var(--bg-active);
   outline: none;
 }

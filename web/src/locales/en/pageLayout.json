@@ -91,6 +91,7 @@
   "sectionName": "Section name",
   "done": "Done",
   "removeSection": "Remove section",
+  "removeSectionNote": "Its properties stay.",
   "close": "Close",
   "pageSettings": "Page settings",
   "structure": "Structure",

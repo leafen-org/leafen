@@ -87,6 +87,7 @@
   "sectionName": "섹션 이름",
   "done": "완료",
   "removeSection": "섹션 삭제",
+  "removeSectionNote": "속성은 그대로 남습니다.",
   "close": "닫기",
   "pageSettings": "페이지 설정",
   "structure": "구조",

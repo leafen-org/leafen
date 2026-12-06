@@ -10,6 +10,8 @@
   min-width: 0;
   height: 190px;
   overflow: hidden;
+  /* Its words and picture 1px down and 6px in from its sides, as it has always been drawn. */
+  padding: 1px 6px;
   border-radius: 12px;
   text-align: start;
   background: var(--starter-tint);

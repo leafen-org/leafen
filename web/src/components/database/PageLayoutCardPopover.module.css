@@ -170,14 +170,12 @@
 
 /* Its rows as Notion's: the mark 16px in and the name 28px after, the
    drag handle showing at the row's edge as the pointer is on it. */
-.popover [data-layout-list-property],
-.popover [data-layout-list-section] {
+.popover [data-layout-list-property] {
   position: relative;
   padding: 0 8px;
 }
 
-.popover [data-layout-list-property] > [role="button"],
-.popover [data-layout-list-section] > [role="button"] {
+.popover [data-layout-list-property] > [role="button"] {
   position: absolute;
   inset-inline-start: -8px;
   flex: none;
@@ -187,9 +185,25 @@
 /* The row takes the state its handle reads: a pointer state over
    "[role=button]" restyled every element with a role on the page at each
    pointer move (2026-11-12: about 1,900 of them on a page with a table). */
-.popover [data-layout-list-property]:hover,
-.popover [data-layout-list-section]:hover {
+.popover [data-layout-list-property]:hover {
   --layout-row-handle-shown: 1;
+}
+
+/* A section's row as Notion's (seen 2026-12-05 at 1440, dpr 1): 24 high and
+   2px in from the rows' edges, round 4; its "⠿" always shown, its 16px mark
+   8px in from the rows' edge, and its name 6px after it (PageLayoutSectionRow). */
+.popover [data-layout-list-section] {
+  min-height: 24px;
+  margin-inline: 2px;
+  padding-block: 0;
+  padding-inline: 6px 8px;
+  gap: 6px;
+  border-radius: 4px;
+}
+
+.popover [data-layout-list-section] > [role="button"] {
+  flex: none;
+  color: var(--text-secondary);
 }
 .popover [role="button"]:focus-visible {
   opacity: 1;

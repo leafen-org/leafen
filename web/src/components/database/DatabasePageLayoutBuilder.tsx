@@ -217,11 +217,9 @@ export function DatabasePageLayoutBuilder({ session, pageId, dataSourceId, title
     }
     return [];
   };
-  // A card without settings of its own lists what it can do, as Notion's
-  // and the phone's sheet (seen 2026-11-01): the moves it can make, a
-  // property's own card to the panel and back or into the property group,
-  // the page's discussion hidden. A property's card leaves the layout after
-  // asking whether it leaves the database too.
+  // A card without settings of its own lists what it can do, as Notion's and the phone's sheet (seen 2026-11-01): the moves it can
+  // make, a property's own card to the panel and back or into the property group, the page's discussion hidden. A property's card
+  // leaves the layout after asking whether it leaves the database too.
   async function removeProperty(moduleId: string, propertyId: string) {
     const deletable = Boolean(editing?.writable && editing.onDeleteProperty);
     const choice = await confirmChoice({
@@ -410,6 +408,8 @@ export function DatabasePageLayoutBuilder({ session, pageId, dataSourceId, title
   const chosenModule = draft && selected && !tabSelected && selected !== "heading" && selected !== CONTENT_TAB_SELECTION
     ? (() => { const at = moduleLocation(draft, selected); return at ? draft[at.place][at.index] : null; })() : null;
   const chosenProperty = chosenModule?.kind === "property" ? shownProperties.find((property) => property.id === chosenModule.propertyId) : undefined;
+  // A card whose menu is its moves alone, with none to make, opens nothing and stays chosen, as Notion's content card with "페이지" off (seen 2026-12-05).
+  const chosenActions = chosenModule ? moduleActions(chosenModule) : [], movesOnly = chosenModule?.kind === "comments" || chosenModule?.kind === "content";
   const made = madeProperty ? shownProperties.find((property) => property.id === madeProperty.id) : undefined;
   const builder = (
     <div ref={root} className={styles.builder} role="dialog" aria-modal="true" aria-label={t("title")} data-page-layout-builder>
@@ -456,8 +456,8 @@ export function DatabasePageLayoutBuilder({ session, pageId, dataSourceId, title
           <div className={popoverStyles.head}><span>{t("tabSettings")}</span></div>
           <PageLayoutContentTabFields tab={draft.contentTab} onChange={(contentTab) => setDraft({ ...draft, contentTab })} />
         </PageLayoutCardPopover>
-      ) : draft && card && (selected === "heading" || chosenModule) ? (
-        <PageLayoutCardPopover card={card} onClose={() => setSelected(null)} menu={chosenModule?.kind === "comments" || chosenModule?.kind === "content"}
+      ) : draft && card && (selected === "heading" || (chosenModule && (!movesOnly || chosenActions.length > 0))) ? (
+        <PageLayoutCardPopover card={card} onClose={() => setSelected(null)} menu={movesOnly}
           label={selected === "heading" ? t("modules.heading") : chosenModule?.kind === "properties" ? t("modules.properties") : t("moduleMenu")}>
           {selected === "heading" || chosenModule?.kind === "properties" ? (
             <PageLayoutSidebar popover layout={draft} properties={shownProperties} selected={selected} editing={draftEditing}
@@ -480,8 +480,8 @@ export function DatabasePageLayoutBuilder({ session, pageId, dataSourceId, title
                 } : undefined} />
             ) : null}
             <div className={popoverStyles.actions}>
-              {moduleActions(chosenModule).map((action) => action.key === "advanced" ? <PageLayoutCardAdvanced key={action.key} onGroup={action.run} /> : (
-                <button key={action.key} type="button" role={chosenModule.kind === "comments" || chosenModule.kind === "content" ? "menuitem" : undefined}
+              {chosenActions.map((action) => action.key === "advanced" ? <PageLayoutCardAdvanced key={action.key} onGroup={action.run} /> : (
+                <button key={action.key} type="button" role={movesOnly ? "menuitem" : undefined}
                   className={popoverStyles.action} onClick={action.run} data-layout-module-action={action.key}>
                   {action.icon}<span>{action.label}</span>
                 </button>
