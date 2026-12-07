@@ -79,10 +79,10 @@ Moving over must not change how you work.
 
 ## Different from Notion
 
-- **It runs where you choose.** The desktop app is the server. Phones join by
-  QR code and reach it from outside through the built-in Tailscale, free for
-  personal use. For a team, keep it on a computer that stays on, a NAS or a
-  server with Docker.
+- **It runs where you choose.** The desktop app is the server. Phones join in
+  their browser by QR code and reach it from outside through the built-in
+  Tailscale, free for personal use. For a team, keep it on a computer that
+  stays on, a NAS or a server with Docker.
 - **Your data stays in one folder.** A standard SQLite database and the
   attached files, with scheduled backups, exports and moving to another server
   built in. Leafen sends your workspace data nowhere.
@@ -114,14 +114,13 @@ The table says how far each area has been finished, and what comes next:
 | | |
 | --- | --- |
 | Finished | Editing pages and blocks, files and media, getting around (sidebar, search, links), databases (properties, views, filters and sorts, forms, templates, automations, task management) |
-| Being finished for 1.0 | Setup and accounts, members and teamspaces, Notion import, API and MCP connections and permissions, sharing and publishing |
-| Being finished after 1.0 | Offline, organization features, apps, document apps, many tabs and dropped connections |
-| Next | Phone apps (iOS, Android) and the other app store releases (Mac App Store, Snap Store) |
+| In use, being finished for 1.0 | Setup and accounts, members and teamspaces, Notion import, API and MCP connections and permissions, sharing and publishing |
+| In use, being finished after 1.0 | Offline, organization features, apps, document apps, many tabs and dropped connections |
+| Next | Phone apps (iOS, Android) and the other app store releases (Mac App Store) |
 
 - It runs as a desktop app (macOS, Windows) and in Docker; on Linux, run it in
   Docker and use it in a browser. The Mac app is signed and notarized by
-  Apple, and the Windows app is in the Microsoft Store; the Windows zip in the
-  releases isn't signed, so Windows warns the first time you open it.
+  Apple, and the Windows app is in the Microsoft Store.
 - What Leafen promises of itself — the core path, data carried over from the
   published versions, backup and restore, the MCP and API contracts,
   permissions and sharing, imports, first setup, and the web screens in a
@@ -375,18 +374,24 @@ not in a public post.
 Sharing apps or integrations you build on Leafen in Discussions is welcome too
 ([Building Leafen apps](docs/apps.md)).
 
+## Community projects
+
+- [docmost-to-leafen](https://github.com/AbramPeterson/docmost-to-leafen) by
+  [@AbramPeterson](https://github.com/AbramPeterson) — converts a Docmost
+  Markdown export into a Leafen archive, right in your browser.
+
 ## Sponsors
 
 Leafen is free. Sponsors pay for its development through
 [GitHub Sponsors](https://github.com/sponsors/leafen-org). Every sponsor and
 contributor is named in [the people backing Leafen](docs/sponsors.md). Inside
 Leafen, a sponsor list (up to a hundred, largest amount first, company logos)
-and a row of the top ten companies at the bottom of Home come in an early
-update after the first release; names link to the sponsors' GitHub profiles.
-We're also looking for ambassadors, in any country, who introduce Leafen to
-organizations and bring them to a contract with Leafen: the organization pays
-10% less, and the ambassador receives 20% of the list price for every year it
-pays. [Ambassadors](https://leafen.org/ambassadors)
+and a row of the top ten companies at the bottom of Home come in a later
+update; names link to the sponsors' GitHub profiles. We're also looking for
+ambassadors, in any country, who introduce Leafen to organizations and bring
+them to a contract with Leafen: the organization pays 10% less for the
+commercial license, and the ambassador receives 20% of the list price for
+every year it pays. [Ambassadors](https://leafen.org/ambassadors)
 
 ## License
 
