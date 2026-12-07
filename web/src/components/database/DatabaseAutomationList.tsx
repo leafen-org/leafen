@@ -158,12 +158,12 @@ function AutomationListPanel({ automations, loading, readOnly, busy, error, name
                 onClick={() => { hideTip(); onOpen(automation); }}>
                 <AutomationMarks trigger={triggerOf(automation)} actions={actionsOf(automation)} properties={properties} className={styles.marks} />
                 <span className={styles.nameRow}>
-                  <strong className={styles.name}>{nameOf(automation)}</strong>
+                  <strong className={styles.name} data-own-tip="">{nameOf(automation)}</strong>
                   {status ? <span className={styles.status} data-automation-status data-invalid={status.invalid || undefined}>
                     {status.invalid ? <WarningFillIcon size="micro" aria-hidden="true" /> : <PauseIcon size="micro" aria-hidden="true" />}{status.label}
                   </span> : null}
                 </span>
-                <span className={styles.summary} data-automation-summary>{summaryOf(automation)}</span>
+                <span className={styles.summary} data-automation-summary data-own-tip={status?.invalid ? undefined : ""}>{summaryOf(automation)}</span>
                 {reason ? <span className={styles.reason} data-automation-paused-reason>{reason}</span> : null}
                 {note ? <span className={styles.reason} data-automation-waiting-note>{note}</span> : null}
               </button>

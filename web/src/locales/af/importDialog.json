@@ -137,6 +137,8 @@
     "filesRetry": "Stuur hulle weer",
     "filesRetrying": "Stuur hulle tans weer…",
     "filesAllIn": "Die lêers wat nie ingekom het nie, is nou op hulle plekke.",
+    "someFailed_one": "{{failed}} van {{total}} het nie ingekom nie.",
+    "someFailed_other": "{{failed}} van {{total}} het nie ingekom nie.",
     "unfinished": "Die invoer van “{{names}}” het nie klaargemaak nie — {{imported}} van {{total}} ingevoer. Kies dieselfde lêers weer vir dieselfde plek om die oorblywende {{remaining}} in te voer.",
     "unfinishedSending": "Die invoer van “{{names}}” het nie klaargemaak nie — die stuur het by {{imported}} van {{total}} gestop, so nog niks is ingevoer nie. Kies dieselfde lêers weer vir dieselfde plek om die oorblywende {{remaining}} te stuur en in te voer.",
     "endedShort": "{{imported}} van {{total}} ingevoer. Kies dieselfde lêers weer vir dieselfde plek om die oorblywende {{remaining}} in te voer.",
@@ -447,7 +449,9 @@
     "monthFirst": "maand eerste",
     "dayOrderHint": "’n Datumformaat van Dag/Maand/Jaar of Maand/Dag/Jaar lees hulle in daardie volgorde.",
     "numbersUnread_one": "{{count}} sel in “{{column}}” word nie as ’n getal gelees nie, so dit sal leeg gelaat word.",
-    "numbersUnread_other": "{{count}} selle in “{{column}}” word nie as getalle gelees nie, so hulle sal leeg gelaat word."
+    "numbersUnread_other": "{{count}} selle in “{{column}}” word nie as getalle gelees nie, so hulle sal leeg gelaat word.",
+    "automationsNotRun_one": "Hierdie CSV het meer as {{count}} ry, so die databasis se outomatiserings sal nie vir die rye wat dit byvoeg, uitgevoer word nie.",
+    "automationsNotRun_other": "Hierdie CSV het meer as {{count}} rye, so die databasis se outomatiserings sal nie vir die rye wat dit byvoeg, uitgevoer word nie."
   },
   "tabs": {
     "browse": "Ontdek",

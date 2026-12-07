@@ -110,7 +110,9 @@ export function TeamspaceSettingsGeneral({ controller, workspaceName, leaveLock,
             {securityRow}
           </TeamspaceChoiceMenu>
         ) : ownsSelected ? (
-          <HoverTip label={t(lock === "onlyDefault" ? "security.onlyDefaultLocked" : "security.notAdminLocked")} width={350} className={styles.securityTip}>
+          // Why its kind stays, in a 350px tip under it from its start, as Notion's (seen 2026-12-07 at 1440 and 700).
+          <HoverTip label={t(lock === "onlyDefault" ? "security.onlyDefaultLocked" : "security.notAdminLocked")} width={350}
+            placement="bottom-start" className={styles.securityTip}>
             <div className={styles.securityButton} data-choice-marks="ink" data-teamspace-security={security} data-teamspace-security-lock={lock}>{securityRow}</div>
           </HoverTip>
         ) : <div className={styles.securityButton} data-choice-marks="ink" data-teamspace-security={security}>{securityRow}</div>}

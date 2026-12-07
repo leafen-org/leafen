@@ -9,6 +9,7 @@ import {
   createPublicContentDocument,
   mergePublicContentDocument,
   nextPublicContentRequest,
+  publicContentPageKey,
   type PublicContentDocument,
   type PublicContentWindowRequest,
 } from "./publicContentDocument";
@@ -115,6 +116,8 @@ export function usePublicContentDocument(
   const [state, setState] = useState<PublicContentDocumentState>({ status: "loading" });
   const [reloadKey, setReloadKey] = useState(0);
   const pendingRequest = useRef("");
+  // The window read last, answered: the same read is never asked again of the same document.
+  const answeredRequest = useRef("");
   const automaticRevisionReloads = useRef(0);
 
   useEffect(() => {
@@ -124,6 +127,7 @@ export function usePublicContentDocument(
   useEffect(() => {
     const controller = new AbortController();
     pendingRequest.current = "";
+    answeredRequest.current = "";
     setState({ status: "loading" });
     service.snapshot({}, { signal: controller.signal }).then((snapshot) => {
       if (controller.signal.aborted) return;
@@ -146,12 +150,23 @@ export function usePublicContentDocument(
     if (!request) return;
     const requestKey = JSON.stringify(request);
     if (pendingRequest.current === requestKey) return;
+    const phase = state.document.documents[request.pageId ?? ""] ? "continuation" : "page";
+    // The read just answered, wanted again unchanged: its answer didn't
+    // take, and no answer to the same read will. Asked again, it went as
+    // fast as the server answered, till the server refused the visitor's
+    // address for too many requests (publicContentPageKey); the page says
+    // instead that it can't be shown, to try again.
+    if (answeredRequest.current === requestKey) {
+      setState({ status: "error", document: state.document,
+        failure: publicContentFailure(new Error("public content read answered without what it asked for"), phase, request.pageId) });
+      return;
+    }
     pendingRequest.current = requestKey;
     const controller = new AbortController();
-    const phase = state.document.documents[request.pageId ?? ""] ? "continuation" : "page";
     service.snapshot(request, { signal: controller.signal }).then((snapshot) => {
       if (controller.signal.aborted) return;
       pendingRequest.current = "";
+      answeredRequest.current = requestKey;
       setState((current) => current.status === "ready"
         ? {
             status: "ready",
@@ -220,7 +235,7 @@ export function usePublicContentDocument(
   // view — so a link removed or expired, or a site unpublished, takes the page
   // away as Notion's does, instead of showing it on (2026-11-06). The tab
   // then shows what opening the address again would.
-  const shownPageId = state.status === "ready" ? requestedPageId || state.document.rootPageId : "";
+  const shownPageId = state.status === "ready" ? publicContentPageKey(state.document, requestedPageId) || state.document.rootPageId : "";
   useEffect(() => {
     const check = service.check;
     if (!shownPageId || !check) return undefined;

@@ -1,5 +1,5 @@
 {
-  "archivedBy": "{{actor}} заархівував(ла) цю сторінку {{date}}.",
+  "archivedBy": "{{actor}} заархівував(-ла) цю сторінку {{date}}.",
   "automationActor": "Автоматизація",
   "archivedWithParent": "Заархівовано разом із «{{title}}» · {{actor}} · {{date}}",
   "unarchive": "Розархівувати",

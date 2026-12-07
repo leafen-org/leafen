@@ -22,11 +22,14 @@ import (
 // (notion_data_source_trash.go); one that was all its
 // database had takes the database with it — an inline database's block goes
 // to the trash of deleted blocks, held, and a full-page database's
-// page is deleted for good as a page from the trash is. The trash's runner
+// page is deleted for good as a page from the trash is — whole, the source
+// out of the trash where it stood, so what the owner brings back from the
+// hold is the database with its rows. The trash's runner
 // ends them a few a turn (block_trash_retention_runner.go); one whose page is
-// in the trash or that a legal hold keeps waits, and one that can't go now
-// waits for the runner's next turn — the store busy or unavailable ends the
-// turn, which comes back after the busy store's wait.
+// in the trash or that a legal hold keeps waits — its page or its block
+// coming back wakes the runner (wakeTrashRetentionForReturnedSources) — and
+// one that can't go now waits for the runner's next turn — the store busy or
+// unavailable ends the turn, which comes back after the busy store's wait.
 
 const databaseSourcesTrashedInPlaceRetiredPerTurn = 4
 
@@ -130,7 +133,17 @@ func retireDatabaseSourceTrashedInPlace(
 		return false, err
 	}
 	// The trash's retention works as the system (system_job_access.go), as a
-	// trashed database's does.
+	// trashed database's does. What it changes on the database's page is no
+	// one's edit: Leafen's own upkeep (contentGraphMutationHooks.LeafenOwn) —
+	// a version Leafen's in the page's history, no line in the workspace's
+	// updates or its audit, no event for a webhook or an app — and the page
+	// keeps who edited it last and when (KeepsEditTime). Before, the page of
+	// a member's source showed the workspace's owner, who had done nothing
+	// there, as its last editor and in its history, updates and audit
+	// (2026-12-05). A hold it takes names no one in the owner's list of pages
+	// deleted for good, as the trash's own 30 days
+	// (pageTrashRetentionRequestPrefix); one a person's deletion for good took
+	// of the source goes on as its database's, theirs.
 	system := systemJobSubjectFor(workspace)
 	others := slices.DeleteFunc(content.ownDataSourceIDs(), func(id string) bool { return id == due.DataSourceID })
 	switch {
@@ -139,22 +152,33 @@ func retireDatabaseSourceTrashedInPlace(
 	case isFullPageDatabase(page):
 		// Its time in the trash is its source's, already over: it goes as a
 		// page deleted for good from the trash does, its page's hold standing
-		// for one a person's deletion took of the source. Put in the trash and
-		// held in one commit: a page left in the trash unheld — the store busy
-		// between the two — would wait there as one in the trash, 30 days more.
+		// for one a person's deletion took of the source
+		// (holdRetiredSourcePage). The page goes whole,
+		// its source taken out of the trash where it stood: the hold stands
+		// for the source's deletion, so the owner's Restore — the API's
+		// recover, then the page's restore — brings the database back with
+		// its rows. Kept in the trash there, the source stayed in it after
+		// the Restore, its rows listed in the trash and gone for good 30
+		// days on. Source back, put in the trash and held in one commit: a
+		// page left in the trash unheld — the store busy between them — would
+		// wait there as one in the trash, 30 days more.
 		hold := storedPageDeletionHold{}
-		err := app.RunInTransaction(func(txApp core.App) error {
-			if err := trashSourceDatabasePage(txApp, system, due.PageID); err != nil {
-				return err
-			}
-			if err := endPageDeletionHold(txApp, due.WorkspaceID, due.DataSourceID); err != nil {
-				return err
-			}
-			var err error
-			hold, _, err = holdPageForPermanentDeletion(txApp, system, due.PageID,
-				"data-source-trash-retention:"+due.DataSourceID)
-			return err
-		})
+		_, err := ygo.applyContentGraphMutationContext(ctx, system.actorID(), due.PageID,
+			graphMutationInput{MutationID: "data-source-trash-retention:" + newDiagnosticReference()},
+			contentGraphMutationHooks{
+				LeafenOwn: true, KeepsEditTime: true,
+				Authorize: systemPageBodyWrite(system, due.PageID),
+				Prepare:   retiredSourceBackInDatabase(due),
+				AfterApply: func(txApp core.App, _ pageAuthorization, _ *crdt.Doc) error {
+					if err := trashSourceDatabasePage(txApp, system, due.PageID); err != nil {
+						return err
+					}
+					var err error
+					hold, err = holdRetiredSourcePage(txApp, system, due)
+					return err
+				},
+			},
+		)
 		if err != nil {
 			return false, err
 		}
@@ -171,14 +195,76 @@ func retireDatabaseSourceTrashedInPlace(
 			}},
 		},
 		contentGraphMutationHooks{
+			LeafenOwn: true, KeepsEditTime: true,
 			Authorize:             systemPageBodyWrite(system, due.PageID),
 			BeforeApplyOperations: captureRecoverableBlockTrash(due.ContainerID, system.actorID()),
 			AfterApply: func(txApp core.App, _ pageAuthorization, _ *crdt.Doc) error {
+				// Its block goes whole too, its source out of the trash where
+				// it stood, as the full-page database's above: kept in it, the
+				// Restore brought the block back with its source still there,
+				// and the trash's next cleanup, its time over, took it back to
+				// its hold.
+				if _, err := restoreNotionDataSourceInTrashedDatabase(txApp, notionDataSourceTrashState{
+					RootBlockID: sql.NullString{String: due.ContainerID, Valid: true},
+					PageID:      due.PageID, ContainerID: due.ContainerID, DataSource: due.DataSourceID,
+				}); err != nil {
+					return err
+				}
 				return holdRetiredSourceDatabase(txApp, due.ContainerID, due.DataSourceID, system.actorID())
 			},
 		},
 	)
 	return err == nil, err
+}
+
+// holdRetiredSourcePage holds the page of a full-page database whose last
+// source's time in the trash where it stood is over, the page just put in
+// the trash, as holdRetiredSourceDatabase holds an inline database's block:
+// the hold a person's deletion for good took of the source goes on as the
+// page's, with who deleted it and the days it has left, its source's fence
+// on its items' pages giving way to the page's; else the trash's own 30 days
+// take it now. Before, the page took the trash's own 30 days either way: the
+// owner's list named no one, as for a page whose time in the trash ended,
+// and counted the 30 days again from the cleanup, where an inline
+// database's line kept the person and the day they deleted it.
+func holdRetiredSourcePage(
+	app core.App, system systemJobSubject, due databaseSourceTrashedInPlaceDue,
+) (storedPageDeletionHold, error) {
+	person, err := loadPageDeletionHold(app, due.DataSourceID)
+	if errors.Is(err, sql.ErrNoRows) {
+		hold, _, err := holdPageForPermanentDeletion(app, system, due.PageID,
+			pageTrashRetentionRequestPrefix+"data-source:"+due.DataSourceID)
+		return hold, err
+	}
+	if err != nil {
+		return storedPageDeletionHold{}, err
+	}
+	// As a page's own deletion for good, one a Markdown replace is writing
+	// waits (holdPageForPermanentDeletion).
+	if leased, err := workspaceMarkdownReplacePageLeased(app, due.PageID, ""); err != nil {
+		return storedPageDeletionHold{}, err
+	} else if leased {
+		return storedPageDeletionHold{}, errPagePermanentDeleteConflict
+	}
+	if _, err := app.DB().NewQuery(`
+		UPDATE {{leafen_page_deletion_holds}} SET [[page_id]] = {:pageId} WHERE [[page_id]] = {:sourceId}
+	`).Bind(dbx.Params{"pageId": due.PageID, "sourceId": due.DataSourceID}).Execute(); err != nil {
+		return storedPageDeletionHold{}, err
+	}
+	// Its items' pages are behind the page's fence, under it.
+	if err := endPageDeletionHold(app, person.WorkspaceID, due.DataSourceID); err != nil {
+		return storedPageDeletionHold{}, err
+	}
+	page, err := app.FindRecordById(pagesCollection, due.PageID)
+	if err != nil {
+		return storedPageDeletionHold{}, err
+	}
+	page.Set("deletion_job_id", pageDeletionFence(due.PageID))
+	if err := savePageKeepingLastEdit(app, page); err != nil {
+		return storedPageDeletionHold{}, err
+	}
+	person.PageID = due.PageID
+	return person, nil
 }
 
 // systemPageBodyWrite lets the system write the page's body.
@@ -188,8 +274,38 @@ func systemPageBodyWrite(system systemJobSubject, pageID string) func(core.App) 
 	}
 }
 
+// retiredSourceBackInDatabase is the change that takes a source whose time
+// in the trash where it stands is over out of it, in its database's block,
+// as the database goes whole with it.
+func retiredSourceBackInDatabase(
+	due databaseSourceTrashedInPlaceDue,
+) func(core.App, pageAuthorization, *crdt.Doc) (contentGraphMutationPreparation, error) {
+	return func(txApp core.App, _ pageAuthorization, doc *crdt.Doc) (contentGraphMutationPreparation, error) {
+		entry, content, err := notionDataSourceContainerBlock(doc, due.ContainerID)
+		if err != nil {
+			return contentGraphMutationPreparation{}, err
+		}
+		if !content.trashedInPlace(due.DataSourceID) {
+			return contentGraphMutationPreparation{}, errDatabaseRowPageConflict
+		}
+		trashed := slices.DeleteFunc(slices.Clone(content.TrashedDataSourceIDs), func(id string) bool {
+			return id == due.DataSourceID
+		})
+		block, err := notionDatabaseBlockWithTrashedSources(
+			txApp, entry, due.ContainerID, due.PageID, due.OwnerID, trashed, "",
+		)
+		if err != nil {
+			return contentGraphMutationPreparation{}, err
+		}
+		return contentGraphMutationPreparation{Operations: []graphOperation{{
+			Kind: graphOperationKindUpsertBlock, Block: block,
+		}}}, nil
+	}
+}
+
 // trashSourceDatabasePage puts a full-page database whose last source's 30
-// days are over into the trash, as the system's own change of its page.
+// days are over into the trash, as Leafen's own upkeep of its page
+// (page_metadata_upkeep.go).
 func trashSourceDatabasePage(app core.App, system systemJobSubject, pageID string) error {
 	status := pageMetadataApplied
 	err := app.RunInTransaction(func(txApp core.App) error {
@@ -202,7 +318,7 @@ func trashSourceDatabasePage(app core.App, system systemJobSubject, pageID strin
 			MutationID: "data-source-trash-retention:" + newDiagnosticReference(), BaseCursor: current.GetInt("cursor"),
 		}
 		_, status, err = applyPageMetadataTransactionWithLock(
-			txApp, system, pageID, input, pageMetadataRequestHash(pageID, input), pageLockIgnored,
+			txApp, leafenUpkeepSubject{system}, pageID, input, pageMetadataRequestHash(pageID, input), pageLockIgnored,
 		)
 		return err
 	})
@@ -222,7 +338,7 @@ func detachDatabaseSourceTrashedInPlace(
 	_, err := ygo.applyContentGraphMutationContext(ctx, system.actorID(), due.PageID,
 		graphMutationInput{MutationID: "data-source-trash-retention:" + newDiagnosticReference()},
 		contentGraphMutationHooks{
-			Authorize: systemPageBodyWrite(system, due.PageID),
+			Authorize: systemPageBodyWrite(system, due.PageID), LeafenOwn: true, KeepsEditTime: true,
 			Prepare: func(txApp core.App, _ pageAuthorization, doc *crdt.Doc) (contentGraphMutationPreparation, error) {
 				current, content, err := notionDataSourceContainerBlock(doc, due.ContainerID)
 				if err != nil {

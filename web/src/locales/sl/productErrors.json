@@ -651,6 +651,20 @@
         "uncertainEffect": "Leafen ni mogel potrditi, ali je bila sprememba shranjena.",
         "stateCheckAction": "Znova naložite nastavitev, da preverite, ali so zunanje povezave vklopljene, preden jo znova spremenite."
       }
+    },
+    "administratorCommercialLicense": {
+      "read": {
+        "operation": "Nalaganje komercialne licence",
+        "deniedEffect": "Komercialna licenca ni bila naložena; nič ni bilo spremenjeno.",
+        "uncertainEffect": "Leafen ni mogel potrditi, katero licenčno datoteko ima ta strežnik.",
+        "stateCheckAction": "Ponovno naložite licenco, preden jo spremenite."
+      },
+      "save": {
+        "operation": "Dodajanje, zamenjava, odstranjevanje ali preverjanje licenčne datoteke",
+        "deniedEffect": "Licenčna datoteka je ostala nespremenjena.",
+        "uncertainEffect": "Leafen ni mogel potrditi, ali je bila sprememba shranjena.",
+        "stateCheckAction": "Ponovno naložite licenco, da pred ponovnim poskusom vidite, katera datoteka je v veljavi."
+      }
     }
   },
   "correctable": {

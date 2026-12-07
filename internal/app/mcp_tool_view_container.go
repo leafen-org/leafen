@@ -172,7 +172,7 @@ func mcpViewFetchConfig(
 	switch view.Type {
 	case graphViewTypeForm:
 		delete(fetched, "displayProperties")
-		fetched["type"], fetched["questions"] = "form_editor", mcpFormViewQuestions(view.Config, properties, byID)
+		fetched["type"], fetched["questions"] = "form_editor", mcpFormViewQuestions(app, dataSourceID, view.Config, properties, byID)
 	case graphViewTypeChart:
 		// A chart shows what it charts, not properties (Notion's, seen 2026-11-09).
 		delete(fetched, "displayProperties")
@@ -232,14 +232,25 @@ func mcpViewFetchNotionNames(
 }
 
 // mcpFormViewQuestions is a form view's questions as fetch names them, as
-// Notion's (seen 2026-11-05): a form nobody has asked anything of yet asks its
-// title. A question's settings beyond its name, as FORM QUESTIONS writes them,
-// show where they aren't a new question's.
+// Notion's (seen 2026-11-05): a form never set up asks what it starts with
+// on the screen (formStartQuestions) — a new one an agent made, its title
+// alone, named "Title". A question's settings beyond its name, as FORM
+// QUESTIONS writes them, show where they aren't a new question's.
 func mcpFormViewQuestions(
-	config map[string]any, properties []notionMCPDataSourceProperty, byID map[string]notionMCPDataSourceProperty,
+	app core.App, dataSourceID string, config map[string]any,
+	properties []notionMCPDataSourceProperty, byID map[string]notionMCPDataSourceProperty,
 ) []map[string]any {
 	questions := []map[string]any{}
-	for _, question := range mcpViewFormConfiguration(config).Questions {
+	form := mcpViewFormConfiguration(config)
+	if _, configured := config["leafenForm"]; !configured {
+		ordered, err := notionPublicOrderedProperties(app, dataSourceID, properties)
+		// dropped read: the API's order of the questions a form starts with only; unread, the schema's
+		if err != nil {
+			ordered = properties
+		}
+		form.Questions = formStartQuestions(config, ordered)
+	}
+	for _, question := range form.Questions {
 		property, known := byID[question.PropertyID]
 		if !known {
 			continue

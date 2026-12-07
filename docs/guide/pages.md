@@ -49,7 +49,8 @@ workspace's members, **Add verification**.
   the body instead, so nothing is lost.
 - **Add icon** gives the page a random emoji and opens the icon picker:
   **Emoji** (with **Filter**, **Random** and a skin tone), **Icons** (with a
-  color), and **Upload** for your own picture. **Remove** takes the icon away.
+  color, in groups such as **People** and **Objects** that the bar at the
+  foot jumps between), and **Upload** for your own picture. **Remove** takes the icon away.
   Choose the icon to change it.
 - **Add cover** gives the page a cover from the gallery. Hover over the cover
   for **Change**, **Reposition** (drag the picture, then **Save position**)
@@ -109,7 +110,9 @@ you can't edit has **Move to** and **Move to Trash** dimmed, their tips saying
 why, and goes into no database as its row either, dragged there from the
 sidebar or moved by an agent; whoever edits the page above moves it. A guest's page at the top of what
 is shared with them has no page above they edit, so it stays where it is,
-whether a guest or their agent asks.
+whether a guest or their agent asks. Offline, while the server hasn't yet said
+what you may do with a page, **Move to** and dragging its row follow whether
+you edit it, and the move goes to the server once it answers again.
 
 ## The sidebar's page menu
 

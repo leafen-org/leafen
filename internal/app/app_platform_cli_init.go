@@ -61,9 +61,12 @@ func appInitCommand() *cobra.Command {
 			}
 			out := command.OutOrStdout()
 			fmt.Fprintf(out, "wrote %s (%s, /apps/%s)\n\n", folder, id, slug)
-			fmt.Fprintf(out, "  leafen app dev %s        try it on a throwaway local Leafen\n", folder)
-			fmt.Fprintf(out, "  leafen app validate %s   check it as Leafen does\n", folder)
-			fmt.Fprintf(out, "  leafen app build %s      pack it into a .leafenapp file\n", folder)
+			// The next commands name the program as it is typed here; the
+			// README the folder keeps names leafen, as a document read on
+			// any computer does (docs/apps.md).
+			fmt.Fprintf(out, "  %s        try it on a throwaway local Leafen\n", leafenCommand("app dev "+folder))
+			fmt.Fprintf(out, "  %s   check it as Leafen does\n", leafenCommand("app validate "+folder))
+			fmt.Fprintf(out, "  %s      pack it into a .leafenapp file\n", leafenCommand("app build "+folder))
 			if worker {
 				fmt.Fprintln(out, "\nThe Go worker in worker/ builds to workers/main.wasm on each of these (Go 1.24 or later).")
 			}

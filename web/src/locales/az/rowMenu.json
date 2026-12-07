@@ -67,7 +67,7 @@
     "copyContents": "Tam giriş hüququ olmayan qonaq bu səhifənin məzmununu kopyalaya bilməz.",
     "export": "Tam giriş hüququ olmayan qonaq bu səhifəni ixrac edə bilməz.",
     "copyContentsOff": "İxrac təşkilatınız və ya bu səhifənin komanda sahəsi tərəfindən deaktiv edilib, ona görə məzmunu da kopyalana bilməz.",
-    "exportsOff": "İxrac təşkilatınız və ya bu səhifənin komanda məkanı tərəfindən deaktiv edilib.",
+    "exportsOff": "İxrac təşkilatınız və ya bu səhifənin komanda sahəsi tərəfindən deaktiv edilib.",
     "move": "Bu səhifəni köçürmək üçün tam giriş hüququ lazımdır.",
     "moveAbove": "Bu səhifəni köçürmək üçün ondan yuxarıdakı səhifəni redaktə etmək lazımdır.",
     "trash": "Bu səhifəni zibil qutusuna köçürmək onun üstündəki səhifəyə redaktə icazəsi tələb edir."
@@ -129,8 +129,12 @@
     "repliesAndMentions": "Cavablar və @xatırlatmalar",
     "allUpdates": "Bütün yeniləmələr",
     "shortAll": "Şərhlər",
+    "shortAllUpdates": "Hamısı",
     "shortMentions": "Qeyd etmələr",
     "allUpdatesHint": "Bütün şərhlər və xüsusiyyət dəyişiklikləri",
+    "importantUpdates": "Vacib yeniləmələr",
+    "shortImportant": "Vacib",
+    "importantUpdatesHint": "Bütün şərhlər, həmçinin status, təyin olunan şəxs və ya son tarix dəyişiklikləri",
     "loadFailed": "Yüklənə bilmədi"
   },
   "moveConfirm": {

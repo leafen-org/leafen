@@ -103,10 +103,13 @@ func mcpFetchParentTableHead(source string, shown int) string {
 }
 
 // mcpQueryDataSourcesDescription is notion-query-data-sources', with how its
-// times read and filter by day (person_clock.go).
+// times read and filter by day (person_clock.go) and how a SQL query's
+// results are read on.
 const mcpQueryDataSourcesDescription = "Read rows from one authorized Leafen data source or run bounded read-only logical SQL across explicitly authorized data sources. " +
 	"Times are in the time zone of the person this connection works as, SQL's as its wall-clock time: date() and bounds such as >= '2026-11-23' go by their day, as rows and view filters' days do. " +
-	"A data source in the trash reads its rows as they stood, with a warning saying so."
+	"A data source in the trash reads its rows as they stood, with a warning saying so. " +
+	"A formula's or a rollup's values are no SQL column, as in Notion's: SELECT * leaves them out, notion-fetch of the data source names them (notAvailableInQuerySql), and rows mode or view mode gives their values. " +
+	"A SQL query's results come 100 at a time from one reading: its next_cursor, given back as start_cursor, reads on. Without ORDER BY rows come newest first, as rows mode gives them, so rows added between pages read as separate queries with LIMIT and OFFSET move the later pages on; ORDER BY createdTime, url keeps the rows read before in their places."
 
 // mcpTimesOnClock says, after a SQLite table's head, which clock its times
 // are on (person_clock.go), the zone of the person the connection works as,

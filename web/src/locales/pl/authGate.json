@@ -3,6 +3,7 @@
   "pageWallTitle": "Już prawie gotowe!",
   "pageWall": "Zaloguj się, aby zobaczyć tę stronę w przestrzeni <name>{{workspace}}</name>",
   "pageWallShareHint": "Jeśli ktoś udostępnił tę stronę w internecie, poproś go o link, który dostał przez „Kopiuj link” w oknie udostępniania.",
+  "pageWallInviteHint": "Link zaproszenia dla gościa otworzy się tylko w całości, wraz z częścią od „#invitation=”.",
   "providerNotReady": "Ten dostawca logowania społecznościowego nie jest jeszcze gotowy",
   "signupRestricted": "Rejestracja na tym serwerze jest zamknięta zgodnie z polityką administratora. Aby otrzymać zaproszenie, poproś administratora lub osobę, która poleciła ci ten serwer.",
   "signupClosedWhoMay": "Rejestracja na tym serwerze jest zamknięta: konto może utworzyć tylko zaproszony adres lub dozwolony adres firmowy. Aby otrzymać zaproszenie, poproś administratora.",
@@ -26,7 +27,8 @@
   "nameInvitationExpired": "Minęło 7 dni ważności tego zaproszenia. Poproś osobę, która cię zaprosiła, o nowe.",
   "nameInvitationUnknown": "Nie można znaleźć tego zaproszenia. Sprawdź, czy cały link został skopiowany, lub poproś osobę, która cię zaprosiła, o nowe.",
   "inviteLinkOff": "Ten link zaproszenia został wyłączony. Poproś osobę, która go wysłała, o nowy.",
-  "inviteLinkUnknown": "Nie można znaleźć tego linku zaproszenia. Być może zastąpił go nowy link: poproś osobę, która go wysłała, o aktualny link.",
+  "inviteLinkUnknown": "Nie można znaleźć tego linku zaproszenia. Sprawdź, czy skopiowano cały link. Być może zastąpiono go nowym: poproś osobę, która go wysłała, o aktualny link.",
+  "inviteLinkCut": "Ten adres to link zaproszenia z brakującą częścią po „#”. Link zaproszenia otwiera się tylko w całości: otwórz cały otrzymany link lub poproś osobę, która go wysłała, o ponowne wysłanie.",
   "invitationWorkspaceDeleted": "Przestrzeń robocza tego zaproszenia została usunięta.",
   "invitationMemberAddsStopped": "Ten serwer nie pozwala teraz dodawać członków do przestrzeni roboczych, więc nie można użyć tego zaproszenia. Skontaktuj się z administratorem serwera.",
   "sessionEnded": "Twoja sesja wygasła lub została zakończona. Zaloguj się ponownie, aby wrócić do miejsca, w którym byłeś.",
@@ -148,7 +150,7 @@
     "agentIntro": "Aplikacja <client>{{client}}</client> prosi o połączenie z Leafen w twoim imieniu",
     "access": "W wybranych przestrzeniach roboczych może robić wszystko, co Ty możesz, w Twoim imieniu: czytać, edytować, a jeśli jesteś administratorem — zarządzać. Niewybrane przestrzenie robocze pozostają ukryte.",
     "agentAccess": "Działa jako Ty, z wszystkimi uprawnieniami, które masz w Leafen, we wszystkich Twoich przestrzeniach roboczych — może czytać, edytować, a jeśli jesteś administratorem, zarządzać — a pod zmianami, których dokonuje, widnieje Twoje imię. Możesz je w każdej chwili odłączyć w ustawieniach Leafen.",
-    "agentAccessGuest": "Działa jako Ty, gość w tym miejscu: tylko na stronach udostępnionych Tobie, czytając i edytując w takim zakresie, w jakim możesz, a przy tym, co zmienia, widnieje Twoje imię. Aby go odłączyć, poproś agenta, żeby to zrobił.",
+    "agentAccessGuest": "Działa jako Ty, gość w tej przestrzeni: tylko na stronach udostępnionych Ci, czytając i edytując w takim zakresie, w jakim możesz, a w zmianach widnieje Twoje imię. Połączenie możesz w każdej chwili rozłączyć w ustawieniach Leafen.",
     "agentRefusedGuest": "Jesteś tu gościem, a organizacja, która udostępniła Ci strony, wyłączyła agentów gości, więc Twój agent nie może się połączyć. Administrator w tej organizacji może ich ponownie włączyć.",
     "workspacesLegend": "Przestrzenie robocze do połączenia",
     "moreWorkspaces": "Pokaż więcej przestrzeni roboczych",
@@ -421,6 +423,8 @@
   "setupRestorePlaceUnreadable": "Nie udało się odczytać tego miejsca. Sprawdź jego adres lub ścieżkę oraz dane logowania.",
   "setupRestorePlaceInvalid": "Wskaż lokalizację, w której znajdują się kopie zapasowe. W przypadku folderu podaj pełną ścieżkę.",
   "setupRestoreUnavailable": "Nie można otworzyć tej kopii zapasowej lub nie zawiera ona tego, co podaje jej lista.",
+  "setupRestorePrimarySending": "Stary serwer zapisujący tę replikę nadal wysyła do niej zmiany, więc nie przejęto jej. Po przejęciu ten serwer nie będzie już zapisywać zmian. Najpierw go zatrzymaj i spróbuj ponownie albo wybierz „Przejmij mimo to”.",
+  "setupRestoreTakeOverAnyway": "Przejmij mimo to",
   "setupRestoreEarlierLeafen": "Ta kopia pochodzi ze starszego Leafen, którego ta wersja nie otwiera. Zacznij tu od nowa, a potem przenieś jego przestrzenie robocze po kolei: utwórz tu nową przestrzeń roboczą i uruchom ją przez „Przenieś z innego serwera”, następnie wklej otrzymany kod w ustawieniach przestrzeni roboczej starszego Leafen, w sekcji Przenieś tę przestrzeń roboczą.",
   "setupRestoreNewerLeafen": "Ta kopia pochodzi z nowszego Leafen niż ten. Zainstaluj tę wersję lub nowszą, a potem ją przywróć.",
   "setupRestoreAgentOpen": "Zostaw to agentowi",
@@ -516,5 +520,15 @@
   "twoStepConfirmCta": "Potwierdź i kontynuuj",
   "twoStepRecoveryTitle": "Zachowaj te kody odzyskiwania",
   "twoStepRecoveryBody": "Jeśli stracisz aplikację uwierzytelniającą, każdy z tych kodów zaloguje Cię jednorazowo zamiast kodu z aplikacji. Trzymaj je w miejscu innym niż to urządzenie.",
-  "twoStepContinue": "Kontynuuj"
+  "twoStepContinue": "Kontynuuj",
+  "providerChoice": {
+    "title": "Istnieje konto z tym adresem",
+    "body": "Na tym serwerze jest konto z adresem {{email}}, ale nie potwierdzono jeszcze, że ten adres należy do niego.",
+    "account": "Zaloguj się na to konto",
+    "accountHelp": "Jeśli to Twoje konto, zaloguj się do niego raz, używając jego kodu, hasła lub klucza dostępu. Sposób logowania, którego właśnie użyto, zostanie z nim połączony, a inne urządzenia pozostaną zalogowane.",
+    "newAccount": "Utwórz nowe konto",
+    "newAccountHelp": "Tamto konto pozostaje bez zmian; tylko ten adres przechodzi do nowego konta.",
+    "signInNotice": "Zaloguj się na konto o adresie {{email}}. Gdy to zrobisz, sposób logowania, którego właśnie użyto, zostanie z nim połączony.",
+    "otherAccount": "To inne konto. Zaloguj się na konto o adresie {{email}} lub utwórz nowe konto."
+  }
 }

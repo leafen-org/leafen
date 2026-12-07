@@ -3,6 +3,7 @@
   "pageWallTitle": "Malapit ka na!",
   "pageWall": "Mag-log in para makita ang page na ito sa <name>{{workspace}}</name>",
   "pageWallShareHint": "Kung may nagbahagi ng pahinang ito sa web, hingin sa kanila ang link na nakuha nila mula sa “Kopyahin ang link” sa window ng pagbabahagi.",
+  "pageWallInviteHint": "Ang link ng imbitasyon para sa guest ay mabubuksan lamang nang buo, kasama ang bahaging mula sa “#invitation=” pataas.",
   "providerNotReady": "Hindi pa handa ang social login provider na iyon",
   "signupRestricted": "Sarado ang sign-up sa server na ito ayon sa patakaran ng administrator. Para makakuha ng imbitasyon, tanungin ang administrator o ang taong nagsabi sa iyo tungkol sa server na ito.",
   "signupClosedWhoMay": "Sarado ang sign-up sa server na ito: tanging imbitadong address o pinapayagang address ng kumpanya ang makakagawa ng account. Para makakuha ng imbitasyon, tanungin ang administrator.",
@@ -26,7 +27,8 @@
   "nameInvitationExpired": "Ang imbitasyong ito ay lumampas na sa 7 araw. Humingi ng bago sa nag-imbita sa iyo.",
   "nameInvitationUnknown": "Hindi mahanap ang imbitasyong ito. Tingnan kung nakopya ang buong link, o humingi ng bago sa nag-imbita sa iyo.",
   "inviteLinkOff": "Ang link ng imbitasyong ito ay hindi na aktibo. Humingi ng bago sa nagpadala nito.",
-  "inviteLinkUnknown": "Hindi mahanap ang link ng imbitasyong ito. Maaaring napalitan na ito ng bago: humingi ng kasalukuyang link sa nagpadala nito.",
+  "inviteLinkUnknown": "Hindi mahanap ang link ng imbitasyong ito. Tingnan kung nakopya ang buong link. Maaaring napalitan na rin ito ng bago: hingin sa nagpadala ang kasalukuyang link.",
+  "inviteLinkCut": "Ang address na ito ay link ng imbitasyon na walang bahagi pagkatapos ng “#”. Ang link ng imbitasyon ay mabubuksan lamang nang buo: buksan ang buong link na natanggap mo, o hilingin sa nagpadala na ipadala itong muli.",
   "invitationWorkspaceDeleted": "Na-delete na ang workspace ng imbitasyong ito.",
   "invitationMemberAddsStopped": "Hindi pinapayagan ng server na ito ang mga workspace na magdagdag ng miyembro sa ngayon, kaya hindi magagamit ang imbitasyong ito. Kausapin ang administrator ng server.",
   "sessionEnded": "Nag-expire o tinapos ang login mo. Mag-log in ulit para makabalik ka sa dati mong lugar.",
@@ -144,7 +146,7 @@
     "agentIntro": "Hinihiling ng <client>{{client}}</client> na kumonekta sa Leafen bilang ikaw",
     "access": "Sa mga napiling workspace, kaya nitong gawin ang lahat ng kaya mo, bilang ikaw: magbasa, mag-edit at, kung administrator ka, mamahala. Mananatiling nakatago ang mga workspace na hindi mo pipiliin.",
     "agentAccess": "Gumagana ito bilang ikaw, kasama ang lahat ng kaya mong gawin sa Leafen, sa lahat ng workspace mo — pagbasa, pag-edit at, kung administrator ka, pamamahala — at nakalagay ang pangalan mo sa mga binabago nito. Maaari mo itong idiskonekta anumang oras sa mga setting ng Leafen.",
-    "agentAccessGuest": "Gumagana ito bilang ikaw, isang bisita dito: sa mga pahinang ibinahagi sa iyo lamang, nagbabasa at nag-e-edit hanggang sa lawak na pinapayagan ka, at nakalagay ang pangalan mo sa mga binabago nito. Para idiskonekta ito, hilingin ito sa agent.",
+    "agentAccessGuest": "Gumagana ito bilang ikaw, isang guest dito: sa mga pahinang ibinahagi lamang sa iyo, nagbabasa at nag-e-edit hangga’t pinapayagan ka, at nakalagay ang pangalan mo sa mga binabago nito. Maaari mo itong idiskonekta anumang oras sa mga setting ng Leafen.",
     "agentRefusedGuest": "Bisita ka rito, at pinatay ng organisasyong nagbahagi sa iyo ng mga pahina ang mga agent ng bisita, kaya hindi makakonekta ang agent mo. Maaaring i-on muli ng administrator doon ang mga ito.",
     "workspacesLegend": "Mga workspace na kokonektahin",
     "moreWorkspaces": "Ipakita ang higit pang workspace",
@@ -409,6 +411,8 @@
   "setupRestorePlaceUnreadable": "Hindi mabasa ang lugar na iyon. Tingnan ang address o path at ang mga detalye ng login nito.",
   "setupRestorePlaceInvalid": "Itukoy ang lugar kung nasaan ang mga backup. Para sa folder, gamitin ang buong path.",
   "setupRestoreUnavailable": "Hindi mabuksan ang backup na iyon o hindi tugma ang laman nito sa listahan.",
+  "setupRestorePrimarySending": "Ang lumang server na nagsusulat sa replica na ito ay nagpapadala pa rin ng mga pagbabago rito, kaya hindi ito na-take over. Kapag na-take over na, hindi na magse-save ng mga pagbabago ang server na iyon. Ihinto muna ito at subukan muli, o piliin ang “I-take over pa rin”.",
+  "setupRestoreTakeOverAnyway": "I-take over pa rin",
   "setupRestoreEarlierLeafen": "Ang backup na iyon ay mula sa mas lumang Leafen, na hindi kayang buksan ng bersyong ito. Magsimula na lang nang bago dito, pagkatapos ilipat ang mga workspace nito nang isa-isa: gumawa ng bagong workspace dito at simulan ito gamit ang “Ilipat mula sa ibang server”, pagkatapos i-paste ang code nito sa workspace settings ng mas lumang Leafen, sa ilalim ng “Ilipat ang workspace na ito”.",
   "setupRestoreNewerLeafen": "Ang backup na iyon ay mula sa mas bagong Leafen kaysa sa isang ito. I-install ang bersyong iyon o mas bago, pagkatapos i-restore ito.",
   "setupRestoreAgentOpen": "Ipaubaya sa agent",
@@ -500,5 +504,15 @@
   "twoStepConfirmCta": "Kumpirmahin at magpatuloy",
   "twoStepRecoveryTitle": "Itago ang mga recovery code na ito",
   "twoStepRecoveryBody": "Kung mawala ang authenticator app, makakapag-log in ka nang isang beses gamit ang bawat code sa halip na ang code ng app. Itago ang mga ito sa ibang lugar, hindi sa device na ito.",
-  "twoStepContinue": "Magpatuloy"
+  "twoStepContinue": "Magpatuloy",
+  "providerChoice": {
+    "title": "May account na may ganitong address",
+    "body": "May account sa server na ito na may {{email}}, pero hindi pa napatutunayang pag-aari nito ang address na iyon.",
+    "account": "Mag-log in sa account na iyon",
+    "accountHelp": "Kung sa iyo ito, mag-log in dito nang isang beses gamit ang code, password, o passkey nito. Ang paraang ginamit mo lang ay ikakabit dito, at mananatiling naka-log in ang iba pang device nito.",
+    "newAccount": "Gumawa ng bagong account",
+    "newAccountHelp": "Mananatili ang kabilang account gaya ng dati; ang address na ito lang ang ililipat sa bagong account.",
+    "signInNotice": "Mag-log in sa account na may {{email}}. Kapag nagawa mo iyon, ang paraang ginamit mo lang ay ikakabit dito.",
+    "otherAccount": "Iba ang account na iyon. Mag-log in sa account na may {{email}}, o gumawa ng bagong account."
+  }
 }

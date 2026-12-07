@@ -346,13 +346,14 @@ func databaseDependencyShiftOperation(
 // may not change (writable: the refusals their own edit of it meets) stays
 // where it is and moves no row past it, as Notion's (seen 2026-11-08); the
 // moves it would have made come back as denied, which the writer's notice
-// tells.
+// tells. A row the change makes that a link moves takes its dates as its
+// own, its move told apart (made).
 func expandDatabaseDependencyDateShifts(
 	app core.App,
 	pageID, owner string,
 	operations []graphOperation,
 	writable func(graphOperation) (bool, error),
-) ([]graphOperation, []graphOperation, error) {
+) ([]graphOperation, []graphOperation, []graphOperation, error) {
 	edited := map[string]bool{}
 	bySource := map[string][]*graphDatabaseRow{}
 	edgesBySource := map[string][]*graphDependencyEdge{}
@@ -368,7 +369,7 @@ func expandDatabaseDependencyDateShifts(
 			}
 		}
 	}
-	derived, denied := []graphOperation{}, []graphOperation{}
+	derived, denied, made := []graphOperation{}, []graphOperation{}, []graphOperation{}
 	// admit keeps a move the writer may make; one they may not is denied.
 	admit := func(operation graphOperation) (bool, error) {
 		allowed, err := writable(operation)
@@ -380,11 +381,11 @@ func expandDatabaseDependencyDateShifts(
 	for dataSourceID, rows := range bySource {
 		settings, err := loadDatabaseDependencyShiftSettings(app, owner, dataSourceID)
 		if err != nil {
-			return nil, nil, err
+			return nil, nil, nil, err
 		}
 		binding, bound, err := loadDatabaseDependencyRecord(app, pageID, dataSourceID)
 		if err != nil {
-			return nil, nil, err
+			return nil, nil, nil, err
 		}
 		if !bound || !settings.Enabled || settings.ShiftMode == "none" {
 			continue
@@ -395,7 +396,7 @@ func expandDatabaseDependencyDateShifts(
 		}
 		stored, err := loadDatabaseDependencyDateRows(app, owner, pageID, dataSourceID, settings, ids)
 		if err != nil {
-			return nil, nil, err
+			return nil, nil, nil, err
 		}
 		change := func(id string, before, after databaseTaskSpan) databaseDependencyDateChange {
 			return databaseDependencyDateChange{ID: id, before: before, after: after,
@@ -424,22 +425,16 @@ func expandDatabaseDependencyDateShifts(
 		visited := map[string]bool{}
 		moves, err := databaseDependencyLinkMoves(app, owner, pageID, binding, settings, rows, edgesBySource[dataSourceID], stored, spanOf, edited)
 		if err != nil {
-			return nil, nil, err
+			return nil, nil, nil, err
 		}
 		for _, move := range moves {
-			operation, err := databaseDependencyShiftOperation(settings, dataSourceID, move.row, move.after)
-			if err != nil {
-				return nil, nil, err
-			}
 			visited[move.row.ID] = true
-			if allowed, err := admit(operation); err != nil {
-				return nil, nil, err
-			} else if !allowed {
-				continue
-			}
-			derived = append(derived, operation)
-			queue = append(queue, change(move.row.ID, move.before, move.after))
 		}
+		writes, madeMoves, changes, err := databaseDependencyLinkMovesWritten(settings, dataSourceID, moves, rows, admit, change)
+		if err != nil {
+			return nil, nil, nil, err
+		}
+		derived, made, queue = append(derived, writes...), append(made, madeMoves...), append(queue, changes...)
 		for len(queue) > 0 {
 			count := min(len(queue), databaseDependencyDateReadWindow)
 			frontier := queue[:count]
@@ -448,7 +443,7 @@ func expandDatabaseDependencyDateShifts(
 			for {
 				neighbors, err := loadDatabaseDependencyDateNeighbors(app, owner, pageID, dataSourceID, binding.DataKey, settings, frontier, cursor)
 				if err != nil {
-					return nil, nil, err
+					return nil, nil, nil, err
 				}
 				for _, neighbor := range neighbors {
 					if edited[neighbor.ID] || visited[neighbor.ID] || neighbor.Position == "" {
@@ -473,10 +468,10 @@ func expandDatabaseDependencyDateShifts(
 					visited[neighbor.ID] = true
 					operation, err := databaseDependencyShiftOperation(settings, dataSourceID, neighbor, moved)
 					if err != nil {
-						return nil, nil, err
+						return nil, nil, nil, err
 					}
 					if allowed, err := admit(operation); err != nil {
-						return nil, nil, err
+						return nil, nil, nil, err
 					} else if !allowed {
 						continue
 					}
@@ -493,7 +488,7 @@ func expandDatabaseDependencyDateShifts(
 
 	}
 	if len(derived) == 0 {
-		return operations, denied, nil
+		return operations, denied, made, nil
 	}
-	return append(append(make([]graphOperation, 0, len(operations)+len(derived)), operations...), derived...), denied, nil
+	return append(append(make([]graphOperation, 0, len(operations)+len(derived)), operations...), derived...), denied, made, nil
 }

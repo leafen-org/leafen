@@ -141,6 +141,9 @@
     "filesRetry": "Pošalji ih ponovno",
     "filesRetrying": "Ponovno se šalju…",
     "filesAllIn": "Datoteke koje nisu stigle sada su na svojim mjestima.",
+    "someFailed_one": "{{failed}} od {{total}} stavki nije uvezena.",
+    "someFailed_few": "{{failed}} od {{total}} stavki nisu uvezene.",
+    "someFailed_other": "{{failed}} od {{total}} stavki nije uvezeno.",
     "unfinished": "Uvoz „{{names}}” nije dovršen — uvezeno je {{imported}} od {{total}}. Odaberite iste datoteke za isto mjesto da biste uvezli preostalih {{remaining}} datoteka.",
     "unfinishedSending": "Uvoz „{{names}}” nije dovršen — slanje je zaustavljeno na {{imported}} od {{total}}, pa još ništa nije uvezeno. Odaberite iste datoteke za isto mjesto da biste poslali preostalih {{remaining}} datoteka i uvezli ih.",
     "endedShort": "Uvezeno je {{imported}} od {{total}}. Odaberite iste datoteke za isto mjesto da biste uvezli preostalih {{remaining}} datoteka.",
@@ -504,7 +507,10 @@
     "dayOrderHint": "Ako je format datuma Dan/Mjesec/Godina ili Mjesec/Dan/Godina, čitaju se tim redoslijedom.",
     "numbersUnread_one": "{{count}} ćelija u „{{column}}” ne čita se kao broj, pa će ostati prazna.",
     "numbersUnread_few": "{{count}} ćelije u „{{column}}” ne čitaju se kao brojevi, pa će ostati prazne.",
-    "numbersUnread_other": "{{count}} ćelija u „{{column}}” ne čitaju se kao brojevi, pa će ostati prazne."
+    "numbersUnread_other": "{{count}} ćelija u „{{column}}” ne čitaju se kao brojevi, pa će ostati prazne.",
+    "automationsNotRun_one": "Ovaj CSV ima više od {{count}} retka pa se automatizacije baze podataka neće pokrenuti za retke koje doda.",
+    "automationsNotRun_few": "Ovaj CSV ima više od {{count}} retka pa se automatizacije baze podataka neće pokrenuti za retke koje doda.",
+    "automationsNotRun_other": "Ovaj CSV ima više od {{count}} redaka pa se automatizacije baze podataka neće pokrenuti za retke koje doda."
   },
   "tabs": {
     "browse": "Istraži",

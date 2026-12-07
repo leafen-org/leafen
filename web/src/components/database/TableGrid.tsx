@@ -511,7 +511,7 @@ export function TableGrid(props: TableGridProps) {
     Boolean(props.onOpenProperties), props.onlyTitle ?? "", columnReorder.dragging ?? ""].join("\n");
   function headRow(rowIds: readonly string[], entry?: { key: string; index: number; stack: string }) {
     const all = rowIds.length > 0 && rowIds.every((id) => selectedRows.has(id));
-    const some = rowIds.some((id) => selectedRows.has(id));
+    const some = selectedRows.size > 0 && rowIds.some((id) => selectedRows.has(id));
     const key = entry?.key ?? "", shape = `${headShape()}\n${entry?.index}\n${all}\n${some}\n${selectedRows.size > 0}\n${rowIds.length > 0}`;
     headRowIds.current.set(key, rowIds);
     const kept = heads.current.get(key);

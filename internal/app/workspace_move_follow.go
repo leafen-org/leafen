@@ -225,7 +225,8 @@ func turnOffMovedPublic(ctx context.Context, app core.App, workspaceID, pageID s
 	}
 	var site, link int
 	if err := app.DB().NewQuery(`SELECT
-			(SELECT COUNT(*) FROM {{leafen_public_sites}} WHERE [[workspace_id]] = {:workspaceId} AND [[root_page_id]] = {:pageId} AND [[published]] = 1),
+			(SELECT COUNT(*) FROM {{leafen_public_sites}} WHERE [[workspace_id]] = {:workspaceId} AND [[root_page_id]] = {:pageId}
+				AND [[root_container_id]] = '' AND [[published]] = 1),
 			(SELECT COUNT(*) FROM {{leafen_public_share_links}} WHERE [[workspace_id]] = {:workspaceId} AND [[root_page_id]] = {:pageId} AND [[web_enabled]] = 1)`).
 		Bind(dbx.Params{"workspaceId": workspaceID, "pageId": pageID}).Row(&site, &link); err != nil {
 		return err
@@ -245,6 +246,18 @@ func turnOffMovedPublic(ctx context.Context, app core.App, workspaceID, pageID s
 		}
 		input.RequestID, input.ExpectedRevision = "workspace-move-public:"+newDiagnosticReference(), stored.Revision
 		if _, _, err := executePublicMutation(ctx, app, ownerID, pageID, input); err != nil {
+			return err
+		}
+	}
+	// Its databases published alone are taken down too (database_share_publish.go).
+	databases := []string{}
+	if err := app.DB().NewQuery(`SELECT [[root_container_id]] FROM {{leafen_public_sites}} WHERE [[workspace_id]] = {:workspaceId}
+		AND [[root_page_id]] = {:pageId} AND [[root_container_id]] <> '' AND [[published]] = 1`).
+		Bind(dbx.Params{"workspaceId": workspaceID, "pageId": pageID}).Column(&databases); err != nil {
+		return err
+	}
+	for _, database := range databases {
+		if err := unpublishDatabaseAsOwner(app, ownerID, pageID, database); err != nil {
 			return err
 		}
 	}

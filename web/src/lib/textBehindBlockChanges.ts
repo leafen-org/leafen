@@ -6,7 +6,10 @@ import { bytesToBase64 } from "./collaborationCrdtCodec";
 
 // The longest this tab's text waits for its block changes; then it goes anyway.
 const TEXT_WAIT_LIMIT_MS = 1000;
-// The longest text gone with a change waits for its answer; then it goes to the room too.
+// The longest text gone with a change waits for its answer once the change
+// is sent; then it goes to the room too. Counted from when the change was cut,
+// the words of 30,000 lines pasted went alone 10 s on, the last of the paste's
+// changes, which took them, still waiting behind the others (2026-12-07).
 const RIDING_LIMIT_MS = 10_000;
 
 type UpdateSender = WebsocketProvider["_updateHandler"];
@@ -17,8 +20,8 @@ type UpdateSender = WebsocketProvider["_updateHandler"];
 // it from the server.
 type Batch = { updates: Uint8Array[]; ahead: BlockChangeOnItsWay[]; ready: boolean; riding: string | null; stored: boolean; at: number };
 
-/** Text that goes to the server with a block change: once answered, `stored` or not. */
-export type TextRiding = { text: BlockChangeText; answered(stored: boolean): void };
+/** Text that goes to the server with a block change: `going` as the change is sent; once answered, `stored` or not. */
+export type TextRiding = { text: BlockChangeText; going(): void; answered(stored: boolean): void };
 
 // The pages whose text waits here, by page, for the change that may take it.
 const holders = new Map<string, (mutationId: string) => TextRiding | null>();
@@ -52,14 +55,16 @@ export function textRidingWith(pageId: string, mutationId: string): TextRiding |
  * goes to the room once they are saved, or when that change didn't store it.
  * Text written later waits only for the changes made before it, and goes in
  * the order written. The page here shows its text at once; only the sending
- * waits, at most TEXT_WAIT_LIMIT_MS but for text gone with a change. What a
- * moment wrote is looked at once it ends, as an Undo writes its text before
- * its blocks. Each update goes to `kept`, the page's copy on this device,
- * as it goes, in the order written: kept as it was written, a tab opening
- * the page in this browser meanwhile drew it from the copy beside the
- * server's blocks from before it — a merged line beside its emptied one
- * (2026-11-13); the change it waits for keeps it in the outbox meanwhile.
- * Returns a function that sends what waits at once, as the page goes.
+ * waits, at most TEXT_WAIT_LIMIT_MS from when its moment ended but for text
+ * gone with a change. What a moment wrote is looked at once it ends, as an
+ * Undo writes its text before its blocks. Each update goes to `kept`, the
+ * page's copy on this device, as it goes, in the order written: kept as it
+ * was written, a tab opening the page in this browser meanwhile drew it from
+ * the copy beside the server's blocks from before it — a merged line beside
+ * its emptied one (2026-11-13); the change it waits for keeps it in the
+ * outbox meanwhile.
+ * Returns a function that sends what waits at once, as the page goes, but
+ * text gone with a change, which goes only with it (release).
  */
 export function holdTextBehindBlockChanges(provider: WebsocketProvider, document: Y.Doc, pageId: string, kept: (update: Uint8Array) => void) {
   const send: UpdateSender = provider._updateHandler;
@@ -80,10 +85,16 @@ export function holdTextBehindBlockChanges(provider: WebsocketProvider, document
   // written, however many came after it (2026-11-13: one wait for them all,
   // in a run of merges and Undos it sent the newest text a moment after it
   // was written, ahead of its blocks, about once a second).
+  // Text that waits for a block change still being collected here doesn't
+  // count its wait yet: that change goes in a frame or so, and the text with
+  // it (ride). Counted meanwhile, the words of 30,000 lines pasted in the Mac
+  // app went alone, ahead of their blocks, the frame after the paste coming
+  // more than a second after it (2026-12-07).
   const waitNoLonger = () => {
     window.clearTimeout(limit);
     limit = 0;
-    const waiting = (batch: Batch) => !batch.ready && !batch.riding && batch !== open;
+    const waiting = (batch: Batch) => !batch.ready && !batch.riding && batch !== open
+      && batch.ahead.every((change) => change.settled || change.mutationId !== null);
     const oldest = batches.find(waiting);
     if (!oldest) return;
     limit = window.setTimeout(() => {
@@ -93,9 +104,18 @@ export function holdTextBehindBlockChanges(provider: WebsocketProvider, document
       sendReady();
     }, Math.max(0, oldest.at + TEXT_WAIT_LIMIT_MS - performance.now()));
   };
+  // As the page goes, or its room closes: what waits goes at once, in its
+  // order, but text gone with a block change. That stays with its change —
+  // kept with it on this device, and stored with it wherever it is sent from
+  // — and is only kept in the page's copy here (and written down as the page
+  // goes, collaboration.ts): sent to the room, it reached the server ahead
+  // of the change's blocks, which then waited on the device for a tab to send
+  // them (2026-12-07: 30,000 lines pasted and the tab closed at once, their
+  // words on the server in 4 s, their blocks in 25).
   const release = () => {
     open = null;
     for (const batch of batches) {
+      if (batch.riding) batch.stored = true;
       batch.ready = true;
       batch.riding = null;
     }
@@ -105,6 +125,10 @@ export function holdTextBehindBlockChanges(provider: WebsocketProvider, document
     const batch = open;
     open = null;
     if (!batch) return;
+    // Its wait starts as the moment that wrote it ends: a paste of 30,000
+    // lines took its whole wait writing them, its words going ahead of the
+    // change they rode with, sent a frame later (2026-12-07).
+    batch.at = performance.now();
     batch.ahead = blockChangesOnTheirWay(pageId);
     if (batch.ahead.length) void Promise.all(batch.ahead.map(({ saved }) => saved)).then(() => {
       if (batch.riding || !batches.includes(batch)) return;
@@ -143,12 +167,17 @@ export function holdTextBehindBlockChanges(provider: WebsocketProvider, document
     }
     if (going.length === 0) return null;
     for (const batch of going) batch.riding = mutationId;
+    // What waits behind them counts its wait now that the changes ahead of it are on their way.
+    waitNoLonger();
     const withIt = going.findIndex((batch) => batch.ahead.some((change) => change.mutationId === mutationId));
     const typing = textOf(withIt < 0 ? going : going.slice(0, withIt));
     const words = withIt < 0 ? null : textOf(going.slice(withIt));
-    const unanswered = window.setTimeout(() => riding.answered(false), RIDING_LIMIT_MS);
+    let unanswered = 0;
     const riding: TextRiding = {
       text: blockChangeTextOf({ words: words ?? undefined, typing: typing ?? undefined }),
+      going() {
+        if (!unanswered) unanswered = window.setTimeout(() => riding.answered(false), RIDING_LIMIT_MS);
+      },
       answered(stored) {
         window.clearTimeout(unanswered);
         for (const batch of going) {

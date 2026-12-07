@@ -382,6 +382,8 @@
     "inlinePlacement": "inline",
     "label": "Bază de date",
     "unavailable": "Bază de date indisponibilă",
+    "noAccess": "Fără acces",
+    "noAccessBody": "Doar persoanele care pot deschide baza de date pe care o arată această vizualizare pot vedea ce conține.",
     "duplicating": "Se duplică…",
     "duplicateFailed": "Nu s-au putut duplica blocurile",
     "turnFailed": "Nu s-a putut transforma baza de date",

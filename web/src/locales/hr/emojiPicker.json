@@ -71,7 +71,18 @@
     },
     "chooseEachTime": "Pitaj svaki put",
     "noColor": "bez boje",
-    "colorChoicesLabel": "Boje ikone {{name}}"
+    "colorChoicesLabel": "Boje ikone {{name}}",
+    "groupsLabel": "Grupe ikona",
+    "groups": {
+      "people": "Ljudi",
+      "nature": "Životinje i priroda",
+      "food": "Hrana i piće",
+      "activity": "Aktivnosti",
+      "travel": "Putovanja i mjesta",
+      "objects": "Predmeti",
+      "shapes": "Strelice i oblici",
+      "symbols": "Simboli i kontrole"
+    }
   },
   "custom": {
     "uploadFailed": "Nije moguće prenijeti tu sliku",
@@ -107,5 +118,8 @@
   },
   "pageIconCard": {
     "title": "Ikona stranice"
+  },
+  "propertyIconCard": {
+    "title": "Ikona"
   }
 }

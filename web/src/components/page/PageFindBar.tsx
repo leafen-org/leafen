@@ -27,16 +27,33 @@ type HighlightRegistry = {
 };
 
 type HighlightApi = {
-  Highlight: new (...ranges: Range[]) => unknown;
+  Highlight: new (...ranges: AbstractRange[]) => unknown;
   registry: HighlightRegistry;
 };
 
 // A match drawn on the page, or one a part of the page found in its data
-// (drawn only once revealed).
+// (drawn only once revealed). A match in the page's text is a fixed range
+// (StaticRange): the browser follows each live Range through every change of
+// the page, and a short word's thousands of matches on a long page made each
+// line taken out pay for all of them (2026-12-06: a toggle of 3,000 lines
+// closed in 2 s after a find, 0.2 s without).
 type FindMatch = {
-  range(): Range | null;
+  range(): AbstractRange | null;
   reveal?(): void;
 };
+
+/** A live range over a match, to measure it where it is drawn now; null when its text has changed under it. */
+function measurable(range: AbstractRange) {
+  if (range instanceof Range) return range;
+  try {
+    const live = document.createRange();
+    live.setStart(range.startContainer, range.startOffset);
+    live.setEnd(range.endContainer, range.endOffset);
+    return live;
+  } catch {
+    return null;
+  }
+}
 
 export function selectedTextForPageFind(root: HTMLElement | null) {
   if (!root || typeof window === "undefined") return "";
@@ -56,7 +73,7 @@ export function selectedTextForPageFind(root: HTMLElement | null) {
 function pageFindApi(): HighlightApi | null {
   if (typeof window === "undefined" || typeof CSS === "undefined") return null;
   const registry = (CSS as unknown as { highlights?: HighlightRegistry }).highlights;
-  const Highlight = (window as unknown as { Highlight?: new (...ranges: Range[]) => unknown }).Highlight;
+  const Highlight = (window as unknown as { Highlight?: new (...ranges: AbstractRange[]) => unknown }).Highlight;
   return registry && Highlight ? { registry, Highlight } : null;
 }
 
@@ -131,9 +148,7 @@ function pageFindMatches(root: HTMLElement, query: string): FindMatch[] {
     takeSourcesBefore(node);
     const text = node.nodeValue ?? "";
     for (const match of pageFindTextRanges(text, query)) {
-      const range = document.createRange();
-      range.setStart(node, match.start);
-      range.setEnd(node, match.end);
+      const range = new StaticRange({ startContainer: node, startOffset: match.start, endContainer: node, endOffset: match.end });
       matches.push({ range: () => range });
     }
   }
@@ -147,7 +162,7 @@ function applyPageFindHighlights(matches: FindMatch[], activeIndex: number) {
   if (!api) return;
   api.registry.delete(FIND_MATCH_HIGHLIGHT);
   api.registry.delete(FIND_ACTIVE_HIGHLIGHT);
-  const drawn = matches.map((match) => match.range()).filter((range): range is Range => range !== null);
+  const drawn = matches.map((match) => match.range()).filter((range): range is AbstractRange => range !== null);
   if (drawn.length === 0) return;
   api.registry.set(FIND_MATCH_HIGHLIGHT, new api.Highlight(...drawn));
   const active = matches[activeIndex]?.range();
@@ -248,7 +263,8 @@ export function PageFindBar({
     let frames = 0;
     let frame = 0;
     const show = () => {
-      const range = match.range();
+      const found = match.range();
+      const range = found && measurable(found);
       if (!range) {
         if (++frames < 20) frame = window.requestAnimationFrame(show);
         return;

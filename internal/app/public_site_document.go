@@ -182,7 +182,7 @@ func publicSiteDocumentHTML(
 		title = publicHeadTitleOrProduct(closedMentionsInTitle(pageTitle, language))
 	}
 	if description == "" {
-		description = publicPageDescription(app, site.WorkspaceID, pageID)
+		description = publicHeadDescription(app, authorization, pageID)
 	}
 	siteURL, coverPage := origin+"/site/"+url.PathEscape(slug), ""
 	if !first {
@@ -199,7 +199,7 @@ func publicSiteDocumentHTML(
 			`<link rel="icon" href="`+html.EscapeString(assetURL+publicSiteAssetFavicon)+`" />`, 1)
 	}
 	// The shape its page is drawn in, for the screen shown while it comes (public_opening_shape.go).
-	extra := publicOpeningShapeHead(app, pageID)
+	extra := publicHeadOpeningShape(app, authorization, pageID)
 	if !site.AllowIndexing {
 		extra = append(extra, `<meta name="robots" content="noindex" />`)
 	}

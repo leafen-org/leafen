@@ -3,6 +3,7 @@
   "pageWallTitle": "Je bent er bijna!",
   "pageWall": "Log in om deze pagina in <name>{{workspace}}</name> te bekijken",
   "pageWallShareHint": "Als iemand deze pagina op het web heeft gedeeld, vraag diegene dan om de link die zij kregen via ‘Link kopiëren’ in het venster Delen.",
+  "pageWallInviteHint": "Een uitnodigingslink voor gasten werkt alleen in zijn geheel, met het deel vanaf “#invitation=”.",
   "providerNotReady": "Die aanbieder voor sociaal inloggen is nog niet beschikbaar",
   "signupRestricted": "Registreren op deze server is gesloten door het beleid van de beheerder. Vraag een beheerder of de persoon die je over deze server heeft verteld om een uitnodiging.",
   "signupClosedWhoMay": "Registreren op deze server is gesloten: alleen een uitgenodigd adres of een toegestaan bedrijfsadres kan een account aanmaken. Vraag de beheerder om een uitnodiging.",
@@ -26,7 +27,8 @@
   "nameInvitationExpired": "Deze uitnodiging is na 7 dagen verlopen. Vraag degene die je heeft uitgenodigd om een nieuwe.",
   "nameInvitationUnknown": "Deze uitnodiging kan niet worden gevonden. Controleer of de hele link is gekopieerd, of vraag degene die je heeft uitgenodigd om een nieuwe.",
   "inviteLinkOff": "Deze uitnodigingslink is uitgeschakeld. Vraag degene die hem heeft gestuurd om een nieuwe.",
-  "inviteLinkUnknown": "Deze uitnodigingslink kan niet worden gevonden. Mogelijk is hij vervangen door een nieuwe: vraag degene die hem heeft gestuurd om de huidige link.",
+  "inviteLinkUnknown": "Deze uitnodigingslink is niet gevonden. Controleer of de hele link is gekopieerd. Misschien is hij vervangen door een nieuwe: vraag degene die hem heeft gestuurd om de huidige link.",
+  "inviteLinkCut": "Dit adres is een uitnodigingslink zonder het deel na “#”. Een uitnodigingslink werkt alleen in zijn geheel: open de hele link die je hebt gekregen, of vraag degene die hem heeft gestuurd om hem opnieuw te sturen.",
   "invitationWorkspaceDeleted": "De workspace van deze uitnodiging is verwijderd.",
   "invitationMemberAddsStopped": "Deze server staat op dit moment niet toe dat workspaces leden toevoegen, dus deze uitnodiging kan niet worden gebruikt. Vraag het de beheerder van de server.",
   "sessionEnded": "Je login is verlopen of beëindigd. Log opnieuw in om terug te gaan naar waar je was.",
@@ -144,7 +146,7 @@
     "agentIntro": "<client>{{client}}</client> wil als jou verbinding maken met Leafen",
     "access": "In de geselecteerde workspaces kan de app alles wat jij kunt, namens jou: lezen, bewerken en, als je beheerder bent, beheren. Workspaces die je niet selecteert, blijven verborgen.",
     "agentAccess": "Het werkt namens jou, met alles wat je in Leafen kunt doen, in al je workspaces — lezen, bewerken en, als je beheerder bent, beheren — en je naam staat op wat het wijzigt. Je kunt het op elk gewenst moment loskoppelen via de instellingen van Leafen.",
-    "agentAccessGuest": "Het werkt als jou, een gast hier: alleen op de pagina's die met je zijn gedeeld, en het leest en bewerkt voor zover je dat mag, met jouw naam op wat het wijzigt. Wil je de verbinding verbreken, vraag dat dan aan de agent.",
+    "agentAccessGuest": "Het werkt als jij, een gast hier: alleen op pagina's die met je zijn gedeeld, en het leest en bewerkt alleen wat jij mag. Wat het wijzigt, staat op jouw naam. Je kunt de verbinding altijd verbreken in de instellingen van Leafen.",
     "agentRefusedGuest": "Je bent hier een gast, en de organisatie die pagina's met je heeft gedeeld, heeft agents van gasten uitgeschakeld, dus een agent van jou kan geen verbinding maken. Een beheerder daar kan ze weer inschakelen.",
     "workspacesLegend": "Workspaces om te koppelen",
     "moreWorkspaces": "Meer workspaces tonen",
@@ -409,6 +411,8 @@
   "setupRestorePlaceUnreadable": "Kon die locatie niet lezen. Controleer het adres of pad en de inloggegevens.",
   "setupRestorePlaceInvalid": "Geef de plaats op waar de back-ups staan. Voor een map is dat het volledige pad.",
   "setupRestoreUnavailable": "Die back-up kan niet worden geopend of bevat niet wat de lijst aangeeft.",
+  "setupRestorePrimarySending": "De oude server die deze replica schrijft, stuurt er nog steeds wijzigingen naartoe, dus is hij niet overgenomen. Zodra hij is overgenomen, slaat die server geen wijzigingen meer op. Stop hem eerst en probeer het opnieuw, of kies “Toch overnemen”.",
+  "setupRestoreTakeOverAnyway": "Toch overnemen",
   "setupRestoreEarlierLeafen": "Die back-up komt van een eerdere Leafen, die deze versie niet opent. Begin hier in plaats daarvan opnieuw en verplaats de workspaces een voor een: maak hier een nieuwe workspace aan en start die met “Verplaatsen vanaf een andere server”, en plak de code ervan in de workspace-instellingen van de eerdere Leafen, onder Deze workspace verplaatsen.",
   "setupRestoreNewerLeafen": "Die back-up komt van een nieuwere Leafen dan deze. Installeer die versie of een latere en herstel hem dan.",
   "setupRestoreAgentOpen": "Aan een agent overlaten",
@@ -500,5 +504,15 @@
   "twoStepConfirmCta": "Bevestigen en doorgaan",
   "twoStepRecoveryTitle": "Bewaar deze herstelcodes",
   "twoStepRecoveryBody": "Als je de verificator-app kwijtraakt, kun je met elke code één keer inloggen in plaats van met de code van de app. Bewaar ze ergens anders dan op dit apparaat.",
-  "twoStepContinue": "Ga verder"
+  "twoStepContinue": "Ga verder",
+  "providerChoice": {
+    "title": "Een account heeft dit adres",
+    "body": "Een account op deze server heeft {{email}}, maar dat adres is nog niet als het zijne bevestigd.",
+    "account": "Log in bij dat account",
+    "accountHelp": "Is het jouw account, log dan één keer in met de code, het wachtwoord of de passkey ervan. De manier waarop je net bent ingelogd, wordt eraan gekoppeld en de andere apparaten blijven ingelogd.",
+    "newAccount": "Een nieuw account aanmaken",
+    "newAccountHelp": "Het andere account blijft zoals het is; alleen dit adres verhuist naar het nieuwe.",
+    "signInNotice": "Log in bij het account met {{email}}. Zodra je dat doet, wordt de manier waarop je net bent ingelogd eraan gekoppeld.",
+    "otherAccount": "Dat is een ander account. Log in bij het account met {{email}} of maak een nieuw account aan."
+  }
 }

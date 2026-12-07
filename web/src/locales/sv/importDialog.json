@@ -118,7 +118,7 @@
   "batch": {
     "failedTitle": "Det gick inte att importera",
     "backToApp": "Tillbaka till Leafen",
-    "archiveRoot": "Importera {{name}} {{date}}",
+    "archiveRoot": "Import {{name}} {{date}}",
     "failed": "Misslyckades",
     "skipped": "Stöds inte",
     "tooLarge": "Filen eller dess text är större än 50 MiB.",
@@ -137,6 +137,8 @@
     "filesRetry": "Skicka dem igen",
     "filesRetrying": "Skickar dem igen …",
     "filesAllIn": "De filer som inte kom med ligger nu på sina platser.",
+    "someFailed_one": "{{failed}} av {{total}} kom inte in.",
+    "someFailed_other": "{{failed}} av {{total}} kom inte in.",
     "unfinished": "Importen av ”{{names}}” slutfördes inte – {{imported}} av {{total}} har importerats. Välj samma filer till samma plats igen för att importera de återstående {{remaining}}.",
     "unfinishedSending": "Importen av ”{{names}}” slutfördes inte – överföringen stannade vid {{imported}} av {{total}}, så ingenting har importerats ännu. Välj samma filer till samma plats igen för att skicka de återstående {{remaining}} och importera dem.",
     "endedShort": "{{imported}} av {{total}} har importerats. Välj samma filer till samma plats igen för att importera de återstående {{remaining}}.",
@@ -447,7 +449,9 @@
     "monthFirst": "månad/dag",
     "dayOrderHint": "Ett datumformat som dag/månad/år eller månad/dag/år läser dem i den ordningen.",
     "numbersUnread_one": "{{count}} cell i ”{{column}}” läses inte som ett tal och lämnas därför tom.",
-    "numbersUnread_other": "{{count}} celler i ”{{column}}” läses inte som tal och lämnas därför tomma."
+    "numbersUnread_other": "{{count}} celler i ”{{column}}” läses inte som tal och lämnas därför tomma.",
+    "automationsNotRun_one": "Den här CSV-filen har fler än {{count}} rad, så databasens automatiseringar körs inte för de rader som läggs till.",
+    "automationsNotRun_other": "Den här CSV-filen har fler än {{count}} rader, så databasens automatiseringar körs inte för de rader som läggs till."
   },
   "tabs": {
     "browse": "Upptäck",

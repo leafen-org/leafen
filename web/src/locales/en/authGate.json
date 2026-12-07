@@ -3,6 +3,7 @@
   "pageWallTitle": "You’re almost there!",
   "pageWall": "Log in to see this page in <name>{{workspace}}</name>",
   "pageWallShareHint": "If someone shared this page on the web, ask them for the link they got from “Copy link” in the share window.",
+  "pageWallInviteHint": "A guest invite link opens only whole, with its part from “#invitation=” on.",
   "providerNotReady": "That social login provider is not ready",
   "signupRestricted": "Sign-up on this server is closed by the administrator’s policy. To get an invitation, ask an administrator or the person who told you about this server.",
   "signupClosedWhoMay": "Sign-up on this server is closed: only an invited address or an allowed company address can create an account. To get an invitation, ask the administrator.",
@@ -26,7 +27,8 @@
   "nameInvitationExpired": "This invitation is past its 7 days. Ask whoever invited you for a new one.",
   "nameInvitationUnknown": "This invitation can’t be found. Check the whole link was copied, or ask whoever invited you for a new one.",
   "inviteLinkOff": "This invite link was turned off. Ask whoever sent it for a new one.",
-  "inviteLinkUnknown": "This invite link can’t be found. It may have been replaced by a new one: ask whoever sent it for the current link.",
+  "inviteLinkUnknown": "This invite link can’t be found. Check the whole link was copied. It may also have been replaced by a new one: ask whoever sent it for the current link.",
+  "inviteLinkCut": "This address is an invite link without its part after “#”. An invite link opens only whole: open the whole link you got, or ask whoever sent it to send it again.",
   "invitationWorkspaceDeleted": "This invitation’s workspace has been deleted.",
   "invitationMemberAddsStopped": "This server doesn’t let workspaces add members right now, so this invitation can’t be used. Ask the server’s administrator.",
   "sessionEnded": "Your login expired or was ended. Log in again to go back to where you were.",
@@ -144,7 +146,7 @@
     "agentIntro": "<client>{{client}}</client> asks to connect to Leafen as you",
     "access": "In the selected workspaces it can do everything you can, as you: read, edit and, if you’re an administrator, manage. Workspaces you don’t select stay hidden.",
     "agentAccess": "It works as you, with everything you can do in Leafen, in all your workspaces — read, edit and, if you’re an administrator, manage — your name on what it changes. You can disconnect it anytime in Leafen’s settings.",
-    "agentAccessGuest": "It works as you, a guest here: only on the pages shared with you, reading and editing as far as you may, your name on what it changes. To disconnect it, ask it to.",
+    "agentAccessGuest": "It works as you, a guest here: only on the pages shared with you, reading and editing as far as you may, your name on what it changes. You can disconnect it anytime in Leafen’s settings.",
     "agentRefusedGuest": "You’re a guest here, and the organization that shared pages with you has turned guests’ agents off, so an agent of yours can’t connect. An administrator there can turn them back on.",
     "workspacesLegend": "Workspaces to connect",
     "moreWorkspaces": "Show more workspaces",
@@ -409,6 +411,8 @@
   "setupRestorePlaceUnreadable": "Couldn’t read that place. Check its address or path and its login details.",
   "setupRestorePlaceInvalid": "Name the place the backups are in. A folder takes its full path.",
   "setupRestoreUnavailable": "That backup can’t be opened or doesn’t hold what its list says.",
+  "setupRestorePrimarySending": "The old server that writes this replica is still sending changes to it, so it wasn’t taken over. Once taken over, that server saves no more changes. Stop it first and try again, or choose “Take over anyway”.",
+  "setupRestoreTakeOverAnyway": "Take over anyway",
   "setupRestoreEarlierLeafen": "That backup is from an earlier Leafen, which this version doesn’t open. Start fresh here instead, then move its workspaces over one by one: make a new workspace here and start it with “Move from another server”, then paste its code in the earlier Leafen’s workspace settings, under Move this workspace.",
   "setupRestoreNewerLeafen": "That backup is from a newer Leafen than this one. Install that version or a later one, then restore it.",
   "setupRestoreAgentOpen": "Leave it to an agent",
@@ -500,5 +504,15 @@
   "twoStepConfirmCta": "Confirm and continue",
   "twoStepRecoveryTitle": "Keep these recovery codes",
   "twoStepRecoveryBody": "If you lose the authenticator app, each code logs you in once instead of the app’s code. Keep them somewhere other than this device.",
-  "twoStepContinue": "Continue"
+  "twoStepContinue": "Continue",
+  "providerChoice": {
+    "title": "An account has this address",
+    "body": "An account on this server has {{email}}, but that address hasn’t been shown to be its own yet.",
+    "account": "Log in to that account",
+    "accountHelp": "If it’s yours, log in to it once with its code, password or passkey. The way you just used is joined to it, and its other devices stay logged in.",
+    "newAccount": "Make a new account",
+    "newAccountHelp": "The other account stays as it is; only this address moves to the new one.",
+    "signInNotice": "Log in to the account with {{email}}. Once you do, the way you just used is joined to it.",
+    "otherAccount": "That’s a different account. Log in to the account with {{email}}, or make a new account."
+  }
 }

@@ -9,6 +9,7 @@ import {
 import { newId } from "@/lib/ids";
 import { onNoticeArrival, onUnreadCountChange } from "@/lib/noticeArrivals";
 import { holdOwnWrite, readAfterOwnWrites } from "@/lib/ownWritesInFlight";
+import { useListHoldUnderPointer } from "@/lib/listHoldUnderPointer";
 import { isServerUnreachable } from "@/lib/serverReach";
 import { useReadAgainWhenAnswered } from "@/lib/unansweredRead";
 import type { Session } from "@/types";
@@ -154,23 +155,32 @@ export function useUpdatesPanelController({
     };
   }, [readTurn, session, state, workspaceId]);
 
-  const reconcile = useCallback(async (generation: number) => {
+  // A read asked for from outside (`again`, which asks it once more) waits
+  // while a pointer rests on the list, so a row aimed at stays under it
+  // (lib/listHoldUnderPointer.ts); one after this tab's own change shows at once.
+  const hold = useListHoldUnderPointer();
+  const { settle } = hold;
+  const reconcile = useCallback(async (generation: number, again?: () => void) => {
     try {
       const result = await readInbox(session, workspaceId, state);
       if (generationRef.current !== generation) return;
-      snapshotRef.current = result;
-      setSnapshot(result);
+      const show = () => {
+        snapshotRef.current = result;
+        setSnapshot(result);
+      };
+      if (again) settle(show, again);
+      else show();
     } catch {
       // Keep the last coherent snapshot; the next arrival or badge change reads again.
     }
-  }, [session, state, workspaceId]);
+  }, [session, settle, state, workspaceId]);
   // An open inbox shows a notice as it comes, and whatever the badge learned
   // while the app was away or on the open page — more, or fewer (noticeArrivals.ts).
   // Its own read or archive moves the badge too, whose change would read the
   // list back before the server has it: the read waits for this tab's
   // changes on their way (lib/ownWritesInFlight.ts).
   useEffect(() => {
-    const readOnce = readAfterOwnWrites(() => reconcile(generationRef.current));
+    const readOnce: () => void = readAfterOwnWrites(() => reconcile(generationRef.current, readOnce));
     const readAgain = (cameIn: string) => {
       if (cameIn === workspaceId) readOnce();
     };
@@ -351,5 +361,7 @@ export function useUpdatesPanelController({
   return {
     archiveAll, archiveNotification, loading, loadingMore, loadMore, markAllRead, markRead, markUnread, snapshot, unarchiveNotification,
     unanswered,
+    /** For the list's element: what comes from outside waits while a pointer rests on it. */
+    listHold: hold.bind,
   };
 }

@@ -92,7 +92,7 @@ func commentNotificationFollowersAfter(
 	case commentTargetPage, "":
 		levels, followedPageID = []string{pageNotificationAllComments}, comment.PageID
 	case commentTargetDatabaseRow:
-		levels, followedPageID = []string{databaseRowNotificationAllUpdates, pageNotificationAllComments}, comment.TargetID
+		levels, followedPageID = []string{databaseRowNotificationAllUpdates, databaseRowNotificationImportantUpdates, pageNotificationAllComments}, comment.TargetID
 	}
 	for _, level := range levels {
 		if err := read(`

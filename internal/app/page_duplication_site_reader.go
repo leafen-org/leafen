@@ -59,6 +59,11 @@ func mapPageDuplicationBlocks(
 	blocks []pageDuplicationSourceBlock,
 	now int64,
 ) error {
+	// A database copied alone takes its block alone (public_database_duplicate.go).
+	blocks, err := pageDuplicationMapsBlocks(app, job, item, blocks)
+	if err != nil {
+		return err
+	}
 	// A visitor's copy leaves suggested blocks and all inside them behind:
 	// without a copy, neither is written.
 	suggested := map[string]struct{}{}
@@ -67,7 +72,6 @@ func mapPageDuplicationBlocks(
 		for index, block := range blocks {
 			ids[index] = block.ID
 		}
-		var err error
 		if suggested, err = blocksInSuggestions(app, ids); err != nil {
 			return err
 		}

@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import type { Session } from "@/types";
 import { opensPageUpdates } from "@/lib/pageAnalyticsPanelService";
+import { useDatabaseLastEdit } from "@/lib/pageEditedActivity";
 import { usePageEditedAt } from "@/lib/pageEditedHere";
 import { type TopBarActivitySource, useTopBarActivityCard } from "./TopBarActivityCard";
 import { useEditedLabel } from "./topBarEditedLabel";
@@ -71,10 +72,13 @@ export function useBarRoom(node: HTMLElement | null, minWidth: number) {
  * A page's, drawn again alone as the page is edited here (lib/pageEditedHere.ts):
  * pressed, its updates for one who may edit the page (opensPageUpdates); under
  * the pointer, its activity read again from the server (TopBarActivityCard).
+ * An inline database opened alone (`database`) shows its own last edit, never
+ * its page's (useDatabaseLastEdit), with no card of its page's activity.
  */
-export function PageEditedTime({ page, session, canEdit, onOpenUpdates }: {
-  page: TopBarActivitySource["page"]; session: Session; canEdit: boolean; onOpenUpdates(): void;
+export function PageEditedTime({ page, database, session, canEdit, onOpenUpdates }: {
+  page: TopBarActivitySource["page"]; database?: string; session: Session; canEdit: boolean; onOpenUpdates(): void;
 }) {
-  return <TopBarEditedTime updatedAt={usePageEditedAt(page)} onOpenUpdates={opensPageUpdates(canEdit) ? onOpenUpdates : undefined}
-    activity={{ session, page, fresh: true }} data-topbar-edited-time />;
+  const pageEditedAt = usePageEditedAt(page), databaseEdited = useDatabaseLastEdit(session, page.id, database, Boolean(database));
+  return <TopBarEditedTime updatedAt={database ? databaseEdited?.updatedAt ?? "" : pageEditedAt} onOpenUpdates={opensPageUpdates(canEdit) ? onOpenUpdates : undefined}
+    activity={database ? undefined : { session, page, fresh: true }} data-topbar-edited-time />;
 }

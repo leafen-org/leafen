@@ -62,15 +62,21 @@ function wordStarts(text: string, typed: string) {
  * on pages five minutes old and more, in the business
  * trial workspace; a free one the same): `lead`, a title leading the results
  * (searchLead.ts), the words its search answered by, whole
- * (searchLeadRanges); `typedStart`, a result's title found by several words
- * (searchTitleTypedStart) or a line of a body (searchTypedStart), the last
+ * (searchLeadRanges); `typedStart`, a result's title holding another of
+ * several words whole (searchTitleTypedStart) or a line of a body
+ * (searchTypedStart), the last
  * word typed marking the letters it typed at the start of a word ("jx plumb"
  * "w2496 [jx] 71834 [plumb]ert", "zz vexlo" "[vexlo]rran", "zz 7123"
  * "[7123]4", "grindles li" "[li]ne", "zz v" "[v]exlorran"; not inside a word
  * — "orran" — nor typed before another — "vexlo zz"; one word alone, "plumb",
  * marks no title so).
  */
-export type SearchMarkStarts = { lead?: boolean; typedStart?: string };
+export type SearchMarkStarts = {
+  lead?: boolean;
+  typedStart?: string;
+  /** A line's typed start only right after this word of the query, the one typed before it (searchTypedAfter). */
+  typedAfter?: string;
+};
 
 /**
  * Where the search window marks its query in a text, as Notion's search
@@ -102,18 +108,29 @@ function wholeRanges(text: string, word: MarkWord, tokens: MarkTokens): Canonica
     || englishStem(token.text.normalize("NFC").toLowerCase()) === word.stem);
 }
 
+/** Whether the word right before a place in a text's tokens, spaces or marks between, is a word of the query: whole, or ending a run of a script written without spaces. */
+function followsWord(at: number, word: MarkWord, tokens: MarkTokens) {
+  const before = tokens.filter((token) => token.word && token.end <= at).at(-1);
+  if (!before) return false;
+  const folded = foldSearchText(before.text);
+  if (word.paired) return folded.endsWith(word.folded);
+  return folded === word.folded || englishStem(before.text.normalize("NFC").toLowerCase()) === word.stem;
+}
+
 /** searchMarkRanges, each range with the query word it marks, and whether it stands alone, not in a run: a word's start, a part of a word typed. */
 function wordRanges(text: string, query: string, starts: SearchMarkStarts) {
   const words = markWords(query);
   if (!words.length || !text) return [];
   const tokens = markTokens(text);
   const typedStart = starts.typedStart?.normalize("NFC").toLowerCase();
+  const after = starts.typedAfter ? markWords(starts.typedAfter).find((word) => !word.part) : undefined;
   const ranges: Array<CanonicalTextRange & { word: number; alone?: true; part?: true }> = [];
   for (const [index, word] of words.entries()) {
     const whole = wholeRanges(text, word, tokens);
     // The letters typed, where they stand as written.
     if (word.lineStart && word.typed === typedStart) for (const token of tokens) {
       if (!token.word || !wordStarts(token.text.normalize("NFC"), word.typed)) continue;
+      if (after && !followsWord(token.start, after, tokens)) continue;
       if (!whole.some((range) => range.start === token.start) && token.text === token.text.normalize("NFC")) {
         ranges.push({ start: token.start, end: token.start + word.typed.length, word: index, alone: true });
       }
@@ -183,11 +200,12 @@ export function searchTextHoldsWritten(text: string, keyword: string) {
 
 /**
  * Whether a result's title holds a keyword of a query only as the start of a
- * word it marks so: the last word typed of several (searchTitleTypedStart —
- * "gri" in "w2474 qa [gri]ndlewick" for "line gri").
+ * word it marks so: the last word typed of several, beside another it holds
+ * whole (searchTitleTypedStart — "snorq" in "w3630 [brimvatel] [snorq]uentil
+ * 셋" for "brimvatel zelpodrin snorq").
  */
 export function searchTitleHoldsStart(title: string, query: string, keyword: string) {
-  const typed = searchTitleTypedStart(query);
+  const typed = searchTitleTypedStart(query, title);
   const word = markWords(keyword).find((candidate) => !candidate.part);
   return Boolean(typed && word && word.typed === typed) && startsOnly(title, word!, markTokens(title));
 }
@@ -196,32 +214,54 @@ export function searchTitleHoldsStart(title: string, query: string, keyword: str
  * The last word typed of several, which a result's title marks by the
  * letters it starts a word with, as Notion's rows found by its server mark it
  * (seen 2026-11-24 in two tabs: "jx plumb" "w2496 [jx] 71834 [plumb]ert",
- * "plumb" alone nothing in it); none after a closing quote. A title leading
- * the results marks the words its search answered by instead (searchLead.ts).
+ * "plumb" alone nothing in it) — where the title holds another of the words
+ * whole: a title the last word's start alone answers marks nothing (seen
+ * 2026-12-05 in two tabs: "brimvatel snorq" and "brimvatel zelpodrin snorq"
+ * "w3630 [brimvatel] [snorq]uentil 셋", its body holding "zelpodrin";
+ * "fendrupax snorq", "zelpodrin snorq" and "klavrodt snorq" nothing in
+ * "w3630 snorquentil 제목 둘" nor in "… brimvatel snorquentil 셋", found by
+ * their bodies or not); none after a closing quote. A title leading the
+ * results marks the words its search answered by instead (searchLead.ts).
  */
-export function searchTitleTypedStart(query: string) {
+export function searchTitleTypedStart(query: string, title: string) {
   if (/["“”]\s*$/u.test(query)) return undefined;
   const words = markWords(query).filter((word) => !word.part);
   const word = words.at(-1);
   // A common English word doesn't count ("the plumb" marks nothing in "w2496 jx 71834 plumbert", seen 2026-11-24).
-  return words.filter((other) => !searchCommonWord(other.typed)).length > 1 && word?.lineStart ? word.typed : undefined;
+  if (words.filter((other) => !searchCommonWord(other.typed)).length < 2 || !word?.lineStart) return undefined;
+  const tokens = markTokens(title);
+  return words.slice(0, -1).some((other) => wholeRanges(title, other, tokens).length > 0) ? word.typed : undefined;
 }
 
 /**
  * The last word typed, which a line marks by the start of a word it starts
- * (SearchMarkStarts.typedStart), where the title shown beside the line holds
- * it neither whole nor as a word's start ("line gri" marks nothing in
- * "grindle line one" under "w2474 qa grindlewick"), nor its place whole;
- * none after a closing quote.
+ * (SearchMarkStarts.typedStart) — of several, only right after the word
+ * typed before it (searchTypedAfter) — where the title shown beside the line
+ * marks it neither whole nor by its start, nor its place whole; none after a
+ * closing quote. Seen 2026-12-05 in two tabs: "trabelquin snorq" marks
+ * "[trabelquin] [snorq]ueline 본문 줄" under "w3630 snorquentil 넷", whose
+ * title marks nothing (searchTitleTypedStart), and nothing of "snorqueline
+ * trabelquin 거꾸로 줄" nor of "trabelquin 가운데 낱말 snorqueline 떨어진 줄";
+ * "quembrast vorkel" "[quembrast] [vorkel]line" — as "zz vexlo" "zz
+ * [vexlo]rran zz" and "line gri" nothing in "grindle line one" (2026-11-24).
+ * One word typed alone keeps out of a line whose title it starts a word of.
  */
 export function searchTypedStart(query: string, title: string, place = "") {
   if (/["“”]\s*$/u.test(query)) return undefined;
-  const word = markWords(query).filter((word) => !word.part).at(-1);
+  const words = markWords(query).filter((word) => !word.part);
+  const word = words.at(-1);
   if (!word?.lineStart) return undefined;
   const titleTokens = markTokens(title);
-  const held = wholeRanges(title, word, titleTokens).length > 0 || startsOnly(title, word, titleTokens)
-    || wholeRanges(place, word, markTokens(place)).length > 0;
+  const titleStart = startsOnly(title, word, titleTokens) && (words.length < 2 || searchTitleTypedStart(query, title) === word.typed);
+  const held = wholeRanges(title, word, titleTokens).length > 0 || titleStart || wholeRanges(place, word, markTokens(place)).length > 0;
   return held ? undefined : word.typed;
+}
+
+/** The word typed before the last of several, right after which alone a line marks the last by its start (searchTypedStart). */
+export function searchTypedAfter(query: string) {
+  if (/["“”]\s*$/u.test(query)) return undefined;
+  const words = markWords(query).filter((word) => !word.part);
+  return words.length > 1 ? words.at(-2)!.typed : undefined;
 }
 
 /**

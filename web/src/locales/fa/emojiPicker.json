@@ -1,6 +1,6 @@
 {
   "dialog": {
-    "backdropLabel": "بستن انتخابگر آیکون",
+    "backdropLabel": "بستن انتخاب‌گر آیکون",
     "label": "انتخاب آیکون"
   },
   "tabs": {
@@ -71,7 +71,18 @@
     },
     "chooseEachTime": "هر بار بپرسید",
     "noColor": "بدون رنگ",
-    "colorChoicesLabel": "رنگ‌های آیکون {{name}}"
+    "colorChoicesLabel": "رنگ‌های آیکون {{name}}",
+    "groupsLabel": "گروه‌های آیکون",
+    "groups": {
+      "people": "افراد",
+      "nature": "حیوانات و طبیعت",
+      "food": "غذا و نوشیدنی",
+      "activity": "فعالیت",
+      "travel": "سفر و مکان‌ها",
+      "objects": "اشیا",
+      "shapes": "فلش‌ها و شکل‌ها",
+      "symbols": "نمادها و کنترل‌ها"
+    }
   },
   "custom": {
     "uploadFailed": "بارگذاری این تصویر انجام نشد.",
@@ -107,5 +118,8 @@
   },
   "pageIconCard": {
     "title": "آیکون صفحه"
+  },
+  "propertyIconCard": {
+    "title": "آیکون"
   }
 }

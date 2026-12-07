@@ -121,7 +121,7 @@ func mcpConfiguredViewSettings(
 	if err := checkNotionViewFormAudience(app, formLocation, audience); err != nil {
 		return nil, form, nil, mcpViewConfigureError(err)
 	}
-	encoded, err = withNotionViewFormAudience(encoded, audience, form.access)
+	encoded, err = withNotionViewFormAudience(app, view.DataSourceID, encoded, audience, form)
 	return encoded, form, warnings, err
 }
 

@@ -16,6 +16,7 @@
   "noAccessAccount": "<name>{{account}}</name> کے طور پر سائن اِن ہیں",
   "noAccessAddAccount": "اکاؤنٹ شامل کریں",
   "requestAccess": "رسائی کی درخواست کریں",
+  "noAccessInviteHint": "مہمان دعوت کے لنک سے آئے ہیں؟ یہ لنک مکمل طور پر ہی کھلتا ہے: “#invitation=” سے آگے کا حصہ سمیت پورا لنک کھولیں، یا لنک دوبارہ منگوائیں۔",
   "accessRequestSentTitle": "درخواست بھیج دی گئی!",
   "accessRequestSentBody": "آپ کی رسائی کی درخواست منظور ہونے پر آپ کو اطلاع مل جائے گی۔",
   "noAccessBackToContent": "میرے مواد پر واپس جائیں",

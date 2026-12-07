@@ -30,6 +30,7 @@ import { DatabaseNewPropertyScreen, type NewPropertyChoice } from "./DatabaseNew
 import { newPropertySource } from "./tableAddPropertyModel";
 import { DatabaseDataSourcesContext, surfaceDataSourceName } from "./databaseDataSourcesContext";
 import { PhoneSettingsListContext } from "./PropertySettingRow";
+import { ownWords } from "@/lib/textDirection";
 
 type PropertiesMenuProps = {
   contextIdentity: string;
@@ -309,7 +310,7 @@ export function DatabasePropertiesMenu({
             <div key={property.id} className={styles.sourcePropertyRow} data-deleted-property={property.id}>
               <span className={styles.propertyToggle}>
                 <PropertyIcon property={property} size="small" />
-                <span>{property.name}</span>
+                <span {...ownWords()}>{property.name}</span>
               </span>
               <button type="button" disabled={!writable || deletedBusy} data-restore-property
                 aria-label={labels.restorePropertyNamed(property.name)} onClick={() => void restoreDeleted(property.id)}>
@@ -372,7 +373,7 @@ export function DatabasePropertiesMenu({
               <button type="button" className={styles.propertyToggle} aria-label={t("propertyOptions", { name: property.name })}
                 onClick={() => setDetailId(property.id)}>
                 <PropertyIcon property={property} size="regular" />
-                <span>{property.name}</span>
+                <span {...ownWords()}>{property.name}</span>
               </button>
               <button type="button" tabIndex={-1} aria-hidden="true" onClick={() => setDetailId(property.id)}>
                 <ChevronRight size="tiny" aria-hidden="true" />

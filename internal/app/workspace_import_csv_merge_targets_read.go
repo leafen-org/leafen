@@ -73,13 +73,21 @@ func readWorkspaceCSVMergeTargets(
 			if !known {
 				// A database under a page in the trash takes no rows (workspace_import_target_gone.go).
 				// dropped read: a listing only; unread, the database isn't offered this time
-				_, err := admitWorkspaceImportTarget(app, principalID, workspace.WorkspaceID, candidate.PageID)
+				_, err := admitWorkspaceImportTarget(app, principalID, workspace.WorkspaceID, candidate.PageID, "")
 				take = err == nil
 				admitted[candidate.PageID] = take
 			}
+			// One its page refuses may be edited alone by its own shares (authorizeImportedDatabaseAlone),
+			// listed without the name of the page closed to them.
+			pageTitle := candidate.PageTitle
+			if !take {
+				// dropped read: a listing only; unread, the database isn't offered this time
+				_, err := admitWorkspaceImportTarget(app, principalID, workspace.WorkspaceID, candidate.PageID, candidate.ID)
+				take, pageTitle = err == nil, ""
+			}
 			if take {
 				list.Items = append(list.Items, workspaceCSVMergeTargetSummary{
-					DataSourceID: candidate.ID, PageID: candidate.PageID, Title: candidate.Title, PageTitle: candidate.PageTitle,
+					DataSourceID: candidate.ID, PageID: candidate.PageID, Title: candidate.Title, PageTitle: pageTitle,
 				})
 			}
 			// The databases end here; else the list is full, or its time is up,

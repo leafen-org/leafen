@@ -48,7 +48,7 @@ func (handler *enterpriseSCIMUserHandler) Create(
 	} else if err != nil {
 		return scim.Resource{}, err
 	}
-	name, _ := scimStringAttribute(attributes, "displayName")
+	name := scimDisplayName(attributes)
 	externalID, _ := scimStringAttribute(attributes, "externalId")
 	active := scimBoolAttribute(attributes, "active", true)
 	var emailAddresses []leafen.AccountEmailAddress
@@ -194,7 +194,7 @@ func (handler *enterpriseSCIMUserHandler) Replace(
 	if !ok || !strings.EqualFold(strings.TrimSpace(email), user.Email()) {
 		return scim.Resource{}, scimRefusal(scimErrors.ScimErrorMutability, "userName can't change; it is the user's email address.")
 	}
-	name, _ := scimStringAttribute(attributes, "displayName")
+	name := scimDisplayName(attributes)
 	externalID, _ := scimStringAttribute(attributes, "externalId")
 	active := scimBoolAttribute(attributes, "active", true)
 	var emailPlan *scimEmailPlan
@@ -359,7 +359,9 @@ func (handler *enterpriseSCIMUserHandler) updateMembership(
 		emailPlan = emailPlans[0]
 	}
 	wantedStatus := scimMembershipStatus(active)
-	name = strings.TrimSpace(name)
+	// None given (a replace without one, displayName removed) leaves the
+	// name a proof of the address gives, as when SCIM makes the account.
+	name = leafen.ProvenAccountName(name, user.Email())
 	externalID = strings.TrimSpace(externalID)
 	changed := membership.GetString("status") != wantedStatus ||
 		membership.GetString("scim_external_id") != externalID || user.GetString("name") != name || emailPlan != nil

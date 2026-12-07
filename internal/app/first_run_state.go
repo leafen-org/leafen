@@ -131,6 +131,7 @@ type setupFacts struct {
 	// The address on the server's network an administrator opened it at
 	// (setupNetworkAddress).
 	Network string `json:"network,omitempty"`
+	setupAddressFacts
 }
 
 // setupRequest is the request file: what a command asks of the running server.
@@ -303,6 +304,7 @@ func (keeper *setupKeeper) takeRequest(app core.App) {
 			app.Logger().Warn("leafen administrator sign-in code not shown", "error", err)
 		}
 	}
+	keeper.measureForAddressStep(app, state)
 	startWith := ""
 	keeper.change(app, func(state *setupState) {
 		state.Answered = request.At
@@ -385,6 +387,7 @@ func (keeper *setupKeeper) facts(app core.App, state setupState) setupFacts {
 		facts.Language = stored.LanguagePreference
 	}
 	facts.Agents, facts.Window = setupAgentNames(app, owner), personWindowFor(app, owner, owner)
+	facts.setupAddressFacts = setupAddressFactsFor(app, owner, facts.StepsLeft)
 	if facts.Configured && len(facts.Agents) == 0 && slices.Contains(facts.StepsLeft, "agents") {
 		facts.AgentAsk, facts.AgentClaudeCodeLine = setupAgentAsk(app, owner), setupClaudeCodeLine(app, owner)
 	}

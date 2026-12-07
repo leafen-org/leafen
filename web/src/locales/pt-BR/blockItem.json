@@ -382,6 +382,8 @@
     "inlinePlacement": "inline",
     "label": "Base de dados",
     "unavailable": "Base de dados indisponível",
+    "noAccess": "Sem acesso",
+    "noAccessBody": "Apenas as pessoas que podem abrir a base de dados exibida por esta visualização podem ver o que ela contém.",
     "duplicating": "Duplicando…",
     "duplicateFailed": "Não foi possível duplicar os blocos",
     "turnFailed": "Não foi possível mudar a base de dados",

@@ -413,7 +413,7 @@ func notionFileUploadError(event *core.RequestEvent, err error) error {
 		)
 	// Any other failure says why, as on every upload road
 	// (file_upload_failure_words.go).
-	case errors.Is(err, syscall.ENOSPC), errors.Is(err, syscall.EDQUOT):
+	case diskFull(err):
 		return notionServerDiskLow(event, errors.Join(errServerDiskLow, err))
 	case errors.Is(err, fs.ErrPermission), errors.Is(err, syscall.EROFS):
 		return notionCompatibilityErrorWithData(event, http.StatusServiceUnavailable, "service_unavailable",

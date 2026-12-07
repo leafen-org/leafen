@@ -9,7 +9,7 @@ import { GroupPeopleIcon, X } from "@/icons/leafen";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { PageIconPicker } from "@/components/page/PageIconPicker";
 import { WorkspaceGroupIcon } from "./WorkspaceGroupIcon";
-import { useOverlayLayer } from "@/lib/overlayLayer";
+import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { settingsErrorMessage, writeUncertainMark } from "@/lib/settingsErrors";
 import type { Session, Workspace } from "@/types";
 import type { WorkspacePermissionGroup } from "@/workspaceMembershipApi";
@@ -17,6 +17,7 @@ import type { WorkspaceMemberDirectoryItem } from "@/workspaceMembershipWire.gen
 import groupStyles from "./WorkspaceGroupCreate.module.css";
 import { keptIconPicture, keptIconUploadTarget } from "@/components/teamspace/KeptIconGlyph";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
+import { ownWords } from "@/lib/textDirection";
 
 /**
  * "새 그룹 생성", as Notion's (seen 2026-10-12; its measures 2026-11-08; its
@@ -78,7 +79,7 @@ export function WorkspaceGroupCreateDialog({ session, workspace, members, make, 
 
   const dialog = (
     <div ref={overlayRef} className={groupStyles.overlay} style={{ zIndex }}>
-      <button type="button" className={groupStyles.backdrop} tabIndex={-1} aria-label={t("common:actions.close")}
+      <Backdrop className={groupStyles.backdrop}
         disabled={busy} onClick={() => { if (!busy) onClose(); }} />
       <section ref={dialogRef} className={`${groupStyles.dialog} ${groupStyles.createDialog}`} role="dialog" aria-modal="true" aria-labelledby={titleId}
         aria-busy={busy || undefined} tabIndex={-1} data-group-create-dialog>
@@ -147,7 +148,7 @@ export function WorkspaceGroupCreateDialog({ session, workspace, members, make, 
                     setPicked((current) => [...current, member.userId]); setQuery("");
                   }}>
                     <PersonAvatar userId={member.userId} name={member.displayName} size={20} />
-                    <span>{member.displayName}</span>
+                    <span {...ownWords()}>{member.displayName}</span>
                     <span className={groupStyles.choiceEmail}>{member.email}</span>
                   </button>
                 </li>

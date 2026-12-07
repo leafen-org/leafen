@@ -74,39 +74,11 @@ func readPageMentionReach(event *core.RequestEvent) error {
 	}
 	response := pageMentionReachResponse{Unreachable: []string{}, Guests: []string{}, Restricted: []string{}}
 	workspaceID := authorization.Workspace.WorkspaceID
-	invitees, err := loadPeopleValueInvitees(event.App, workspaceID, ids)
+	asked, unreachable, err := pageMentionUnreachable(event.App, workspaceID, pageID, ids)
 	if err != nil {
 		return err
 	}
-	seen := map[string]bool{}
-	asked := []string{}
-	for _, raw := range ids {
-		id := strings.TrimSpace(raw)
-		if id == "" || seen[id] {
-			continue
-		}
-		seen[id] = true
-		asked = append(asked, id)
-		// Someone invited by an address is reached as the account that proved
-		// it, or, before one has, by the page's shares with the address.
-		target := id
-		if invitee, found := invitees[id]; found && invitee.AccountID != "" {
-			target = invitee.AccountID
-		} else if found {
-			if reached, err := pageOpensToAddress(event.App, workspaceID, pageID, invitee.Email); err != nil {
-				return err
-			} else if !reached {
-				response.Unreachable = append(response.Unreachable, id)
-			}
-			continue
-		}
-		if _, err := authorizeCommentNotificationTarget(event.App, target, pageID); err != nil {
-			if !isPermissionDenied(err) {
-				return err
-			}
-			response.Unreachable = append(response.Unreachable, id)
-		}
-	}
+	response.Unreachable = append(response.Unreachable, unreachable...)
 	if response.CanShare, response.CanInvite, err = pageMentionInvites(event.App, user.Id, pageID); err != nil {
 		return err
 	}
@@ -116,6 +88,47 @@ func readPageMentionReach(event *core.RequestEvent) error {
 		return err
 	}
 	return event.JSON(http.StatusOK, response)
+}
+
+// pageMentionUnreachable sorts the people named, each once, into those asked
+// and those of them the page doesn't open to, whom a mention there tells
+// nothing: the one rule the "@" menu's invite card and an agent's answer
+// (mcp_mention_unnotified.go) read. Someone invited by an address is reached
+// as the account that proved it, or, before one has, by the page's shares
+// with the address.
+func pageMentionUnreachable(app core.App, workspaceID, pageID string, ids []string) (asked, unreachable []string, err error) {
+	invitees, err := loadPeopleValueInvitees(app, workspaceID, ids)
+	if err != nil {
+		return nil, nil, err
+	}
+	seen := map[string]bool{}
+	asked, unreachable = []string{}, []string{}
+	for _, raw := range ids {
+		id := strings.TrimSpace(raw)
+		if id == "" || seen[id] {
+			continue
+		}
+		seen[id] = true
+		asked = append(asked, id)
+		target := id
+		if invitee, found := invitees[id]; found && invitee.AccountID != "" {
+			target = invitee.AccountID
+		} else if found {
+			if reached, err := pageOpensToAddress(app, workspaceID, pageID, invitee.Email); err != nil {
+				return nil, nil, err
+			} else if !reached {
+				unreachable = append(unreachable, id)
+			}
+			continue
+		}
+		if _, err := authorizeCommentNotificationTarget(app, target, pageID); err != nil {
+			if !isPermissionDenied(err) {
+				return nil, nil, err
+			}
+			unreachable = append(unreachable, id)
+		}
+	}
+	return asked, unreachable, nil
 }
 
 // authorizeMentionAsker authorizes someone who may mention on a page with

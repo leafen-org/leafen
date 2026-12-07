@@ -13,6 +13,7 @@ import type { MoveListDatabaseRow } from "./moveSearchOrder";
 import styles from "./MoveToDialog.module.css";
 import { teamspaceGlyph } from "@/components/teamspace/KeptIconGlyph";
 import { keysFocusHolder } from "@/lib/lastPress";
+import { ownWords } from "@/lib/textDirection";
 
 // A row whose place the keys' focus is on draws its ground (data-keys-within).
 keysFocusHolder(styles.treeRow, { part: styles.result });
@@ -61,8 +62,9 @@ export function MoveDestinationRow<T>({
             : owner ? <PersonAvatar userId={owner.id} name={owner.name} size={16} /> : <Home size="regular" aria-hidden="true" />}
       </span>
       <span className={styles.text}>
-        <span {...labelProps}>{onToggle || destination.type !== "page" ? destination.label : <MiddleTitle title={destination.label} />}{destination.type === "place" && !destination.place.teamspaceId
-          ? <LockIcon className={styles.privateLock} size="small" aria-hidden="true" /> : null}</span>
+        <span {...labelProps} {...(onToggle || destination.type !== "page" ? ownWords() : undefined)}>
+          {onToggle || destination.type !== "page" ? destination.label : <MiddleTitle title={destination.label} />}{destination.type === "place" && !destination.place.teamspaceId
+            ? <LockIcon className={styles.privateLock} size="small" aria-hidden="true" /> : null}</span>
         {destination.disabledReason ? <span {...descriptionProps}>{destination.disabledReason}</span>
           : place ? <span {...placeProps}><PlaceLine place={place} /></span> : null}
       </span>

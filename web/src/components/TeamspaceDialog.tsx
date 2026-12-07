@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { Session, Workspace } from "@/types";
-import { useOverlayLayer } from "@/lib/overlayLayer";
+import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { useClosedForLink } from "@/lib/productWindows";
 import { X } from "@/icons/leafen";
 import { TeamspaceCreatePanel, type TeamspaceFromGroup } from "./teamspace/TeamspaceCreatePanel";
@@ -122,12 +122,9 @@ export function TeamspaceDialog({
 
   return createPortal(
     <div ref={overlayRef} className={styles.overlay} style={{ zIndex }}>
-      <button
-        type="button"
+      <Backdrop
         className={styles.backdrop}
         onClick={() => !actionBusy && onClose?.()}
-        tabIndex={-1}
-        aria-label={t("common:actions.close")}
       />
       <section
         ref={dialogRef}

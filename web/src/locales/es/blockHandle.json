@@ -42,6 +42,11 @@
     },
     "quoteSize": "Tamaño de la cita",
     "quoteLarge": "Grande",
+    "clickEffect": "Efecto de clic",
+    "clickEffects": {
+      "confetti": "Confeti",
+      "none": "Ninguno"
+    },
     "turnIntoPage": "Convertir en página",
     "turnIntoInline": "Convertir en base de datos integrada",
     "turnIntoDatabase": "Convertir en base de datos",

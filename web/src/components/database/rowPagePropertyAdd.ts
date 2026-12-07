@@ -2,6 +2,9 @@ import { compareGraphOrder, type GraphProperty } from "@/contentGraph";
 import { newId } from "@/lib/ids";
 import { graphPositionBetween } from "@/lib/nativeBoardProductAdapter";
 import type { PropertyType } from "@/lib/types";
+import { changeDatabasePageLayout } from "@/lib/databasePageLayout";
+import type { Session } from "@/types";
+import { placeInSection } from "./pageLayoutModel";
 import { configForType, newPropertyTypeName } from "./propertyTypes";
 import { newTablePropertyName } from "./tableAddPropertyModel";
 
@@ -30,4 +33,36 @@ export function newRowPageProperty(type: PropertyType, dataSourceId: string, pro
     position: graphPositionBetween(last?.position, undefined),
     config: { ...(configForType(type, undefined, dataSourceId) ?? {}), ...(icon ? { icon } : {}), ...own },
   };
+}
+
+// Properties a database page just made, by ID, while they are written: a
+// section of the page's layout places one in it once it is written.
+const writing = new Map<string, Promise<unknown>>();
+
+/** Writes a property a database page made (newRowPageProperty) and gives its ID, keeping its write for placeNewPropertyInSection. */
+export function writeNewRowPageProperty(property: GraphProperty, commit: (properties: readonly GraphProperty[]) => unknown) {
+  const write = commit([property]);
+  if (write instanceof Promise) {
+    writing.set(property.id, write);
+    const done = () => { if (writing.get(property.id) === write) writing.delete(property.id); };
+    write.then(done, done);
+  }
+  return property.id;
+}
+
+/** Where a database page's layout is read and written: its database's page and data source. */
+export type NewPropertyPlace = { session: Session; pageId: string; dataSourceId: string };
+
+/**
+ * A property a section's "속성 추가" made goes last in that section, the
+ * rows over the first section where it has none, for every page of the
+ * database, as Notion's (seen 2026-12-06 at 1440 and on the A90's Chrome at
+ * 411: a section with no property hidden, or with its hidden ones shown,
+ * ends in its own "Add a property", and what it adds lands at its end): shown
+ * there at once and written once the property is. Refused, the page reads
+ * its layout again and the property stands last, where a new one lands.
+ */
+export function placeNewPropertyInSection({ session, pageId, dataSourceId }: NewPropertyPlace, propertyId: string, sectionId: string | null) {
+  void changeDatabasePageLayout(session, pageId, dataSourceId, (layout) => placeInSection(layout, propertyId, sectionId),
+    writing.get(propertyId)).catch(() => undefined);
 }

@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { GraphProperty } from "@/contentGraph";
 import { CheckboxIcon, ClockIcon, GridIcon, Plus } from "@/icons/leafen";
-import { useOverlayLayer } from "@/lib/overlayLayer";
+import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { NotionSelect } from "./NotionSelect";
 import { PropertyTypeIcon } from "./PropertyTypeIcon";
 import styles from "./DatabaseTaskConvertDialog.module.css";
@@ -76,7 +76,7 @@ export function DatabaseTaskConvertDialog({ properties, busy, onConvert, onClose
   if (typeof document === "undefined") return null;
   return createPortal(
     <div className={styles.overlay} style={{ zIndex }}>
-      <button type="button" className={styles.backdrop} aria-label={t("cancel")} tabIndex={-1} disabled={busy} onClick={onClose} />
+      <Backdrop className={styles.backdrop} disabled={busy} onClick={onClose} />
       <div ref={dialogRef} className={styles.dialog} role="dialog" aria-modal="true" aria-label={t("convertToTaskDatabase")} data-task-convert-dialog>
         <div className={styles.picture} aria-hidden="true">
           <div className={styles.pictureHead}>

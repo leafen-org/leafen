@@ -29,9 +29,11 @@ import (
 // whose source is the folder's worker/ builds to workers/main.wasm first.
 
 // RunAppCommand runs `leafen app …` without opening a data folder: the app
-// commands work on an app's files, and dev starts its own server.
-func RunAppCommand(args []string) int {
-	root := &cobra.Command{Use: "leafen", SilenceUsage: true}
+// commands work on an app's files, and dev starts its own server. Its help
+// names the program by its name, as the program's own help does; the
+// commands it prints name it as it is typed (leafenCommand).
+func RunAppCommand(program string, args []string) int {
+	root := &cobra.Command{Use: program, SilenceUsage: true}
 	root.AddCommand(appCommand())
 	root.SetArgs(append([]string{"app"}, args...))
 	if err := root.Execute(); err != nil {
@@ -122,7 +124,7 @@ func describeAppPackage(out io.Writer, pkg appPackage) {
 	fmt.Fprintf(out, "%s %s (/apps/%s): %d files, %d bytes, %s\nfingerprint %s\n", pkg.Manifest.ID, pkg.Manifest.Version, pkg.Manifest.Slug,
 		len(pkg.Files), pkg.Size, signed, pkg.Hash)
 	if needs := appNeedsLeafen(pkg.Manifest); needs != "" {
-		fmt.Fprintf(out, "note: it needs Leafen %s or later; this leafen is %s\n", needs, leafenReleaseVersion)
+		fmt.Fprintf(out, "note: it needs Leafen %s or later; this Leafen is %s\n", needs, leafenReleaseVersion)
 	}
 	for _, notice := range appDeprecationNotices(pkg) {
 		fmt.Fprintln(out, "warning: "+notice)
@@ -251,7 +253,7 @@ func readAppKeyFile(path string) (ed25519.PrivateKey, string, error) {
 	}
 	key := appKeyFile{}
 	if json.Unmarshal(raw, &key) != nil || key.Algorithm != "ed25519" {
-		return nil, "", errors.New(path + " isn't a key `leafen app key` made")
+		return nil, "", errors.New(path + " isn't a key `" + leafenCommand("app key") + "` made")
 	}
 	seed, err := base64.StdEncoding.DecodeString(key.PrivateKey)
 	if err != nil || len(seed) != ed25519.SeedSize {
@@ -283,7 +285,9 @@ func appSignCommand() *cobra.Command {
 			return nil
 		},
 	}
-	command.Flags().StringVar(&keyPath, "key", "", "the key file `leafen app key` made")
+	// A flag's help names its value by the word in backquotes; the command
+	// that makes the file goes by its words under `app`, as the help lists it.
+	command.Flags().StringVar(&keyPath, "key", "", "the key `file` made by the app key command")
 	command.Flags().StringVarP(&output, "output", "o", "", "the file to write (default: the package itself)")
 	_ = command.MarkFlagRequired("key")
 	return command
@@ -307,7 +311,7 @@ func appPublishCommand() *cobra.Command {
 				return err
 			}
 			if !pkg.Signed {
-				return errors.New("a catalog takes signed packages: run `leafen app sign` first")
+				return errors.New("a catalog takes signed packages: run `" + leafenCommand("app sign") + "` first")
 			}
 			manifest := pkg.Manifest
 			fileDigest, size, err := appPackageFileDigest(args[0])
@@ -361,9 +365,9 @@ func appPublishCommand() *cobra.Command {
 				fmt.Fprintf(out, "the entry carries no icon: %s; lists show the app's first letter\n", iconLeftOut)
 			}
 			if packageURL == "" {
-				fmt.Fprintln(out, "serve the package at an https address and put it in package.url, then sign the catalog: leafen app catalog "+output+" --key <your list key>")
+				fmt.Fprintln(out, "serve the package at an https address and put it in package.url, then sign the catalog: "+leafenCommand("app catalog "+output+" --key <your list key>"))
 			} else {
-				fmt.Fprintln(out, "serve the package at that address, then sign the catalog: leafen app catalog "+output+" --key <your list key>")
+				fmt.Fprintln(out, "serve the package at that address, then sign the catalog: "+leafenCommand("app catalog "+output+" --key <your list key>"))
 			}
 			fmt.Fprintln(out, "administrators add your catalog by the address of its catalog.json and its list key (Leafen signs its official catalog itself)")
 			return nil

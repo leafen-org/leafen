@@ -423,10 +423,8 @@ func notionDatabaseRowPageMutationError(event *core.RequestEvent, err error) err
 	if isDLPPolicyDecisionError(err) {
 		return notionDLPPolicyError(event, err)
 	}
-	// A guest's archive is refused as a page's place a connection may not take is (notionPageParentRefused).
-	if errors.Is(err, errDatabaseRowPageGuestArchive) {
-		return notionCompatibilityError(event, http.StatusForbidden, notionErrorRestrictedResource,
-			refusalMessage("The page can't be changed.", guestArchiveRefusal))
+	if answered, refused := notionDatabaseRowPageRefusal(event, err); refused {
+		return answered
 	}
 	if errors.Is(err, errDatabaseRowPageNotFound) || isPermissionDenied(err) {
 		return notionPageNotFound(event)

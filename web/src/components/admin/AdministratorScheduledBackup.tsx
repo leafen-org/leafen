@@ -386,7 +386,7 @@ export function AdministratorScheduledBackup({ session, part = "backup", onSelec
       </section>
     );
   }
-  const folderWords = scheduledBackupFolderWords(t, schedule.containerFolder, schedule.noKeptFolder);
+  const folderWords = scheduledBackupFolderWords(t, schedule.containerFolder, schedule.noKeptFolder, schedule.windowsFolders);
   const placeHelp = s3 ? t("schedule.s3Help") : webdav ? t("schedule.webdavHelp") : folderWords.help;
   return (
     <>
@@ -417,7 +417,7 @@ export function AdministratorScheduledBackup({ session, part = "backup", onSelec
             ) : (
               <ScheduledBackupFolderField folder={draft.folder} placeholder={folderWords.placeholder} help={placeHelp}
                 disabled={off} busy={Boolean(busy)} choosable={!fixed} invalid={refused(...folderWords.refusals)}
-                onChange={(folder) => change({ folder })} />
+                onChange={(folder) => change({ folder })} others={draft.folder.trim() === schedule.folder ? schedule.otherServerSnapshots : 0} />
             )}
             <SettingRow title={t("schedule.interval")}>
               <AppSelect look="setting" aria-label={t("schedule.interval")} value={draft.intervalHours} disabled={off}

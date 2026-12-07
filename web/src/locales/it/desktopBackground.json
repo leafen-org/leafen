@@ -8,7 +8,7 @@
   "keepRunningHelp": "Nascondi Leafen invece di chiuderlo quando chiudi l'ultima finestra, così la ricerca dei comandi e il servizio continuano.",
   "openAtLogin": "Apri all'accesso",
   "openAtLoginHelp": "Mentre questo computer serve il suo spazio di lavoro ad altri dispositivi, Leafen si apre all'accesso.",
-  "openAtLoginApproval": "Consenti Leafen in Impostazioni di Sistema → Generali → Elementi login.",
+  "openAtLoginApproval": "Consenti Leafen in Impostazioni di Sistema → Generali → Elementi login e estensioni.",
   "openAtLoginApprovalWindows": "Attiva Leafen in Impostazioni di Windows → App → Avvio.",
   "keepAwake": "Mantieni sveglio il computer mentre serve",
   "keepAwakeHelp": "Il computer non va in sospensione mentre serve il suo spazio di lavoro ad altri dispositivi. Lo schermo si spegne comunque.",

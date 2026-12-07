@@ -264,6 +264,9 @@ func (p *pocketBaseYgoPersistence) convertPageToDatabaseRow(
 			Authorize: func(txApp core.App) (pageAuthorization, error) {
 				var err error
 				container, err = authorizePageBody(txApp, request.PrincipalID, request.ContainerPageID, permissionWorkspaceWrite)
+				if request.Imported { // an import's page goes into a database its importer edits alone too
+					container, err = authorizeImportedDatabaseAlone(txApp, request.PrincipalID, request.ContainerPageID, request.DataSourceID, container, err)
+				}
 				if err != nil { // a database they only view says so (destination_read_only_refusal.go)
 					return pageAuthorization{}, destinationViewOnlyIfDenied(txApp, request.PrincipalID, request.ContainerPageID, "dataSourceId", "that database", err)
 				}
@@ -419,7 +422,7 @@ func turnPageIntoDatabaseRow(app core.App, page pageAuthorization, request pageT
 // keeps them (a page's on itself, a database page's on the page holding
 // its database) and fits its followers' notification levels to its kind: a
 // page has no property updates, so following all of a database page's
-// updates becomes following its comments.
+// updates, or a task's important updates, becomes following its comments.
 func retargetPageRecordKind(app core.App, workspaceID, recordID, storagePageID string, toPage bool) error {
 	fromKind, toKind := commentTargetDatabaseRow, commentTargetPage
 	if !toPage {
@@ -427,7 +430,7 @@ func retargetPageRecordKind(app core.App, workspaceID, recordID, storagePageID s
 	}
 	params := dbx.Params{
 		"workspaceId": workspaceID, "id": recordID, "storagePageId": storagePageID,
-		"fromKind": fromKind, "toKind": toKind, "fromLevel": databaseRowNotificationAllUpdates, "toLevel": pageNotificationAllComments,
+		"fromKind": fromKind, "toKind": toKind, "fromLevel": databaseRowNotificationAllUpdates, "toLevel": pageNotificationAllComments, "fromImportant": databaseRowNotificationImportantUpdates,
 	}
 	for _, statement := range []string{
 		`UPDATE {{leafen_file_references}} SET [[page_id]] = {:storagePageId}
@@ -437,7 +440,7 @@ func retargetPageRecordKind(app core.App, workspaceID, recordID, storagePageID s
 		`UPDATE {{leafen_comments}} SET [[target_kind]] = {:toKind}, [[page_id]] = {:storagePageId}
 			WHERE [[workspace_id]] = {:workspaceId} AND [[target_kind]] = {:fromKind} AND [[target_id]] = {:id}`,
 		`UPDATE {{leafen_page_notification_preferences}} SET [[level]] = {:toLevel}
-			WHERE [[page_id]] = {:id} AND [[level]] = {:fromLevel}`,
+			WHERE [[page_id]] = {:id} AND [[level]] IN ({:fromLevel}, {:fromImportant})`,
 	} {
 		if _, err := app.DB().NewQuery(statement).Bind(params).Execute(); err != nil {
 			return err

@@ -10,6 +10,7 @@ import type { Place } from "@/lib/pagePath";
 import type { Page } from "@/types";
 import styles from "./PageMentionPreview.module.css";
 import { mouseBringsTips } from "@/lib/tipTiming";
+import { namedByOwnTip } from "@/lib/overflowTitles";
 
 // Notion's card, and its tip for one in the trash, come some 420 ms after
 // the pointer comes onto the mention (seen 2026-11-24 in Chrome at 1440, two
@@ -23,6 +24,7 @@ const CYLINDER_PIXELS = Math.round((26 * 20) / 18);
 // seen 2026-10-31), and a data source's mention its own (seen 2026-11-24).
 const MENTION_SELECTOR = 'a[data-mention="page"][data-page-id], [data-mention="database"][data-database-id], '
   + '[data-mention="database"][data-mention-data-source]:not([data-mention-data-source=""]), a[data-page-card][data-page-id]';
+namedByOwnTip(MENTION_SELECTOR);
 
 export type MentionKind = "page" | "database" | "dataSource";
 

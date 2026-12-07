@@ -49,7 +49,7 @@ type notionMCPCommentChangeOutput struct {
 // what reading its markdown changed or kept as text, as create-comment's.
 type notionMCPUpdateCommentOutput struct {
 	Result   notionMCPCommentChangeResult `json:"result"`
-	Warnings []mcpMarkdownWarning         `json:"warnings,omitempty" jsonschema:"What reading the markdown changed or kept as text, as notion-update-page says it of a page's (markdown_parser_warning, its category the kind)"`
+	Warnings []mcpMarkdownWarning         `json:"warnings,omitempty" jsonschema:"What reading the markdown changed or kept as text, as notion-update-page says it of a page's (markdown_parser_warning, its category the kind); and the people it newly mentioned who can't open the page, so get no notice (mention_not_notified)"`
 }
 
 type notionMCPCommentChangeResult struct {
@@ -181,7 +181,8 @@ func updateMCPNotionComment(ctx context.Context, app core.App, input notionMCPUp
 	}
 	return nil, notionMCPUpdateCommentOutput{Result: notionMCPCommentChangeResult{
 		Status: "success", ID: mcpCommentID(app, row.WorkspaceID, response.Comment.ID), DiscussionID: mcpCommentDiscussionOf(app, row, target),
-	}, Warnings: said.answer()}, nil
+	}, Warnings: append(said.answer(), mcpUnnotifiedMentionWarnings(app, authority, mcpCommentPageOf(target),
+		commentNewlyMentioned(json.RawMessage(row.BodyJSON), merged))...)}, nil
 }
 
 func deleteMCPNotionComment(ctx context.Context, app core.App, input notionMCPDeleteCommentInput) (*mcp.CallToolResult, notionMCPCommentChangeOutput, error) {

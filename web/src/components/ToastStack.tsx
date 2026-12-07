@@ -19,6 +19,7 @@ import {
 import styles from "./ToastStack.module.css";
 import { PersonAvatar } from "@/components/people/PersonAvatar";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
+import { ownWords } from "@/lib/textDirection";
 
 /**
  * How far the sidebar reaches into the window, read from its slot, the one
@@ -274,7 +275,7 @@ export function ToastStack({
                   {toast.person ? (
                     <span className={styles.noticePerson}>
                       <PersonAvatar userId={toast.person.userId} name={toast.person.name} size={20} />
-                      <span className={styles.noticePersonName}>{toast.person.name}</span>
+                      <span className={styles.noticePersonName} {...ownWords()}>{toast.person.name}</span>
                     </span>
                   ) : null}
                   {toast.detail}

@@ -129,8 +129,12 @@
     "repliesAndMentions": "Antwoorde en @-vermeldings",
     "allUpdates": "Alle opdaterings",
     "shortAll": "Kommentaar",
+    "shortAllUpdates": "Alle",
     "shortMentions": "Vermeldings",
     "allUpdatesHint": "Alle kommentaar en eienskapsveranderings",
+    "importantUpdates": "Belangrike opdaterings",
+    "shortImportant": "Belangrik",
+    "importantUpdatesHint": "Alle opmerkings en veranderinge aan status, toegewysde of sperdatum",
     "loadFailed": "Kon nie laai nie"
   },
   "moveConfirm": {

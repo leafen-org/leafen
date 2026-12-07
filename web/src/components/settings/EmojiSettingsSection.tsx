@@ -23,6 +23,7 @@ import type { Session, Workspace } from "@/types";
 import styles from "./EmojiSettingsSection.module.css";
 import { styles as settingsStyles } from "./workspaceSettingsOverviewStyles";
 import { ListNotice } from "./SettingsRowNotice";
+import { ownWords } from "@/lib/textDirection";
 
 /**
  * The features' "이모지" item, as Notion's (seen 2026-10-02, and its help):
@@ -183,7 +184,7 @@ export function EmojiSettingsSection({ session, workspace }: { session: Session;
             {shown.map((emoji) => (
               <div key={emoji.id} className={styles.row} role="row" data-custom-emoji={emoji.id}>
                 <span role="cell" className={styles.picture} aria-hidden="true"><CustomEmojiImage emoji={emoji} /></span>
-                <span role="cell" className={styles.text}>{emoji.name}</span>
+                <span role="cell" className={styles.text} {...ownWords()}>{emoji.name}</span>
                 <span role="cell" className={styles.text}>{emoji.creatorName ?? ""}</span>
                 <span role="cell" className={styles.text}>{dateFormat.format(emoji.createdAt)}</span>
                 <span role="cell">
@@ -209,7 +210,7 @@ export function EmojiSettingsSection({ session, workspace }: { session: Session;
       {error ? <div className={styles.error} role="alert">{error}</div> : null}
       {menuFor ? (
         <SidebarActionMenu button={menuButton} label={t("emojiEditNamed", { name: menuFor.name })} width={180} gap={0} shift={156}
-          backdropLabel={t("emojiCancel")} close={() => setMenuFor(null)}
+          close={() => setMenuFor(null)}
           rows={[
             { key: "edit", label: t("emojiEdit"), icon: <Pencil size="regular" aria-hidden="true" />,
               run: () => { const anchor = menuButton.current; setMenuFor(null); if (anchor) setEditing({ emoji: menuFor, anchor }); } },

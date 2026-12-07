@@ -651,6 +651,20 @@
         "uncertainEffect": "Leafen ለውጡ መቀመጡን ማረጋገጥ አልቻለም።",
         "stateCheckAction": "እንደገና ከመቀየርዎ በፊት ውጫዊ ግንኙነቶች በርተዋል እንደሆነ ለማየት ቅንብሩን እንደገና ይጫኑ።"
       }
+    },
+    "administratorCommercialLicense": {
+      "read": {
+        "operation": "የንግድ ፈቃድ መጫን",
+        "deniedEffect": "የንግድ ፈቃዱ አልተጫነም፤ ምንም አልተቀየረም።",
+        "uncertainEffect": "ይህ አገልጋይ የያዘውን የፈቃድ ፋይል Leafen ማረጋገጥ አልቻለም።",
+        "stateCheckAction": "ፈቃዱን ከመቀየርዎ በፊት እንደገና ይጫኑት።"
+      },
+      "save": {
+        "operation": "የፈቃድ ፋይል መጨመር፣ መተካት፣ ማስወገድ ወይም ማረጋገጥ",
+        "deniedEffect": "የፈቃድ ፋይሉ እንዳለ ነው።",
+        "uncertainEffect": "ለውጡ መቀመጡን Leafen ማረጋገጥ አልቻለም።",
+        "stateCheckAction": "እንደገና ከመሞከርዎ በፊት በሥራ ላይ ያለውን ፋይል ለማየት ፈቃዱን እንደገና ይጫኑ።"
+      }
     }
   },
   "correctable": {

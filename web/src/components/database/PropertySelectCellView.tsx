@@ -18,6 +18,7 @@ import { fieldEnter, fieldEscape, imeComposing } from "@/lib/fieldKeyBoundary";
 import { dropOptionNameCommas } from "./optionNameText";
 import { useTypedName } from "@/lib/typedName";
 import type { ContentGraph, GraphOperation } from "@/contentGraph";
+import { Backdrop } from "@/lib/overlayLayer";
 
 /**
  * Notion's notice in place of deleting a status's default (seen 2026-11-08):
@@ -165,11 +166,8 @@ function OptionEditorPopover({
   );
   return createPortal(
     <>
-      <button
-        type="button"
+      <Backdrop under="menu"
         className={styles.menuBackdrop}
-        tabIndex={-1}
-        aria-label={t("propertyCell:closeOptionEditor")}
         style={popoverBackdropStyle(place) ?? { zIndex: 1002 }}
         onClick={onClose}
       />

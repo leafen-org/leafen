@@ -71,7 +71,18 @@
     },
     "chooseEachTime": "প্রতিবার জিজ্ঞাসা করুন",
     "noColor": "রঙ নেই",
-    "colorChoicesLabel": "{{name}} আইকনের রঙ"
+    "colorChoicesLabel": "{{name}} আইকনের রঙ",
+    "groupsLabel": "আইকন গ্রুপ",
+    "groups": {
+      "people": "মানুষ",
+      "nature": "প্রাণী ও প্রকৃতি",
+      "food": "খাবার ও পানীয়",
+      "activity": "কার্যকলাপ",
+      "travel": "ভ্রমণ ও স্থান",
+      "objects": "বস্তু",
+      "shapes": "তীর ও আকৃতি",
+      "symbols": "প্রতীক ও নিয়ন্ত্রণ"
+    }
   },
   "custom": {
     "uploadFailed": "ছবিটি আপলোড করা যায়নি",
@@ -107,5 +118,8 @@
   },
   "pageIconCard": {
     "title": "পৃষ্ঠার আইকন"
+  },
+  "propertyIconCard": {
+    "title": "আইকন"
   }
 }

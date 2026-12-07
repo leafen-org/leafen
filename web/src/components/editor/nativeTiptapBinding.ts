@@ -4,10 +4,10 @@ import { Plugin, PluginKey, TextSelection, type EditorState, type Transaction } 
 import type { EditorView } from "@tiptap/pm/view";
 import * as Y from "yjs";
 import { BLOCK_TEXT_ROOT_PREFIX, localEditorOrigin } from "@/lib/blockTextEditing";
-import { blockRichText, showsTextAhead, typeIntoTextAhead } from "@/lib/blockTextAhead";
-import { textHoldsEmbeds, textIndexAt, textOffsetAt, writeRichTextToYText } from "@/lib/collaborationCrdtCodec";
+import { blockRichText, showsTextAhead } from "@/lib/blockTextAhead";
+import { textHoldsEmbeds, textIndexAt, textOffsetAt } from "@/lib/collaborationCrdtCodec";
 import {
-  emptyPiecesBefore, fragmentToNativeRichText, nativeOffsetAt, nativeRichTextToFragment, pmOffsetAt, pmOffsetPastEmptyPieces,
+  emptyPiecesBefore, nativeOffsetAt, nativeRichTextToFragment, pmOffsetAt, pmOffsetPastEmptyPieces,
 } from "./nativeTiptapInline";
 import { reconcileNativeTiptapProjection } from "./nativeTiptapProjection";
 import { nativeTiptapTextFields, type NativeTextField } from "./nativeTiptapTextFields";
@@ -15,6 +15,8 @@ import { createNativeCompositionText, keepCompositionCaret } from "./nativeTipta
 import { replacedRunIndex } from "./nativeTiptapReplacedCaret";
 import { holdTakenCaret } from "./takenCaret";
 import { compositionEnds } from "@/lib/fieldKeyBoundary";
+import { nativeWordsChange, wordsShownTracker, writeNativeWords } from "./nativeTiptapWordsChange";
+import { writeLineWords } from "./nativeTiptapLineWords";
 
 export type NativeProjectedBlock = {
   id: string;
@@ -34,7 +36,8 @@ export type NativeTiptapBindingOptions = {
   nativeId?(projectionId: string): string;
   /** The native graph owner applies structure, before its new text is written. */
   changeStructure(before: readonly NativeProjectedBlock[], after: readonly NativeProjectedBlock[]): void;
-  captureLocal?(before: EditorState, after: EditorState, change: () => void, transaction: Transaction): void;
+  /** structureChanged is false when only blocks' own words changed (nativeWordsChange), else left to be found. */
+  captureLocal?(before: EditorState, after: EditorState, change: () => void, transaction: Transaction, structureChanged?: false): void;
   /** apply=false queries availability without changing native state. */
   undo(redo: boolean, apply?: boolean): boolean;
 };
@@ -264,10 +267,19 @@ export function createNativeTiptapBinding(options: NativeTiptapBindingOptions) {
     return ids;
   }
 
-  function projectTexts(changedTypes: ReadonlySet<unknown>) {
+  const writeWords = (id: string, nativeId: string, before: Node | undefined, after: Node) =>
+    writeNativeWords(options.document, composition, id, nativeId, before, after);
+  const wordsShown = wordsShownTracker(doc => projectedBlocks(doc, resolveId));
+
+  function projectTexts(changedTypes: ReadonlySet<unknown>, local = false) {
     if (!view) return;
     if (options.deferProjection?.()) { for (const type of changedTypes) deferredTypes.add(type); return; }
     const ids = changedBlockIds(changedTypes);
+    // Written from words typed here, the line shows them already; the composing one's is drawn again once it ends.
+    if (local && !selection && ids.size && wordsShown.shown(view.state.doc, ids)) {
+      if (composition && ids.has(composition.nativeId)) deferredTypes.add(options.document.getText(BLOCK_TEXT_ROOT_PREFIX + composition.nativeId));
+      return;
+    }
     const changed = ids.size ? projectedBlocks(view.state.doc, resolveId).filter(block => {
       if (!block.node.isTextblock || !ids.has(block.nativeId)) return false;
       if (block.nativeId !== composition?.nativeId) return true;
@@ -275,17 +287,8 @@ export function createNativeTiptapBinding(options: NativeTiptapBindingOptions) {
     }) : [];
     if (!changed.length) { selection = null; return; }
     const tr = view.state.tr.setMeta(nativeProjectionMeta, true).setMeta("addToHistory", false);
-    // Descending positions keep each earlier block's offsets valid.
-    for (const block of changed.sort((a, b) => b.contentFrom - a.contentFrom)) {
-      const rich = blockRichText(options.document, block.nativeId);
-      const next = nativeRichTextToFragment(rich, view.state.schema, block.node.type.spec.code === true);
-      const start = block.node.content.findDiffStart(next);
-      if (start === null) continue;
-      const end = block.node.content.findDiffEnd(next)!;
-      const overlap = start - Math.min(end.a, end.b);
-      if (overlap > 0) { end.a += overlap; end.b += overlap; }
-      tr.replaceWith(block.contentFrom + start, block.contentFrom + end.a, next.cut(start, end.b));
-    }
+    writeLineWords(tr, changed.map(block => ({ at: block.contentFrom, line: block.node,
+      words: nativeRichTextToFragment(blockRichText(options.document, block.nativeId), tr.doc.type.schema, block.node.type.spec.code === true) })));
     if (selection && !composition) {
       const nextBlocks = projectedBlocks(tr.doc, resolveId);
       const anchor = absolutePoint(selection.anchor, nextBlocks, options.document);
@@ -334,14 +337,18 @@ export function createNativeTiptapBinding(options: NativeTiptapBindingOptions) {
           // internal TipTap editor or installing a separate collaboration tree.
           const transaction = plugin.getState(currentView.state) as Transaction;
           if (transaction.getMeta(nativeProjectionMeta)) return;
-          const before = projectedBlocks(previous.doc, resolveId);
-          const after = projectedBlocks(currentView.state.doc, resolveId);
+          // Words alone changed, only their blocks are read and written (nativeWordsChange).
+          const words = nativeWordsChange(previous.doc, currentView.state.doc, resolveId);
+          if (words) wordsShown.wrote(previous.doc, currentView.state.doc, words);
+          const before = words ? [] : projectedBlocks(previous.doc, resolveId);
+          const after = words ? [] : projectedBlocks(currentView.state.doc, resolveId);
           const previousById = new Map(before.map((block) => [block.id, block]));
           publishing = true;
           try {
             const change = () => {
-              options.changeStructure(before, after);
+              if (!words) options.changeStructure(before, after);
               options.document.transact(() => {
+                for (const word of words ?? []) writeWords(word.id, word.nativeId, word.before, word.after);
                 for (const block of after) {
                   // A line made a block that holds no words — "---" a divider —
                   // keeps none in its text either, which nothing shows but
@@ -354,15 +361,7 @@ export function createNativeTiptapBinding(options: NativeTiptapBindingOptions) {
                     continue;
                   }
                   if (!block.node.isTextblock || previousById.get(block.id)?.node.content.eq(block.node.content)) continue;
-                  const text = options.document.getText(BLOCK_TEXT_ROOT_PREFIX + block.nativeId);
-                  const previousBlock = previousById.get(block.id);
-                  if (composition?.id === block.id && previousBlock) composition.text.write(
-                    fragmentToNativeRichText(previousBlock.node.content), fragmentToNativeRichText(block.node.content));
-                  else {
-                    // A line a move's ⌘Z is bringing back takes what is typed as the words it shows till its own are back.
-                    const rich = fragmentToNativeRichText(block.node.content);
-                    if (!typeIntoTextAhead(options.document, block.nativeId, rich)) writeRichTextToYText(text, rich);
-                  }
+                  writeWords(block.id, block.nativeId, previousById.get(block.id)?.node, block.node);
                 }
                 const remaining = new Set(after.map((block) => block.nativeId));
                 for (const block of before) {
@@ -372,7 +371,7 @@ export function createNativeTiptapBinding(options: NativeTiptapBindingOptions) {
                 }
               }, localEditorOrigin);
             };
-            if (options.captureLocal) options.captureLocal(previous, currentView.state, change, transaction);
+            if (options.captureLocal) options.captureLocal(previous, currentView.state, change, transaction, words ? false : undefined);
             else change();
           } finally {
             publishing = false;
@@ -382,7 +381,7 @@ export function createNativeTiptapBinding(options: NativeTiptapBindingOptions) {
             if (dirtyLocalTypes.size) queueMicrotask(() => {
               const changed = new Set(dirtyLocalTypes);
               dirtyLocalTypes.clear();
-              projectTexts(changed);
+              projectTexts(changed, true);
             });
           }
         },

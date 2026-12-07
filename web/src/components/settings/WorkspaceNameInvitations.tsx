@@ -11,6 +11,7 @@ import phoneCss from "./WorkspaceNameInvitationsPhone.module.css";
 import { useCopyNotice } from "@/lib/copyNotice";
 import { useAccessRevision } from "@/lib/workspaceChangeCheck";
 import { unitsLeft } from "@/lib/serverClock";
+import { ownWords } from "@/lib/textDirection";
 
 type NameInvitation = { id: string; name: string; token: string; expiresAt: number; createdAt: number; restricted?: boolean };
 
@@ -128,7 +129,7 @@ export function WorkspaceNameInvitations({ session, workspaceId, memberNames = [
             <div key={invitation.id} className={css.nameInviteRow} data-name-invitation={invitation.id}>
               <PersonAvatar userId={invitation.id} name={invitation.name} size={24} />
               <span className={css.nameInviteWho}>
-                <span>{invitation.name}</span>
+                <span {...ownWords()}>{invitation.name}</span>
                 <span>{role ? `${t(invitation.restricted ? "memberRoleRestricted" : "memberRoleMember")} · ` : ""}{t("nameInviteDaysLeft", { count: days })}</span>
               </span>
               <button type="button" disabled={busy} onClick={() => void copy(invitation)}>{t("nameInviteCopy")}</button>

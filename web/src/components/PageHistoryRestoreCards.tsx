@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { PageIconGlyph } from "@/components/page/PageIcon";
 import type { Page } from "@/types";
 import styles from "./PageHistoryRestorePanel.module.css";
+import { ownWords } from "@/lib/textDirection";
 
 type CardPage = Pick<Page, "icon" | "iconType"> & { workspaceId?: string };
 type Card = { page: CardPage; title: string; time: string };
@@ -43,7 +44,7 @@ function RestoreCard({ card, tag, place, style }: { card: Card; tag: string; pla
       </span>
       <span className={styles.historyRestoreCardHead}>
         <span className={styles.historyRestoreCardTime}>{card.time}</span>
-        <span className={styles.historyRestoreCardTitle}>{card.title}</span>
+        <span className={styles.historyRestoreCardTitle} {...ownWords()}>{card.title}</span>
       </span>
       <span className={styles.historyRestoreCardLines}>
         <span /><span /><span />

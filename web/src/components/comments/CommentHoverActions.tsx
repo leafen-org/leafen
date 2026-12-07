@@ -12,6 +12,7 @@ import styles from "./CommentHoverActions.module.css";
 import { suggestionFacts } from "./suggestionModel";
 import { keysLedFocus } from "@/lib/lastPress";
 import { hoverRestsAfterLayer, restHoverUnderPointer } from "@/lib/hoverRest";
+import { Backdrop } from "@/lib/overlayLayer";
 
 // After the reaction picker opened from a comment closes, its buttons stay
 // away until the pointer moves on it again, as Notion's (lib/hoverRest.ts).
@@ -175,7 +176,7 @@ export function CommentHoverActions({ canReact, onOpenReactionPicker, open, repl
         </PhoneSheetMenu>
       ) : anchor && typeof document !== "undefined" ? createPortal(
         <>
-          <button type="button" className={styles.backdrop} style={popoverBackdropStyle(place)} tabIndex={-1} aria-label={t("actions.closeMenu")} onClick={close} />
+          <Backdrop under="menu" className={styles.backdrop} style={popoverBackdropStyle(place)} onClick={close} />
           <div {...picker.menuProps} ref={menuRef} className={styles.menu}
             style={{ width: MENU_WIDTH, ...popoverPlacementStyle(place) }}>
             {menu.map((item, index) => (

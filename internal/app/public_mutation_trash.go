@@ -33,7 +33,7 @@ func refusePublicMutationInTrashFor(app core.App, pageID string, input publicMut
 	if input.Action == publicMutationActionPublishSite {
 		published := false
 		if err := app.DB().NewQuery(`SELECT EXISTS (SELECT 1 FROM {{leafen_public_sites}}
-			WHERE [[root_page_id]]={:page} AND [[published]]=1)`).Bind(dbx.Params{"page": pageID}).Row(&published); err != nil {
+			WHERE [[root_page_id]]={:page} AND [[root_container_id]]='' AND [[published]]=1)`).Bind(dbx.Params{"page": pageID}).Row(&published); err != nil {
 			return err
 		}
 		if published {

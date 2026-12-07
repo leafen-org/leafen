@@ -109,7 +109,12 @@ func leafenMCPRemoteAccess(ctx context.Context, app core.App, input leafenMCPRem
 		output.Instructions = remoteAccessOffInstructions(status.ReachedFrom, status.Platform, status.Configured) + " " + output.Instructions
 	}
 	if status.Mode == serverTunnelQuick && status.URL != "" {
-		output.Instructions = quickTunnelAddressNote + " " + output.Instructions
+		// Where an address that stays comes from, by the network's measure (setup_address_way.go).
+		way := serverAddressWayTailscale
+		if authority, err := mcpAuthorityFromContext(ctx); err == nil {
+			way = serverAddressWayFor(ctx, app, authority.owner())
+		}
+		output.Instructions = quickTunnelAddressNote(way) + " " + output.Instructions
 	}
 	output.Instructions = withOwnDomainDiagnosis(ctx, app, status, settings, output.Instructions)
 	// The address agents anywhere are given, as the screens show it.
@@ -120,13 +125,6 @@ func leafenMCPRemoteAccess(ctx context.Context, app core.App, input leafenMCPRem
 	output.Instructions = withClaudeConnectorPortNote(output.Instructions, published)
 	return nil, output, nil
 }
-
-// quickTunnelAddressNote says what a quick tunnel's address is, as every
-// screen showing one says it beside it (web QuickAddressNote): a temporary
-// address, never a lasting one, and where one that stays comes from.
-const quickTunnelAddressNote = "The address is a quick tunnel's, a temporary one: it changes each time Leafen starts again (after an " +
-	"update or a restart) and when the tunnel is turned off and on, and agents, phones and links that use it then stop working. For an " +
-	"address that stays, give the server the built-in Tailscale (action tailscale) or an https address of its own (set_address)."
 
 // withClaudeConnectorPortNote adds to an answer what a Claude connector
 // can't do at the address, if anything (connector_reach.go).

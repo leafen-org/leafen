@@ -365,18 +365,18 @@ func (runner *replicationRunner) takeOver(ctx context.Context, session *standbyS
 			}
 		}
 	}
-	if err := writeReplicaOwner(session.store, replicaOwner{Holder: session.holder, Origin: configuredPublicOrigin(),
-		KeyID: session.keyID, Since: time.Now().UnixMilli()}); err != nil {
+	previous, err := standbyPredecessor(session)
+	if err != nil {
+		return err
+	}
+	if err := succeedReplicaOwner(session.store, app.DataDir(), previous, replicaOwner{Origin: configuredPublicOrigin(),
+		KeyID: session.keyID, Since: time.Now().UnixMilli()}, func(holder *replicaHolder) {
+		holder.Claimed, holder.Paired = replicaPlace(stored), false
+	}); err != nil {
 		return err
 	}
 	for _, name := range []string{replicaHandoverName, replicaHandoverReadyName} {
 		_ = store404(session.store.RemoveAll(scheduledBackupStoreJoin(replicaRoot(), name)))
-	}
-	if _, err := updateReplicaHolder(app.DataDir(), func(holder *replicaHolder) error {
-		holder.Claimed, holder.Paired = replicaPlace(stored), false
-		return nil
-	}); err != nil {
-		return err
 	}
 	// Follow on until the handed-over transaction is here, or, from a
 	// primary that didn't answer, long enough for it to read the new owner.

@@ -96,8 +96,11 @@ open to anyone on the web can't ask them.
 - the form's link and **Copy form link**.
 
 The link has the form `https://〈your server〉/form/lfm_…`. A form whose
-**Who can fill out** is **No access**, or that was deleted, says "The form is
-no longer open, or it was deleted."
+**Who can fill out** is **No access**, that was deleted, or whose database is
+in the trash says "The form is no longer open, or it was deleted." — signed in
+or not; its database restored from the trash, it opens again as it was. So
+does a link no form has — one cut short or mistyped: copy the whole link with
+**Copy form link**.
 
 **Preview** shows the form as a respondent sees it, without sending.
 

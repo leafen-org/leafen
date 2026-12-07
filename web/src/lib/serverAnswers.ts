@@ -166,6 +166,25 @@ export async function serverHealthOrSilence(): Promise<ServerHealth | "silent"> 
   }
 }
 
+// How long a press of "다시 시도" in a browser's page waits to hear the
+// server before it loads the page again as a reload does: as long as the
+// page's own loading screen's press waits (public/theme-init.js).
+const PRESS_WAIT_MS = 1_500;
+
+/**
+ * How the server answers a press of "다시 시도" in a browser's page
+ * (serverHealthOrSilence), heard within a press's wait: "silent" where
+ * nothing came by then. Nothing heard so soon says nothing of the server —
+ * this page's own requests may be what is stuck, which a new load asks
+ * anew — and every such press loads the page again then rather than wait
+ * out the whole question (2026-12-04: the sign-in card's press waited it,
+ * some four seconds, where the other presses took a second and a half).
+ */
+export function serverHealthForPress(): Promise<ServerHealth | "silent"> {
+  const pressWait = new Promise<"silent">((done) => { setTimeout(() => done("silent"), PRESS_WAIT_MS); });
+  return Promise.race([serverHealthOrSilence(), pressWait]);
+}
+
 /**
  * Whether the server said now that it is away (serverHealthOrSilence): a
  * proxy saying so, or the question failing before its wait was out. An
@@ -173,6 +192,49 @@ export async function serverHealthOrSilence(): Promise<ServerHealth | "silent"> 
  */
 export async function serverSaysAwayNow(): Promise<boolean> {
   return await serverHealthOrSilence() === "away";
+}
+
+/**
+ * Whether a new load of the server's health, made in a hidden frame beside
+ * this page, gets the server's answer within a question's wait — what a
+ * reload of the page would get where this page's own questions hear nothing
+ * at all (serverHealthOrSilence): a frame's load is asked anew, as a
+ * reload's is, not as one of this page's requests (the offline worker
+ * leaves the server's API to the server, public/sw.js). Only for the page's
+ * own server: a frame of another can't be read, and a reload doesn't go to
+ * it. A load that ends on the browser's error page, on a proxy's or on
+ * another's page is no answer; the frame runs no script of what it loads.
+ */
+export function newLoadAnswers(): Promise<boolean> {
+  const address = serverPath(HEALTH_PATH);
+  if (typeof document === "undefined" || !document.body || !address.startsWith("/")) return Promise.resolve(false);
+  return new Promise((answered) => {
+    const frame = document.createElement("iframe");
+    frame.hidden = true;
+    frame.tabIndex = -1;
+    frame.setAttribute("aria-hidden", "true");
+    frame.setAttribute("sandbox", "allow-same-origin");
+    let timer = 0;
+    const end = (heard: boolean) => {
+      window.clearTimeout(timer);
+      frame.remove();
+      answered(heard);
+    };
+    frame.addEventListener("load", () => {
+      let said: { status?: unknown } | null = null;
+      try {
+        // A browser shows the answer as text, in a <pre> beside its own controls where it has them.
+        const shown = frame.contentDocument?.querySelector("pre") ?? frame.contentDocument?.body;
+        said = JSON.parse(shown?.textContent ?? "") as { status?: unknown } | null;
+      } catch {
+        // The browser's error page can't be read here, and a page that isn't the health's says nothing.
+      }
+      end(said?.status === "ok");
+    }, { once: true });
+    timer = window.setTimeout(() => end(false), answerWaitMs(ASK_WAIT_MS));
+    frame.src = `${address}?new-load=${Date.now()}`;
+    document.body.append(frame);
+  });
 }
 
 /** Whether the server answers now (serverHealthNow). */

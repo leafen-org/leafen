@@ -93,15 +93,16 @@ type sharingSecurityOptions struct {
 }
 
 // sharingSecurityEmailMember is the active organization member an email
-// share opens to — the account that verified the address — or "" when the
-// address belongs to no one in the organization.
-func sharingSecurityEmailMember(app core.App, organizationID, email string) (string, error) {
+// share in the workspace opens to — the account whose address counts there
+// (pageShareEmailAccount) — or "" when the address belongs to no one in the
+// organization.
+func sharingSecurityEmailMember(app core.App, organizationID, workspaceID, email string) (string, error) {
 	accounts := []string{}
 	if err := app.DB().NewQuery(`
-		SELECT [[user_id]] FROM {{leafen_account_emails}}
-		WHERE [[email]]={:email} AND ` + provenAccountEmailSQL("") + `
+		SELECT [[address]].[[user_id]] FROM {{leafen_account_emails}} [[address]]
+		WHERE [[address]].[[email]]={:email} AND ` + provenAccountEmailInSQL("[[address]].", "{:workspaceId}") + `
 		LIMIT 2
-	`).Bind(dbx.Params{"email": normalizePageShareEmail(email)}).Column(&accounts); err != nil {
+	`).Bind(dbx.Params{"email": normalizePageShareEmail(email), "workspaceId": workspaceID}).Column(&accounts); err != nil {
 		return "", err
 	}
 	if len(accounts) != 1 {

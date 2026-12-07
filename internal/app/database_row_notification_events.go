@@ -22,7 +22,8 @@ import (
 // values before a mutation applies; those a person property names become
 // personal notifications in the same commit, and the followers hear through
 // the row's fan-out (database_row_notification_fanout.go), never the person
-// who made the change.
+// who made the change. Whom a task's assignee newly names follows the task
+// too (database_row_task_follow.go).
 
 const (
 	databaseRowNotificationBatch        = 100
@@ -42,6 +43,9 @@ type plannedDatabaseRowNotification struct {
 	// inbox says it: "Owner: @Ada" (notification_item_now.go).
 	Preview      string
 	PreviewSpans string
+	// Follow has the person, put in a task's assignee, follow the task
+	// (followTaskAsAssignee) once they are told.
+	Follow bool
 }
 
 type databaseRowNotificationPlan struct {
@@ -119,6 +123,12 @@ func prepareDatabaseRowNotifications(
 		sources = append(sources, sourceID)
 	}
 	visibility := newDatabaseRowNotificationVisibility(app, sources)
+	tasks := make(map[string]databaseTaskRoles, len(sources))
+	for _, sourceID := range sources {
+		if tasks[sourceID], err = loadDatabaseTaskRoles(app, sourceID); err != nil {
+			return plan, err
+		}
+	}
 	for _, rowID := range rowIDs {
 		row := rows[rowID]
 		sees := func(userID string, property databaseRowNotificationProperty) (bool, error) {
@@ -156,9 +166,11 @@ func prepareDatabaseRowNotifications(
 				if line == "" {
 					line, lineSpans = databasePersonLine(app, property.Name, peopleInValue(row.Values[propertyID].Value))
 				}
+				roles := tasks[row.DataSourceID]
 				plan.Items = append(plan.Items, plannedDatabaseRowNotification{
 					RowID: rowID, UserID: userID, Kind: "mention", Preview: line, PreviewSpans: lineSpans,
 					ActivityKey: databasePersonActivityPrefix + rowID + ":" + propertyID + ":" + mutationID,
+					Follow:      roles.Enabled && propertyID == roles.AssigneePropertyID,
 				})
 			}
 		}
@@ -336,6 +348,11 @@ func deliverDatabaseRowNotifications(
 	for _, item := range plan.Items {
 		if !told[item.UserID][databaseRowPageTarget(item.RowID)] {
 			continue
+		}
+		if item.Follow {
+			if err := followTaskAsAssignee(app, plan.WorkspaceID, item.RowID, item.UserID, time.UnixMilli(now)); err != nil {
+				return err
+			}
 		}
 		title, found := titles[item.RowID]
 		if !found {

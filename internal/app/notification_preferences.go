@@ -49,6 +49,9 @@ type notificationSettingsInput struct {
 type pageNotificationPreferenceResponse struct {
 	PageID string `json:"pageId"`
 	Level  string `json:"level"`
+	// Levels are those a database row's page offers, in its menu's order: its
+	// page's address answers as its row's does (databaseRowNotificationState).
+	Levels []string `json:"levels,omitempty"`
 }
 
 type pageNotificationPreferenceInput struct {
@@ -275,6 +278,10 @@ func readPageNotificationPreference(event *core.RequestEvent) error {
 		return err
 	}
 	level, err := loadPageNotificationLevel(event.App, authorization.Page.Id, user.Id)
+	var levels []string
+	if err == nil && isDatabaseRowPageRecord(authorization.Page) {
+		level, levels, err = databaseRowNotificationState(event.App, authorization.Page.Id, level)
+	}
 	if err != nil {
 		return apiErrorWithCause(
 			event, http.StatusInternalServerError, errorCodeNotificationSettingsFailed,
@@ -283,7 +290,7 @@ func readPageNotificationPreference(event *core.RequestEvent) error {
 		)
 	}
 	event.Response.Header().Set("Cache-Control", "no-store")
-	return event.JSON(http.StatusOK, pageNotificationPreferenceResponse{PageID: authorization.Page.Id, Level: level})
+	return event.JSON(http.StatusOK, pageNotificationPreferenceResponse{PageID: authorization.Page.Id, Level: level, Levels: levels})
 }
 
 func savePageNotificationPreference(event *core.RequestEvent) error {
@@ -296,10 +303,21 @@ func savePageNotificationPreference(event *core.RequestEvent) error {
 		return apiError(event, http.StatusBadRequest, errorCodeNotificationSettingsInvalid, "Check the notification settings.")
 	}
 	if input.Level == "" {
-		return refuseMissingInput(event, errorCodeNotificationSettingsInvalid, "level", "replies_and_mentions, all_comments, or all_updates for a database's page.")
+		return refuseMissingInput(event, errorCodeNotificationSettingsInvalid, "level",
+			"replies_and_mentions, all_comments, or for a database's page all_updates and, a task's, important_updates.")
 	}
 	if !pageNotificationLevelFits(authorization.Page, input.Level) {
 		return apiError(event, http.StatusBadRequest, errorCodeNotificationSettingsInvalid, "Check the notification settings.")
+	}
+	var levels []string
+	if isDatabaseRowPageRecord(authorization.Page) {
+		if input.Level, levels, err = databaseRowNotificationState(event.App, authorization.Page.Id, input.Level); err != nil {
+			return apiErrorWithCause(
+				event, http.StatusInternalServerError, errorCodeNotificationSettingsFailed,
+				"Couldn't load the notification settings.", "page_notification_preference.read", "storage-read",
+				errorCodeNotificationSettingsFailed, err,
+			)
+		}
 	}
 	if err := savePageNotificationLevel(
 		event.App, authorization.Workspace.WorkspaceID, authorization.Page.Id, user.Id, input.Level,
@@ -312,16 +330,16 @@ func savePageNotificationPreference(event *core.RequestEvent) error {
 		)
 	}
 	return event.JSON(http.StatusOK, pageNotificationPreferenceResponse{
-		PageID: authorization.Page.Id, Level: input.Level,
+		PageID: authorization.Page.Id, Level: input.Level, Levels: levels,
 	})
 }
 
 // pageNotificationLevelFits reports whether a page may be followed at a
-// level: a database page for all updates, any page for all comments, and
-// either for replies and @mentions.
+// level: any page for all comments or replies and @mentions, a database page
+// for all updates and important updates too, kept as its row's kind reads it.
 func pageNotificationLevelFits(page *core.Record, level string) bool {
-	if level == pageNotificationRepliesAndMentions {
+	if level == pageNotificationRepliesAndMentions || level == pageNotificationAllComments {
 		return true
 	}
-	return level == pageNotificationAllComments || level == databaseRowNotificationAllUpdates && isDatabaseRowPageRecord(page)
+	return (level == databaseRowNotificationAllUpdates || level == databaseRowNotificationImportantUpdates) && isDatabaseRowPageRecord(page)
 }

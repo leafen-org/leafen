@@ -108,11 +108,21 @@ func main() {
 		IOS: application.IOSOptions{
 			EnableInlineMediaPlayback: true,
 		},
+		// Asked to end, the app lets its tabs' pages go first, as a browser
+		// does: each writes down what it has not sent (window_tabs_leave.go).
+		ShouldQuit:   pagesLeaveFirst,
 		OnShutdown:   local.stop,
 		ErrorHandler: appErrors(local),
+		PanicHandler: appPanic,
 	})
 	// The app's log goes to its file too, for the startup recovery screen.
 	openStartupLog()
+	// A tab's page whose web view didn't start ends its window alone; another
+	// window's ends the app, saying why (webview_start_windows.go).
+	watchWebViewStarts(func(err error) {
+		reportFatal(err)
+		local.stop()
+	})
 	if err := applyAppProxy(); err != nil {
 		log.Printf("network proxy: couldn't apply the one set here: %v", err)
 	}

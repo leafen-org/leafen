@@ -265,6 +265,10 @@ func (r *durableJobRunner) admitWorkspaceImportBatchDocument(
 
 // advanceWorkspaceImportBatchDocuments is one turn of the documents going in.
 func (r *durableJobRunner) advanceWorkspaceImportBatchDocuments(ctx context.Context, job storedJob, payload workspaceImportJobPayload) error {
+	// Its place deleted for good, it ends (workspace_import_batch_place_gone.go).
+	if ended, err := r.endWorkspaceImportBatchPlaceGone(job, payload); err != nil || ended {
+		return err
+	}
 	going, err := r.settleWorkspaceImportBatchChildren(job)
 	if err != nil {
 		return err
@@ -337,7 +341,14 @@ func (r *durableJobRunner) advanceWorkspaceImportBatchDocuments(ctx context.Cont
 			}
 			state, code = workspaceImportBatchItemFailed, stableWorkspaceImportFailureCode(err)
 			if isPermissionDenied(err) {
-				code = errorCodePermissionDenied
+				made := ""
+				if item.Kind == workspaceImportBatchItemKindDocument && item.PageReady {
+					made = item.PageID
+				}
+				var readErr error
+				if code, readErr = workspaceImportBatchGoneCode(r.app, errorCodePermissionDenied, made, payload.ParentPageID); readErr != nil {
+					return readErr
+				}
 			}
 			detail = workspaceImportFailureDetail(err)
 			if words := hold.words[item.Position]; words != "" {

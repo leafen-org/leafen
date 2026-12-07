@@ -223,7 +223,7 @@ var (
 	errMCPOutsideConnection = mcpDenied("it is outside the workspaces this connection was given")
 	errMCPCantChange        = mcpDenied("this account can't change it, or the page it is on")
 	errMCPCantRead          = mcpDenied("this account can't open it, or the page it is on")
-	errMCPGoneOrUnreached   = mcpDenied("it is gone, or isn't one this connection reaches")
+	errMCPGoneOrUnreached   = mcpFoundNone(errorCodePageNotFound, "it is gone, or isn't one this connection reaches")
 )
 
 // mcpDLPError is a DLP decision as a refusal that says which rule refused

@@ -34,7 +34,8 @@ func pageMetadataKeepsLastEdit(page *core.Record, input pageMetadataInput) bool 
 }
 
 // restorePageLastEdit puts back who edited a page last and when, after a
-// save that only kept an order shown wrote its time anew.
+// save that was no edit of it — one that only kept an order shown, or a
+// deletion's hold (savePageKeepingLastEdit) — wrote its time anew.
 func restorePageLastEdit(app core.App, page *core.Record, editedAt string, editedBy string) error {
 	if _, err := app.DB().NewQuery(`
 		UPDATE {{leafen_pages}} SET [[updated]] = {:editedAt}, [[last_edited_by]] = {:editedBy} WHERE [[id]] = {:pageId}

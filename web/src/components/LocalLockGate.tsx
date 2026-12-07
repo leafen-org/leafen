@@ -9,7 +9,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 
-import { localLockPending, primeUnlockedGate, skipLocalLock, unlockLocalData } from "@/lib/localLock";
+import { localLockPending, onLocalEncryptionModeChange, primeUnlockedGate, skipLocalLock, unlockLocalData } from "@/lib/localLock";
 import { readHeldKey } from "@/lib/localLockHold";
 import { restoreLocalSecretBoxSession } from "@/lib/localSecretBox";
 import { useAttemptNotice } from "@/lib/useNoticeFor";
@@ -23,18 +23,47 @@ export default function LocalLockGate({
   userId,
   onUnlocked,
   onSettled,
+  onAskedAgain,
 }: {
   userId: string;
+  /** Unlocked as the tab opened: the product, which couldn't read its copies before, opens anew. */
   onUnlocked?: () => void;
   /** The lock is out of the way: unlocked, held from before, or skipped. */
   onSettled?: () => void;
+  /** Asked again in a tab already open, the lock turned on in another tab of this device. */
+  onAskedAgain?: () => void;
 }) {
   const [pending, setPending] = useState(() => localLockPending(userId));
+  // Asked as the tab opened, or again later; only the first opens the product anew.
+  const [asksAgain, setAsksAgain] = useState(false);
   useEffect(() => {
     if (!pending) onSettled?.();
     // Each time it settles, with the callback of that time.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pending]);
+  // The lock turned on in another tab of this device leaves this one's
+  // copies waiting for its passphrase: it asks here too, over the page as it
+  // stands, and once answered they open with it — nothing this tab shows is
+  // read again. Unasked, its pages stood on their placeholder and what it
+  // took went nowhere, gone with a reload (2026-12-06). Turned off there, a
+  // question still open here goes. Looked at once the change in this tab
+  // settled: the tab that turns it on holds it unlocked right after.
+  const pendingNow = useRef(pending);
+  pendingNow.current = pending;
+  const askedAgain = useRef(onAskedAgain);
+  askedAgain.current = onAskedAgain;
+  useEffect(() => onLocalEncryptionModeChange(() => {
+    queueMicrotask(() => {
+      const now = localLockPending(userId);
+      if (now === pendingNow.current) return;
+      pendingNow.current = now;
+      if (now) {
+        setAsksAgain(true);
+        askedAgain.current?.();
+      }
+      setPending(now);
+    });
+  }), [userId]);
   // A reload finds what this tab unlocked (localLockHold.ts): nothing is asked until that is known.
   const [readingHeld, setReadingHeld] = useState(pending);
   const [passphrase, setPassphrase] = useState("");
@@ -71,7 +100,8 @@ export default function LocalLockGate({
     void readHeldKey(userId).then((snapshot) => {
       if (!live) return;
       const box = restoreLocalSecretBoxSession(snapshot);
-      if (box) {
+      // Not one turned off meanwhile in another tab.
+      if (box && localLockPending(userId)) {
         primeUnlockedGate(userId, box);
         setPending(false);
         onUnlocked?.();
@@ -94,7 +124,9 @@ export default function LocalLockGate({
     setBusy(false);
     if (result === "ok") {
       setPending(false);
-      onUnlocked?.();
+      setPassphrase("");
+      if (!asksAgain) onUnlocked?.();
+      setAsksAgain(false);
       return;
     }
     if (result === "wrong-passphrase") setWrongPassphrase(true);
@@ -104,6 +136,8 @@ export default function LocalLockGate({
   function skip() {
     skipLocalLock(userId);
     setPending(false);
+    setPassphrase("");
+    setAsksAgain(false);
   }
 
   const dialog = (

@@ -36,7 +36,8 @@ func readPageHistoryDatabaseAt(event *core.RequestEvent) error {
 	}
 	response := pageHistoryDatabaseAtResponse{PageID: pageID, BlockID: blockID, At: at}
 	err = runReadSnapshot(event.Request.Context(), event.App, func(txApp core.App) error {
-		if _, err := authorizePage(txApp, user.Id, pageID, permissionWorkspaceRead); err != nil {
+		// Or the database's alone, shared with them on its own (database_share_paths.go).
+		if _, err := authorizeDatabaseHistoryContents(txApp, user.Id, pageID, blockID); err != nil {
 			return err
 		}
 		cursor, found, err := pageHistoryCursorAt(txApp, pageID, at)

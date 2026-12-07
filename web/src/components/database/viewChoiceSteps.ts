@@ -5,6 +5,7 @@ import { escapeClosing } from "@/lib/overlayLayer";
 import { SIDE_PEEK } from "@/lib/peekBesideEscape";
 import { holdsPlaced } from "@/lib/popoverLayer";
 import { lineRowId } from "./viewGroupLines";
+import { keysReachSurfaceOf } from "../editor/editorScope";
 
 /** Asks a database view, from the page around it, to choose its first or last item; cancelled when it did. */
 export const VIEW_CHOICE_IN = "leafen:view-choice-in";
@@ -276,9 +277,11 @@ export function useViewChoiceStart({ root, order, empty, choose, chooseAll, head
     const start = (event: KeyboardEvent) => {
       const down = event.key === "ArrowDown", target = event.target as HTMLElement | null;
       // Only from the page itself, a field's, a menu's or a peek's focus keeping its keys; a
-      // database that is its page holds its page's focus from a press on its empty room.
-      const onPage = !target || target === document.body || target === document.documentElement
-        || (ownPage && Boolean(root.current && target.contains(root.current)) && !target.isContentEditable);
+      // database that is its page holds its page's focus from a press on its empty room. A peek
+      // over it holding the keys keeps them: its page takes them (startPageChoice), as Notion's.
+      const onPage = (!target || target === document.body || target === document.documentElement
+        || (ownPage && Boolean(root.current && target.contains(root.current)) && !target.isContentEditable))
+        && keysReachSurfaceOf(root.current);
       if (chooseAllKey(event) && !event.defaultPrevented && !imeComposing(event)) {
         // Not text being written: a database drawn in a page's text stands in its editable root.
         const onItem = target instanceof HTMLElement && root.current?.contains(target) && target.closest(VIEW_ITEM_PART)

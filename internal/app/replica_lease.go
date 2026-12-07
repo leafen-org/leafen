@@ -15,7 +15,9 @@ import (
 // A standby that sees the primary's beat stand still long enough takes the
 // replica over; a primary that can't raise its beat for a shorter while stops
 // taking changes first, so even two servers that can't see each other never
-// both write.
+// both write. A primary without a standby raises its beat too, less often,
+// so a restore from the replica elsewhere can tell the server that writes it
+// still runs (replica_restore_watch.go).
 
 const (
 	replicaLeaseName   = "lease.json"
@@ -23,9 +25,12 @@ const (
 	// The primary raises its beat this often, and pauses once it couldn't
 	// for this long; the standby takes over once the beat stood still for
 	// longer than that, by its own clock.
-	replicaBeatEvery     = 2 * time.Second
-	replicaPauseAfter    = 10 * time.Second
-	replicaTakeOverAfter = 30 * time.Second
+	replicaBeatEvery = 2 * time.Second
+	// A primary without a standby raises its beat this often: each beat is
+	// one write to the place, which some places count.
+	replicaAloneBeatEvery = 10 * time.Second
+	replicaPauseAfter     = 10 * time.Second
+	replicaTakeOverAfter  = 30 * time.Second
 	// A standby whose beat stood still this long is shown as gone, and
 	// administrators hear.
 	replicaStandbyGoneAfter = 5 * time.Minute
@@ -151,9 +156,11 @@ type primaryLease struct {
 	beat     int64
 	lastBeat time.Time
 	wroteOK  time.Time
-	standby  *replicaStandbyBeat
-	watch    beatWatch
-	paused   bool
+	// wrote is when the beat last went out at all, paired or not.
+	wrote   time.Time
+	standby *replicaStandbyBeat
+	watch   beatWatch
+	paused  bool
 	// heard is when the standby last answered the primary's own direct
 	// check (replica_pair_check.go): a primary that can't reach the place but
 	// hears its standby goes on; paused, it waits for its beat.
@@ -205,12 +212,18 @@ func (lease *primaryLease) beatIfDue(store scheduledBackupStore, holder, joinTok
 		}
 		lease.beat++
 		beat := lease.beat
+		alone := sinceBoth(lease.wrote, now) >= replicaAloneBeatEvery
 		lease.mu.Unlock()
-		if paired || echo != "" || refused != "" {
+		if counts := paired || echo != "" || refused != ""; counts || alone {
 			if err := writeReplicaJSON(store, replicaLeaseName, replicaLease{Holder: holder, Beat: beat,
 				Version: ReleaseVersion(), Origin: configuredPublicOrigin(), Reach: reach, Echo: echo, Refused: refused}); err == nil {
 				lease.mu.Lock()
-				lease.wroteOK = now
+				lease.wrote = now
+				// Only a beat a standby or a joining one reads counts toward
+				// the pause: a standby appearing has the whole while from then.
+				if counts {
+					lease.wroteOK = now
+				}
 				lease.mu.Unlock()
 			}
 		}

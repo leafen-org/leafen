@@ -13,7 +13,7 @@ import sheet from "@/components/database/databaseSheet";
 import {
   clampRowPeekWidth, rowPeekMaxWidth, rowPeekMinWidth, storeRowPeekWidth, storedRowPeekWidth, useCenterPeekScrollbar,
 } from "@/components/database/sidePeekWidth";
-import { useOverlayLayer } from "@/lib/overlayLayer";
+import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { peekControlKeepsEscape, usePeekTitleEscape } from "@/lib/peekTitleEscape";
 import { useSideRowPeekPlace } from "@/lib/sideRowPeekLayout";
 import { useSidePeekMotion } from "@/lib/sidePeekMotion";
@@ -268,8 +268,7 @@ export function PagePeek({
   const view = (
     <>
       {mode === "center" ? (
-        <button type="button" className={sheet.rowPeekBackdrop} data-mode={mode} data-motion-state={motionState}
-          tabIndex={-1} aria-label={t("pagePeek:close")} onClick={onClose} />
+        <Backdrop className={sheet.rowPeekBackdrop} data-mode={mode} data-motion-state={motionState} onClick={onClose} />
       ) : null}
       <aside ref={panelRef} className={sheet.rowPeek} data-mode={mode} data-page-peek={page.id}
         data-motion-state={motionState} data-resizing={resizing ? "true" : undefined} style={style}

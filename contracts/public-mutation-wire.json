@@ -75,6 +75,7 @@
       "values": [
         { "goName": "publicMutationRoleView", "tsName": "view", "value": "view" },
         { "goName": "publicMutationRoleComment", "tsName": "comment", "value": "comment" },
+        { "goName": "publicMutationRoleContentEdit", "tsName": "contentEdit", "value": "content_edit" },
         { "goName": "publicMutationRoleEdit", "tsName": "edit", "value": "edit" },
         { "goName": "publicMutationRoleFullAccess", "tsName": "fullAccess", "value": "full_access" }
       ]

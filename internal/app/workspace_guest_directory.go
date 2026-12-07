@@ -65,7 +65,8 @@ func readWorkspaceGuestDirectory(event *core.RequestEvent) error {
 // on a page under one in the trash makes no guest until it is restored): an
 // account that is neither its owner nor a member, by its own share or an
 // email address it verified and proved (account_email_identity.go: an
-// unproven one opens nothing it names), or an address no account has yet.
+// unproven one opens nothing it names) or that the share's workspace trusts
+// (account_email_workspace_trust.go), or an address no account has yet.
 // An account is there while active in the workspace's organization, as a
 // page shared with it opens (decidePageGrantWorkspace): a share left to
 // someone removed from it or deactivated there opens nothing and makes no
@@ -88,7 +89,8 @@ func guestSharesSQL(filter string) string {
 				[[workspace]].[[workspace_owner]],
 				CASE WHEN [[permission]].[[principal_type]] = 'user' THEN [[permission]].[[principal_id]] ELSE (
 					SELECT [[email]].[[user_id]] FROM {{leafen_account_emails}} [[email]]
-					WHERE lower(trim([[email]].[[email]])) = lower(trim([[permission]].[[principal_id]])) AND ` + provenAccountEmailSQL("[[email]].") + `
+					WHERE lower(trim([[email]].[[email]])) = lower(trim([[permission]].[[principal_id]]))
+						AND ` + provenAccountEmailInSQL("[[email]].", "[[permission]].[[workspace_id]]") + `
 					ORDER BY [[email]].[[user_id]] LIMIT 1
 				) END AS [[account_id]]
 			FROM {{leafen_page_permissions}} [[permission]]
@@ -221,7 +223,7 @@ func readWorkspaceGuestPages(event *core.RequestEvent) error {
 	if workspaceID == "" || guest == "" || len(guest) > 512 {
 		return apiError(event, http.StatusBadRequest, errorCodeWorkspaceMemberListInvalid, "Check the guest query.")
 	}
-	guest, err := workspaceGuestKeyOf(event.App, guest)
+	guest, err := workspaceGuestKeyOf(event.App, workspaceID, guest)
 	if err != nil {
 		return apiErrorWithCause(event, http.StatusInternalServerError, errorCodeWorkspaceGuestListFailed,
 			"Couldn't load the guest's pages.", "workspace_guest_directory", "guest", errorCodeWorkspaceGuestListFailed, err)

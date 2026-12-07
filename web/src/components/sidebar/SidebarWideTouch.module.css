@@ -53,7 +53,7 @@
   zoom: 1.2;
 }
 :global(body[data-touch="true"]) .sidebar:not([data-phone="true"]) .treeTitle {
-  padding-inline-end: 70px;
+  --own-words-end-room: 70px;
   font-size: 16px;
   line-height: 24px;
 }

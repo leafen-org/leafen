@@ -330,7 +330,7 @@ export function ListView({
   const newPageLabel = t("listView:newPageIn", { dbTitle: snapshot.dataSource.title });
   const newPageExtra = useNewPageExtra(snapshot.view.config);
   const newPageButton = (
-    <button type="button" disabled={createBusy} className={styles.listNew}
+    <button type="button" disabled={createBusy} className={styles.listNew} data-edit-control
       title={newPageLabel} aria-label={newPageLabel} onClick={() => void createRow(null, newRowOpensItsPage())}>
       <Plus size="small" aria-hidden="true" /> {newItemText}
     </button>

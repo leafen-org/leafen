@@ -11,6 +11,9 @@ import "errors"
 // "백업하지 못했습니다").
 func replicationErrorCode(err error) string {
 	switch {
+	case errors.Is(err, errReplicaStaysBehind):
+		// Nothing failed: the screen says changes aren't reaching it.
+		return ""
 	case errors.Is(err, errReplicaOwnedElsewhere):
 		return errorCodeReplicaOwnedElsewhere
 	case errors.Is(err, errReplicaMissing), errors.Is(err, errStandbyReplicaUnreadable):
@@ -20,3 +23,6 @@ func replicationErrorCode(err error) string {
 	}
 	return scheduledBackupErrorCode(err)
 }
+
+// errReplicaStaysBehind is a replica a minute behind with no send failing.
+var errReplicaStaysBehind = errors.New("the replica stays behind")

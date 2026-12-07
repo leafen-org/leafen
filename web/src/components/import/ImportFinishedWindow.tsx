@@ -2,8 +2,8 @@ import { useId, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { ArrowRight, CheckIcon, CodeIcon, FileText, PdfFileIcon, TableIcon, WordDocumentIcon, X } from "@/icons/leafen";
-import { useOverlayLayer } from "@/lib/overlayLayer";
-import doneStyles from "./CsvImportDialog.module.css";
+import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
+import doneStyles from "./ImportOutcome.module.css";
 import finishedStyles from "./ImportFinishedWindow.module.css";
 import styles from "./ImportKindWindow.module.css";
 
@@ -24,16 +24,20 @@ const MISSING_SHOWN = 5;
 /**
  * The window a finished file import ends in, as Notion's Text & Markdown import
  * does (seen 2026-11-04 in the audit's side by side): "가져오기를 완료했습니다"
- * and "가져오기로 이동하기", which opens what it made. When files its
- * documents used didn't come in it says so in their place, names them and
- * where their places are, and sends them again where they are still at hand.
+ * and "가져오기로 이동하기", which opens what it made. When some of its files
+ * didn't come in it says how many and why where Notion's says it succeeded
+ * (workspaceImportBatchShortfall); when files its documents used didn't come
+ * in it says so in their place, names them and where their places are, and
+ * sends them again where they are still at hand.
  */
-export function ImportFinishedWindow({ names, onClose, onOpen, missing = [], tried = false, retrying = false, onRetry }: {
+export function ImportFinishedWindow({ names, onClose, onOpen, shortfall = "", missing = [], tried = false, retrying = false, onRetry }: {
   /** The files' names, whose kind the window's first mark shows. */
   names?: readonly string[];
   onClose(): void;
   /** Opens what it made; without it the button closes the window. */
   onOpen?: () => void;
+  /** How many of its files didn't come in, and why (workspaceImportBatchShortfallText). */
+  shortfall?: string;
   /** The names of the files its documents used that didn't come in. */
   missing?: readonly string[];
   /** A "try again" answered: none missing now says they came in. */
@@ -44,12 +48,13 @@ export function ImportFinishedWindow({ names, onClose, onOpen, missing = [], tri
 }) {
   const { t } = useTranslation(["importDialog", "common"]);
   const shown = missing.slice(0, MISSING_SHOWN).join(", ");
-  const hint = missing.length
+  const files = missing.length
     ? t("importDialog:batch.filesMissing", {
       count: missing.length,
       names: missing.length > MISSING_SHOWN ? t("importDialog:batch.moreNames", { names: shown, count: missing.length - MISSING_SHOWN }) : shown,
     })
-    : t(tried ? "importDialog:batch.filesAllIn" : "importDialog:job.fileImported");
+    : tried ? t("importDialog:batch.filesAllIn") : "";
+  const hint = [shortfall, files].filter(Boolean).join(" ") || t("importDialog:job.fileImported");
   const titleId = useId();
   const dialogRef = useRef<HTMLElement>(null);
   const { zIndex } = useOverlayLayer(true, {
@@ -57,7 +62,7 @@ export function ImportFinishedWindow({ names, onClose, onOpen, missing = [], tri
   });
   return createPortal(
     <div className={styles.overlay} style={{ zIndex }} data-import-finished>
-      <button type="button" className={styles.backdrop} tabIndex={-1} aria-label={t("importDialog:close")} onClick={onClose} />
+      <Backdrop className={styles.backdrop} onClick={onClose} />
       <section ref={dialogRef} className={styles.dialog} data-finished="true" role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <button type="button" className={styles.close} aria-label={t("importDialog:close")} onClick={onClose}>
           <X size="small" aria-hidden="true" />
@@ -69,7 +74,8 @@ export function ImportFinishedWindow({ names, onClose, onOpen, missing = [], tri
             <img src="/mark-128.png" alt="" width={48} height={48} />
           </div>
           <h2 id={titleId} className={doneStyles.doneTitle}>{t("importDialog:csvWindow.doneTitle")}</h2>
-          <p className={doneStyles.doneHint} data-import-files-missing={missing.length || undefined} title={missing.join("\n") || undefined}>{hint}</p>
+          <p className={doneStyles.doneHint} data-import-some-failed={shortfall ? true : undefined} data-import-files-missing={missing.length || undefined}
+            title={missing.join("\n") || undefined}>{hint}</p>
           {onRetry && missing.length ? (
             <button type="button" className={finishedStyles.retry} data-import-files-retry disabled={retrying} onClick={() => void onRetry()}>
               {t(retrying ? "importDialog:batch.filesRetrying" : "importDialog:batch.filesRetry")}
@@ -99,7 +105,7 @@ export function ImportFailedWindow({ message, names, onClose }: { message: strin
   });
   return createPortal(
     <div className={styles.overlay} style={{ zIndex }} data-import-failed>
-      <button type="button" className={styles.backdrop} tabIndex={-1} aria-label={t("importDialog:close")} onClick={onClose} />
+      <Backdrop className={styles.backdrop} onClick={onClose} />
       <section ref={dialogRef} className={styles.dialog} data-finished="true" role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <button type="button" className={styles.close} aria-label={t("importDialog:close")} onClick={onClose}>
           <X size="small" aria-hidden="true" />
@@ -144,7 +150,7 @@ export function ImportProgressWindow({ names, onBack }: {
   });
   return createPortal(
     <div className={styles.overlay} style={{ zIndex }} data-import-progress-window>
-      <button type="button" className={styles.backdrop} tabIndex={-1} aria-label={t("importDialog:close")} onClick={onBack} />
+      <Backdrop className={styles.backdrop} onClick={onBack} />
       <section ref={dialogRef} className={styles.dialog} data-finished="true" role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <button type="button" className={styles.close} aria-label={t("importDialog:close")} onClick={onBack}>
           <X size="small" aria-hidden="true" />

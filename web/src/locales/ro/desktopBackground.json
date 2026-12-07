@@ -8,7 +8,7 @@
   "keepRunningHelp": "Ascunde Leafen în loc să îl închizi când închizi ultima fereastră, astfel încât Căutarea comenzilor și servirea să continue.",
   "openAtLogin": "Deschide la autentificare",
   "openAtLoginHelp": "Cât timp acest computer servește spațiul său de lucru altor dispozitive, Leafen se deschide când te conectezi.",
-  "openAtLoginApproval": "Permite Leafen în Setări sistem → General → Elemente de autentificare.",
+  "openAtLoginApproval": "Permite Leafen în Setările sistemului → General → Elemente de conectare și extensii.",
   "openAtLoginApprovalWindows": "Activează Leafen în Setări Windows → Aplicații → Pornire.",
   "keepAwake": "Menține acest computer treaz cât timp servește",
   "keepAwakeHelp": "Computerul nu adoarme cât timp servește spațiul de lucru altor dispozitive. Ecranul se stinge totuși.",

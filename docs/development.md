@@ -233,6 +233,19 @@ web build, `web/node_modules`, the Go module cache and a JDK for Gradle —
 `JAVA_HOME`, else Homebrew's `openjdk@21`); `--check` fails when a committed
 file is stale, and the script stops on a license it can't name, for review.
 
+Code copied or closely followed from another project — its code, not only
+its idea — needs that project's notice as much as a package does, and no
+dependency brings it in. Where the project publishes a package, depending on
+the package is simpler: its notice then comes with it. Otherwise, in the same
+change: put the project's name, version, address and the files the code came
+from, its copyright line and its license text at the head of the file that
+holds the code (`web/src/lib/confettiBurst.ts` is an example); keep the
+license as that release has it in `web/vendor-licenses/<name>-<version>.LICENSE`;
+add a line naming the project, its version and address and where the code is
+now to `adaptedCode()` in `scripts/generate-third-party-notices.mjs`, which
+lists it under "Leafen's screens (code adapted from other projects into the
+web client)" in both notices files; and run the script to write them again.
+
 The libraries kept in the tree as their projects published them rather than
 through npm — the file preview's document engines, pdf.js, rhwp — sit once
 each in a `vendor/<name>-<version>/` folder with their licenses, and
@@ -315,8 +328,16 @@ and the disk image people download (`dmg`). Windows gets the program folder
 zipped (`zip`), which people download; it is not in the update list, as
 Windows updates only through the Microsoft Store. The package is a release build
 (`leafen_release`) of web/package.json's version; `--development` packages a
-development build (version `0.7.3-dev`) instead, which starts without the
+development build (version `0.8.0-dev`) instead, which starts without the
 production keys, to try the steps.
+
+`--check` makes no package and needs no web build: it runs the same steps
+with empty stand-ins for the programs Go compiles, signs and zips nothing, and
+writes what each package carries beside its program — the app's Info.plist
+and entitlements, the disk image's window, the MSIX's manifest — into a
+temporary folder it removes after. The web build runs it for each package,
+with the other release scripts (`scripts/check-release-scripts.mjs`), so a
+mistake in them stops the build rather than a release.
 
 The server inside says which commit it was built from and what changed since
 the build before it. A release names the public repository's commit it is
@@ -475,14 +496,14 @@ To check a release image, with cosign 3 (from 0.2.1; earlier images aren't
 signed), on the GitHub Container Registry, which holds the signature:
 
 ```sh
-cosign verify ghcr.io/leafen-org/leafen:0.7.3 --certificate-identity https://github.com/leafen-org/leafen/.github/workflows/release-image.yml@refs/tags/v0.7.3 --certificate-oidc-issuer https://token.actions.githubusercontent.com
+cosign verify ghcr.io/leafen-org/leafen:0.8.0 --certificate-identity https://github.com/leafen-org/leafen/.github/workflows/release-image.yml@refs/tags/v0.8.0 --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
 An image pulled from Docker Hub is checked there by its digest:
-`docker buildx imagetools inspect docker.io/leafenorg/leafen:0.7.3` shows it,
+`docker buildx imagetools inspect docker.io/leafenorg/leafen:0.8.0` shows it,
 and `cosign verify ghcr.io/leafen-org/leafen@<that digest>` with the same two
 options checks it. `--certificate-github-workflow-sha <commit>` also checks
-the commit the tag names. `docker buildx imagetools inspect ghcr.io/leafen-org/leafen:0.7.3
+the commit the tag names. `docker buildx imagetools inspect ghcr.io/leafen-org/leafen:0.8.0
 --format '{{json .Provenance}}'` shows the provenance, and `--format '{{json
 .SBOM}}'` the SBOM.
 
@@ -528,5 +549,5 @@ registry of your own and run it from there:
 ```sh
 docker run -d --name registry -p 127.0.0.1:5000:5000 registry:2
 scripts/publish-image.sh --development --image 127.0.0.1:5000/leafen
-LEAFEN_IMAGE=127.0.0.1:5000/leafen:0.7.3-dev docker compose up -d
+LEAFEN_IMAGE=127.0.0.1:5000/leafen:0.8.0-dev docker compose up -d
 ```

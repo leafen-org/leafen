@@ -20,12 +20,13 @@ import { NODE_VIEWS_DRAWN_EVENT } from "./nativeTiptapLiveState";
 // A long page opening drew all its views in one task, a second with the
 // screen still. The views it opens with are drawn from the top, the first
 // screenful at once and the rest a part a frame, as Notion fills a long
-// page; the document holds every block meanwhile, and views made after
-// (a typed block, a paste) are drawn at once.
+// page; the document holds every block meanwhile. Views made after (a typed
+// block, a paste) are drawn at once, but as many as a page's opening, made
+// at once — a long toggle opened — are drawn as it is.
 
 const OPENING_AT_ONCE = 240;
 const OPENING_PART = 480;
-// A page opening makes more views at once than this.
+// A page opening, or a change, makes more views at once than this to be drawn a part a frame.
 const OPENING_FROM = 600;
 // Views in a group of the list.
 const GROUP_SIZE = 64;
@@ -39,13 +40,16 @@ type Slot = {
 // A group of the list: the views it holds, kept as the same list while none
 // of them comes or goes.
 type Group = { key: number; members: Set<string>; ids: readonly string[] };
-type ViewList = { ids: readonly string[]; groups: readonly Group[] };
+// `added`: the views that came since the list last drawn (seen), in the order made.
+type ViewList = { ids: readonly string[]; groups: readonly Group[]; added: readonly string[] };
+const NONE_ADDED: readonly string[] = [];
 
 function slotContent(existing: Record<string, ReactPortal>) {
   const slots = new Map<string, Slot>();
   const groups: Group[] = [];
   const groupOf = new Map<string, Group>();
   const touched = new Set<Group>();
+  let added: string[] = [];
   let nextGroup = 0;
   // A new view joins the last group made, or a new one when that is full.
   const join = (id: string) => {
@@ -57,6 +61,7 @@ function slotContent(existing: Record<string, ReactPortal>) {
     group.members.add(id);
     groupOf.set(id, group);
     touched.add(group);
+    added.push(id);
   };
   const leave = (id: string) => {
     const group = groupOf.get(id);
@@ -69,7 +74,7 @@ function slotContent(existing: Record<string, ReactPortal>) {
     for (const group of touched) group.ids = [...group.members];
     touched.clear();
     for (let at = groups.length - 1; at >= 0; at -= 1) if (!groups[at].members.size) groups.splice(at, 1);
-    return { ids: [...slots.keys()], groups: [...groups] };
+    return { ids: [...slots.keys()], groups: [...groups], added: added.length ? [...added] : NONE_ADDED };
   };
   for (const [id, portal] of Object.entries(existing)) {
     slots.set(id, { portal, listeners: new Set() });
@@ -77,17 +82,38 @@ function slotContent(existing: Record<string, ReactPortal>) {
   }
   const listListeners = new Set<() => void>();
   let list = viewList();
+  let lastSeen: ViewList | null = null;
   let record: Record<string, ReactPortal> | null = null;
   let listQueued = false;
   const changed = new Set<Slot>();
   let slotsQueued = false;
   // Changes are told after the editor's own work, as Tiptap tells them.
+  // Views gone in one change, as many as a page's opening draws — a long
+  // toggle closing — leave the list after the frame that shows the change:
+  // the engine took their boxes out of the page already, and unmounting
+  // them held that frame back (a toggle of 30,000 lines closed in 1.4 s at
+  // CPU ×1, 1.1 s with them left after, 2026-12-06).
+  let leaving: string[] = [];
+  let leaveQueued = false;
+  const leaveNow = () => {
+    for (const id of leaving) leave(id);
+    leaving = [];
+  };
   const listChanged = () => {
     record = null;
     if (listQueued) return;
     listQueued = true;
     queueMicrotask(() => {
       listQueued = false;
+      if (leaving.length <= OPENING_FROM) leaveNow();
+      else if (!leaveQueued) {
+        leaveQueued = true;
+        window.requestAnimationFrame(() => window.setTimeout(() => {
+          leaveQueued = false;
+          leaveNow();
+          listChanged();
+        }));
+      }
       list = viewList();
       for (const listener of [...listListeners]) listener();
     });
@@ -106,6 +132,12 @@ function slotContent(existing: Record<string, ReactPortal>) {
   return {
     slot: (id: string) => slots.get(id),
     list: () => list,
+    // The list drawn: the views that came by it are no longer new.
+    seen(drawn: ViewList) {
+      if (drawn === lastSeen) return;
+      lastSeen = drawn;
+      if (drawn.added.length) added = added.slice(drawn.added.length);
+    },
     subscribeList(listener: () => void) {
       listListeners.add(listener);
       return () => { listListeners.delete(listener); };
@@ -124,7 +156,7 @@ function slotContent(existing: Record<string, ReactPortal>) {
     },
     removeRenderer(id: string) {
       if (!slots.delete(id)) return;
-      leave(id);
+      leaving.push(id);
       listChanged();
     },
     // What Tiptap's own list reads, for anything else that asks.
@@ -165,30 +197,50 @@ const NodeViewGroup = memo(function NodeViewGroup({ content, ids, hidden }: {
 });
 
 const NodeViewSlots = memo(function NodeViewSlots({ content }: { content: SlotContent }) {
-  const { ids, groups } = useSyncExternalStore(content.subscribeList, content.list);
-  // The views still to draw of the page's opening, top first.
-  const [opening, setOpening] = useState<{ waiting: readonly string[]; seen: boolean }>({ waiting: [], seen: false });
-  if (!opening.seen && ids.length > 0) {
-    setOpening({ waiting: ids.length > OPENING_FROM ? ids.slice(OPENING_AT_ONCE) : [], seen: true });
+  const list = useSyncExternalStore(content.subscribeList, content.list);
+  const { ids, groups, added } = list;
+  // The views still to draw, top first: of the page's opening, and of a
+  // change that made as many at once — a closed toggle's lines as it opens
+  // (closedToggleLines.ts) — drawn the same way. `seen`: the list they were
+  // last taken from.
+  const [opening, setOpening] = useState<{ waiting: readonly string[]; seen: ViewList | null }>({ waiting: [], seen: null });
+  if (opening.seen !== list && ids.length > 0 && (opening.seen === null || added.length > OPENING_FROM)) {
+    const coming = opening.seen === null ? ids.length > OPENING_FROM ? ids.slice(OPENING_AT_ONCE) : [] : added.slice(OPENING_AT_ONCE);
+    setOpening({ waiting: opening.waiting.length ? [...opening.waiting, ...coming] : coming, seen: list });
   }
   const waiting = opening.waiting;
+  const seen = opening.seen !== null;
   useEffect(() => {
-    if (!opening.seen) return;
+    if (!seen) return;
     if (!waiting.length) return;
     const frame = window.requestAnimationFrame(() => {
       const rest = waiting.slice(OPENING_PART);
-      setOpening({ waiting: rest, seen: true });
+      setOpening((current) => current.waiting === waiting ? { ...current, waiting: rest } : current);
       if (!rest.length) window.dispatchEvent(new Event(NODE_VIEWS_DRAWN_EVENT));
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [opening.seen, waiting]);
+  }, [seen, waiting]);
+  useLayoutEffect(() => content.seen(list), [content, list]);
   useLayoutEffect(() => {
-    if (opening.seen && !waiting.length) openedContents.add(content);
-  }, [content, opening.seen, waiting]);
+    if (!waiting.length) return;
+    drawing.add(content);
+    return () => { drawing.delete(content); };
+  }, [content, waiting.length]);
+  useLayoutEffect(() => {
+    if (seen && !waiting.length) openedContents.add(content);
+  }, [content, seen, waiting]);
   const hidden = waiting.length ? new Set(waiting) : null;
   return <>{groups.map((group) => <NodeViewGroup key={group.key} content={content} ids={group.ids}
     hidden={hidden && group.ids.some((id) => hidden.has(id)) ? hidden : null} />)}</>;
 });
+
+// The editors with views still to draw a part a frame (viewsWaiting).
+const drawing = new Set<object>();
+
+/** Whether an editor still has views to draw a part a frame: a long page opening, a long toggle opened. */
+export function viewsWaiting() {
+  return drawing.size > 0;
+}
 
 const slotContents = new WeakSet<object>();
 // Contents that have drawn all the views their page opened with.

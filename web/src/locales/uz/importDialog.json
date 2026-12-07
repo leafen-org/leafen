@@ -137,6 +137,8 @@
     "filesRetry": "Qayta yuborish",
     "filesRetrying": "Qayta yuborilmoqda…",
     "filesAllIn": "Kelmagan fayllar endi o‘z joyida.",
+    "someFailed_one": "{{total}} tadan {{failed}} tasi qabul qilinmadi.",
+    "someFailed_other": "{{total}} tadan {{failed}} tasi qabul qilinmadi.",
     "unfinished": "“{{names}}” importi tugamadi — {{total}} tadan {{imported}} tasi import qilindi. Qolgan {{remaining}} tasini import qilish uchun o‘sha fayllarni o‘sha joyga yana tanlang.",
     "unfinishedSending": "“{{names}}” importi tugamadi — yuborish {{total}} tadan {{imported}} tasida to‘xtadi, shuning uchun hali hech narsa import qilinmadi. Qolgan {{remaining}} tasini yuborish va import qilish uchun o‘sha fayllarni o‘sha joyga yana tanlang.",
     "endedShort": "{{total}} tadan {{imported}} tasi import qilindi. Qolgan {{remaining}} tasini import qilish uchun o‘sha fayllarni o‘sha joyga yana tanlang.",
@@ -447,7 +449,9 @@
     "monthFirst": "oy/kun",
     "dayOrderHint": "Kun/Oy/Yil yoki Oy/Kun/Yil sana formati ularni shu tartibda o‘qiydi.",
     "numbersUnread_one": "“{{column}}” ustunidagi {{count}} ta katak raqam sifatida o‘qilmaydi, shuning uchun u bo‘sh qoldiriladi.",
-    "numbersUnread_other": "“{{column}}” ustunidagi {{count}} ta katak raqam sifatida o‘qilmaydi, shuning uchun ular bo‘sh qoldiriladi."
+    "numbersUnread_other": "“{{column}}” ustunidagi {{count}} ta katak raqam sifatida o‘qilmaydi, shuning uchun ular bo‘sh qoldiriladi.",
+    "automationsNotRun_one": "Bu CSV faylida {{count}} tadan ortiq qator bor, shuning uchun ma’lumotlar bazasi avtomatlashtirishlari qo‘shiladigan qatorlarda ishga tushmaydi.",
+    "automationsNotRun_other": "Bu CSV faylida {{count}} tadan ortiq qator bor, shuning uchun ma’lumotlar bazasi avtomatlashtirishlari qo‘shiladigan qatorlarda ishga tushmaydi."
   },
   "tabs": {
     "browse": "Kashf qilish",

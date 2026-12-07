@@ -488,7 +488,7 @@ export function GalleryView({
 
   // With no card, from no page or a search or filter, only its "+ 새 페이지" tile shows, as Notion's (seen 2026-10-11); with none to one who may not add, "결과 없음" (viewNothingToAdd).
   const tile = readOnly || !offersNewRows ? viewNothingToAdd(cardRows.length, viewQuery(view, props, snapshot.queryBounds).queried, readOnly) : withExtra(
-    <button type="button" className={styles.galleryNew} title={newPageLabel} aria-label={newPageLabel}
+    <button type="button" className={styles.galleryNew} title={newPageLabel} aria-label={newPageLabel} data-edit-control
       onClick={() => void createRow()}>
       <Plus size="small" aria-hidden="true" /> {newItemText}
     </button>,

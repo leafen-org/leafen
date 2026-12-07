@@ -129,8 +129,12 @@
     "repliesAndMentions": "பதில்கள் மற்றும் @மென்ஷன்கள்",
     "allUpdates": "அனைத்துப் புதுப்பிப்புகள்",
     "shortAll": "கருத்துகள்",
+    "shortAllUpdates": "அனைத்தும்",
     "shortMentions": "மென்ஷன்கள்",
     "allUpdatesHint": "அனைத்துக் கருத்துகள் மற்றும் பண்பு மாற்றங்கள்",
+    "importantUpdates": "முக்கியப் புதுப்பிப்புகள்",
+    "shortImportant": "முக்கியம்",
+    "importantUpdatesHint": "அனைத்துக் கருத்துகளும், நிலை, ஒதுக்கப்பட்டவர், முடிவுத் தேதி ஆகியவற்றில் ஏற்படும் மாற்றங்களும்",
     "loadFailed": "ஏற்ற முடியவில்லை"
   },
   "moveConfirm": {

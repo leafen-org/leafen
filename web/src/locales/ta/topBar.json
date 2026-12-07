@@ -1,6 +1,7 @@
 {
   "canComment": "கருத்துரையிடலாம்",
   "canEdit": "திருத்தலாம்",
+  "canEditContent": "உள்ளடக்கத்தைத் திருத்தலாம்",
   "canView": "பார்க்கலாம்",
   "closePageMenu": "பக்க மெனுவை மூடு",
   "closeSidebar": "பக்கப்பட்டியை மூடு",
@@ -20,6 +21,9 @@
   "hiddenBreadcrumbPages": "மறைக்கப்பட்ட பாதைப் பக்கங்கள்",
   "crumbMenuRest_one": "மேலும் {{count}}",
   "crumbMenuRest_other": "மேலும் {{count}}",
+  "crumbMenuViews": "காட்சிகள்",
+  "crumbMenuDatabasePages": "{{name}} இல் மற்ற பக்கங்கள்",
+  "crumbMenuMorePages": "மேலும் பக்கங்கள்",
   "verified": "சரிபார்க்கப்பட்டது",
   "availableOffline": "ஆஃப்லைனில் கிடைக்கும்",
   "updatesAndAnalytics": "புதுப்பிப்புகள் மற்றும் பகுப்பாய்வு",
@@ -134,6 +138,7 @@
   "emailNoLink": "மின்னஞ்சலில் இணைப்பு இல்லை",
   "fullAccessDescription": "திருத்தம், பரிந்துரை, கருத்துரை, பகிர்வு",
   "canEditDescription": "திருத்தம், பரிந்துரை, கருத்துரை",
+  "canEditContentDescription": "வரிசைகளையும் அவற்றின் மதிப்புகளையும் மாற்றலாம், காட்சிகள் அல்லது பண்புகளை அல்ல.",
   "canCommentDescription": "பரிந்துரை, கருத்துரை",
   "youMark": "(நீங்கள்)",
   "generalAccess": "பொது அணுகல்",
@@ -357,6 +362,7 @@
     "listHead": "நீங்கள் படிக்கும் அணுகலை வழங்கக்கூடியவை",
     "allow": "படிக்கும் அணுகலை வழங்கு",
     "ok": "சரி",
+    "allowed": "நீங்கள் அழைத்த அனைவரும் இப்போது இணைக்கப்பட்ட உருப்படிகளைப் படிக்கலாம்.",
     "refused": "சில உருப்படிகளை அவர்களுக்குத் திறக்க முடியவில்லை."
   },
   "shareOffline": {

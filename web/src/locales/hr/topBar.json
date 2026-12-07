@@ -1,6 +1,7 @@
 {
   "canComment": "Može komentirati",
   "canEdit": "Može uređivati",
+  "canEditContent": "Može uređivati sadržaj",
   "canView": "Može pregledavati",
   "closePageMenu": "Zatvori izbornik stranice",
   "closeSidebar": "Zatvori bočnu traku",
@@ -22,6 +23,9 @@
   "crumbMenuRest_one": "još {{count}}",
   "crumbMenuRest_few": "još {{count}}",
   "crumbMenuRest_other": "još {{count}}",
+  "crumbMenuViews": "Prikazi",
+  "crumbMenuDatabasePages": "Ostale stranice u {{name}}",
+  "crumbMenuMorePages": "Više stranica",
   "verified": "Verificirano",
   "availableOffline": "Dostupno izvan mreže",
   "updatesAndAnalytics": "Ažuriranja i analitika",
@@ -138,6 +142,7 @@
   "emailNoLink": "E-pošta ne sadrži poveznicu",
   "fullAccessDescription": "Uređivanje, predlaganje, komentiranje i dijeljenje",
   "canEditDescription": "Uređivanje, predlaganje i komentiranje",
+  "canEditContentDescription": "Mijenja retke i njihove vrijednosti, ali ne prikaze ni svojstva",
   "canCommentDescription": "Predlaganje i komentiranje",
   "youMark": "(Vi)",
   "generalAccess": "Opći pristup",
@@ -370,6 +375,7 @@
     "listHead": "Možete dopustiti čitanje:",
     "allow": "Dopustite čitanje",
     "ok": "U redu",
+    "allowed": "Svi koje ste pozvali sada mogu čitati povezane stavke.",
     "refused": "Neke stavke im nije bilo moguće otvoriti."
   },
   "shareOffline": {

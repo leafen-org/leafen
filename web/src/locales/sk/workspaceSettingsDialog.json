@@ -1164,6 +1164,9 @@
   "emailMissing": "Táto adresa už nie je súčasťou tohto účtu.",
   "emailChanged": "Vaše e-mailové adresy sa zmenili inde. Skontrolujte aktuálny zoznam a skúste to znova.",
   "emailAdded": "E-mailová adresa bola pridaná!",
+  "emailUnverified": "Neoverená",
+  "emailProveDescription": "Zadajte kód zaslaný na túto adresu a potvrďte, že je vaša.",
+  "emailVerified": "E-mailová adresa overená",
   "emailSendFailed": "Kód sa nepodarilo odoslať. Skontrolujte, či má server nastavené doručovanie e-mailov.",
   "emailUpdateFailed": "E-mailové adresy sa nepodarilo aktualizovať. Obnovte stránku a skúste to znova.",
   "emailSecondaryPolicy": "Povolené sekundárne e-maily",
@@ -2144,6 +2147,7 @@
       "placeHidden": "{{address}} (za dockerovou sieťou; skutočná adresa je skrytá)",
       "placeUnknown": "neznáma adresa",
       "effect": "Pracuje ako vy a v Leafene môže robiť všetko, čo vy, vo všetkých vašich pracovných priestoroch. Zostane pripojený do {{date}}, ak ho skôr neodpojíte v Leafene v časti „{{screen}}“.",
+      "effectGuest": "Pracuje ako vy, teda ako hosť: iba na stránkach, ktoré sú vám sprístupnené, kde číta a upravuje v rozsahu, aký tam máte povolený. Zostáva pripojené do {{date}}, pokiaľ ho skôr neodpojíte v časti „{{screen}}“ v aplikácii Leafen.",
       "own": "Povoľte len vtedy, ak ste toto pripojenie spustili vy sami na svojom inom počítači."
     },
     "connectorHint": "Pridajte konektor s touto adresou v Claude (Prispôsobiť → Konektory → Pridať → Pridať vlastný konektor) alebo v ChatGPT (Pluginy → + → Pridať vlastný server MCP) a potom sa prihláste, keď vás Leafen vyzve.",
@@ -3165,5 +3169,8 @@
   "auditSettingOthers_other": "{{count}} ďalších nastavení",
   "emailRemove": "Odstrániť",
   "emailRemoved": "E-mailová adresa bola odstránená",
-  "auditOutwardConnectionsUpdate": "Externé pripojenia zapnuté alebo vypnuté"
+  "auditOutwardConnectionsUpdate": "Externé pripojenia zapnuté alebo vypnuté",
+  "auditCommercialLicenseUpdate": "Zmena súboru komerčnej licencie",
+  "auditCommercialLicenseRevokedUpdate": "Zmena odvolania komerčnej licencie",
+  "auditDetailRevoked": "Odvolané: {{value}}"
 }

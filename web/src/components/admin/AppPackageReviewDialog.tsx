@@ -2,7 +2,7 @@ import { useId, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { AppGrant, AppInstalledRef, AppPackageReview, AppTenancy } from "@/appPlatformWire.generated";
-import { useOverlayLayer } from "@/lib/overlayLayer";
+import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { formatFileSize } from "../database/files";
 import { appDeveloperName, appText } from "./administratorAppsApi";
 import { AppDataChanges } from "./AppDataChanges";
@@ -69,7 +69,6 @@ export function AppPackageReviewDialog({ review, reading, onReadAgain, returnFoc
   const dialogRef = useRef<HTMLElement>(null);
   const focusRef = useRef<HTMLButtonElement>(null);
   const { busy, onClose } = props;
-  const { t } = useTranslation(["common"]);
   // Reading, then its review, then a failure take the focus each as they show.
   const { zIndex } = useOverlayLayer(true, {
     kind: "dialog", ref: dialogRef, modalOwned: () => [overlayRef.current], onEscape: () => { if (!busy) onClose(); }, initialFocus: focusRef,
@@ -78,7 +77,7 @@ export function AppPackageReviewDialog({ review, reading, onReadAgain, returnFoc
   return createPortal(
     <div ref={overlayRef} className={styles.overlay} style={{ zIndex }} data-app-review={review ? "" : undefined}
       data-app-package-reading={review ? undefined : reading?.failure === undefined ? "reading" : "failed"}>
-      <button type="button" className={styles.backdrop} tabIndex={-1} aria-label={t("common:actions.close")} disabled={busy} onClick={onClose} />
+      <Backdrop className={styles.backdrop} disabled={busy} onClick={onClose} />
       <section ref={dialogRef} className={styles.dialog} role="dialog" aria-modal="true" aria-labelledby={titleId}
         aria-busy={busy || (!review && reading?.failure === undefined) || undefined}>
         {review ? <AppPackageReviewBody key={review.packageHash} {...props} review={review} titleId={titleId} installRef={focusRef} />

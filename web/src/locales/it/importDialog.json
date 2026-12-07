@@ -118,7 +118,7 @@
   "batch": {
     "failedTitle": "Importazione non riuscita",
     "backToApp": "Torna a Leafen",
-    "archiveRoot": "Importa {{name}} {{date}}",
+    "archiveRoot": "Importazione di {{name}} {{date}}",
     "failed": "Operazione non riuscita",
     "skipped": "Non supportata",
     "tooLarge": "Il file o il suo testo supera i 50 MiB.",
@@ -141,6 +141,9 @@
     "filesRetry": "Invia di nuovo",
     "filesRetrying": "Nuovo invio in corso…",
     "filesAllIn": "I file che non erano arrivati ora sono al loro posto.",
+    "someFailed_one": "{{failed}} di {{total}} non è stato importato.",
+    "someFailed_many": "{{failed}} di {{total}} non sono stati importati.",
+    "someFailed_other": "{{failed}} di {{total}} non sono stati importati.",
     "unfinished": "L'importazione di “{{names}}” non è terminata: {{imported}} di {{total}} importati. Seleziona di nuovo gli stessi file per la stessa destinazione per importare i restanti {{remaining}}.",
     "unfinishedSending": "L'importazione di “{{names}}” non è terminata: l'invio si è fermato a {{imported}} di {{total}}, quindi non è ancora stato importato nulla. Seleziona di nuovo gli stessi file nella stessa destinazione per inviare i {{remaining}} file rimanenti e importarli.",
     "endedShort": "{{imported}} di {{total}} importati. Seleziona di nuovo gli stessi file nella stessa destinazione per importare i {{remaining}} file rimanenti.",
@@ -504,7 +507,10 @@
     "dayOrderHint": "Un formato data Giorno/Mese/Anno o Mese/Giorno/Anno le legge in quell'ordine.",
     "numbersUnread_one": "{{count}} cella in \"{{column}}\" non è leggibile come numero, quindi resterà vuota.",
     "numbersUnread_many": "{{count}} celle in \"{{column}}\" non sono leggibili come numeri, quindi resteranno vuote.",
-    "numbersUnread_other": "{{count}} celle in \"{{column}}\" non sono leggibili come numeri, quindi resteranno vuote."
+    "numbersUnread_other": "{{count}} celle in \"{{column}}\" non sono leggibili come numeri, quindi resteranno vuote.",
+    "automationsNotRun_one": "Questo file CSV contiene più di {{count}} riga, quindi le automazioni del database non verranno eseguite per le righe che aggiunge.",
+    "automationsNotRun_many": "Questo file CSV contiene più di {{count}} righe, quindi le automazioni del database non verranno eseguite per le righe che aggiunge.",
+    "automationsNotRun_other": "Questo file CSV contiene più di {{count}} righe, quindi le automazioni del database non verranno eseguite per le righe che aggiunge."
   },
   "tabs": {
     "browse": "Scopri",

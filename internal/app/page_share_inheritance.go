@@ -123,7 +123,7 @@ func mutatePageShareInheritance(event *core.RequestEvent) error {
 		if next.ShareLinkID == "" {
 			if err := txApp.DB().NewQuery(`
 				SELECT COALESCE((SELECT [[id]] FROM {{leafen_public_share_links}}
-					WHERE [[workspace_id]]={:workspaceId} AND [[root_page_id]]={:pageId} LIMIT 1), '')
+					WHERE [[workspace_id]]={:workspaceId} AND [[root_page_id]]={:pageId} AND [[root_container_id]]='' LIMIT 1), '')
 			`).Bind(dbx.Params{"workspaceId": current.Workspace.WorkspaceID, "pageId": pageID}).Row(&next.ShareLinkID); err != nil {
 				return err
 			}

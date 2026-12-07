@@ -441,7 +441,7 @@
   --bg-app: #191919;
   --bg-sidebar: #202020;
   /* Notion's popBac, every menu and popover's ground in dark (seen 2026-10-27). */
-  --bg-elevated: #252525;
+  --bg-elevated: #252525; --timeline-bar-hover: rgb(48, 48, 48);
   --media-tools-bg: #202020;
   --bg-button-group: #2f2f2f;
   --media-tools-shadow: 0 0 0 1px rgb(56, 56, 54), 0 4px 12px -2px rgba(25, 25, 25, 0.08);
@@ -542,7 +542,7 @@
   --danger-soft-bg-hover: rgba(255, 104, 92, 0.359);
   --danger-soft-bg-active: rgba(255, 104, 92, 0.478);
   --today-circle-text: #000;
-  --calendar-card-bg: rgb(47, 47, 47);
+  --calendar-card-bg: rgb(47, 47, 47); --calendar-card-hover: rgb(55, 55, 55);
   --shadow-outline-small: 0 0 0 1px rgb(56, 56, 54), 0 2px 4px rgba(25, 25, 25, 0.08); --calendar-card-shadow: var(--shadow-outline-small);
   /* Notion's dark values of the same tokens (seen 2026-10-25 in its dark theme). */
   --automation-field-bg: rgba(252, 252, 252, 0.03);
@@ -642,16 +642,15 @@ body {
   text-rendering: optimizeLegibility;
   overflow: hidden; /* app owns its own scroll areas */
 }
-/* A phone's body takes the soft ground, under the app that covers it: Safari
-   colors the status bar and the toolbar at the screen's foot from the body
-   when no short fixed or sticky box stands at that edge, and Notion's are
-   the soft ground in every screen (index.html, .bar-ground). It is drawn
-   before the script that marks the body a phone's (screenKind.ts), so it
-   asks the screen by the same queries itself. */
+/* A phone's body takes the soft ground, under the app that covers it: Safari colors the status bar and the toolbar
+   at the screen's foot from the body when no short fixed or sticky box stands at that edge, and Notion's are the soft
+   ground in every screen (index.html, .bar-ground) — but in Leafen's Android app, which colours its bars itself
+   (theme-init.js). It is drawn before the script that marks the body a phone's (screenKind.ts), so it asks the screen
+   by the same queries itself. */
 @media (hover: none) and (pointer: coarse) and (max-width: 599px),
   (hover: none) and (pointer: coarse) and (max-device-width: 599px),
   (hover: none) and (pointer: coarse) and (max-device-height: 599px) {
-  html body { background: var(--bg-soft); }
+  html:not([data-app-bars]) body { background: var(--bg-soft); }
 }
 /* The skip link's target takes focus to move on from, not to be shown as chosen. */
 #app-main-content:focus { outline: none; }

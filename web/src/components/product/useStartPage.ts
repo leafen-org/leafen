@@ -25,7 +25,8 @@ let keptHome = typeof window === "undefined" ? false : takeKeptPlace<boolean>("h
  * 2026-10-02), and, for someone new there, its landing page (2026-10-05).
  * Started where this browser remembers no workspace of the person's, it
  * opens where their account last was (lib/landingWorkspace.ts).
- * A root opened later inside the product stays home, where "내 작업" lives.
+ * A root opened later inside the product stays home, where "내 작업" lives —
+ * but for a guest, who has no Home, it opens their start page (GuestHome.tsx).
  */
 export function useStartPage({
   session,
@@ -44,8 +45,8 @@ export function useStartPage({
   workspace: Workspace | null;
   /** Every workspace the person is in, where their account's last place is looked for. */
   workspaces: readonly Workspace[];
-  openPage: (page: Page) => void;
-  openLibrary: (workspace: Workspace) => void;
+  openPage: (page: Page, replace?: boolean) => void;
+  openLibrary: (workspace: Workspace, replace?: boolean) => void;
 }) {
   const pagesRef = useRef(pages);
   pagesRef.current = pages;
@@ -106,7 +107,19 @@ export function useStartPage({
     // shared page the list holds first (seen 2026-11-07).
     const first = pagesRef.current.find((page) => page.workspaceId === target.id && page.createdBy === session.user.id
       && !pageTrashRoot(page, (parentId) => pagesRef.current.find((item) => item.id === parentId)));
-    return first ? { page: first } : null;
+    if (first) return { page: first };
+    // A guest has no Home (GuestHome.tsx): one who has opened none of the
+    // pages shared with them yet starts on the first their sidebar lists.
+    if (!target.guest) return null;
+    for (let attempt = 0; attempt < 60; attempt += 1) {
+      for (const row of document.querySelectorAll("aside[data-app-sidebar][data-sections-ready] [data-tree-page-id]")) {
+        const page = usable(row.getAttribute("data-tree-page-id"));
+        if (page) return { page };
+      }
+      await new Promise((resolve) => window.setTimeout(resolve, 50));
+    }
+    const listed = pagesRef.current.map(({ id }) => usable(id)).find(Boolean);
+    return listed ? { page: listed } : null;
   }, [session, usablePage]);
 
   useEffect(() => {
@@ -131,11 +144,18 @@ export function useStartPage({
     }, () => undefined).finally(() => setStartChoosing(false));
   }, [loaded, session, startTarget, usablePage, workspace]);
 
-  /** Opens `target`'s start page after switching to it, or else `fallback`. */
-  return useCallback(async (target: Workspace, fallback: () => void) => {
+  /**
+   * Opens `target`'s start page after switching to it, or else `fallback`;
+   * given `asked`, in place of the address it was asked from, and only while
+   * the person is still there and it is still asked.
+   */
+  return useCallback(async (target: Workspace, fallback: () => void, asked?: () => boolean) => {
+    const from = window.location.pathname;
     const found = await startTarget(target);
+    const replace = asked !== undefined;
+    if (replace && (!asked() || window.location.pathname !== from)) return;
     if (!found) fallback();
-    else if ("page" in found) openPage(found.page);
-    else openLibrary(target);
+    else if ("page" in found) openPage(found.page, replace);
+    else openLibrary(target, replace);
   }, [openLibrary, openPage, startTarget]);
 }

@@ -15,8 +15,9 @@ import requestStyles from "./WorkspaceRequests.module.css";
 import { styles as settingsStyles } from "./workspaceSettingsOverviewStyles";
 import { ListNotice } from "./SettingsRowNotice";
 import { displayDateTime } from "@/lib/displayDate";
-import { activeDateLocale } from "@/lib/i18n";
+import { activeDateLocale, shortTimeFields } from "@/lib/i18n";
 import { onNoticeArrival } from "@/lib/noticeArrivals";
+import { useListHoldUnderPointer } from "@/lib/listHoldUnderPointer";
 import { useAccessRevision } from "@/lib/workspaceChangeCheck";
 import { listedPageNameKind } from "../../lib/pageTitle";
 import { usePageNames } from "@/lib/pageNames";
@@ -32,7 +33,7 @@ function requestTime(at: number, t: (key: string, options?: Record<string, unkno
   const date = new Date(at);
   const today = new Date();
   const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
-  const time = date.toLocaleTimeString(activeDateLocale(), { hour: "numeric", minute: "2-digit" });
+  const time = date.toLocaleTimeString(activeDateLocale(), shortTimeFields());
   if (date.toDateString() === today.toDateString()) return t("requestTimeToday", { time });
   if (date.toDateString() === yesterday.toDateString()) return t("requestTimeYesterday", { time });
   return displayDateTime(at);
@@ -104,17 +105,24 @@ export function WorkspaceRequestsSection({ session, workspace, controls, onOpenA
     return () => controller.abort();
   }, [appsShown, session]);
 
-  const load = useCallback(async (signal?: AbortSignal) => {
+  // A read asked for from outside (`again`, which asks it once more) waits
+  // while a pointer rests on the list, as the inbox's (lib/listHoldUnderPointer.ts).
+  const { bind: listHold, settle } = useListHoldUnderPointer();
+  const load = useCallback(async (signal?: AbortSignal, again?: () => void) => {
     try {
       const list = await readEveryWindow(async (cursor) => {
         const page = await api.listAccessRequests(session, workspace.id, signal, cursor);
         return { items: page.requests, nextCursor: page.nextCursor };
       }, signal);
-      if (!signal?.aborted) { setRequests(list); setReadFailed(""); }
+      if (signal?.aborted) return;
+      const show = () => { setRequests(list); setReadFailed(""); };
+      if (again) settle(show, again);
+      else show();
     } catch (failure) {
       if (!signal?.aborted) setReadFailed(settingsErrorMessage(failure, t("requestsLoadFailed")));
     }
-  }, [session, t, workspace.id]);
+  }, [session, settle, t, workspace.id]);
+  const readFromOutside = useCallback(function again() { void load(undefined, again); }, [load]);
   const readAgain = () => { setReadFailed(""); void load(); };
 
   useEffect(() => {
@@ -136,12 +144,12 @@ export function WorkspaceRequestsSection({ session, workspace, controls, onOpenA
     if (seenAccessRevision.current === accessRevision) return undefined;
     seenAccessRevision.current = accessRevision;
     const controller = new AbortController();
-    void load(controller.signal);
+    void load(controller.signal, readFromOutside);
     return () => controller.abort();
-  }, [accessRevision, load]);
+  }, [accessRevision, load, readFromOutside]);
   useEffect(() => onNoticeArrival((workspaceId) => {
-    if (workspaceId === workspace.id) void load();
-  }), [load, workspace.id]);
+    if (workspaceId === workspace.id) readFromOutside();
+  }), [readFromOutside, workspace.id]);
 
   // A page's request approves with the role its row shows, as its inbox row does (accessRequestApprovalRole).
   const [roles, setRoles] = useState<Record<string, PublicMutationRole>>({});
@@ -153,7 +161,7 @@ export function WorkspaceRequestsSection({ session, workspace, controls, onOpenA
     setError("");
     try {
       await api.decideAccessRequest(session, request.id, approve,
-        approve && request.kind === "page" ? approvalRole(request) : undefined);
+        approve && request.kind === "page" ? approvalRole(request) as Exclude<PublicMutationRole, "content_edit"> : undefined);
     } catch (failure) {
       if (!(failure instanceof LeafenApiError && failure.code === accessRequestErrorCodes.decided)) {
         setError(settingsErrorMessage(failure, t("requestDecideFailed")));
@@ -214,7 +222,7 @@ export function WorkspaceRequestsSection({ session, workspace, controls, onOpenA
     </button>
   ) : null;
   if (touchTab) return (
-    <div className={requestStyles.touchTab} data-workspace-requests="touch">
+    <div className={requestStyles.touchTab} data-workspace-requests="touch" {...listHold}>
       {onOpenSecurity ? <div className={requestStyles.securityNote} data-requests-security-note>
         <EnvelopeIcon size="regular" aria-hidden="true" />
         <span><Trans t={t} i18nKey="requestsTouchSecurityNote" components={{ b: <b /> }} /></span>
@@ -245,7 +253,7 @@ export function WorkspaceRequestsSection({ session, workspace, controls, onOpenA
           {controls}
         </div>
       ) : (
-        <div role="tabpanel" className={requestStyles.panel}>
+        <div role="tabpanel" className={requestStyles.panel} {...listHold}>
           <div className={requestStyles.typeBar}>
             <div {...types.tabListProps} ref={typesRef} className={tabStyles.tabs}>
               <NativeTab state={types.state} tabKey="members" className={tabStyles.tab}>{t("requestsTypeMembers")}</NativeTab>

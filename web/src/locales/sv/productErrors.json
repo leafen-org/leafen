@@ -651,6 +651,20 @@
         "uncertainEffect": "Leafen kunde inte bekräfta om ändringen sparades.",
         "stateCheckAction": "Läs in inställningen igen för att se om externa anslutningar är på innan du ändrar den igen."
       }
+    },
+    "administratorCommercialLicense": {
+      "read": {
+        "operation": "Läs in den kommersiella licensen",
+        "deniedEffect": "Den kommersiella licensen lästes inte in; ingenting har ändrats.",
+        "uncertainEffect": "Leafen kunde inte bekräfta vilken licensfil den här servern har.",
+        "stateCheckAction": "Läs in licensen på nytt innan du ändrar den."
+      },
+      "save": {
+        "operation": "Lägg till, ersätt, ta bort eller kontrollera licensfilen",
+        "deniedEffect": "Licensfilen förblev oförändrad.",
+        "uncertainEffect": "Leafen kunde inte bekräfta om ändringen sparades.",
+        "stateCheckAction": "Läs in licensen på nytt för att se vilken fil som gäller innan du försöker igen."
+      }
     }
   },
   "correctable": {

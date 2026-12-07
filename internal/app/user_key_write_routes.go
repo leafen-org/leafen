@@ -71,7 +71,7 @@ var userKeyWriteRules = []userKeyRule{
 	userKeyRoute("PUT", "/database-rows/{rowId}/page/favorite", userKeyScopeContent, userKeyPlaceRowParam, "rowId"),
 	userKeyRoute("PUT", "/database-rows/{rowId}/page/lock", userKeyScopeContent, userKeyPlaceRowParam, "rowId"),
 	userKeyRoute("PUT", "/database-rows/{rowId}/page/lock/me", userKeyScopeContent, userKeyPlaceRowParam, "rowId"),
-	userKeyRoute("POST", "/database-rows/{rowId}/page/move", userKeyScopeContent, userKeyPlaceRowParam, "rowId").reaching("targetDataSourceId", "targetPageId"),
+	userKeyRoute("POST", "/database-rows/{rowId}/page/move", userKeyScopeContent, userKeyPlaceRowParam, "rowId").reaching("targetDataSourceId", "targetPageId").askedWhereItOpens(),
 	userKeyRoute("POST", "/database-rows/{rowId}/page/permissions", userKeyScopeStructure, userKeyPlaceRowParam, "rowId").askedWhereItActs(),
 	userKeyRoute("PUT", "/database-rows/{rowId}/page/presentation", userKeyScopeContent, userKeyPlaceRowParam, "rowId"),
 	userKeyRoute("POST", "/database-rows/{rowId}/page/restore", userKeyScopeContent, userKeyPlaceRowParam, "rowId"),
@@ -141,7 +141,7 @@ var userKeyWriteRules = []userKeyRule{
 	userKeyRoute("POST", "/pages/{id}/link-targets", userKeyScopeRead, userKeyPlacePageParam, "id"),
 	userKeyRoute("POST", "/pages/{id}/copy-mentions", userKeyScopeRead, userKeyPlacePageParam, "id"),
 	userKeyRoute("PUT", "/pages/{id}/lock/me", userKeyScopeContent, userKeyPlacePageParam, "id"),
-	userKeyRoute("PATCH", "/pages/{id}/metadata", userKeyScopeContent, userKeyPlacePageParam, "id").reaching("parentId", "teamspaceId"),
+	userKeyRoute("PATCH", "/pages/{id}/metadata", userKeyScopeContent, userKeyPlacePageParam, "id").reaching("parentId", "teamspaceId").askedWhereItOpens(),
 	userKeyRoute("PUT", "/pages/{id}/notification-preference", userKeyScopeContent, userKeyPlacePageParam, "id"),
 	userKeyRoute("PUT", "/pages/{id}/databases/{containerId}/notification-preference", userKeyScopeContent, userKeyPlacePageParam, "id").reachingPath("containerId"),
 	userKeyRoute("POST", "/pages/{id}/synced-blocks/{blockId}/unsync", userKeyScopeContent, userKeyPlacePageParam, "id"),
@@ -153,7 +153,7 @@ var userKeyWriteRules = []userKeyRule{
 	userKeyRoute("POST", "/pages/{pageId}/comments/{commentId}/attachments/{fileId}/add-to-page", userKeyScopeContent, userKeyPlacePageParam, "pageId"),
 	userKeyRoute("PUT", "/pages/{pageId}/comments/{commentId}/reactions", userKeyScopeContent, userKeyPlacePageParam, "pageId"),
 	userKeyRoute("PUT", "/pages/{pageId}/comments/{commentId}/thread-state", userKeyScopeContent, userKeyPlacePageParam, "pageId"),
-	userKeyRoute("POST", "/pages/{pageId}/data-sources/{dataSourceId}/move", userKeyScopeStructure, userKeyPlacePageParam, "pageId").reaching("databaseId", "pageId").reachingPath("dataSourceId"),
+	userKeyRoute("POST", "/pages/{pageId}/data-sources/{dataSourceId}/move", userKeyScopeStructure, userKeyPlacePageParam, "pageId").reaching("databaseId", "pageId").reachingPath("dataSourceId").askedWhereItOpens(),
 	userKeyRoute("POST", "/pages/{pageId}/data-sources/{dataSourceId}/move-back", userKeyScopeStructure, userKeyPlacePageParam, "pageId").reaching("databaseId", "fromDatabaseId").reachingPath("dataSourceId"),
 	userKeyRoute("POST", "/pages/{pageId}/data-sources/{dataSourceId}/trash", userKeyScopeStructure, userKeyPlacePageParam, "pageId").reachingPath("dataSourceId"),
 	userKeyRoute("PUT", "/pages/{pageId}/data-sources/{dataSourceId}/page-layout", userKeyScopeStructure, userKeyPlacePageParam, "pageId").reachingPath("dataSourceId"),
@@ -215,7 +215,7 @@ var userKeyWriteRules = []userKeyRule{
 	// A page turned into a teamspace makes the teamspace in the page's workspace (teamspace_page_conversion.go).
 	userKeyRoute("POST", "/pages/{pageId}/teamspace-conversion", userKeyScopeStructure, userKeyPlacePageParam, "pageId"),
 	userKeyRoute("POST", "/pages/{pageId}/wiki-page", userKeyScopeStructure, userKeyPlacePageParam, "pageId").reaching("parentId"),
-	userKeyRoute("POST", "/pages/{sourcePageId}/blocks/{blockId}/move", userKeyScopeContent, userKeyPlacePageParam, "sourcePageId").reaching("destinationPageId"),
+	userKeyRoute("POST", "/pages/{sourcePageId}/blocks/{blockId}/move", userKeyScopeContent, userKeyPlacePageParam, "sourcePageId").reaching("destinationPageId").askedWhereItOpens(),
 	// A part of a move too large for one request, kept till the move names it (block_move_parts.go).
 	userKeyRoute("POST", "/pages/{sourcePageId}/blocks/{blockId}/move/parts", userKeyScopeContent, userKeyPlacePageParam, "sourcePageId"),
 	// Saving a file an app opened, a block's or a files property's, or keeping it as a copy when someone saved first

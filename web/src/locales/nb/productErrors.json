@@ -651,6 +651,20 @@
         "uncertainEffect": "Leafen kunne ikke bekrefte om endringen ble lagret.",
         "stateCheckAction": "Last inn innstillingen på nytt for å se om eksterne tilkoblinger er på, før du endrer den igjen."
       }
+    },
+    "administratorCommercialLicense": {
+      "read": {
+        "operation": "Laste inn den kommersielle lisensen",
+        "deniedEffect": "Den kommersielle lisensen ble ikke lastet inn. Ingen endringer ble gjort.",
+        "uncertainEffect": "Leafen kunne ikke bekrefte hvilken lisensfil denne serveren har.",
+        "stateCheckAction": "Last inn lisensen på nytt før du endrer den."
+      },
+      "save": {
+        "operation": "Legge til, erstatte, fjerne eller sjekke lisensfilen",
+        "deniedEffect": "Lisensfilen forble uendret.",
+        "uncertainEffect": "Leafen kunne ikke bekrefte om endringen ble lagret.",
+        "stateCheckAction": "Last inn lisensen på nytt for å se hvilken lisensfil som gjelder før du prøver på nytt."
+      }
     }
   },
   "correctable": {

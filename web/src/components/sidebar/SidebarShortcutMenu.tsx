@@ -132,7 +132,7 @@ export function SidebarShortcutMenu({
         {customizing ? <SlidersIcon size="regular" aria-hidden="true" /> : <DotsHorizontal size="regular" aria-hidden="true" />}
       </button>
       {open ? createPortal(<SidebarActionMenu button={button} label={t("shortcutMenu", { name: label })} width={MENU_WIDTH}
-        rows={rows} backdropLabel={t("closeSectionMenu")} close={close} />, document.body) : null}
+        rows={rows} close={close} />, document.body) : null}
     </>
   );
 }

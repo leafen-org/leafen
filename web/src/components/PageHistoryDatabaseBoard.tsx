@@ -20,6 +20,7 @@ import { boardGroupPropertyId } from "./database/viewLayoutDefaults";
 import { CardBody, marked, shownProperties, type KindProps } from "./PageHistoryDatabaseKindParts";
 import { pageHistoryGraphProperties } from "./pageHistoryViewRows";
 import styles from "./PageHistoryDatabaseKinds.module.css";
+import { ownWords } from "@/lib/textDirection";
 
 /**
  * The property a version's board groups by, as its live board finds it
@@ -85,14 +86,15 @@ export function PageHistoryDatabaseBoard({ database, view, rows, colorOf, worksp
               <span className={styles.boardHead}>
                 {option && people ? <span className={sheet.boardValueGroup}>
                   <PersonAvatar className={sheet.personAvatar} userId={option.key} name={option.label} size={20} />
-                  <span className={sheet.boardColName}>{option.label}</span>
+                  <span className={sheet.boardColName} {...ownWords()}>{option.label}</span>
                 </span>
-                  : option ? statusGroupTitle(column, option.label) ?? (option.color ? <span className={sheet.chip} style={chipStyle(option.color)}><span className={sheet.chipText}>{option.label}</span></span>
-                    : <span className={sheet.boardValueGroup}><GroupPageGlyph page={column.page} pixels={18} /><span className={sheet.boardColName}>{option.label}</span></span>)
+                  : option ? statusGroupTitle(column, option.label) ?? (option.color
+                    ? <span className={sheet.chip} style={chipStyle(option.color)} {...ownWords()}><span className={sheet.chipText}>{option.label}</span></span>
+                    : <span className={sheet.boardValueGroup}><GroupPageGlyph page={column.page} pixels={18} /><span className={sheet.boardColName} {...ownWords()}>{option.label}</span></span>)
                   : column.checked !== undefined ? (
                     <span className={sheet.boardCheckboxGroup} data-board-checkbox-group={column.checked ? "checked" : "unchecked"}>
                       <span className={sheet.cardCheckbox} data-checked={column.checked ? "true" : undefined} role="checkbox" aria-checked={column.checked} aria-disabled="true" />
-                      <span className={sheet.boardColName}>{column.label}</span>
+                      <span className={sheet.boardColName} {...ownWords()}>{column.label}</span>
                     </span>
                   ) : <span className={sheet.boardNoGroup}>{column.label}</span>}
               </span>

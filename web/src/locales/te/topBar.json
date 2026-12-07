@@ -1,6 +1,7 @@
 {
   "canComment": "వ్యాఖ్యానించవచ్చు",
   "canEdit": "సవరించవచ్చు",
+  "canEditContent": "కంటెంట్‌ను సవరించవచ్చు",
   "canView": "చూడవచ్చు",
   "closePageMenu": "పేజీ మెనూను మూసివేయండి",
   "closeSidebar": "సైడ్బార్ను మూసివేయండి",
@@ -20,6 +21,9 @@
   "hiddenBreadcrumbPages": "దాచిన బ్రెడ్క్రంబ్ పేజీలు",
   "crumbMenuRest_one": "మరో {{count}}",
   "crumbMenuRest_other": "మరో {{count}}",
+  "crumbMenuViews": "వ్యూలు",
+  "crumbMenuDatabasePages": "{{name}}లోని ఇతర పేజీలు",
+  "crumbMenuMorePages": "మరిన్ని పేజీలు",
   "verified": "ధృవీకృతం",
   "availableOffline": "ఆఫ్‌లైన్‌లో అందుబాటులో",
   "updatesAndAnalytics": "అప్‌డేట్‌లు & విశ్లేషణలు",
@@ -134,6 +138,7 @@
   "emailNoLink": "ఇమెయిల్లో లింక్ లేదు",
   "fullAccessDescription": "సవరణ, సూచన, కామెంట్ మరియు షేర్",
   "canEditDescription": "సవరణ, సూచన మరియు కామెంట్",
+  "canEditContentDescription": "వరుసలను, వాటి విలువలను మార్చవచ్చు; వ్యూలు లేదా ప్రాపర్టీలను కాదు",
   "canCommentDescription": "సూచన మరియు కామెంట్",
   "youMark": "(మీరు)",
   "generalAccess": "సాధారణ యాక్సెస్",
@@ -357,6 +362,7 @@
     "listHead": "మీరు రీడ్ యాక్సెస్ ఇవ్వగలిగే అంశాలు",
     "allow": "రీడ్ యాక్సెస్ ఇవ్వండి",
     "ok": "సరే",
+    "allowed": "మీరు ఆహ్వానించిన వారందరూ ఇప్పుడు లింక్ చేసిన అంశాలను చదవగలరు.",
     "refused": "కొన్ని అంశాలను వారికి తెరవలేకపోయాం."
   },
   "shareOffline": {

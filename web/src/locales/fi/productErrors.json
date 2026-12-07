@@ -651,6 +651,20 @@
         "uncertainEffect": "Leafen ei voinut vahvistaa, tallennettiinko muutos.",
         "stateCheckAction": "Lataa asetus uudelleen ja tarkista, ovatko ulkoiset yhteydet käytössä, ennen kuin muutat sitä uudelleen."
       }
+    },
+    "administratorCommercialLicense": {
+      "read": {
+        "operation": "Kaupallisen lisenssin lataaminen",
+        "deniedEffect": "Kaupallista lisenssiä ei ladattu; mitään ei muutettu.",
+        "uncertainEffect": "Leafen ei voinut vahvistaa, mikä lisenssitiedosto tällä palvelimella on.",
+        "stateCheckAction": "Lataa lisenssi uudelleen ennen kuin muutat sitä."
+      },
+      "save": {
+        "operation": "Lisenssitiedoston lisääminen, korvaaminen, poistaminen tai tarkistaminen",
+        "deniedEffect": "Lisenssitiedosto pysyi ennallaan.",
+        "uncertainEffect": "Leafen ei voinut vahvistaa, tallennettiinko muutos.",
+        "stateCheckAction": "Lataa lisenssi uudelleen nähdäksesi käytössä olevan tiedoston ennen kuin yrität uudelleen."
+      }
     }
   },
   "correctable": {

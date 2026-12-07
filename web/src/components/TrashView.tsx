@@ -20,7 +20,7 @@ import { pagePath, pagePlace, placeText, placeUnder, type Place } from "@/lib/pa
 import { knownPathAboveId } from "@/lib/pagePathPieces";
 import { usePagePathsAbove } from "@/lib/usePagePathsAbove";
 import { pageNamesNow } from "@/lib/pageNames";
-import { useOverlayLayer } from "@/lib/overlayLayer";
+import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { placeAround, popoverPlacementStyle, popoverRectOf, usePopoverPlacement } from "@/lib/popoverPlacement";
 import type { Page, Session, Workspace } from "@/types";
 import { DatabaseCylinderIcon, RestoreIcon, TableIcon, Trash } from "@/icons/leafen";
@@ -42,6 +42,7 @@ import { unansweredReadText } from "@/lib/unansweredRead";
 import { heldDatabaseKey, useTrashLegalHolds } from "@/lib/trashLegalHolds";
 import { errorField } from "@/lib/errorField";
 import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
+import { ownWords } from "@/lib/textDirection";
 
 function pageTitle(page: Page) {
   return pageNamesNow.title(page);
@@ -350,7 +351,7 @@ export function TrashView({
 
   return (
     <>
-      <button type="button" className={trashStyles.popoverBackdrop} tabIndex={-1} aria-label={t("trashView:close")}
+      <Backdrop under="menu" className={trashStyles.popoverBackdrop}
         style={popoverLayer === undefined ? undefined : { zIndex: popoverLayer - 1 }}
         onClick={onClose} />
       <div ref={popoverRef} className={trashStyles.popover} role="dialog" aria-label={t("trashView:trash")}
@@ -396,7 +397,7 @@ export function TrashView({
               <>
                 <span className={trashStyles.icon}>{glyph}</span>
                 <span className={trashStyles.pageText}>
-                  <span className={trashStyles.title}>{entry.title}</span>
+                  <span className={trashStyles.title} {...ownWords()}>{entry.title}</span>
                   {entry.place?.length ? <PlaceLine place={entry.place} className={trashStyles.meta} /> : null}
                 </span>
               </>

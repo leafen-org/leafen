@@ -35,7 +35,8 @@
     { "goName": "workspaceImportBatchItemsPerRequest", "tsName": "batchItemsPerRequest", "value": 500 },
     { "goName": "workspaceImportBatchUploadWindowBytes", "tsName": "batchUploadWindowBytes", "value": 4194304 },
     { "goName": "workspaceImportBatchNameRunes", "tsName": "batchNameRunes", "value": 4096 },
-    { "goName": "workspaceImportBatchNoteRunes", "tsName": "batchNoteRunes", "value": 8192 }
+    { "goName": "workspaceImportBatchNoteRunes", "tsName": "batchNoteRunes", "value": 8192 },
+    { "goName": "workspaceImportCSVMergeAutomationRows", "tsName": "csvMergeAutomationRows", "value": 5000 }
   ],
   "errors": [
     { "goName": "errorCodeWorkspaceImportArchiveResumableRequired", "tsName": "archiveResumableRequired", "value": "LEAFEN_WORKSPACE_IMPORT_ARCHIVE_RESUMABLE_REQUIRED" },
@@ -297,7 +298,8 @@
         { "goName": "RootPageTitle", "jsonName": "rootPageTitle", "goType": "*string", "tsType": "string | null", "optional": true },
         { "goName": "Title", "jsonName": "title", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "Warning", "jsonName": "warning", "goType": "string", "tsType": "string", "optional": true },
-        { "goName": "UnreadCells", "jsonName": "unreadCells", "goType": "[]workspaceImportUnreadColumn", "tsType": "WorkspaceImportUnreadColumn[]", "optional": true }
+        { "goName": "UnreadCells", "jsonName": "unreadCells", "goType": "[]workspaceImportUnreadColumn", "tsType": "WorkspaceImportUnreadColumn[]", "optional": true },
+        { "goName": "Resumable", "jsonName": "resumable", "goType": "bool", "tsType": "boolean", "optional": true }
       ]
     },
     {

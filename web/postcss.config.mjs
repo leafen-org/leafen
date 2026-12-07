@@ -43,17 +43,23 @@ hoverOnHoverDevices.postcss = true;
 // Heights follow the window a person sees: an iPhone home screen app measures
 // 100vh as the whole screen, status bar too (874px for an 812px window, seen
 // 2026-10-26), so the app ran past its window, the page scrolled, and the
-// sidebar's top and the chat box's bottom were cut. Every vh length is a dvh
-// one, which every browser the build targets knows and which is the window's
-// height there; elsewhere the two are the same.
+// sidebar's top and the chat box's bottom were cut. Every vh or dvh length is
+// counted in one window unit, --window-vh: a dvh, which every browser the build
+// targets knows and which is the window's height there, but in an installed
+// app outside iOS, where Chrome on Android once measured 100dvh 56px past its
+// 837px window and 100svh as the window (index.html sets it there). lvh and
+// svh are written on purpose and stay. A style a script writes takes the same
+// unit (lib/windowHeight.ts).
+const WINDOW_LENGTH = /(^|[^\w.-])([+-]?(?:\d+\.?\d*|\.\d+))d?vh\b/gu;
 function heightsOfTheWindow() {
   return {
     postcssPlugin: "leafen-heights-of-the-window",
     // The whole sheet as it leaves (as above).
     OnceExit(root) {
       root.walkDecls((declaration) => {
-        if (!/\dvh\b/u.test(declaration.value) || declaration.value.includes("url(")) return;
-        declaration.value = declaration.value.replace(/(\d)vh\b/gu, "$1dvh");
+        if (declaration.prop === "--window-vh" || declaration.value.includes("url(")) return;
+        if (!/\dd?vh\b/u.test(declaration.value)) return;
+        declaration.value = declaration.value.replace(WINDOW_LENGTH, "$1calc(var(--window-vh, 1dvh) * $2)");
       });
     },
   };

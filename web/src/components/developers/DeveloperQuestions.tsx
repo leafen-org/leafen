@@ -2,12 +2,12 @@ import { confirmAction, confirmChoice } from "@/components/ConfirmActionDialog";
 import { i18next } from "@/i18n";
 import { Trash } from "@/icons/leafen";
 import { RefreshInCircleIcon } from "@/icons/leafen/notionMarkIcons";
-import { activeDateLocale } from "@/lib/i18n";
+import { activeDateLocale, shortTimeFields } from "@/lib/i18n";
 import token from "./McpToken.module.css";
 
 /** A date with its time and zone, as Notion's names the day an old token stops. */
 export const dateAndTime = (value: number) => new Intl.DateTimeFormat(activeDateLocale(), {
-  year: "numeric", month: "long", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short",
+  year: "numeric", month: "long", day: "numeric", ...shortTimeFields(), timeZoneName: "short",
 }).format(value);
 
 const REVOKE_LATER_MS = 7 * 24 * 3600 * 1000;

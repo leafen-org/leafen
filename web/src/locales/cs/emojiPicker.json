@@ -71,7 +71,18 @@
     },
     "chooseEachTime": "Vždy se zeptat",
     "noColor": "bez barvy",
-    "colorChoicesLabel": "Barvy ikony {{name}}"
+    "colorChoicesLabel": "Barvy ikony {{name}}",
+    "groupsLabel": "Skupiny ikon",
+    "groups": {
+      "people": "Lidé",
+      "nature": "Zvířata a příroda",
+      "food": "Jídlo a pití",
+      "activity": "Aktivity",
+      "travel": "Cestování a místa",
+      "objects": "Objekty",
+      "shapes": "Šipky a tvary",
+      "symbols": "Symboly a ovládání"
+    }
   },
   "custom": {
     "uploadFailed": "Tento obrázek se nepodařilo nahrát",
@@ -107,5 +118,8 @@
   },
   "pageIconCard": {
     "title": "Ikona stránky"
+  },
+  "propertyIconCard": {
+    "title": "Ikona"
   }
 }

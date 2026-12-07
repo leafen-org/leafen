@@ -54,6 +54,10 @@ create automations." A database in the trash takes no automations.
 | A property, under **Property** | that property changes as the condition says |
 | **Every…** | on a schedule |
 
+Rows added by **Merge with CSV** set off **Page added** like any other, unless
+the CSV adds more than 5,000 rows: then the import runs none of the database's
+automations, and the CSV window says so over **Import CSV**.
+
 A property trigger's conditions depend on its type:
 
 | Property types | Conditions |
@@ -174,7 +178,9 @@ A Button property puts a button in every row of a database. Add it like any
 property ([Properties](properties.md#button-button)), then press
 **Edit automation** in its column menu to choose its actions, as for a Button
 block. Pressing a row's button runs the actions for that row: **This page**
-is the row.
+is the row. The name at the top of that window is the button's own: every
+row's button shows it, and the column keeps its name. Until you give one, the
+button shows the column's name.
 
 ## Names, limits and defaults
 

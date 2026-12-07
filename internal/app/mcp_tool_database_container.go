@@ -301,13 +301,13 @@ func readMCPDatabaseContainer(
 	// One in the trash reads too, marked deleted (mcp_fetch_trash.go).
 	location, err := loadMCPDatabaseContainerLocationWith(txApp, databaseID, true)
 	if errors.Is(err, sql.ErrNoRows) {
-		return mcpReadDatabase{}, mcpDenied("that database is gone")
+		return mcpReadDatabase{}, mcpFoundNone(errorCodePageNotFound, "that database is gone")
 	}
 	if err != nil {
 		return mcpReadDatabase{}, err
 	}
-	page, err := authorizePageBody(
-		txApp, authority.PrincipalID, location.PageID, permissionWorkspaceRead,
+	page, err := authorizePageOrDatabase( // or the database alone, shared on its own (database_share_access.go)
+		txApp, authority.PrincipalID, location.PageID, location.ID, permissionWorkspaceRead,
 	)
 	if err != nil || page.Workspace.OwnerID != location.OwnerID ||
 		page.Workspace.WorkspaceID != location.WorkspaceID {

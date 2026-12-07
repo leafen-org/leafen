@@ -320,6 +320,14 @@ func loadWorkspaceChangeSnapshotRows(
 	if err != nil {
 		return nil, err
 	}
+	// An address a workspace trusts opens its shares there (account_email_workspace_trust.go).
+	trusted, err := accountTrustedEmailKeys(app, user.Id)
+	if err != nil {
+		return nil, err
+	}
+	if len(trusted) > 0 {
+		addresses = append(addresses, trusted...)
+	}
 	emailRevision := hashAuthMFAValue(user.Email() + "\x00" + strings.Join(addresses, "\x00"))
 	setRevision, err := workspaceSetRevision(app, user.Id)
 	if err != nil {

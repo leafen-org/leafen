@@ -118,7 +118,7 @@
   "batch": {
     "failedTitle": "Falha na importação",
     "backToApp": "Voltar ao Leafen",
-    "archiveRoot": "Importar {{name}} {{date}}",
+    "archiveRoot": "Importação de {{name}} {{date}}",
     "failed": "Falhou",
     "skipped": "Não suportado",
     "tooLarge": "O ficheiro ou o seu texto tem mais de 50 MiB.",
@@ -141,6 +141,9 @@
     "filesRetry": "Reenviar",
     "filesRetrying": "A reenviar…",
     "filesAllIn": "Os ficheiros que não tinham sido importados já estão nos seus lugares.",
+    "someFailed_one": "{{failed}} de {{total}} não foi importado.",
+    "someFailed_many": "{{failed}} de {{total}} não foram importados.",
+    "someFailed_other": "{{failed}} de {{total}} não foram importados.",
     "unfinished": "A importação de “{{names}}” não terminou — {{imported}} de {{total}} importados. Escolha novamente os mesmos ficheiros para o mesmo local para importar os restantes {{remaining}}.",
     "unfinishedSending": "A importação de “{{names}}” não terminou — o envio parou em {{imported}} de {{total}}, pelo que ainda não foi importado nada. Escolha novamente os mesmos ficheiros para o mesmo local para enviar os restantes {{remaining}} e importá-los.",
     "endedShort": "{{imported}} de {{total}} importados. Escolha novamente os mesmos ficheiros para o mesmo local para importar os restantes {{remaining}}.",
@@ -504,7 +507,10 @@
     "dayOrderHint": "Um formato de data Dia/Mês/Ano ou Mês/Dia/Ano lê-as nessa ordem.",
     "numbersUnread_one": "{{count}} célula em «{{column}}» não é lida como número, por isso ficará vazia.",
     "numbersUnread_many": "{{count}} células em «{{column}}» não são lidas como números, por isso ficarão vazias.",
-    "numbersUnread_other": "{{count}} células em «{{column}}» não são lidas como números, por isso ficarão vazias."
+    "numbersUnread_other": "{{count}} células em «{{column}}» não são lidas como números, por isso ficarão vazias.",
+    "automationsNotRun_one": "Este CSV tem mais de {{count}} linha, pelo que as automações da base de dados não serão executadas para as linhas que adiciona.",
+    "automationsNotRun_many": "Este CSV tem mais de {{count}} linhas, pelo que as automações da base de dados não serão executadas para as linhas que adiciona.",
+    "automationsNotRun_other": "Este CSV tem mais de {{count}} linhas, pelo que as automações da base de dados não serão executadas para as linhas que adiciona."
   },
   "tabs": {
     "browse": "Descobrir",

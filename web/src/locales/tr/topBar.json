@@ -1,6 +1,7 @@
 {
   "canComment": "Yorum yapabilir",
   "canEdit": "Düzenleyebilir",
+  "canEditContent": "İçeriği düzenleyebilir",
   "canView": "Görüntüleyebilir",
   "closePageMenu": "Sayfa menüsünü kapat",
   "closeSidebar": "Kenar çubuğunu kapat",
@@ -20,6 +21,9 @@
   "hiddenBreadcrumbPages": "Gizlenen üst sayfalar",
   "crumbMenuRest_one": "{{count}} tane daha",
   "crumbMenuRest_other": "{{count}} tane daha",
+  "crumbMenuViews": "Görünümler",
+  "crumbMenuDatabasePages": "{{name}} içindeki diğer sayfalar",
+  "crumbMenuMorePages": "Diğer sayfalar",
   "verified": "Doğrulandı",
   "availableOffline": "Çevrimdışı kullanılabilir",
   "updatesAndAnalytics": "Güncellemeler ve analizler",
@@ -134,6 +138,7 @@
   "emailNoLink": "E-postada bağlantı yok",
   "fullAccessDescription": "Düzenleyebilir, önerebilir, yorum yapabilir ve paylaşabilir",
   "canEditDescription": "Düzenleyebilir, önerebilir ve yorum yapabilir",
+  "canEditContentDescription": "Satırları ve değerlerini değiştirebilir, görünümleri ve özellikleri değiştiremez",
   "canCommentDescription": "Önerebilir ve yorum yapabilir",
   "youMark": "(Siz)",
   "generalAccess": "Genel erişim",
@@ -357,6 +362,7 @@
     "listHead": "Okuma erişimi verebileceğiniz öğeler",
     "allow": "Okuma erişimi ver",
     "ok": "Tamam",
+    "allowed": "Davet ettiğiniz herkes artık bağlantılı öğeleri okuyabilir.",
     "refused": "Bazı öğelere okuma erişimi verilemedi."
   },
   "shareOffline": {

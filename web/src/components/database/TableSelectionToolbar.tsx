@@ -8,7 +8,7 @@ import { usePopoverAppear } from "@/lib/popoverAppear";
 import styles from "./databaseSheet";
 import { inlineStartX } from "@/lib/readingDirection";
 import { pressedPoint } from "@/lib/pressedPoint";
-import { usePageMenuWarm } from "../page/TopBarPageMenu";
+import { SELECTION_BAR, usePageMenuWarm } from "../page/TopBarPageMenu";
 import { DatabasePagelessRowsContext } from "./databasePagelessRows";
 
 // Neither "휴지통으로 이동" nor "복제" waits for the table's saves still out:
@@ -35,7 +35,8 @@ type TableSelectionToolbarProps = {
 // a title at 416, over the title row with tabs under it).
 const BAR_HEIGHT = 32;
 // With no row chosen it shows nothing, and isn't drawn again as the table is
-// (each value typed into it). Once the page's start has settled it is drawn
+// (each value typed into it). Once the pointer or focus reaches the view's
+// rows (warmViewRowMenus), or the page's start has settled, it is drawn
 // ahead, out of sight, with the properties it would show: its buttons are
 // measured then (TableSelectionProperties), not in the press that chooses the
 // first row — drawn and measured there, a fresh tab's first row ⋮⋮ took
@@ -72,7 +73,7 @@ function SelectionToolbar({
   onRowMenu,
 }: TableSelectionToolbarProps) {
   const [open, setOpen] = useState(false);
-  const [warm] = usePageMenuWarm("selection-bar");
+  const [warm] = usePageMenuWarm(SELECTION_BAR);
   const pageless = useContext(DatabasePagelessRowsContext) !== null;
   const { t } = useTranslation("tableView");
   const anchorRef = useRef<HTMLDivElement>(null);

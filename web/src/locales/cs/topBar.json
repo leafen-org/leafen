@@ -1,6 +1,7 @@
 {
   "canComment": "Může komentovat",
   "canEdit": "Může upravovat",
+  "canEditContent": "Může upravovat obsah",
   "canView": "Může zobrazit",
   "closePageMenu": "Zavřít nabídku stránky",
   "closeSidebar": "Zavřít postranní panel",
@@ -24,6 +25,9 @@
   "crumbMenuRest_few": "{{count}} navíc",
   "crumbMenuRest_many": "{{count}} navíc",
   "crumbMenuRest_other": "{{count}} navíc",
+  "crumbMenuViews": "Zobrazení",
+  "crumbMenuDatabasePages": "Ostatní stránky v {{name}}",
+  "crumbMenuMorePages": "Další stránky",
   "verified": "Ověřeno",
   "availableOffline": "Dostupné offline",
   "updatesAndAnalytics": "Aktualizace a analytika",
@@ -142,6 +146,7 @@
   "emailNoLink": "E-mail neobsahuje odkaz",
   "fullAccessDescription": "Úpravy, návrhy, komentáře a sdílení",
   "canEditDescription": "Úpravy, návrhy a komentáře",
+  "canEditContentDescription": "Může měnit řádky a jejich hodnoty, ne zobrazení nebo vlastnosti.",
   "canCommentDescription": "Návrhy a komentáře",
   "youMark": "(vy)",
   "generalAccess": "Obecný přístup",
@@ -383,6 +388,7 @@
     "listHead": "Přístup ke čtení můžete povolit:",
     "allow": "Povolit čtení",
     "ok": "OK",
+    "allowed": "Všichni, koho jste pozvali, teď mohou číst propojené položky.",
     "refused": "Některé položky se pro ně nepodařilo otevřít."
   },
   "shareOffline": {

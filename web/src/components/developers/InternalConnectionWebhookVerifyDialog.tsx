@@ -6,7 +6,7 @@ import { WebhookIcon } from "@/icons/leafen/automationIcons";
 import {
   resendInternalConnectionWebhookToken, verifyInternalConnectionWebhook, type InternalConnectionWebhook,
 } from "@/lib/internalConnections";
-import { useOverlayLayer } from "@/lib/overlayLayer";
+import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { settingsErrorMessage, writeUncertainMark } from "@/lib/settingsErrors";
 import type { Session } from "@/types";
 import own from "./InternalConnectionWebhooks.module.css";
@@ -75,7 +75,7 @@ export function InternalConnectionWebhookVerifyDialog({ session, workspaceId, co
   }
   return createPortal(
     <div ref={overlayRef} className={own.overlay} style={{ zIndex }} data-connection-webhook-verify-dialog>
-      <button type="button" className={own.backdrop} tabIndex={-1} aria-label={t("common:actions.close")} disabled={Boolean(busy)} onClick={onClose} />
+      <Backdrop className={own.backdrop} disabled={Boolean(busy)} onClick={onClose} />
       <section ref={dialogRef} className={`${own.dialog} ${own.verifyDialog}`} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-busy={Boolean(busy) || undefined}>
         <WebhookIcon size="card" aria-hidden="true" className={own.dialogMark} />
         <h2 id={titleId} className={own.dialogTitle}>{label("verifyTitle")}</h2>

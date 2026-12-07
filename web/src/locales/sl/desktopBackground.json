@@ -8,7 +8,7 @@
   "keepRunningHelp": "Ob zaprtju zadnjega okna se Leafen skrije, namesto da bi se končal, zato se ukazno iskanje in omogočanje dostopa nadaljujeta.",
   "openAtLogin": "Odpri ob prijavi",
   "openAtLoginHelp": "Medtem ko ta računalnik drugim napravam omogoča dostop do svojega delovnega prostora, se Leafen ob prijavi odpre.",
-  "openAtLoginApproval": "Dovolite Leafen v Sistemskih nastavitvah → Splošno → Prijavni elementi.",
+  "openAtLoginApproval": "Dovolite aplikaciji Leafen v Nastavitvah sistema → Splošno → Prijavni elementi in razširitve.",
   "openAtLoginApprovalWindows": "Vklopite Leafen v nastavitvah Windows → Aplikacije → Zagon.",
   "keepAwake": "Ohrani ta računalnik buden med omogočanjem dostopa",
   "keepAwakeHelp": "Računalnik ne zaspi, medtem ko drugim napravam omogoča dostop do svojega delovnega prostora. Zaslon se še vedno izklopi.",

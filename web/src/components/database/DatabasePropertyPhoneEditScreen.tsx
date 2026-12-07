@@ -1,7 +1,7 @@
 import { useContext, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { GraphProperty } from "@/contentGraph";
-import { ArrowsExpandHorizontal, Copy, EyeIcon, LockIcon, Trash, WrapIcon } from "@/icons/leafen";
+import { ArrowsExpandHorizontal, Copy, EyeIcon, LockIcon, Pencil, Trash, WrapIcon } from "@/icons/leafen";
 import { organizationModule } from "@/lib/organizationModule";
 import { propertyAccessRestrictable, requestPropertyAccessDialog } from "@/lib/propertyAccess";
 import type { DbProperty, PropertyConfig } from "@/lib/types";
@@ -10,6 +10,7 @@ import { ConvertIcon } from "../icons";
 import type { DatabasePropertyEditScreen } from "./DatabasePropertyEditScreen";
 import { PhonePropertyTypeGroup } from "./PhonePropertySettings";
 import { PhonePropertyTypeScreen } from "./PhonePropertyTypeScreen";
+import { PhoneButtonAutomationScreen } from "./PhoneButtonAutomationScreen";
 import phoneStyles from "./PhonePropertySettings.module.css";
 import { propertyTypeKept } from "./propertyTypeKept";
 import { usePropertyTypeChangeConfirm } from "./PropertyTypeChangeConfirm";
@@ -36,7 +37,9 @@ import { DatabaseTaskRolePropertiesContext } from "./untitledRowName";
  * those open ("옵션 +", "표시 옵션") hanging under it (PhonePropertyTypeGroup); then
  * a table's "콘텐츠 줄바꿈하기" and a status's "다음과 같이 표시: ›" over
  * "속성 복제" and "속성 삭제" in a last group, none red. "유형 ›" turns the
- * sheet into the types it can turn into (PhonePropertyTypeScreen).
+ * sheet into the types it can turn into (PhonePropertyTypeScreen); a button's
+ * "자동화 편집" after "속성 사용 권한" into its automation's step
+ * (PhoneButtonAutomationScreen), its actions there, not under the rows.
  * The desktop's settings are DatabasePropertyEditScreen; this takes its props.
  */
 export function DatabasePropertyPhoneEditScreen({
@@ -46,7 +49,9 @@ export function DatabasePropertyPhoneEditScreen({
   const { t } = useTranslation(["tableView", "databaseView"]);
   const nameRef = useRef<HTMLInputElement>(null);
   const descriptionRef = useRef<HTMLTextAreaElement>(null);
-  const [sheet, setSheet] = useState<"type" | "statusDisplay" | null>(null);
+  const [sheet, setSheet] = useState<"type" | "statusDisplay" | "automation" | null>(null);
+  const live = useRef(properties);
+  live.current = properties;
   const { confirmPropertyTypeChange, typeChangeConfirmDialog } = usePropertyTypeChangeConfirm();
   const presentation = { ...property, databaseId: property.dataSourceId, position: 0, config: property.config as PropertyConfig } as DbProperty;
   const fixedType = property.type === "title";
@@ -72,7 +77,8 @@ export function DatabasePropertyPhoneEditScreen({
   const typeRows = property.config.rollupLocked !== true;
   const typeFixed = fixedType || typeLocked;
   // The type's own settings (its sort, format, limit...) go on in the same group, as Notion's.
-  const typeSettingsShown = propertyTypeHasConfig(property.type) || property.type === "button";
+  const typeSettingsShown = propertyTypeHasConfig(property.type);
+  const button = property.type === "button";
   const access = writable && manageAccess && organizationModule()?.PropertyAccessDialog && propertyAccessRestrictable(property);
   const duplicate = onDuplicate && !fixedType && canDuplicateProperty(presentation);
   const table = view?.type === "table" && onUpdateView ? view : undefined;
@@ -88,6 +94,12 @@ export function DatabasePropertyPhoneEditScreen({
       data={{ "data-property-edit-action": key, "data-phone-setting-row": "", ...extra.data }} />
   );
   // "유형 ›" turns the sheet into its types, as Notion's (PhonePropertyTypeScreen); one chosen, the settings come back.
+  if (sheet === "automation" && button) return (
+    <div data-property-edit={property.id} data-phone-property-edit="">
+      <PhoneButtonAutomationScreen property={property} current={() => live.current.find(({ id }) => id === property.id)} readOnly={!writable}
+        actions={typeSettings} onSave={onUpdate} onDone={() => setSheet(null)} />
+    </div>
+  );
   if (sheet === "type") return (
     <div data-property-edit={property.id} data-phone-property-edit="">
       <PhonePropertyTypeScreen property={property} onBack={() => setSheet(null)}
@@ -102,10 +114,10 @@ export function DatabasePropertyPhoneEditScreen({
     // Its groups 16px apart, in a sheet of its own or the view settings' list.
     <div data-property-edit={property.id} data-phone-property-edit="" className={phoneSheetStyles.stack}>
       <PhoneSheetGroup>
-        <TablePropertyMenuHead phone property={property} readOnly={!writable} nameRef={nameRef} descriptionRef={descriptionRef}
+        <TablePropertyMenuHead phone property={property} properties={properties} readOnly={!writable} nameRef={nameRef} descriptionRef={descriptionRef}
           onChange={changeHead} onUpdate={onUpdate} />
       </PhoneSheetGroup>
-      {typeRows || access || fullUrl || typeSettingsShown ? (
+      {typeRows || access || fullUrl || typeSettingsShown || button ? (
         <PhonePropertyTypeGroup settings={typeSettingsShown ? typeSettings : null} rows={<>
           {typeRows ? (
             <PhoneSheetRow icon={<ConvertIcon size="regular" />} label={t("type")} disabled={!writable || typeFixed} more={!typeFixed}
@@ -114,6 +126,7 @@ export function DatabasePropertyPhoneEditScreen({
           ) : null}
           {access ? row("access", <LockIcon size="regular" />, t("propertyAccess"),
             () => requestPropertyAccessDialog({ dataSourceId, propertyId: property.id }), { data: { "data-property-access-row": "" } }) : null}
+          {button ? row("automation", <Pencil size="regular" />, t("editAutomation"), () => setSheet("automation")) : null}
           {fullUrl ? row("fullUrl", <ArrowsExpandHorizontal size="regular" />, t("databaseView:showFullUrl"),
             () => onUpdate(propertyAfterFullUrl(property, !propertyShowsFullUrl(property, table?.config))),
             { value: <PhoneSheetSwitch on={propertyShowsFullUrl(property, table?.config)} />, data: { "data-property-full-url": "" } }) : null}

@@ -1,4 +1,4 @@
-import type { HTMLAttributes } from "react";
+import { useLayoutEffect, useRef, type HTMLAttributes } from "react";
 import { appReadsFromRight, wordsDirection, wordsReadBothWays } from "@/lib/textDirection";
 import styles from "./MiddleTitle.module.css";
 
@@ -7,12 +7,36 @@ import styles from "./MiddleTitle.module.css";
 const KEPT_END = 24;
 
 /**
+ * Whether each drawn title fits its line, read for every title at once after
+ * a layout (one observer for all, its reads before its writes, so a list of
+ * them is laid out again once). A title that fits reads whole, its words
+ * drawn once in place of the two pieces (`data-fits`), as Notion's list draws
+ * such a title in one piece (seen 2026-12-05 in its @ menu at 1440: "… — fund
+ * room" whole on a 278 line, where the end held to half of it, 139, cut it to
+ * "fund ro…").
+ */
+let fitWatch: ResizeObserver | null = null;
+function watchFit(title: HTMLElement) {
+  fitWatch ??= new ResizeObserver((entries) => {
+    const read = entries.map(({ target }) => {
+      const whole = (target as HTMLElement).firstElementChild as HTMLElement | null;
+      return [target as HTMLElement, !!whole && whole.scrollWidth <= whole.clientWidth] as const;
+    });
+    for (const [title, fits] of read) title.toggleAttribute("data-fits", fits);
+  });
+  fitWatch.unobserve(title);
+  fitWatch.observe(title);
+  return () => fitWatch?.unobserve(title);
+}
+
+/**
  * A page's title in what a search found, as Notion's lists that find pages by
  * their words draw it — the move list's and the @ menu's (seen 2026-11-12):
  * on one line, too long, its start is cut with "…" and its end stays, at most
  * half the line wide and cut with "…" itself past that. A title that fits
- * reads whole. A list not searched cuts its titles at the end. It takes the
- * width of its line, which its list gives it.
+ * reads whole, in one piece (watchFit). A list not searched
+ * cuts its titles at the end. It takes the width of its line, which its list
+ * gives it.
  *
  * The title is its words once, whole, laid unseen over the line: a screen
  * reader and a row named by it (`aria-labelledby`) read "Meeting Notes
@@ -38,8 +62,11 @@ export function MiddleTitle({ title, className, ...rest }: {
   const frame = appReadsFromRight() ? "rtl" : "ltr";
   const laid = both && frame === "ltr" ? frame : wordsDirection(title);
   const against = laid !== frame;
+  const ref = useRef<HTMLSpanElement>(null);
+  // Read again as its words change: the line's size alone may not.
+  useLayoutEffect(() => (ref.current ? watchFit(ref.current) : undefined), [title]);
   return (
-    <span {...rest} className={className ? `${styles.title} ${className}` : styles.title}
+    <span ref={ref} {...rest} className={className ? `${styles.title} ${className}` : styles.title}
       dir={against ? laid : undefined} data-against-frame={against ? "" : undefined}>
       <span className={styles.whole}>{title}</span>
       <span className={styles.start} data-words={letters.slice(0, cut).join("")} aria-hidden="true" />

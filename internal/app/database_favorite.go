@@ -68,7 +68,8 @@ func updateDatabaseFavorite(
 			Bind(dbx.Params{"id": containerID}).One(&container); err != nil {
 			return err
 		}
-		authorization, err := authorizePage(txApp, principalID, container.PageID, permissionWorkspaceRead)
+		// Its page's reader, or one the database alone is shared with.
+		authorization, err := authorizePageOrDatabase(txApp, principalID, container.PageID, containerID, permissionWorkspaceRead)
 		if err != nil {
 			return err
 		}

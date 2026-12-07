@@ -60,6 +60,7 @@ const FAILURE_ELSEWHERE = [
   ['components/forms/FormSurface.module.css', '.question[data-missing] .required', "a required question's mark left unanswered, in Notion's palRed500 (seen 2026-11-29)"],
   ['components/database/PropertyDateEditor.module.css', '.input[aria-invalid="true"]', "a date window's field it cannot read, ringed in the older red Notion writes out inline there (seen 2026-11-29)"],
   ['components/editor/DateMentionEditor.module.css', '.inputRow:has(input[aria-invalid="true"])', "a date mention's field it cannot read, as the date window's"],
+  ['components/database/TablePropertyMenu.module.css', '.nameRefused', "a property name another property has, said under its menu's head in the older red Notion writes out there (seen 2026-12-05)"],
 ]
 
 const FAILURE = /error|invalid|fail|wrong|required|missing|refus|problem|warn|gone/iu

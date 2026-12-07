@@ -88,6 +88,19 @@ func requestPasswordReset(event *core.RequestEvent) error {
 	if err != nil {
 		return apiErrorFrom(event, http.StatusInternalServerError, errorCodePasswordResetFailed, "Couldn't request a password reset.", err)
 	}
+	// A reset link goes to an address the server proved the account's, or to
+	// the one it signed up with where the server asked no confirmation
+	// (passwordResetReaches). Another it holds unproven (added while no mail
+	// could confirm it, given by a copied invitation link, or a sign-up still
+	// waiting for its confirmation) may be someone else's, whose mailbox would
+	// then choose this account's password (2026-12-06): its person proves it
+	// in settings first, or logs in with a code from a signed-in device. The
+	// answer is the one an address with no account gets.
+	if reaches, err := passwordResetReaches(event.App, input.Email); err != nil {
+		return apiErrorFrom(event, http.StatusInternalServerError, errorCodePasswordResetFailed, "Couldn't request a password reset.", err)
+	} else if !reaches {
+		return event.JSON(http.StatusAccepted, authAcceptedResponse{Accepted: true})
+	}
 	// An app's account has no mailbox and never signs in.
 	if _, integration, err := integrationAccountOf(event.App, user.Id); err != nil {
 		return apiErrorFrom(event, http.StatusInternalServerError, errorCodePasswordResetFailed, "Couldn't request a password reset.", err)

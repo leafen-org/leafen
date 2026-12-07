@@ -42,6 +42,11 @@
     },
     "quoteSize": "Ukuran kutipan",
     "quoteLarge": "Besar",
+    "clickEffect": "Efek klik",
+    "clickEffects": {
+      "confetti": "Konfeti",
+      "none": "Tidak ada"
+    },
     "turnIntoPage": "Ubah menjadi halaman",
     "turnIntoInline": "Ubah menjadi database inline",
     "turnIntoDatabase": "Ubah menjadi database",

@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from "react";
+import { useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { TopBarBreadcrumbs } from "@/components/page/TopBarBreadcrumbs";
 import { TopBarSidebarToggle } from "@/components/page/TopBarSidebarToggle";
@@ -42,14 +42,15 @@ export function RowPageReading({ rowId }: { rowId: string }) {
   // The paths read meanwhile draw it again.
   usePagePathsAbove(NO_PAGES);
   const [first] = useState(mainContentRect);
-  const rect = useMainContentRect(true) ?? first;
+  const frameRef = useRef<HTMLElement>(null);
+  const rect = useMainContentRect(true, frameRef) ?? first;
   const page = knownPathPage(rowId), named = knownPathAboveId(rowId);
   const pages = productPages?.pages, session = productPages?.session;
   // Its path as its own bar draws it: through the piece the server named above it, else from the page holding its database.
   const known = page && pages && session && named !== undefined && (named || pages.some(({ id }) => id === page.parentId));
   if (!known || phone || inlineDatabaseOpenedAlone() || typeof document === "undefined") return <div aria-busy="true" data-standalone-row-loading />;
   return createPortal((
-    <aside className={sheet.rowPeek} data-mode="full" aria-busy="true" data-standalone-row-loading
+    <aside ref={frameRef} className={sheet.rowPeek} data-mode="full" aria-busy="true" data-standalone-row-loading
       style={rect ? ({ left: rect.left, top: rect.top, width: rect.width, height: rect.height } as CSSProperties) : undefined}>
       <div className={sheet.rowPeekTop} data-topbar-bar>
         <div className={sheet.rowPeekChromeSide} data-row-peek-chrome-side data-path="true">

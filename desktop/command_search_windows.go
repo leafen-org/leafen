@@ -197,5 +197,9 @@ func centerOnPointerScreen(native unsafe.Pointer) {
 	procSetWindowPos.Call(uintptr(native), 0, uintptr(x), uintptr(y), 0, 0, 0x0001|0x0004|0x0010)
 }
 
+// keepPageRunning does nothing on Windows: WebView2 has no setting for how a
+// hidden window's page is slowed.
+func keepPageRunning(unsafe.Pointer) {}
+
 // bringAppForward: a window's Focus brings it forward on Windows.
 func bringAppForward() {}

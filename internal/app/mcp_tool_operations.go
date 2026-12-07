@@ -201,7 +201,7 @@ func registerMCPOperationTools(server *mcp.Server, app core.App, readOnly *mcp.T
 		Description: "Run one native API operation from leafen_operations as this connection's person, in its workspaces: " +
 			"the same checks, saving and history as the screen. Or run one of Leafen's tools it found, or one an answer names that your list leaves out: " +
 			"give tool and arguments instead of method and path. A secret it takes or answers (a key, a password, a code): if you can run commands, " +
-			"put it in or keep it by `leafen mcp secret` (a file, an environment variable or the keychain), out of this conversation; else this call " +
+			"put it in or keep it by `" + leafenCommand("mcp secret") + "` (a file, an environment variable or the keychain), out of this conversation; else this call " +
 			"takes and answers it as usual. Following a long job (a backup, a restore, an export, an import), give wait_seconds (at most 45) " +
 			"with its GET: the call answers as soon as it ends, instead of asking again and again; remote access's GET /admin/tunnel the same, at its next stage. This connection's own switches: " + mcpConnectionSwitchesUsage,
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, input leafenMCPCallInput) (*mcp.CallToolResult, nativeOperationResult, error) {

@@ -1,6 +1,7 @@
 {
   "canComment": "අදහස් දැක්විය හැක",
   "canEdit": "සංස්කරණය කළ හැක",
+  "canEditContent": "අන්තර්ගතය සංස්කරණය කළ හැක",
   "canView": "බැලිය හැක",
   "closePageMenu": "පිටු මෙනුව වසන්න",
   "closeSidebar": "පැති තීරුව වසන්න",
@@ -20,6 +21,9 @@
   "hiddenBreadcrumbPages": "සැඟවුණු බ්‍රෙඩ්ක්‍රම් පිටු",
   "crumbMenuRest_one": "තව {{count}}ක්",
   "crumbMenuRest_other": "තව {{count}}ක්",
+  "crumbMenuViews": "දර්ශන",
+  "crumbMenuDatabasePages": "{{name}} හි වෙනත් පිටු",
+  "crumbMenuMorePages": "තවත් පිටු",
   "verified": "සත්‍යාපිතයි",
   "availableOffline": "නොබැඳිව භාවිතයට ඇත",
   "updatesAndAnalytics": "යාවත්කාලීන සහ විශ්ලේෂණ",
@@ -134,6 +138,7 @@
   "emailNoLink": "ඊමේලයේ සබැඳියක් නැත",
   "fullAccessDescription": "සංස්කරණය කිරීම, යෝජනා කිරීම, අදහස් දැක්වීම සහ බෙදාගැනීම",
   "canEditDescription": "සංස්කරණය කිරීම, යෝජනා කිරීම සහ අදහස් දැක්වීම",
+  "canEditContentDescription": "පේළි සහ ඒවායේ අගයන් වෙනස් කළ හැක; දර්ශන හෝ ගුණාංග නොවේ.",
   "canCommentDescription": "යෝජනා කිරීම සහ අදහස් දැක්වීම",
   "youMark": "(ඔබ)",
   "generalAccess": "සාමාන්‍ය ප්‍රවේශය",
@@ -357,6 +362,7 @@
     "listHead": "පහත ඒවාට ඔබට කියවීමේ ප්‍රවේශය දිය හැක",
     "allow": "කියවීමේ ප්‍රවේශය දෙන්න",
     "ok": "හරි",
+    "allowed": "ඔබ ආරාධනා කළ සැමට දැන් සම්බන්ධිත අයිතම කියවිය හැක.",
     "refused": "සමහර අයිතම ඔවුන්ට විවෘත කළ නොහැකි විය."
   },
   "shareOffline": {

@@ -14,9 +14,16 @@ import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
 // data source and shared by its pages and the layout builder, so applying
 // it shows on every open page.
 
+/** How a property's own card lays out a files value: tiles, landscape where unset (Notion's card "스타일", seen 2026-12-06). */
+export type PageLayoutFileStyle = "landscape" | "portrait" | "square";
+/** How a property's own card draws a number: large where unset, or at a value's own size (Notion's card "스타일", seen 2026-12-06). */
+export type PageLayoutNumberStyle = "large" | "small";
+/** A property card's style, kept on the card whatever its property's type (pageLayoutCardStyle reads it for one). */
+export type PageLayoutCardStyle = PageLayoutFileStyle | PageLayoutNumberStyle;
+
 export type PageLayoutModule =
   | { id: string; kind: "properties" }
-  | { id: string; kind: "property"; propertyId: string }
+  | { id: string; kind: "property"; propertyId: string; style?: PageLayoutCardStyle }
   | { id: string; kind: "comments" }
   | { id: string; kind: "content" }
   /** Notion's "관계형 그룹" (seen 2026-11-06): relation properties, each one line or a section of the page. */
@@ -200,6 +207,32 @@ export async function applyDatabasePageLayout(session: Session, pageId: string, 
   publish(await request<LayoutResponse>(path(pageId, dataSourceId), {
     method: "PUT", body: JSON.stringify({ expectedRevision, layout }),
   }, session));
+}
+
+/**
+ * Changes the data source's layout from one of its pages, for every page:
+ * shown at once, written once `after` settles (a property it names written
+ * first), on the layout as last read; a layout changed meanwhile is read
+ * again and changed once more, and a refusal reads it again, which puts it back.
+ */
+export async function changeDatabasePageLayout(session: Session, pageId: string, dataSourceId: string,
+  change: (layout: DatabasePageLayout) => DatabasePageLayout, after?: Promise<unknown>) {
+  const shown = states.get(dataSourceId);
+  if (!shown?.loaded || shown.unanswered || !shown.layout || change(shown.layout) === shown.layout) return;
+  publish({ dataSourceId, revision: shown.revision, layout: change(shown.layout) });
+  await after?.then(() => undefined, () => undefined);
+  for (let attempt = 0; ; attempt++) {
+    const state = states.get(dataSourceId);
+    if (!state?.layout) return;
+    try {
+      await applyDatabasePageLayout(session, pageId, dataSourceId, state.revision, change(state.layout));
+      return;
+    } catch (error) {
+      loading.delete(dataSourceId);
+      await load(session, pageId, dataSourceId);
+      if (attempt > 0 || errorField(error, "code") !== "LEAFEN_DATABASE_PAGE_LAYOUT_CONFLICT") throw error;
+    }
+  }
 }
 
 /**

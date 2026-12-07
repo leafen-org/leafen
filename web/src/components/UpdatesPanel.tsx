@@ -21,7 +21,7 @@ import { pageHref } from "@/lib/navigation";
 import { pushRoute } from "@/lib/router";
 import { standaloneConsent } from "@/lib/standaloneConsent";
 import { unansweredReadText } from "@/lib/unansweredRead";
-import { escapeLayerOver, useOverlayLayer } from "@/lib/overlayLayer";
+import { Backdrop, escapeLayerOver, useOverlayLayer } from "@/lib/overlayLayer";
 import type { Page, Session } from "@/types";
 import chrome from "./UpdatesPanelChrome.module.css";
 import styles from "./UpdatesPanelFeed.module.css";
@@ -120,7 +120,7 @@ export function UpdatesPanel({
   const titleId = useId();
   const panelRef = useRef<HTMLElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
-  const shadeRef = useRef<HTMLButtonElement>(null);
+  const shadeRef = useRef<HTMLDivElement>(null);
   const restoreFocusRef = useRef<HTMLElement | null>(null);
   // A notice opened its place: the inbox's button gets no focus back as the inbox closes (closeForTarget);
   // opened again before it is gone, it gives it back again.
@@ -351,7 +351,8 @@ export function UpdatesPanel({
         </div>
       </div>
 
-      <div className={`${chrome.list} nscroll`} data-inbox-list aria-busy={(state === "workspace" ? workspaceActivity.loading : loading) || undefined}>
+      <div className={`${chrome.list} nscroll`} data-inbox-list {...controller.listHold}
+        aria-busy={(state === "workspace" ? workspaceActivity.loading : loading) || undefined}>
         {state === "workspace" ? <WorkspaceActivityFeed controller={workspaceActivity} pages={pages} actorId={session.user.id} now={now}
           onOpen={(item, href) => { pushRoute(href ?? pageHref(item.pageId)); closeForTarget(); }} /> : noTypes ? (
           <div className={styles.empty} role="status" data-inbox-no-types>
@@ -428,7 +429,7 @@ export function UpdatesPanel({
     <>
       {layered && !sheet ? (
         // Over the page only, as Notion's: the sidebar stays in reach.
-        <button ref={shadeRef} type="button" className={chrome.backdrop} tabIndex={-1} aria-label={t("updatesPanel:inbox.close")}
+        <Backdrop under="menu" ref={shadeRef} className={chrome.backdrop}
           style={{ insetInlineStart: left, ...(zIndex === undefined ? {} : { zIndex: zIndex - 1 }) }} onClick={onClose} />
       ) : null}
       {panel}

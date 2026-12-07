@@ -118,7 +118,7 @@
   "batch": {
     "failedTitle": "Tuonti epäonnistui",
     "backToApp": "Takaisin Leafeniin",
-    "archiveRoot": "Tuo {{name}} {{date}}",
+    "archiveRoot": "Tuonti {{name}} {{date}}",
     "failed": "Epäonnistunut",
     "skipped": "Ei tuettu",
     "tooLarge": "Tiedosto tai sen teksti on suurempi kuin 50 MiB.",
@@ -137,6 +137,8 @@
     "filesRetry": "Lähetä ne uudelleen",
     "filesRetrying": "Lähetetään ne uudelleen…",
     "filesAllIn": "Aiemmin puuttuneet tiedostot ovat nyt paikoillaan.",
+    "someFailed_one": "{{failed}} kohde {{total}}:sta ei tullut perille.",
+    "someFailed_other": "{{failed}} kohdetta {{total}}:sta ei tullut perille.",
     "unfinished": "Tiedostojen ”{{names}}” tuonti ei valmistunut — {{imported}}/{{total}} tuotu. Valitse samat tiedostot samaan paikkaan uudelleen, niin loput {{remaining}} tuodaan.",
     "unfinishedSending": "Tiedostojen ”{{names}}” tuonti ei valmistunut — lähetys pysähtyi kohtaan {{imported}}/{{total}}, joten mitään ei ole vielä tuotu. Valitse samat tiedostot samaan paikkaan uudelleen, niin loput {{remaining}} lähetetään ja tuodaan.",
     "endedShort": "{{imported}}/{{total}} tuotu. Valitse samat tiedostot samaan paikkaan uudelleen, niin loput {{remaining}} tuodaan.",
@@ -447,7 +449,9 @@
     "monthFirst": "kuukausi ensin",
     "dayOrderHint": "Päivä/kuukausi/vuosi- tai kuukausi/päivä/vuosi-muodossa olevat päivämäärät luetaan siinä järjestyksessä.",
     "numbersUnread_one": "{{count}} solu sarakkeessa ”{{column}}” jätetään tyhjäksi, koska sitä ei tulkita numeroksi.",
-    "numbersUnread_other": "{{count}} solua sarakkeessa ”{{column}}” jätetään tyhjiksi, koska niitä ei tulkita numeroiksi."
+    "numbersUnread_other": "{{count}} solua sarakkeessa ”{{column}}” jätetään tyhjiksi, koska niitä ei tulkita numeroiksi.",
+    "automationsNotRun_one": "Tässä CSV-tiedostossa on yli {{count}} rivi, joten tietokannan automaatiot eivät käynnisty tämän tuonnin lisäämille riveille.",
+    "automationsNotRun_other": "Tässä CSV-tiedostossa on yli {{count}} riviä, joten tietokannan automaatiot eivät käynnisty tämän tuonnin lisäämille riveille."
   },
   "tabs": {
     "browse": "Tutustu",

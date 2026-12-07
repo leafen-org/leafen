@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { placeBeside, popoverPlacementStyle, usePopoverPlacement, type PopoverRect } from "@/lib/popoverPlacement";
 import { useTipPress } from "@/lib/tipTiming";
 import styles from "./PropertyDescriptionTip.module.css";
+import { ownWords } from "@/lib/textDirection";
 
 type Shown = { name: string; description: string; at: PopoverRect };
 
@@ -29,8 +30,8 @@ export function useOptionDescriptionTip() {
   useTipPress(shown !== null, hide, () => control.current);
   const tip = shown && typeof document !== "undefined" ? createPortal(
     <div ref={tipRef} className={styles.tip} style={popoverPlacementStyle(place)} role="tooltip" data-option-description-tip>
-      <strong>{shown.name}</strong>
-      <span>{shown.description}</span>
+      <strong {...ownWords()}>{shown.name}</strong>
+      <span {...ownWords()}>{shown.description}</span>
     </div>,
     document.body,
   ) : null;

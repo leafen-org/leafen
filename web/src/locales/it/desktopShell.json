@@ -77,8 +77,11 @@
   },
   "update": {
     "noConnection": "Impossibile raggiungere il server di aggiornamento. Controlla la connessione internet, quindi riprova tra qualche istante.",
+    "checkFailed": "Impossibile verificare la presenza di una nuova versione. Il server degli aggiornamenti non ha inviato una risposta utilizzabile da questa app. Riprova tra poco.",
     "latest": "Questa copia di Leafen è la versione più recente.",
     "downloading": "Il download di una nuova versione di Leafen è in corso in background. Quando sarà pronta, dal menu dell'app potrai riavviare per usarla.",
+    "moveToApplications": "Leafen aperto dalla sua immagine disco o da dove è stato scaricato non può aggiornarsi da solo. Spostalo nella cartella Applicazioni e aprilo di nuovo.",
+    "folderLocked": "Questo utente non può modificare la cartella in cui si trova Leafen, quindi l'app non può aggiornarsi da sola. Scarica la nuova versione e sostituisci con essa Leafen in Applicazioni.",
     "available": "È disponibile una nuova versione di Leafen. Aggiornala da Microsoft Store oppure scarica il nuovo file ZIP.",
     "openDownloadPage": "Aprire la pagina di download?"
   },
@@ -96,6 +99,7 @@
   },
   "tabs": {
     "newTab": "Nuova scheda",
+    "newTabTip": "Nuova scheda",
     "back": "Indietro",
     "forward": "Avanti",
     "openSidebar": "Apri barra laterale",

@@ -13,7 +13,7 @@ import { createNativePage, pageCreationHere } from "@/lib/pageCreationService";
 import { showPageMadeHere } from "@/lib/pageMadeHere";
 import { afterPageMade } from "@/lib/pagesNotYetMade";
 import { searchWorkspacePages, type PageSearchWindowResult } from "@/lib/workspacePageSearch";
-import { keepLayerKeys, useOverlayLayer } from "@/lib/overlayLayer";
+import { Backdrop, keepLayerKeys, useOverlayLayer } from "@/lib/overlayLayer";
 import { foldNfcText } from "@/shared/database/natural-order.mjs";
 import type { Page, Session } from "@/types";
 import { PageIconGlyph } from "../page/PageIcon";
@@ -39,6 +39,7 @@ import { useProductPages } from "../product/productPagesContext";
 import { ownPresses } from "@/lib/ownPresses";
 import { usePageEditRefused } from "@/lib/pageActionAccessContext";
 import { blockMoveRefusal } from "./turnedLinesBack";
+import { ownWords } from "@/lib/textDirection";
 
 type BlockMoveTitleSearchState = {
   complete: boolean;
@@ -406,7 +407,7 @@ export function BlockMoveToDialog({
   // The popover floats over the page; outside it, a click closes it.
   const dialog = (
     <div className={styles.overlay} style={{ zIndex }} {...ownPresses}>
-      <button type="button" className={styles.backdrop} onClick={() => close()} tabIndex={-1} aria-label={t("blockMoveToDialog:dialog.closeLabel")} />
+      <Backdrop className={styles.backdrop} onClick={() => close()} />
       <div ref={dialogRef} className={styles.dialog} style={popoverStyle} role="dialog" aria-modal="true" aria-label={title}
         data-move-popover={anchor ? "anchored" : undefined} data-place={place ? "true" : undefined} data-workspace-foot="none"
         data-searching={searching && !place ? "true" : undefined} onKeyDown={keepLayerKeys}>
@@ -428,7 +429,7 @@ export function BlockMoveToDialog({
               {({ labelProps, placeProps, descriptionProps }) => <>
               <span className={styles.icon}><PageIconGlyph page={destination.page} size={17} /></span>
               <span className={styles.text}>
-                <span {...labelProps}>{destination.label}</span>
+                <span {...labelProps} {...ownWords()}>{destination.label}</span>
                 {destination.disabledReason ? <span {...descriptionProps}>{destination.disabledReason}</span>
                   : destination.where.length ? <span {...placeProps}><PlaceLine place={destination.where} /></span> : null}
               </span>

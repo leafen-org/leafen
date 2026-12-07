@@ -47,7 +47,7 @@ func scheduledBackupErrorCode(err error) string {
 		return errorCodeScheduledBackupWebDAVUnauthorized
 	case errors.Is(err, errS3BackupUnauthorized):
 		return errorCodeScheduledBackupS3Unauthorized
-	case errors.Is(err, syscall.ENOSPC), errors.Is(err, syscall.EDQUOT), errors.Is(err, errWebDAVBackupNoSpace),
+	case diskFull(err), errors.Is(err, errWebDAVBackupNoSpace),
 		s3Code == "EntityTooLarge", s3Code == "QuotaExceeded":
 		return errorCodeScheduledBackupNoSpace
 	// A server that sends the request elsewhere: a WebDAV folder's address
@@ -163,13 +163,18 @@ func s3ResponseOf(err error) (int, string, string) {
 	return 0, "", ""
 }
 
+// failureSaidWhole is a refusal that says why in its own words, which the
+// screen says by its code: it leaves no reason apart from them.
+type failureSaidWhole interface{ saidWhole() bool }
+
 // backupFailureReason says why in the place's own words, at most a line:
 // what a WebDAV server or S3 storage answered, the system's word for a
 // folder or a connection, else the error's first line. An address keeps no
 // user or password and nothing after its path; a secret given is never
 // said.
 func backupFailureReason(err error, secrets ...string) string {
-	if err == nil {
+	var whole failureSaidWhole
+	if err == nil || errors.As(err, &whole) && whole.saidWhole() {
 		return ""
 	}
 	return cleanBackupFailureReason(strings.Join(backupFailureReasons(err), "; "), secrets...)

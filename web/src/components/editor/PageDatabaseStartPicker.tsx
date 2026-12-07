@@ -6,7 +6,7 @@ import type { DatabaseContainerSource } from "@/lib/databaseContainerPicker";
 import { databaseStarterLabel, databaseStarterMadeAtOnce, type DatabaseStarterSelection, type DatabaseStarterTemplate } from "@/lib/databaseStarterCatalog";
 import { DatabaseStarterGallery } from "@/components/database/DatabaseStarterGallery";
 import { DatabaseStarterCustomizer } from "@/components/database/DatabaseStarterCustomizer";
-import { keepLayerKeys, useOverlayLayer } from "@/lib/overlayLayer";
+import { Backdrop, keepLayerKeys, useOverlayLayer } from "@/lib/overlayLayer";
 import type { EditorPageStarterActions } from "./editorRuntimeTypes";
 import windowStyles from "@/components/sidebar/AddPageWindow.module.css";
 import styles from "./PageDatabaseStartPicker.module.css";
@@ -39,7 +39,7 @@ export function PageDatabaseStartPicker({ actions, onClose }: { actions: EditorP
     finally { if (!controller.signal.aborted) { work.current = null; setBusy(false); } }
   }
   return createPortal(<div ref={overlayRef} className={windowStyles.overlay} style={{ zIndex }} onKeyDown={keepLayerKeys}>
-    <button className={windowStyles.backdrop} type="button" tabIndex={-1} aria-label={t("common:actions.close")}
+    <Backdrop className={windowStyles.backdrop}
       onClick={() => { if (!work.current) onClose(); }} />
     <section ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={template ? undefined : labelId}
       aria-label={template ? t("sidebar:addWindow.customize", { title: databaseStarterLabel(template.name) }) : undefined}

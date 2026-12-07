@@ -129,8 +129,12 @@
     "repliesAndMentions": "Antwoorden en @vermeldingen",
     "allUpdates": "Alle updates",
     "shortAll": "Opmerkingen",
+    "shortAllUpdates": "Alle",
     "shortMentions": "Vermeldingen",
     "allUpdatesHint": "Alle opmerkingen en wijzigingen in eigenschappen",
+    "importantUpdates": "Belangrijke updates",
+    "shortImportant": "Belangrijk",
+    "importantUpdatesHint": "Alle opmerkingen en wijzigingen in status, toegewezen persoon of einddatum",
     "loadFailed": "Kon niet worden geladen"
   },
   "moveConfirm": {

@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { X } from "@/icons/leafen";
 import { IconSvg } from "@/icons/leafen/iconPrimitives";
-import { useOverlayLayer } from "@/lib/overlayLayer";
+import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import kindStyles from "./ImportKindWindow.module.css";
 import styles from "./DatabaseImportQuestion.module.css";
 
@@ -41,7 +41,7 @@ export function DatabaseImportQuestion({ onNewPage, onHere, onClose }: {
   });
   return createPortal(
     <div className={kindStyles.overlay} style={{ zIndex }} data-database-import-question>
-      <button type="button" className={kindStyles.backdrop} tabIndex={-1} aria-label={t("close")} onClick={onClose} />
+      <Backdrop className={kindStyles.backdrop} onClick={onClose} />
       <section ref={dialogRef} className={styles.dialog} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}>
         <button type="button" className={kindStyles.close} aria-label={t("close")} onClick={onClose}>
           <X size="small" aria-hidden="true" />

@@ -82,7 +82,8 @@ func notionIdentityEmail(app core.App, identity notionOAuthBearerIdentity, userI
 func (reader notionMarkdownReader) person(app core.App, workspaceID string, failed *error) func(string, string) (string, string, bool) {
 	people := map[string]storedNotionDirectoryUser{}
 	emailed := reader.emailsOf(app, workspaceID, failed)
-	return func(userID, text string) (string, string, bool) {
+	var named func(userID, text string) (string, string, bool)
+	named = func(userID, text string) (string, string, bool) {
 		if userID == "" {
 			return "", "", false
 		}
@@ -113,6 +114,14 @@ func (reader notionMarkdownReader) person(app core.App, workspaceID string, fail
 		}
 		publicID, err := notionCompatibleUserID(userID)
 		if err != nil {
+			// Someone invited who has no account yet reads by their address
+			// (notionMarkdownInvitee), one whose account proved it as them.
+			if address, name, account, invitee := notionMarkdownInvitee(app, workspaceID, userID, reader.NoPeople, emailed, failed); invitee {
+				if account != "" {
+					return named(account, text)
+				}
+				return address, name, true
+			}
 			// One kept by an ID no person here has reads by that ID, as
 			// kept (notionKeptUUID).
 			if _, isUUID := normalizeNotionUUIDRequest(userID); isUUID {
@@ -148,6 +157,7 @@ func (reader notionMarkdownReader) person(app core.App, workspaceID string, fail
 		}
 		return address, strings.TrimSpace(person.Name), true
 	}
+	return named
 }
 
 // emailsOf says whose emails the reader's person mentions write: none for a
@@ -267,6 +277,8 @@ func notionMarkdownPersonUUID(id string) bool {
 func resolveMarkdownPersonMentions(app core.App, workspaceID string, held *notionHeldMentions, updates []graphTextUpdate) error {
 	mentioned := []*graphTextSpan{}
 	userIDs := []string{}
+	// leafenNamed are the mentions written by Leafen's own ID (below).
+	leafenNamed := map[*graphTextSpan]bool{}
 	for updateIndex := range updates {
 		for spanIndex := range updates[updateIndex].Spans {
 			span := &updates[updateIndex].Spans[spanIndex]
@@ -277,9 +289,22 @@ func resolveMarkdownPersonMentions(app core.App, workspaceID string, held *notio
 			switch internal, err := resolveNotionCompatibleUserID(written); {
 			case validNotionCompatibleInternalID(strings.TrimSpace(span.UserID)):
 				span.UserID = strings.TrimSpace(span.UserID)
+				leafenNamed[span] = true
 			case err == nil:
 				span.UserID = internal
 			default:
+				// Someone invited who has no account yet is mentioned by their
+				// ID, with their address (mentionedInvitee), as the screen
+				// mentions them; one whose account proved it as that account.
+				if invitee, invited, err := mentionedInvitee(app, workspaceID, written); err != nil {
+					return err
+				} else if invited && invitee.AccountID == "" {
+					span.UserID, span.Text = invitee.ID, mentionedInviteeWords(invitee)
+					continue
+				} else if invited {
+					span.UserID = invitee.AccountID
+					break
+				}
 				if kept, _ := notionKeptUUID(span.UserID); notionMarkdownPersonUUID(written) {
 					span.UserID, span.Text = kept, notionUnknownPersonMentionText
 					if err := keepHeldPersonMention(held, span, written); err != nil {
@@ -323,6 +348,21 @@ func resolveMarkdownPersonMentions(app core.App, workspaceID string, held *notio
 		case found:
 			publicID, _ := notionCompatibleUserID(span.UserID)
 			span.Text = "@" + publicID
+		case leafenNamed[span]:
+			// Leafen's own form of ID, which Notion's has none of, names a
+			// person of the workspace or is refused — a share's, a page's or
+			// one who has left alike — as a rich_text mention of it is
+			// (populateMCPCommentMention), unless the page holds that mention
+			// already.
+			userID, words, kept, err := held.mention(span.UserID)
+			if err != nil {
+				return err
+			}
+			if kept {
+				span.UserID, span.Text = userID, words
+				continue
+			}
+			return graphInputError(errorCodeGraphInvalid, notionMarkdownPersonNotHereSaid(span.UserID))
 		default:
 			// One who has left is kept by their public ID, as one no
 			// person here has (notionUnknownPersonMention).
@@ -337,6 +377,14 @@ func resolveMarkdownPersonMentions(app core.App, workspaceID string, held *notio
 		}
 	}
 	return nil
+}
+
+// notionMarkdownPersonNotHereSaid refuses a mention of user://id, an ID of
+// Leafen's own form that names no person of the workspace, in a rich_text
+// mention's words.
+func notionMarkdownPersonNotHereSaid(id string) string {
+	return `<mention url="user://` + id + `"> names no one: that user isn't in this workspace. ` +
+		"Name a person by the ID notion-get-users gives (with page_id, a page's guests too)."
 }
 
 // keepHeldPersonMention keeps a mention the page holds of the person an ID

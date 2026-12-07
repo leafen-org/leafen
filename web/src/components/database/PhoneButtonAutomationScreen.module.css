@@ -1,0 +1,33 @@
+/* A button's automation step on a phone, laid as Notion's (measured 2026-12-06 on the A90's Chrome at 411, a row
+   page's "속성 편집" step in two tabs): the name's 45px band 1px under the head, its words 16/400; "다음 경우에 사용:"
+   14 under it on an 18.2px line, the card 4 under that; the line 24 under the card; "작업" 27.9 under the line and
+   "새 작업" 6.9 under it. The rest is the automation editor's (DatabaseAutomationPhone.module.css). */
+.step .name {
+  margin-top: 1px;
+  box-shadow: none;
+}
+
+.step .name input {
+  font-weight: 400;
+}
+
+.step .sectionLabel {
+  min-height: 0;
+  line-height: 18.2px;
+}
+
+.step .trigger {
+  padding-top: 14px;
+}
+
+.step .line {
+  margin-top: 24px;
+}
+
+.step .line + .actionsSection {
+  padding-top: 27.9px;
+}
+
+.step .actionsSection .sectionLabel {
+  margin-bottom: -1.1px;
+}

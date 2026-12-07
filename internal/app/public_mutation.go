@@ -29,9 +29,9 @@ type publicMutationApplyResult struct {
 }
 
 func registerPublicMutationRoutes(event *core.ServeEvent) {
-	event.Router.GET(apiRoot+publicMutationStatePath, readPublicMutationManagementState)
+	event.Router.GET(apiRoot+publicMutationStatePath, readPublicMutationStateOrDatabase)
 	event.Router.GET(apiRoot+publicMutationInheritedPeoplePath, readInheritedSharePeople)
-	event.Router.POST(apiRoot+publicMutationMutatePath, mutatePublicVisibility).
+	event.Router.POST(apiRoot+publicMutationMutatePath, mutatePublicVisibilityOrDatabase).
 		Bind(apis.BodyLimit(publicMutationMaxBodyBytes))
 	registerPublicMutationRunnerRoutes(event)
 	registerPageShareInheritanceRoute(event)
@@ -268,11 +268,11 @@ func grantPublicMutationPermission(
 		// Someone outside the organization shared with by email comes in as a
 		// guest.
 		if err := admitEmailShareGuest(
-			app, authorization.Workspace.Organization.OrganizationID, authorization.Workspace.PrincipalID, input.PrincipalID,
+			app, authorization.Workspace.Organization.OrganizationID, authorization.Workspace.WorkspaceID, authorization.Workspace.PrincipalID, input.PrincipalID,
 		); err != nil {
 			return err
 		}
-		if invited, err = pageShareEmailAccount(app, input.PrincipalID); err != nil {
+		if invited, err = pageShareEmailAccount(app, authorization.Workspace.WorkspaceID, input.PrincipalID); err != nil {
 			return err
 		}
 	}

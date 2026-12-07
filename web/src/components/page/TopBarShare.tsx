@@ -9,7 +9,7 @@ import { SharePhoneOffline, sharePhoneStyles } from "./TopBarSharePhone";
 import { useDialog } from "react-aria";
 import { Tab, TabList, TabPanel, Tabs } from "react-aria-components";
 import { placeAround, popoverBackdropStyle, popoverPlacementStyle, popoverRectOf, usePopoverPlacement } from "@/lib/popoverPlacement";
-import { routeOverlayKeyDown } from "@/lib/overlayLayer";
+import { Backdrop, routeOverlayKeyDown } from "@/lib/overlayLayer";
 import { TopBarShareAccessPanel } from "./TopBarShareAccessPanel";
 import { useShareInviteDraft } from "./TopBarShareInviteDraft";
 import { TopBarSharePublishTab, useShareSiteDraft } from "./TopBarSharePublishTab";
@@ -44,7 +44,7 @@ import { PageIconGlyph } from "./PageIcon";
 import { questionOverShare, shareLayerUnder, underQuestion, useFocusBackFromQuestion } from "./shareUnderQuestion";
 import { pageTitle, shareParentTitle, topOfPagesAbove, type ShareMutationOutcome as MutationOutcome, type SharePage } from "./topBarShareModel";
 import { listWorkspaceApps } from "../settings/WorkspaceAppAccounts";
-import { useShareRules } from "./useShareRules";
+import { shareSubjectOf, useShareRules } from "./useShareRules";
 import { tellShareEditedPage } from "./shareEditsPage";
 import { untitledPageDisplayTitle } from "../../lib/pageTitle";
 
@@ -105,10 +105,11 @@ function ShareWindow({
   const inviteInputRef = useRef<HTMLInputElement>(null);
   // No button on its notice: this window is the share window (Notion, 2026-11-07).
   const notifyPageLinkCopied = usePageLinkCopyNotice(session, page.id);
-  const backdropRef = useRef<HTMLButtonElement>(null);
+  const backdropRef = useRef<HTMLDivElement>(null);
   const operationRef = useRef<AbortController | null>(null);
   // What was last heard of the page's sharing draws the first frame — its people and how it is open — and the read below brings the server's.
-  const [state, setStateValue] = useState<PublicMutationState | null>(() => publicMutationService.lastKnown(session, page.id));
+  const [subject] = useState(() => shareSubjectOf(page)); // The page, or its database opened on its own (useShareRules).
+  const [state, setStateValue] = useState<PublicMutationState | null>(() => publicMutationService.lastKnown(session, subject));
   // The latest state, so invites sent one after another each carry the
   // revision the one before left.
   const stateRef = useRef<PublicMutationState | null>(state);
@@ -161,7 +162,7 @@ function ShareWindow({
     const asked = `${page.id}\n${session.user.id}\n${loadAttempt}`;
     if (readFor.current !== asked) { setErrorCode(""); setErrorAt(""); }
     readFor.current = asked;
-    void publicMutationService.state(session, page.id, controller.signal, (next) => {
+    void publicMutationService.state(session, subject, controller.signal, (next) => {
       if (operationRef.current === controller && !controller.signal.aborted) setState(next);
     }).then(({ state: next }) => {
       if (operationRef.current !== controller || controller.signal.aborted) return;
@@ -214,7 +215,7 @@ function ShareWindow({
         : "agentGrantScope" in input
           ? await publicMutationService.agentGrantScope(session, page.id,
             { scope: input.agentGrantScope, expectedRevision: current.revision }, controller.signal, onWindow)
-        : await publicMutationService.mutate(session, page.id,
+        : await publicMutationService.mutate(session, subject,
           { ...input, requestId: newId(), expectedRevision: current.revision }, controller.signal, onWindow);
       if (operationRef.current !== controller) return "failed";
       if (controller.signal.aborted || page.id !== pageID || session.user.id !== userID) return "failed";
@@ -233,7 +234,7 @@ function ShareWindow({
       // its words (2026-11-06). It is read again once the server answers.
       if (isUncertainWrite(error)) return "failed";
       try {
-        const recovered = await publicMutationService.state(session, page.id, controller.signal);
+        const recovered = await publicMutationService.state(session, subject, controller.signal);
         if (operationRef.current !== controller || controller.signal.aborted) return "failed";
         if (page.id !== pageID || session.user.id !== userID) return "failed";
         hydrate(recovered.state, site.styling);
@@ -375,7 +376,7 @@ function ShareWindow({
     try {
       const result = await publicMutationService.principalWindow(
         session,
-        page.id,
+        subject,
         principalCursor,
         current.revision,
         controller.signal,
@@ -415,7 +416,7 @@ function ShareWindow({
     popoverRectOf(anchorRef.current) ?? { top: 0, bottom: 0, left: 0, right: 0 }, size, viewport, { align: "end", gap: 8 },
   ), [page.id], undefined, { kind: "dialog", ...shareLayerUnder(question, close), modalOwned: () => [backdropRef.current],
     returnFocusRef, restoreFocus: true, onEscape: close });
-  const { dialogProps } = useDialog({ "aria-label": t("topBar:shareDialog", { pageTitle: pageTitle(page, untitled) }) }, dialogRef);
+  const { dialogProps } = useDialog({ "aria-label": t("topBar:shareDialog", { pageTitle: page.shareTitle || pageTitle(page, untitled) }) }, dialogRef);
   const privateTop = topOfPagesAbove(page, pages);
 
   const headHidden = ((invite.inviting && !phone) || advanced) && activeShareTab === "share";
@@ -430,7 +431,7 @@ function ShareWindow({
             {tab === "publish" && state?.site?.published ? <span className={styles.shareTabDot} aria-hidden="true" /> : null}</Tab>)}
         </TabList></TopBarShareHead>
         <TabPanel id="share">
-          <TopBarShareAccessPanel state={rules.state} currentUser={session.user} disabled={controlsDisabled} busy={busy}
+          <TopBarShareAccessPanel state={rules.state} currentUser={session.user} disabled={controlsDisabled} busy={busy} pageRowsFixed={subject !== page.id}
             visible={Boolean(placement)} policyRefused={policyRefused} loading={loading}
             inTrash={state?.inTrash === true && !restoring}
             dialogRef={dialogRef} {...invite.panel} onMore={() => void loadMorePrincipalOptions()} onPermission={updatePermission}
@@ -450,7 +451,7 @@ function ShareWindow({
               pageId={page.id} databaseId={rules.databaseId} disabled={controlsDisabled} onCountChange={pageRules.countChanged} /> : null}
             onCopy={() => void (webLink ? copyLink("web", webLink) : copyLink("page", (pageUrl ?? absolutePageUrl(page.id))))}
             editRequest={canRequestEdit ? <TopBarEditRequest page={page} session={session} onStatus={onStatus} className={access.readStripRequest} /> : null}
-            pageTitle={pageTitle(page, untitled)} privateTop={privateTop ? pageTitle(privateTop, untitled) : undefined}
+            pageTitle={pageTitle(page, untitled)} subjectTitle={subject !== page.id ? page.shareTitle : undefined} privateTop={privateTop ? pageTitle(privateTop, untitled) : undefined}
             onPrivateOwnerRole={role => void changePrivateOwner(role, Boolean(page.parentId) && !stateRef.current?.shareUnlink)}
             onInheritedChange={(person, role, teamspace) => void changeInherited(person, role, teamspace)}
             onTeamspaceRole={(group, role) => void changeTeamspaceRole(group, role)}
@@ -478,7 +479,7 @@ function ShareWindow({
   );
   // A phone's share is Notion's "공유 설정" sheet (seen 2026-10-27), "완료" at its right, its help's "?" at its left (seen 2026-12-03).
   if (phone) return (
-    <PhoneSheet title={t("topBar:shareSettings")} label={t("topBar:shareDialog", { pageTitle: pageTitle(page, untitled) })} sheetRef={dialogRef}
+    <PhoneSheet title={t("topBar:shareSettings")} label={t("topBar:shareDialog", { pageTitle: page.shareTitle || pageTitle(page, untitled) })} sheetRef={dialogRef}
       headEven start={<SharePhoneHelp />} onClose={close} action={{ label: t("common:actions.done"), onPress: close }} onKeyDown={routeOverlayKeyDown} bodyClassName={fill.body}
       data={{ "data-share-menu": "true", "data-share-phone-sheet": "", "data-access-loaded": state ? "true" : "false" }}>
       {/* A failure belongs to the tab it happened on; the sharing is read again as the server answers again. */}
@@ -486,8 +487,7 @@ function ShareWindow({
     </PhoneSheet>
   );
   return createPortal(<>
-    <button ref={backdropRef} type="button" className={styles.menuBackdrop} style={{ ...popoverBackdropStyle(placement), ...underQuestion(question, 2) }}
-      tabIndex={-1} aria-label={t("topBar:closePageMenu")} onClick={close} />
+    <Backdrop under="menu" ref={backdropRef} className={styles.menuBackdrop} style={{ ...popoverBackdropStyle(placement), ...underQuestion(question, 2) }} onClick={close} />
     <div {...dialogProps} id={id} ref={dialogRef} className={styles.shareMenu} aria-modal="true"
       style={{ ...popoverPlacementStyle(placement), ...underQuestion(question, 1), position: "fixed", insetInlineEnd: "auto", visibility: placement ? "visible" : "hidden" }}
       data-share-menu="true" data-access-loaded={state ? "true" : "false"} onKeyDown={routeOverlayKeyDown}>

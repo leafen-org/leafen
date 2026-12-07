@@ -58,6 +58,7 @@ func bootstrapProduct(event *core.RequestEvent) error {
 		if err != nil {
 			return err
 		}
+		var sharedAlone []databaseFavoriteProjection
 		response = bootstrapResponse{
 			SnapshotRevision:  snapshotRevision,
 			AuthorityRevision: authority,
@@ -89,6 +90,10 @@ func bootstrapProduct(event *core.RequestEvent) error {
 					return err
 				}
 				response.SharedPageIDs = append(response.SharedPageIDs, sharedRows...)
+				// And the databases shared with them on their own (database_share_paths.go), drawn there.
+				if sharedAlone, err = bootstrapDatabasesSharedAlone(txApp, user.Id, nil); err != nil {
+					return err
+				}
 			}
 			rows, done, err := loadBootstrapWorkspaces(txApp, user.Id, cursor, workspaceLimit)
 			if err != nil {
@@ -205,7 +210,7 @@ func bootstrapProduct(event *core.RequestEvent) error {
 		if err != nil {
 			return err
 		}
-		response.DatabaseFavorites = favorites
+		response.DatabaseFavorites = append(favorites, sharedAlone...)
 		// The databases and page links those pages hold in their bodies, which the sidebar lists under them.
 		response.InlineDatabases, response.PageLinks, err = bootstrapSidebarBodies(txApp, user.Id, pageIDs)
 		return err

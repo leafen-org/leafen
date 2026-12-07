@@ -108,23 +108,32 @@ export function PhoneSettingRow({ label, value, valueIcon, icon, caret = "right"
  * A setting's choices on a phone, as Notion's "정렬", "제한" and "숫자 형식"
  * (seen 2026-11-11): its row, and its choices in a sheet over the settings,
  * as bands across it (PhoneSheetChoices, seen 2026-11-16 for "날짜 형식" and
- * "숫자 형식"), the chosen one ticked where the list ticks one.
+ * "숫자 형식"), the chosen one ticked where the list ticks one. A select
+ * among a box's rows — a bar's or a ring's colour — shows its choice in a
+ * box of its own with "⌄", and its sheet each choice's mark, as Notion's
+ * (seen 2026-12-06 on the A90's Chrome at 411, a view's, a page's and a
+ * layout card's settings: "▢ 초록색 ⌄" in the raised white, 36 high, the
+ * mark 24 at 12 in, the words 17px faint 10 after it, "⌄" 18 and 16 to the
+ * end; the sheet's rows "▢ 회색", the mark 24 at 12, the words at 46).
  */
-export function PhoneSettingChoice({ label, icon, value, shown, valueIcon, options, disabled, showCheck = true, long, onChange }: {
+export function PhoneSettingChoice({ label, icon, value, shown, valueIcon, options, disabled, showCheck = true, long, select, onChange }: {
   label: string; icon?: ReactNode; value: string; shown: ReactNode; valueIcon?: ReactNode;
-  options: ReadonlyArray<{ value: string; label: string; disabled?: boolean }>;
+  options: ReadonlyArray<{ value: string; label: string; icon?: ReactNode; disabled?: boolean }>;
   disabled?: boolean; showCheck?: boolean; onChange(value: string): void;
   /** A long list, searched on a computer: its sheet rises half way first (PhoneSheetChoices). */
   long?: boolean;
+  /** A select among a box's rows (NotionSelect's settingCaret "down"). */
+  select?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <PhoneSettingRow label={label} icon={icon} value={shown} valueIcon={valueIcon} disabled={disabled || options.length === 0}
+      <PhoneSettingRow label={label} icon={icon} value={select ? <>{shown}<ChevronDown pixels={18} aria-hidden="true" /></> : shown} valueIcon={valueIcon}
+        disabled={disabled || options.length === 0} caret={select ? "none" : undefined} data-select={select || undefined}
         aria-label={label} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(true)} />
       {open ? (
         <PhoneSheetChoices label={label} value={showCheck ? value : undefined} long={long} onPick={onChange} onClose={() => setOpen(false)}
-          choices={options.filter((option) => !option.disabled).map((option) => ({ key: option.value, label: option.label }))} />
+          choices={options.filter((option) => !option.disabled).map((option) => ({ key: option.value, label: option.label, icon: select ? option.icon : undefined }))} />
       ) : null}
     </>
   );

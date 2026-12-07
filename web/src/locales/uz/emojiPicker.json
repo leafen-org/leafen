@@ -71,7 +71,18 @@
     },
     "chooseEachTime": "Har safar so‘rash",
     "noColor": "rangsiz",
-    "colorChoicesLabel": "{{name}} ikonkasining ranglari"
+    "colorChoicesLabel": "{{name}} ikonkasining ranglari",
+    "groupsLabel": "Belgilar guruhlari",
+    "groups": {
+      "people": "Odamlar",
+      "nature": "Hayvonlar va tabiat",
+      "food": "Ovqat va ichimlik",
+      "activity": "Faoliyat",
+      "travel": "Sayohat va joylar",
+      "objects": "Buyumlar",
+      "shapes": "O‘qlar va shakllar",
+      "symbols": "Belgilar va boshqaruv"
+    }
   },
   "custom": {
     "uploadFailed": "Bu rasmni yuklab bo‘lmadi",
@@ -107,5 +118,8 @@
   },
   "pageIconCard": {
     "title": "Sahifa belgisi"
+  },
+  "propertyIconCard": {
+    "title": "Belgi"
   }
 }

@@ -25,6 +25,20 @@
   } catch {
     document.documentElement.dataset.theme = "light";
   }
+  // Leafen's Android app tells its system bars the colours at the screen's
+  // edges itself (screenEdgeColours.ts), so its page keeps its own ground
+  // under the loading screen — not the soft ground and edge strips a phone's
+  // browser colours its bars from (globals.css, index.html) — and the bars
+  // go from the launch screen to the first screen at once, as Notion's app's
+  // (seen 2026-12-06 on a Galaxy A90: Leafen's went white, then #f9f8f7 for
+  // about 0.2 s, then white).
+  try {
+    if (/Android/i.test(navigator.userAgent) && /^https?:\/\/wails\.localhost$/.test(location.origin)) {
+      document.documentElement.dataset.appBars = "";
+    }
+  } catch {
+    // The soft ground stays.
+  }
   try {
     if (matchMedia("(display-mode: standalone)").matches) {
       const bars = document.createElement("meta");
@@ -154,6 +168,20 @@
     return "en";
   };
   const chosen = bootLanguage();
+  // The page names that language before anything is drawn, in place of the
+  // English it is written with (index.html), and the app keeps it as it
+  // changes (i18n/index.ts, syncDocumentLanguage). A browser judges the
+  // page's language as it loads, from its <html lang> alone while nothing is
+  // written on it, and offers to translate a page it finds in a language not
+  // its own: an English Edge and Chrome offered to translate the first screen
+  // "from Korean", the language the page was written with then (2026-12-07,
+  // Chrome's language log: "No page content", the page's lang taken).
+  try {
+    document.documentElement.lang = chosen;
+    document.documentElement.dir = RTL_BASES.test(chosen.toLowerCase()) ? "rtl" : "ltr";
+  } catch {
+    // English, as the page is written.
+  }
   // The language the words are in, which the screen names for reading out.
   const language = BOOT_WORDS[chosen]?.length ? chosen : "en";
   const WORDS = Object.fromEntries(WORD_ORDER.map((what, at) => [what, BOOT_WORDS[chosen]?.[at] || BOOT_WORDS.en?.[at] || ""]));

@@ -19,6 +19,17 @@
   z-index: 110;
 }
 
+/* What the page is scrolled to stops clear of its foot: while it stands
+   (PhoneFoot.tsx marks the root), the page's scroll keeps the foot's 48, the
+   4 under it, 8 more and the connection notice's room (offlineNoticeRoom.css)
+   off its end for anything brought into view — a block shown, a field or
+   button that takes the focus; lib/scrollIntoViewNearest.ts reads it too —
+   so nothing scrolled the nearest way lands under the foot. Under a modal
+   window the foot stands under it (below), so no scroll keeps its room. */
+:global(:root[data-phone-page-foot] body:not([data-modal-open])) :global([data-page-scroll]) {
+  scroll-padding-block-end: calc(60px + env(safe-area-inset-bottom, 0px) + var(--offline-notice-room, 0px));
+}
+
 /* Shut with the page under a modal window (modalFocus.ts marks the body), it
    stands with the page under the window and its shade: a window drawn lower
    than its own place — a first run's full-window step, a peek over the

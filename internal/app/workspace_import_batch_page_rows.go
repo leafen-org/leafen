@@ -151,7 +151,11 @@ func (r *durableJobRunner) makeWorkspaceImportBatchPageRows(
 			case err != nil:
 				return err
 			case status == pageCreationWorkspaceMissing || status == pageCreationParentDenied:
-				refused[row.Position] = errorCodePermissionDenied
+				code, err := workspaceImportBatchGoneCode(txApp, errorCodePermissionDenied, input.ParentID)
+				if err != nil {
+					return err
+				}
+				refused[row.Position] = code
 			case status == pageCreationParentInTrash:
 				refused[row.Position] = errorCodePageInTrash
 			case status != pageCreationApplied && hold.waits(row.Position, pageHeldForMember(txApp, job.Owner, input.ParentID)):

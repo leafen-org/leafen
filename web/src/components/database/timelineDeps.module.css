@@ -28,6 +28,21 @@
   z-index: 2;
 }
 
+/* The line a held pointer draws to make a new link lies over the bars and
+   takes no pointer (Notion's at 86 over its bars' 85, read 2026-12-05;
+   TimelineDependencyDrawing). */
+.depDrawing {
+  z-index: 3;
+}
+
+/* Its free end gone back before the bar it starts from, the line and its
+   arrowhead are red (Notion's rgb(229, 100, 88), read 2026-12-05;
+   TimelineDependencyDrawing). */
+.depDrawing[data-back="true"] .depPath,
+.depDrawing[data-back="true"] .depArrowHead {
+  stroke: var(--danger-fill);
+}
+
 /* The links' arrowhead, defined once for every line; this layer draws nothing itself. */
 .depMarkers {
   position: absolute;
@@ -95,10 +110,76 @@
   stroke-linecap: round;
 }
 
-.depSourceHandle,
+/* A bar's end handle starts a new link: a short line from the bar's end and
+   a small ring 10 past it at the bar's middle, in a 22 wide box after the
+   end that takes the pointer, as Notion's (read 2026-12-04 light and
+   2026-12-05 dark in Chrome, two tabs: a 2px line to 10, a ring of radius 3
+   in a 2px stroke filled with the page's white or black, the box 22×36 from
+   the bar's top, the pointer's hand over it). Pointed at, the line stops at
+   8.5 under an open arrowhead and the ring grows to radius 5 at 15. It shows
+   on the bar pointed at or focused and on the one being drawn from, and
+   takes the pointer only then; the end's resize band lies over its first 6
+   (TimelineResizeEdge, z-index 5). */
+.depSourceHandle {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 100%;
+  z-index: 4;
+  width: 22px;
+  height: calc(100% + 2px);
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  opacity: 0;
+  pointer-events: none;
+  cursor: pointer;
+  --dep-ground: #fff;
+}
+
+:global([data-theme="dark"]) .depSourceHandle {
+  --dep-ground: #000;
+}
+
+/* Its marks 17 down a 34 high frame laid on the bar's middle, turned over where the days run from the right. */
+.depSourceMark {
+  position: absolute;
+  inset-block-start: calc(50% - 18px);
+  inset-inline-start: 0;
+  width: 22px;
+  height: 34px;
+  overflow: visible;
+  scale: var(--inline-sign, 1) 1;
+}
+
+.depSourceMark path,
+.depSourceMark polyline {
+  fill: none;
+  stroke: rgb(216, 163, 47);
+  stroke-width: 2;
+  stroke-linecap: butt;
+}
+
+.depSourceMark circle {
+  fill: var(--dep-ground);
+  stroke: rgb(216, 163, 47);
+  stroke-width: 2;
+}
+
+.depSourcePointed,
+.depSourceHandle:hover .depSourceRest {
+  display: none;
+}
+
+.depSourceHandle:hover .depSourcePointed {
+  display: inline;
+}
+
+/* Another bar's start handle, while a successor is chosen by a second press or the keyboard. */
 .depTargetHandle {
   position: absolute;
   top: 50%;
+  inset-inline-start: -7px;
   z-index: 7;
   width: 10px;
   height: 10px;
@@ -107,25 +188,15 @@
   border-radius: 999px;
   background: var(--c-accent-yellow);
   box-shadow: 0 0 0 1px var(--border-default);
-  opacity: 0;
   cursor: crosshair;
   transform: translateY(-50%);
-}
-
-.depSourceHandle {
-  inset-inline-end: -7px;
-}
-
-.depTargetHandle {
-  inset-inline-start: -7px;
-  background: var(--c-accent-yellow);
-  opacity: 1;
 }
 
 :global([data-timeline-row-id]):hover .depSourceHandle,
 :global([data-timeline-row-id]):focus-within .depSourceHandle,
 .depSourceHandle[data-active="true"] {
   opacity: 1;
+  pointer-events: auto;
 }
 
 .depSourceHandle:focus-visible,
@@ -133,4 +204,31 @@
   outline: none;
   box-shadow: var(--keyboard-focus-ring);
   opacity: 1;
+}
+
+/* A touch screen's bars have no handles, a bar focused (a new one's title
+   being typed) neither: a finger drawn from a bar's end scrolls the timeline
+   and a tap on a bar opens its row, as Notion's phone and tablet (read
+   2026-12-05 twice on a Galaxy A90's Chrome: no handle by any bar, a finger
+   drawn from a bar's end scrolling and linking nothing; seen 2026-11-13 on
+   an iPad). Its links show as they do anywhere. */
+:global([data-touch="true"]) .depSourceHandle,
+:global([data-touch="true"]) .depTargetHandle {
+  display: none;
+}
+
+/* While that line is drawn (its lanes marked) no bar shows its handles —
+   the pressed bar's goes, one pointed at shows none — and the bar pointed at
+   points with the hand, as Notion's (read 2026-12-05); after the rules that
+   show them. */
+:global([data-timeline-lanes][data-dependency-drawing]) .depSourceHandle,
+:global([data-timeline-lanes][data-dependency-drawing]) .depTargetHandle {
+  opacity: 0;
+}
+
+/* The hand only where the pointer is: the cursor is inherited, and set on
+   every bar it drew each bar's insides again at the press. */
+:global([data-timeline-lanes][data-dependency-drawing] [data-timeline-row-id]:hover),
+:global([data-timeline-lanes][data-dependency-drawing]) .depTargetHandle:hover {
+  cursor: pointer;
 }

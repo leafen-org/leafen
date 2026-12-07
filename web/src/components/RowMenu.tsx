@@ -22,8 +22,8 @@ import { editorName } from "@/lib/peopleDirectory";
 import { usePeopleDirectoryRevision } from "@/lib/workspacePeopleDirectory";
 import { useProductToast } from "@/lib/productToast";
 import { pageBusyNoticeKey } from "@/lib/pageBusy";
-import { openPageBodyStats } from "@/lib/pageBodyStats";
-import { rowMenuDocumentStats, type RowMenuDocumentStats } from "@/lib/rowMenuDocumentStats";
+import { openPageBodyReads, pageContentReads, type PageBodyReads } from "@/lib/pageBodyStats";
+import { usePageBodyWords } from "@/lib/pageBodyWords";
 import { pushRoute } from "@/lib/router";
 import { pageTrashRoot, routeLeavingTrashed } from "@/lib/pageTrash";
 import type { Page, Session } from "@/types";
@@ -39,7 +39,7 @@ import { RowMenuDialogs } from "./RowMenuDialogs";
 import { RowMenuEditedFoot } from "./RowMenuEditedFoot";
 import { RowMenuPhoneSheet, RowMenuPhoneSidebarSheet, type RowMenuPhoneActions } from "./RowMenuPhoneSheet";
 import { TouchSheetLayout, useSidebarLayout } from "@/components/shell/AppShell";
-import { pageEditedActivity, usePageLastEdit, usePageLastEditVia } from "@/lib/pageEditedActivity";
+import { pageEditedActivity, useMenuLastEdit } from "@/lib/pageEditedActivity";
 import { RowMenuSidebarActions } from "./RowMenuSidebarActions";
 import { useRowMenuDatabaseBlock } from "./useRowMenuDatabaseBlock";
 import { RowMenuNotifySubmenu, usePageConnections, notifyValueKey } from "./RowMenuSubmenus";
@@ -136,7 +136,7 @@ function PageRowMenu({
   onTrashChange?: (page: Page, inTrash: boolean, signal: AbortSignal) => Promise<MetadataResult>;
   /** Opens the import screen, which imports into the page. */
   onImport?: (page: Page, mode?: "csvMerge") => void;
-  readDocumentStats?: (page: Page) => RowMenuDocumentStats;
+  readDocumentStats?: (page: Page) => PageBodyReads;
   onRename?: () => void;
   /** The reader may change the page; a view-only page's menu offers no changes. */
   canEdit: boolean;
@@ -194,12 +194,11 @@ function PageRowMenu({
   const archiveState = !archiveRoot ? "active" : archiveRoot.id === page.id ? "archived" : "inherited";
   // A locked page offers no 보관, its sidebar menus neither, as Notion's (seen 2026-11-05, 2026-11-30); an archived one can still come back.
   const archiveHiddenByLock = lockedForMeHere(page) && !lockForMe?.unlockedForMe && archiveState === "active";
-  // A page open in a peek counts the body shown there (pageBodyStats.ts).
-  const stats = readDocumentStats?.(page) ?? openPageBodyStats(page.id)
-    ?? rowMenuDocumentStats([page.content], page.content ? 1 : 0);
+  // A page open in a peek counts the body shown there (pageBodyStats.ts); a menu drawn ahead none yet, a long body once painted (usePageBodyWords).
   // A database's menus end without a word count, its description or not, as Notion's (seen 2026-11-09: a full-page
   // database's "…" and its sidebar row's; 2026-11-11: an inline one's alone), and a wiki's (2026-11-13).
-  const words = page.kind === "database" || databaseBlock || (page.isWiki && page.wikiRootId === page.id) ? 0 : stats.words;
+  const counted = !ahead && !(page.kind === "database" || databaseBlock || (page.isWiki && page.wikiRootId === page.id));
+  const words = usePageBodyWords(() => readDocumentStats?.(page) ?? openPageBodyReads(page.id) ?? pageContentReads(page.content), counted, page.id) ?? 0;
   // What had focus as it opened, which a bar's menu hangs from (RowMenuPlaced); one drawn ahead
   // (TopBarPageMenu) opens as it shows.
   const [focusedAtOpen, setFocusedAtOpen] = useState<Element | null | undefined>(() => ahead ? undefined : typeof document === "undefined" ? null : document.activeElement);
@@ -219,9 +218,8 @@ function PageRowMenu({
     : analyticsService ? () => setAnalyticsOpen("updates") : undefined;
 
   const showMenu = !historyOpen && !exportOpen && !analyticsOpen && !moveOpen && !databaseBlock?.moving;
-  const edited = usePageLastEdit(session, page, showMenu && accessKnown);
-  const lastEditorId = edited.lastEditedBy || page.createdBy || null;
-  const via = usePageLastEditVia(session, page.id, lastEditorId, showMenu && accessKnown);
+  // Its last edit for its foot, a database alone's its own (useMenuLastEdit).
+  const { edited, lastEditorId, via } = useMenuLastEdit(session, page, inlineDatabase, showMenu && accessKnown);
   // A phone's page menu is Notion's "작업" sheet, which keeps its own layer.
   const { phone: phoneSheet } = useSidebarLayout(true);
 
@@ -495,7 +493,7 @@ function PageRowMenu({
     page,
     lockedForMe,
     canEdit,
-    canMove: fullAccess ?? canEdit,
+    canMove: fullAccess,
     databasePage: Boolean(databasePage), trashed,
     onArchive: onPageMetadataChange ? toggleArchive : undefined,
     onCopyLink: copyLink, onCopyContents: copyContents, onDuplicate: () => duplicatePage(),
@@ -536,7 +534,7 @@ function PageRowMenu({
   const phoneActions = (): RowMenuPhoneActions => {
     const wikiRoot = Boolean(page.isWiki && page.wikiRootId === page.id);
     return {
-      kind: databasePage ? "database" : wikiRoot ? "wiki" : "page", canEdit, canExport: copiesPageContents(guest, fullAccess ?? canEdit), exportsOf: page, headOf: page.id, busy, lockedForMe, trashed,
+      kind: databasePage ? "database" : wikiRoot ? "wiki" : "page", canEdit, canExport: copiesPageContents(guest, fullAccess), exportsOf: page, headOf: page.id, busy, lockedForMe, trashed,
       style: page, onStyle: updatePageStyle,
       favorite: onFavoriteChange ? { on: Boolean(favorite), onToggle: toggleFavorite } : undefined,
       onShare,
@@ -557,7 +555,7 @@ function PageRowMenu({
       archive: archivesPages(guest) && onPageMetadataChange && archiveState !== "inherited" && !archiveHiddenByLock
         ? { label: t(archiveState === "archived" ? "rowMenu:actions.unarchive" : "rowMenu:actions.archive"), onToggle: toggleArchive } : undefined,
       onExport: () => setExportOpen(true),
-      wiki: wiki && pageMenuGuestRows(guest, fullAccess === true).wiki ? { label: t(wikiRoot ? "topBar:undoWiki" : "topBar:turnIntoWiki"), onToggle: wiki } : undefined,
+      wiki: wiki && pageMenuGuestRows(guest, fullAccess).wiki ? { label: t(wikiRoot ? "topBar:undoWiki" : "topBar:turnIntoWiki"), onToggle: wiki } : undefined,
       onAnalytics: openAnalytics,
       onHistory: () => { setHistoryVersionId(undefined); setHistoryOpen(true); },
       onReadLog: guest && !fullAccess ? undefined : () => { close(); requestReadLogDialog({ workspaceId: page.workspaceId, scope: `page:${page.id}` }); },
@@ -570,11 +568,11 @@ function PageRowMenu({
         onChoose: (level) => changeNotifyLevel(level as PageNotificationLevel),
         onRetry: notifyReadFailed ? () => setNotifyAttempt((current) => current + 1) : undefined,
       },
-      connections: canEdit && pageMenuGuestRows(guest, fullAccess === true).phoneConnections ? { // a guest's with full access alone
+      connections: canEdit && pageMenuGuestRows(guest, fullAccess).phoneConnections ? { // a guest's with full access alone
         value: connections.value ?? "", state: connections, guest,
       } : undefined,
       offline: { on: offlinePinned, onToggle: toggleOfflinePin },
-      foot: canEdit || trashed ? <RowMenuEditedFoot name={editorName(edited.lastEditedBy || page.createdBy, session.user.id)}
+      foot: canEdit || trashed ? <RowMenuEditedFoot name={editorName(lastEditorId, session.user.id)}
         editorId={lastEditorId} via={via} at={edited.updatedAt}
         words={words > 0 ? t("rowMenu:meta.wordCount", { count: words }) : undefined} marker="page-menu-edited" /> : undefined,
     };
@@ -590,17 +588,17 @@ function PageRowMenu({
           archive: archivesPages(guest) && onPageMetadataChange && archiveState !== "inherited" && !archiveHiddenByLock
             ? { label: t(archiveState === "archived" ? "rowMenu:actions.unarchive" : "rowMenu:actions.archive"), onToggle: toggleArchive } : undefined,
           wiki: wiki && turnsWiki && page.kind !== "database" ? { label: t(page.isWiki && page.wikiRootId === page.id ? "topBar:undoWiki" : "topBar:turnIntoWiki"), onToggle: wiki } : undefined,
-          foot: accessKnown ? <RowMenuEditedFoot name={editorName(edited.lastEditedBy || page.createdBy, session.user.id)}
+          foot: accessKnown ? <RowMenuEditedFoot name={editorName(lastEditorId, session.user.id)}
             editorId={lastEditorId} via={via} at={edited.updatedAt} marker="sidebar-menu-edited" /> : undefined,
         }} />
       ) : null}
       {showMenu && !phoneSheet ? <PlacedPageMenu menuRef={menuRef} anchor={anchor} hangsFrom={hangsFrom} ahead={ahead} onClose={close} initialFocus={searchRef}
-        backdropLabel={t("rowMenu:aria.closePageActions")} label={t("rowMenu:aria.pageActionsFor", { title })} variant={variant} accessOf={accessKnown ? undefined : page.id}
+        label={t("rowMenu:aria.pageActionsFor", { title: databaseBlock?.title || title })} variant={variant} accessOf={accessKnown ? undefined : page.id}
         onPointerMove={variant === "page" ? pageMenu.onPointerMove : undefined} after={variant === "page" ? pageMenu.overlay(groups) : null}>
         {variant === "sidebar" ? (
           <RowMenuSidebarActions busy={busy} canEdit={canEdit} heldBy={held ? t(pageBusyNoticeKey(held)) : ""} restricted={accessKnown && !canEdit} favorite={favorite} favoritesList={favoritesList}
             archiveState={archiveState} onArchive={archiveHiddenByLock ? undefined : toggleArchive}
-            edited={{ name: editorName(edited.lastEditedBy || page.createdBy, session.user.id), at: edited.updatedAt,
+            edited={{ name: editorName(lastEditorId, session.user.id), at: edited.updatedAt,
               editorId: lastEditorId, via, activity: pageEditedActivity({ ...page, ...edited }, session.user.id) }}
             lockedForMe={lockedForMe} page={page} guest={guest} guestRows={guestRows} aboveClosed={!leavesAbove} move={move} onLeave={leave}
             onCopyLink={copyLink} onDuplicate={() => duplicatePage()} onFavorite={toggleFavorite} onMove={openMove}
@@ -609,7 +607,7 @@ function PageRowMenu({
             onOpenInSidePeek={() => { close(); openPagePeek(page.id); }} />
         ) : (
           <>
-          <NativeActionMenu aria-label={t("rowMenu:aria.pageActionsFor", { title })}
+          <NativeActionMenu aria-label={t("rowMenu:aria.pageActionsFor", { title: databaseBlock?.title || title })}
             nothingFound={<p className={styles.menuEmpty}>{t("rowMenu:noResults")}</p>}>
           {/* The search keeps its letters while its arrows move the menu's highlight, as Notion's. */}
           <NativeMenuSection aria-label={t("rowMenu:searchActions")}><NativeMenuHeader>
@@ -621,7 +619,7 @@ function PageRowMenu({
           {query.trim() || trashed ? null : <RowMenuDeveloper page={page} session={session} busy={busy} onClose={close} />}
           </NativeActionMenu>
           {/* A search lists rows alone, as Notion's and the database page's menu. */}
-          {(canEdit || trashed) && !query.trim() ? <RowMenuEditedFoot name={editorName(edited.lastEditedBy || page.createdBy, session.user.id)}
+          {(canEdit || trashed) && !query.trim() ? <RowMenuEditedFoot name={editorName(lastEditorId, session.user.id)}
             editorId={lastEditorId} via={via} at={edited.updatedAt}
             words={words > 0 ? t("rowMenu:meta.wordCount", { count: words }) : undefined} activity={pageEditedActivity({ ...page, ...edited }, session.user.id)}
             marker="page-menu-edited" /> : null}

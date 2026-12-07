@@ -8,7 +8,7 @@
   "keepRunningHelp": "最後のウィンドウを閉じてもLeafenを終了せず非表示にして、コマンド検索と他のデバイスへの提供を続けます。",
   "openAtLogin": "ログイン時に開く",
   "openAtLoginHelp": "このコンピューターが他のデバイスにワークスペースを提供している間、ログインするとLeafenが開きます。",
-  "openAtLoginApproval": "システム設定 → 一般 → ログイン項目でLeafenを許可してください。",
+  "openAtLoginApproval": "システム設定 → 一般 → ログイン項目と拡張機能でLeafenを許可してください。",
   "openAtLoginApprovalWindows": "Windowsの設定 → アプリ → スタートアップでLeafenをオンにしてください。",
   "keepAwake": "提供中はこのコンピューターをスリープさせない",
   "keepAwakeHelp": "他のデバイスにワークスペースを提供している間、コンピューターはスリープしません。画面は通常どおりオフになります。",

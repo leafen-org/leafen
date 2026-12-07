@@ -8,7 +8,7 @@
   "keepRunningHelp": "Sembunyikan Leafen dan bukannya menamatkannya apabila anda menutup tetingkap terakhirnya, supaya Carian Perintah dan pembukaan kepada peranti lain berterusan.",
   "openAtLogin": "Buka semasa log masuk",
   "openAtLoginHelp": "Semasa komputer ini membuka ruang kerjanya kepada peranti lain, Leafen terbuka apabila anda log masuk.",
-  "openAtLoginApproval": "Benarkan Leafen dalam Tetapan Sistem → Umum → Item Log Masuk.",
+  "openAtLoginApproval": "Benarkan Leafen dalam Tetapan Sistem → Umum → Item Log Masuk & Sambungan.",
   "openAtLoginApprovalWindows": "Hidupkan Leafen dalam Tetapan Windows → Apl → Permulaan.",
   "keepAwake": "Kekalkan komputer ini terjaga semasa ia membuka ruang kerja",
   "keepAwakeHelp": "Komputer tidak tidur semasa ia membuka ruang kerjanya kepada peranti lain. Paparan tetap dimatikan.",

@@ -4,9 +4,9 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { LeafenApiError } from "@/api";
 import { readLogErrorCodes, type ReadLog, type ReadLogEvent } from "@/readLogWire.generated";
-import { activeDateLocale } from "@/lib/i18n";
+import { activeDateLocale, shortTimeFields } from "@/lib/i18n";
 import { titleWithClosedMentions } from "@/lib/closedMentions";
-import { useOverlayLayer } from "@/lib/overlayLayer";
+import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { listedPageNameKind, untitledPageDisplayTitle } from "@/lib/pageTitle";
 import { OPEN_READ_LOG_EVENT, readReadLog, setReadLogReaders, type OpenReadLogDetail } from "@/lib/readLog";
 import styles from "./ReadLogDialog.module.css";
@@ -16,7 +16,7 @@ import styles from "./ReadLogDialog.module.css";
 // administrators, who reads it.
 
 function moment(at: number) {
-  return new Date(at).toLocaleString(activeDateLocale(), { year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  return new Date(at).toLocaleString(activeDateLocale(), { year: "numeric", month: "short", day: "numeric", ...shortTimeFields() });
 }
 
 /** What a refusal says: someone without full access, a log left to compliance administrators, or a failure. */
@@ -100,7 +100,7 @@ function ReadLogDialog({ detail, onClose }: { detail: OpenReadLogDetail; onClose
 
   return createPortal(
     <div className={styles.overlay} style={{ zIndex }}>
-      <button type="button" className={styles.backdrop} tabIndex={-1} aria-label={t("common:actions.close")} onClick={onClose} />
+      <Backdrop className={styles.backdrop} onClick={onClose} />
       <div ref={dialogRef} className={styles.dialog} role="dialog" aria-modal="true" aria-labelledby={titleId} data-read-log-dialog>
         <h2 id={titleId}>{t("title")}</h2>
         {log ? <p className={styles.name}>{titleWithClosedMentions(log.name, log.nameSpans)

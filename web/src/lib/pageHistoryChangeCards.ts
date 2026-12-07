@@ -1,4 +1,5 @@
 import type { PageHistoryChange } from "@/pageHistoryWire.generated";
+import { shortTimeFields } from "@/lib/i18n";
 
 // An entry's changes as Notion's "버전의 모든 변경 사항 보기" lists them (seen
 // 2026-10-01): newest first, a run of edits one maker made to one thing as
@@ -88,5 +89,5 @@ export function pageHistoryDateText(text: string, language: string) {
   if (Number.isNaN(date.getTime())) return text;
   return new Intl.DateTimeFormat(language, day
     ? { year: "numeric", month: "long", day: "numeric" }
-    : { year: "numeric", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" }).format(date);
+    : { year: "numeric", month: "long", day: "numeric", ...shortTimeFields(language) }).format(date);
 }

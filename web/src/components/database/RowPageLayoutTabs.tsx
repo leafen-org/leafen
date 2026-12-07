@@ -17,6 +17,7 @@ import type { PropertyValueReadContext } from "./PropValue";
 import { RowPageDataTab } from "./RowPageDataTab";
 import styles from "./RowPageLayout.module.css";
 import "./rowPageTabDatabaseBox.css";
+import { ownWords } from "@/lib/textDirection";
 
 /**
  * A tabbed layout's tabs under the title, as Notion's (seen 2026-10-12):
@@ -106,7 +107,7 @@ export function RowPageLayoutTabs({ layout, row, context, onSaveTabView, underDe
         <button key={item.id} type="button" role="tab" className={styles.tab} aria-selected={(open?.id ?? CONTENT_TAB_KEY) === item.id}
           onClick={() => choose(item.id)} data-row-layout-tab={item.id === CONTENT_TAB_KEY ? "content" : item.id}
           title={item.id === CONTENT_TAB_KEY && layout.contentTab?.description ? `${content}\n${layout.contentTab.description}` : item.name}>
-          {item.icon}<span>{item.name}</span>
+          {item.icon}<span {...ownWords()}>{item.name}</span>
         </button>
       )} />
   );

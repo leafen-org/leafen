@@ -360,7 +360,7 @@ func listNativeOperations() ([]nativeOperation, error) {
 				operation.Scope += " (a key for all your workspaces)"
 			}
 			operation.Scope += nativeOperationAppOnly(operation.ID)
-			operation.Note = leafenCallWaitNoteFor(operation.ID, nativeOperationNotes[nativeOperationShape(operation.ID)])
+			operation.Note = leafenCallWaitNoteFor(operation.ID, nativeOperationNoteOf(nativeOperationShape(operation.ID)))
 			if contract, ok := contracts.Operations[nativeOperationShape(operation.ID)]; ok {
 				operation.Contract, operation.Name = contract.Contract, contract.Name
 			}

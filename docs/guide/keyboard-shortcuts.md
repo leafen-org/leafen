@@ -51,7 +51,7 @@ Linux; "Option" is Alt on Windows and Linux.
 | **Rename current page** | Cmd+Shift+R | Ctrl+Shift+R |
 | **Start presentation** | Cmd+Option+P | Ctrl+Alt+P |
 | **Expand/close all toggles** | Cmd+Option+T | Ctrl+Alt+T |
-| **Close panel** (the panel beside a page) | Cmd+Shift+\\ | Ctrl+Shift+\\ |
+| **Close panel** (the panel beside a page, a database page's details panel too) | Cmd+Shift+\\ | Ctrl+Shift+\\ |
 | **Open in new tab** (with a menu open) | Cmd+Shift+Enter | Ctrl+Shift+Enter |
 | **Previous page** in a database page's peek | Control+Shift+K | Ctrl+Shift+K |
 | **Next page** in a database page's peek | Control+Shift+J | Ctrl+Shift+J |

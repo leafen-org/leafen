@@ -42,6 +42,11 @@
     },
     "quoteSize": "Величина цитата",
     "quoteLarge": "Велико",
+    "clickEffect": "Ефекат клика",
+    "clickEffects": {
+      "confetti": "Конфети",
+      "none": "Без ефекта"
+    },
     "turnIntoPage": "Претвори у страницу",
     "turnIntoInline": "Претвори у уграђену базу података",
     "turnIntoDatabase": "Претвори у базу података",

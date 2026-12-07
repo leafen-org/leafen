@@ -42,6 +42,11 @@
     },
     "quoteSize": "Iqtibos o‘lchami",
     "quoteLarge": "Katta",
+    "clickEffect": "Bosish effekti",
+    "clickEffects": {
+      "confetti": "Konfetti",
+      "none": "Yo‘q"
+    },
     "turnIntoPage": "Sahifaga aylantirish",
     "turnIntoInline": "Ichki ma’lumotlar bazasiga aylantirish",
     "turnIntoDatabase": "Bazaga aylantirish",

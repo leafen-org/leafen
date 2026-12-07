@@ -71,7 +71,18 @@
     },
     "chooseEachTime": "ہر بار پوچھیں",
     "noColor": "کوئی رنگ نہیں",
-    "colorChoicesLabel": "{{name}} آئیکن کے رنگ"
+    "colorChoicesLabel": "{{name}} آئیکن کے رنگ",
+    "groupsLabel": "آئیکن گروپس",
+    "groups": {
+      "people": "لوگ",
+      "nature": "جانور اور فطرت",
+      "food": "کھانا اور مشروب",
+      "activity": "سرگرمی",
+      "travel": "سفر اور مقامات",
+      "objects": "اشیاء",
+      "shapes": "تیر اور اشکال",
+      "symbols": "علامات اور کنٹرولز"
+    }
   },
   "custom": {
     "uploadFailed": "وہ تصویر اپ لوڈ نہیں ہو سکی",
@@ -107,5 +118,8 @@
   },
   "pageIconCard": {
     "title": "صفحہ کا آئیکن"
+  },
+  "propertyIconCard": {
+    "title": "آئیکن"
   }
 }

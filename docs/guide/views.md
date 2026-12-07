@@ -216,11 +216,20 @@ calendar. Its layout options are **Show page icon**, **Show timeline by**,
 **Start date** and **End date**), **Show table** (a table of the rows beside
 the bars, with **Table properties**), **Open pages in** and **Load limit**.
 The zoom is **Hours**, **Day**, **Week**, **Bi-week**, **Month**,
-**Quarter**, **Year** or **5 Years**. Dragging a bar or its ends changes the
+**Quarter**, **Year** or **5 Years**; changing it keeps the time in the
+middle of the bars where it is. Dragging a bar or its ends changes the
 dates. With **More settings** › **Dependencies** on, arrows between bars show
 which rows block others, and moving one row can shift the rows that depend on
 it (**Shift & maintain time between items**, **Shift only when dates
-overlap** or **Do not automatically shift**, and **Avoid weekends**). The
+overlap** or **Do not automatically shift**, and **Avoid weekends**). Drag
+from the dot at a bar's end to another bar to link them: once the line reaches
+a bar it stays on it until it reaches another, and letting go anywhere but
+**New** links to that bar. Let go on **New** under the bars and a row starts
+there, linked after the bar you dragged from (moved past it when its dates
+would overlap and the shift setting says so). On a phone or
+tablet a finger scrolls the timeline, a tap opens a bar's row and **New**
+opens the new row's page with its name ready to type: bars are moved and
+linked with a mouse or trackpad. The
 timeline reopens where you left it, in this browser.
 
 ### Gallery (`gallery`)

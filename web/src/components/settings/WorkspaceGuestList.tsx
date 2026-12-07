@@ -236,7 +236,7 @@ export function WorkspaceGuestList({ session, workspace, query, canManage, onCou
         </div>
       </div>
       {menuGuest ? (
-        <SidebarActionMenu button={menuTrigger} rows={menuRows} width={320} backdropLabel={t("common:actions.close")}
+        <SidebarActionMenu button={menuTrigger} rows={menuRows} width={320}
           label={t("guestActions", { name: guestLabel(menuGuest) })} close={() => setMenuFor(null)}
           data={{ "data-workspace-guest-menu": "" }} />
       ) : null}

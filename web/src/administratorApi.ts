@@ -18,6 +18,7 @@ import type {
   AdministratorInstanceReportCurrentResult,
   AdministratorInstanceReportInput,
   AdministratorInstanceReportResult,
+  AdministratorReplicaRestoreInput,
   AdministratorReplicaResult,
   AdministratorServerMoveIn,
   AdministratorServerMoveOut,
@@ -42,6 +43,7 @@ import type {
   AdministratorSetupStatus,
 } from "./administratorWire.generated";
 import type { ServerVersion } from "@/components/admin/AdministratorServerBuild";
+import type { CommercialLicense } from "@/lib/commercialLicense";
 import type {
   SetupRestoreAgentBegun, SetupRestoreAgentOutside, SetupRestoreAgentSecrets, SetupRestoreAgentState,
   SetupRestoreChoice, SetupRestorePlace, SetupRestorePlaceInput, SetupRestoreProgress, SetupRestoreResult,
@@ -72,13 +74,19 @@ export function createAdministratorApi(request: JsonRequest, requestBinaryRespon
   return {
     setupStatus: () => request<AdministratorSetupStatus>("/setup/status"),
     serverVersion: (session: Session, signal?: AbortSignal) => request<ServerVersion>("/admin/server-version", { signal }, session),
+    commercialLicense: (session: Session, signal?: AbortSignal) => request<CommercialLicense>("/admin/commercial-license", { signal }, session),
+    putCommercialLicense: (session: Session, content: string) => request<CommercialLicense>(
+      "/admin/commercial-license", { method: "PUT", body: JSON.stringify({ content }) }, session,
+    ),
+    removeCommercialLicense: (session: Session) => request<CommercialLicense>("/admin/commercial-license", { method: "DELETE" }, session),
+    checkCommercialLicense: (session: Session) => request<CommercialLicense>("/admin/commercial-license/check", { method: "POST" }, session),
     claimAdministrator: (input: AdministratorSetupInput) => request<AdministratorSession>(
       "/setup/claim", { method: "POST", body: JSON.stringify(input) },
     ),
     setupRestorePlace: (input: SetupRestorePlaceInput, signal?: AbortSignal) => request<SetupRestorePlace>(
       "/setup/restore/place", { method: "POST", body: JSON.stringify(input), signal },
     ),
-    setupRestore: (input: SetupRestorePlaceInput & { choice: SetupRestoreChoice }) => request<SetupRestoreResult>(
+    setupRestore: (input: SetupRestorePlaceInput & { choice: SetupRestoreChoice; takeOver?: boolean }) => request<SetupRestoreResult>(
       "/setup/restore", { method: "POST", body: JSON.stringify(input) },
     ),
     setupRestoreProgress: (watch: string, signal?: AbortSignal) => request<SetupRestoreProgress>(
@@ -367,9 +375,8 @@ export function createAdministratorApi(request: JsonRequest, requestBinaryRespon
       request<AdministratorServerMoveOut>("/admin/server-move/out", { method: "GET", signal }, session),
     startServerMoveOut: (session: Session, code: string) =>
       request<AdministratorServerMoveOut>("/admin/server-move/out", { method: "POST", body: JSON.stringify({ code }) }, session),
-    restoreReplica: (session: Session, signal?: AbortSignal) =>
-      request<AdministratorScheduledBackupResult>(
-        `${administratorBackupPath}/replica/restore`, { method: "POST", body: "{}", signal }, session,
-      ),
+    restoreReplica: (session: Session, takeOver = false, signal?: AbortSignal) =>
+      request<AdministratorScheduledBackupResult>(`${administratorBackupPath}/replica/restore`,
+        { method: "POST", body: JSON.stringify(takeOver ? { takeOver } satisfies AdministratorReplicaRestoreInput : {}), signal }, session),
   };
 }

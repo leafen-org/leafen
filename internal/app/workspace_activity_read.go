@@ -176,7 +176,11 @@ func readWorkspaceActivityTurn(ctx context.Context, app core.App, user *core.Rec
 	if err != nil {
 		return response, err
 	}
-	cache := map[string]*pageAuthorization{}
+	// One database's own updates for someone it alone is shared with (database_share_paths.go).
+	cache, err := workspaceActivityDatabaseCache(app, user.Id, sources)
+	if err != nil {
+		return response, err
+	}
 	places := workspaceActivityPlaces{}
 	actors := []string{}
 	for index, candidate := range candidates {

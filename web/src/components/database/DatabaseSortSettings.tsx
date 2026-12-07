@@ -57,7 +57,11 @@ export function DatabaseSortSettings({ view, properties, onUpdateView, sheet, to
    * own there and the direction rising from the bottom (sheetWindow.ts).
    */
   touchWindow?: boolean;
-  /** The viewer's own filters and sorts, whose sorts the screen saves or resets while they differ from the view's. */
+  /**
+   * The viewer's own filters and sorts, whose sorts the screen saves or resets while they differ from the view's.
+   * None for a locked database: its sort screen ends in "정렬 제거" with no "정렬 초기화", as Notion's (seen
+   * 2026-10-01) — its own sorts go with its own filters by the filter screen's "필터 초기화".
+   */
   ownQuery?: PhoneOwnQuery | null;
 }) {
   const labels = databaseViewLabels();

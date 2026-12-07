@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type Mous
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { ChevronRight } from "@/icons/leafen";
-import { childTreePages, rootTreePages, sharedSectionPages } from "@/components/sidebar/pageTreeModel";
+import { bodyOrderedChildren, childTreePages, rootTreePages, sharedSectionPages } from "@/components/sidebar/pageTreeModel";
 import { sortSidebarPages } from "@/components/sidebar/sidebarLayoutModel";
 import { type DialogTeamspace } from "@/components/teamspace/teamspaceDialogModel";
 import { teamspaceGlyph } from "@/components/teamspace/KeptIconGlyph";
@@ -11,10 +11,12 @@ import { placeAround, placeBesideRow, popoverPlacementStyle, popoverRectOf, useP
 import { PageTitleText } from "@/components/page/TitleWithCustomEmoji";
 import { useRouter } from "@/lib/router";
 import { pageMapOf } from "@/lib/pageIndex";
-import type { Page } from "@/types";
-import type { SidebarSectionSort } from "@/workspaceMembershipWire.generated";
+import type { Page, Session } from "@/types";
+import type { InlineDatabaseProjection, SidebarSectionSort } from "@/workspaceMembershipWire.generated";
+import { useProductPages } from "@/components/product/productPagesContext";
 import { PageIconGlyph } from "./PageIcon";
 import menuStyles from "./TopBarCrumbMenu.module.css";
+import { CrumbDatabaseFace, crumbDatabaseHref, CrumbViewsPanel, type CrumbDatabase } from "./TopBarCrumbDatabase";
 import { ownWords } from "@/lib/textDirection";
 
 // A path piece's menu opens as the pointer rests on it, as Notion's (seen
@@ -30,20 +32,58 @@ const MENU_LAYER = 130;
 // the path's page comes later, it first and the first four.
 const SHOWN = 5;
 
-/** A row: a page, or a teamspace whose rows are its top pages — none for an archived one. */
-export type CrumbMenuRow = { id: string; page?: Page; teamspace?: Pick<DialogTeamspace, "icon" | "name">; archived?: boolean };
-export type CrumbMenuList = { head?: string; rows: CrumbMenuRow[] };
+/**
+ * A row: a page, a database a page's body holds, or a teamspace whose rows are its top pages — none for an archived
+ * one.
+ */
+export type CrumbMenuRow = { id: string; page?: Page; database?: InlineDatabaseProjection; teamspace?: Pick<DialogTeamspace, "icon" | "name">; archived?: boolean };
+/**
+ * A menu's rows, or, `views` given, a database's views (CrumbViewsPanel); with `database`, a database's pages
+ * (TopBarCrumbRows.tsx), its last row past five opening the database at `href`.
+ */
+export type CrumbMenuList = { head?: string; rows: CrumbMenuRow[]; views?: CrumbDatabase; database?: { href: string } };
+
+const NO_HELD: readonly InlineDatabaseProjection[] = [];
 
 /**
- * What a menu row opens beside it: the page's own pages, or the teamspace's
- * top pages; a teamspace's row opens beside it even with none, saying so,
- * as Notion's (seen 2026-11-14 for an archived teamspace's "하위 페이지 없음").
+ * A page's rows in a path menu: its sub-pages and the databases its body
+ * holds, in the body's order, as the sidebar lists them under it
+ * (bodyOrderedChildren) and Notion's path menu does (seen 2026-12-07: a
+ * page's inline database before its full-page one, as on the page).
  */
-function rowsUnder(row: CrumbMenuRow, pages: readonly Page[]): CrumbMenuList | null {
-  const rows = row.teamspace
-    ? row.archived ? [] : rootTreePages(pages).filter((page) => page.teamspaceId === row.id)
-    : childTreePages(pages, row.id);
-  return rows.length || row.teamspace ? { rows: rows.map((page) => ({ id: page.id, page })) } : null;
+export function pageRows(pages: readonly Page[], pageId: string, held: readonly InlineDatabaseProjection[]): CrumbMenuRow[] {
+  const children = childTreePages(pages, pageId);
+  const databases = held.filter((database) => database.pageId === pageId);
+  if (databases.length === 0) return children.map((page) => ({ id: page.id, page }));
+  const byId = new Map(children.map((page) => [page.id, page]));
+  return bodyOrderedChildren(children.map(({ id }) => id), databases).flatMap((child): CrumbMenuRow[] => {
+    if (child.kind === "database") return [{ id: child.database.containerId, database: child.database }];
+    const page = byId.get(child.id);
+    return page ? [{ id: page.id, page }] : [];
+  });
+}
+
+/** The database a row is, whose views it lists beside it: a page's inline one, or a full-page one (a wiki lists its pages). */
+function rowDatabase(row: CrumbMenuRow): CrumbDatabase | null {
+  if (row.database) return { pageId: row.database.pageId, blockId: row.database.containerId };
+  return row.page?.kind === "database" && !row.page.isWiki ? { pageId: row.page.id } : null;
+}
+
+/**
+ * What a menu row opens beside it: a database's views (signed in, its
+ * structure read for them), the page's own rows, or the teamspace's top
+ * pages; a teamspace's row opens beside it even with none, saying so, as
+ * Notion's (seen 2026-11-14 for an archived teamspace's "하위 페이지 없음").
+ */
+function rowsUnder(row: CrumbMenuRow, pages: readonly Page[], held: readonly InlineDatabaseProjection[], session: Session | undefined): CrumbMenuList | null {
+  const database = rowDatabase(row);
+  if (database) return session ? { rows: [], views: database } : null;
+  if (!row.teamspace) {
+    const rows = pageRows(pages, row.id, held);
+    return rows.length ? { rows } : null;
+  }
+  const rows = row.archived ? [] : rootTreePages(pages).filter((page) => page.teamspaceId === row.id);
+  return { rows: rows.map((page) => ({ id: page.id, page })) };
 }
 
 /**
@@ -55,18 +95,19 @@ function rowsUnder(row: CrumbMenuRow, pages: readonly Page[]): CrumbMenuList | n
  * the last edited first, "수동" as placed).
  */
 export function pagesBeside(page: Page, allPages: readonly Page[], sharing: { shared: readonly string[]; workspaceWide: readonly string[] },
-  heads: { shared: string; private: string }, sorts: { shared: SidebarSectionSort; private: SidebarSectionSort }): CrumbMenuList {
+  heads: { shared: string; private: string }, sorts: { shared: SidebarSectionSort; private: SidebarSectionSort },
+  held: readonly InlineDatabaseProjection[] = NO_HELD): CrumbMenuList {
   // The reader's pages of other workspaces aren't beside it.
   const pages = allPages.filter(({ workspaceId }) => workspaceId === page.workspaceId);
-  const pageRows = (list: readonly Page[]) => list.map((item) => ({ id: item.id, page: item }));
-  if (page.parentId && pageMapOf(allPages).get(page.parentId)?.workspaceId === page.workspaceId) return { rows: pageRows(childTreePages(pages, page.parentId)) };
+  const listRows = (list: readonly Page[]) => list.map((item) => ({ id: item.id, page: item }));
+  if (page.parentId && pageMapOf(allPages).get(page.parentId)?.workspaceId === page.workspaceId) return { rows: pageRows(pages, page.parentId, held) };
   const shared = new Set(sharing.shared);
-  if (page.teamspaceId) return { rows: pageRows(rootTreePages(pages).filter((item) => item.teamspaceId === page.teamspaceId)) };
+  if (page.teamspaceId) return { rows: listRows(rootTreePages(pages).filter((item) => item.teamspaceId === page.teamspaceId)) };
   if (page.parentId || shared.has(page.id)) {
-    return { head: heads.shared, rows: pageRows(sortSidebarPages(sharedSectionPages(pages, shared, sharing.workspaceWide), sorts.shared)) };
+    return { head: heads.shared, rows: listRows(sortSidebarPages(sharedSectionPages(pages, shared, sharing.workspaceWide), sorts.shared)) };
   }
   const privatePages = rootTreePages(pages).filter((item) => !item.teamspaceId && !shared.has(item.id));
-  return { head: heads.private, rows: pageRows(sortSidebarPages(privatePages, sorts.private)) };
+  return { head: heads.private, rows: listRows(sortSidebarPages(privatePages, sorts.private)) };
 }
 
 function firstRows(rows: CrumbMenuRow[], onPath: (row: CrumbMenuRow) => boolean) {
@@ -175,6 +216,8 @@ function CrumbMenuPanel({ at, list, pages, currentId, onPath, onStay, onLeave, o
 }) {
   const { t } = useTranslation(["topBar", "sidebar"]);
   const router = useRouter();
+  const productPages = useProductPages();
+  const held = productPages?.inlineDatabases ?? NO_HELD, session = productPages?.session;
   const ref = useRef<HTMLDivElement>(null);
   const [beside, setBeside] = useState<{ row: HTMLElement; list: CrumbMenuList } | null>(null);
   const [whole, setWhole] = useState(false);
@@ -188,7 +231,7 @@ function CrumbMenuPanel({ at, list, pages, currentId, onPath, onStay, onLeave, o
   function rest(row: CrumbMenuRow | null, element: HTMLElement) {
     window.clearTimeout(besideTimer.current);
     besideTimer.current = window.setTimeout(() => {
-      const under = row && rowsUnder(row, pages);
+      const under = row && rowsUnder(row, pages, held, session);
       setBeside(under ? { row: element, list: under } : null);
     }, SUB_DELAY);
   }
@@ -205,12 +248,12 @@ function CrumbMenuPanel({ at, list, pages, currentId, onPath, onStay, onLeave, o
       <div ref={ref} role="menu" className={menuStyles.menu} data-topbar-crumb-menu
         style={{ position: "fixed", zIndex: MENU_LAYER, ...popoverPlacementStyle(place) } as CSSProperties}
         onPointerEnter={onStay} onPointerLeave={onLeave}>
-        {list.head ? <div className={menuStyles.head}>{list.head}</div> : null}
+        {list.head ? <div className={list.database ? `${menuStyles.head} ${menuStyles.viewsHead}` : menuStyles.head}>{list.head}</div> : null}
         {list.rows.length === 0 ? <div className={menuStyles.empty} data-crumb-menu-empty>{t("sidebar:noPagesInside")}</div> : null}
         {rows.map((row) => {
           // A teamspace's row opens only its pages: Leafen has no teamspace home to go to.
-          const href = row.page ? pageHref(row.page.id) : undefined;
-          const more = rowsUnder(row, pages) !== null;
+          const href = row.page ? pageHref(row.page.id) : row.database ? crumbDatabaseHref(row.database) : undefined;
+          const more = rowsUnder(row, pages, held, session) !== null;
           return (
             <a key={row.id} role="menuitem" tabIndex={-1} className={menuStyles.row} href={href}
               data-current={row.id === currentId ? "true" : undefined}
@@ -222,17 +265,24 @@ function CrumbMenuPanel({ at, list, pages, currentId, onPath, onStay, onLeave, o
                 if (href) go(event, href);
                 else event.preventDefault();
               }}>
-              <span className={menuStyles.icon} aria-hidden="true">
-                {row.teamspace
-                  ? <span className={menuStyles.glyph}>{teamspaceGlyph(row.teamspace)}</span>
-                  : <PageIconGlyph page={row.page!} size={18} />}
-              </span>
-              <span className={menuStyles.label} {...ownWords()}>{row.teamspace ? row.teamspace.name : <PageTitleText page={row.page!} />}</span>
+              {row.database ? <CrumbDatabaseFace database={row.database} /> : <>
+                <span className={menuStyles.icon} aria-hidden="true">
+                  {row.teamspace
+                    ? <span className={menuStyles.glyph}>{teamspaceGlyph(row.teamspace)}</span>
+                    : <PageIconGlyph page={row.page!} size={18} />}
+                </span>
+                <span className={menuStyles.label} {...ownWords()}>{row.teamspace ? row.teamspace.name : <PageTitleText page={row.page!} />}</span>
+              </>}
               {more ? <ChevronRight className={menuStyles.more} size="small" aria-hidden="true" /> : null}
             </a>
           );
         })}
-        {rows.length < list.rows.length ? (
+        {rows.length < list.rows.length && list.database ? (
+          <a role="menuitem" tabIndex={-1} className={`${menuStyles.row} ${menuStyles.rest}`} href={list.database.href} data-crumb-menu-more
+            onPointerEnter={(event) => rest(null, event.currentTarget)} onClick={(event) => go(event, list.database!.href)}>
+            {t("topBar:crumbMenuMorePages")}
+          </a>
+        ) : rows.length < list.rows.length ? (
           <div role="menuitem" tabIndex={-1} className={`${menuStyles.row} ${menuStyles.rest}`} data-crumb-menu-rest
             onPointerEnter={(event) => rest(null, event.currentTarget)}
             onClick={() => setWhole(true)}>
@@ -240,7 +290,10 @@ function CrumbMenuPanel({ at, list, pages, currentId, onPath, onStay, onLeave, o
           </div>
         ) : null}
       </div>
-      {beside ? (
+      {beside?.list.views && session ? (
+        <CrumbViewsPanel key={beside.row.dataset.rowId} row={beside.row} database={beside.list.views} session={session} layer={MENU_LAYER}
+          onStay={onStay} onLeave={onLeave} onGo={go} />
+      ) : beside ? (
         <CrumbMenuPanel key={beside.row.dataset.rowId} at={{ row: beside.row }} list={beside.list} pages={pages}
           currentId={currentId} onPath={onPath} onStay={onStay} onLeave={onLeave} onClose={onClose} />
       ) : null}

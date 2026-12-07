@@ -50,7 +50,7 @@ var bootstrapShareRootsSQL = `
 			FROM [[reader_workspaces]] CROSS JOIN {{leafen_page_permissions}} [[permission]]
 			WHERE [[permission]].[[workspace_id]] = [[reader_workspaces]].[[id]]
 				AND [[permission]].[[principal_type]] = 'email'
-				AND lower(trim([[permission]].[[principal_id]])) IN (` + verifiedAccountEmailSQL("principalId") + `)
+				AND ` + accountShareEmailSQL("[[permission]]", "principalId") + `
 			UNION
 			SELECT [[permission]].[[page_id]], [[permission]].[[workspace_id]]
 			FROM [[reader_workspaces]] CROSS JOIN {{leafen_page_permissions}} [[permission]]
@@ -234,7 +234,7 @@ var bootstrapGuestWorkspaceIDsSQL = `
 			SELECT DISTINCT [[shared_roots]].[[workspace]] AS [[id]] FROM [[shared_roots]]
 			JOIN {{leafen_pages}} [[root_page]] ON [[root_page]].[[id]] = [[shared_roots]].[[id]]
 			WHERE [[root_page]].[[notion_import_staging]] = FALSE AND [[root_page]].[[deletion_job_id]] = ''
-				AND ` + pageOutOfTrashPathSQL("[[root_page]].[[id]]")
+				AND ` + pageOutOfTrashPathSQL("[[root_page]].[[id]]") + databaseShareGuestWorkspacesSQL
 
 // hasBootstrapGuestShare reports whether a live page in the workspace is
 // shared with the person, the share that makes them a guest there.
@@ -421,7 +421,7 @@ func sharedByNameSQL(pageID string) string {
 	return `EXISTS (SELECT 1 FROM {{leafen_page_permissions}} [[named]]
 				WHERE [[named]].[[page_id]] = ` + pageID + ` AND (
 					([[named]].[[principal_type]] = 'user' AND [[named]].[[principal_id]] = {:principalId})
-					OR ([[named]].[[principal_type]] = 'email' AND lower(trim([[named]].[[principal_id]])) IN (` + verifiedAccountEmailSQL("principalId") + `))
+					OR ([[named]].[[principal_type]] = 'email' AND ` + accountShareEmailSQL("[[named]]", "principalId") + `)
 					OR ([[named]].[[principal_type]] = 'group' AND [[named]].[[principal_id]] IN (
 						SELECT [[group_member]].[[group_id]] FROM {{leafen_workspace_permission_group_members}} [[group_member]]
 						WHERE [[group_member]].[[user_id]] = {:principalId}))))`

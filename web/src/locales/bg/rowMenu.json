@@ -129,8 +129,12 @@
     "repliesAndMentions": "Отговори и @споменавания",
     "allUpdates": "Всички актуализации",
     "shortAll": "Коментари",
+    "shortAllUpdates": "Всички",
     "shortMentions": "Споменавания",
     "allUpdatesHint": "Всички коментари и промени по свойства",
+    "importantUpdates": "Важни промени",
+    "shortImportant": "Важни",
+    "importantUpdatesHint": "Всички коментари и промени в статуса, изпълнителя или срока",
     "loadFailed": "Неуспешно зареждане"
   },
   "moveConfirm": {

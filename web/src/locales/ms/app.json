@@ -18,6 +18,8 @@
     "storeSecurity": "Kemas kini keselamatan, Leafen {{version}}, telah tersedia. Sebaik sahaja ia tiba di {{store}}, stor akan mengemas kini aplikasi ini.",
     "openStore": "Buka {{store}}",
     "rolledBack": "Leafen {{version}} tidak bermula, jadi aplikasi dikembalikan kepada versi sebelumnya dan data sebelum kemas kini.",
+    "moveToApplications": "Leafen {{version}} telah tersedia. Leafen yang dibuka daripada imej cakera atau tempat ia dimuat turun tidak boleh mengemas kini sendiri: pindahkannya ke folder Applications dan buka semula.",
+    "folderLocked": "Leafen {{version}} telah tersedia. Pengguna ini tidak boleh mengubah folder tempat Leafen berada, jadi muat turun versi baharu dan gantikannya.",
     "dismiss": "Tutup"
   },
   "serverKeyChanged": {
@@ -103,6 +105,8 @@
     "damagedBody": "Pangkalan datanya tidak dapat dibuka.",
     "diskFullTitle": "Cakera penuh",
     "diskFullBody": "Leafen memerlukan ruang pada cakera tempat datanya disimpan. Bebaskan sedikit ruang, kemudian cuba lagi.",
+    "newerTitle": "Leafen yang lebih baharu mengemas kini data ini",
+    "newerBody": "Versi Leafen ini tidak dapat membukanya, jadi data dibiarkan seperti sedia ada. Buka semula Leafen yang lebih baharu, atau kemas kini Leafen ke versi terkini.",
     "failedTitle": "Leafen tidak dapat dimulakan",
     "failedBody": "Cuba lagi. Jika masalah ini berterusan, simpan log dan hantarkannya kepada pihak yang membantu anda dengan Leafen.",
     "backup": "Sandaran terakhir dibuat {{when}}. Memulihkannya mengetepikan data semasa sehingga sandaran seterusnya, selama maksimum 7 hari, supaya pemulihan boleh dibatalkan.",

@@ -251,7 +251,8 @@ names it. Start Leafen on that folder only once the command answers
 `"status":"restored"`; to put it at the old server's address and port, stop
 the old server first. Its next scheduled backup comes one interval after that
 first start, not at once. An encrypted backup takes its recovery code with
-`--recovery-code-file` or its password with `--password-file`. A backup on a
+`--recovery-code-file` or its password with `--password-file`; the command
+on the screen asks for the one its backups have. A backup on a
 WebDAV server or in S3 storage is downloaded whole first, and a backup file
 takes the SHA-256 the page showed with `--sha256`
 ([Self-hosting: Restore](../self-hosting.md#restore)).

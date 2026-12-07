@@ -34,7 +34,7 @@ import { ListNotice } from "./SettingsRowNotice";
 import { activeDateLocale } from "@/lib/i18n";
 import { useCopyNotice } from "@/lib/copyNotice";
 import { newId } from "@/lib/ids";
-import { publicMutationService } from "@/lib/publicMutationService";
+import { databaseShareSubject, publicMutationService } from "@/lib/publicMutationService";
 import { publicMutationActions } from "@/publicMutationWire.generated";
 
 type Kind = "sites" | "forms" | "links";
@@ -114,8 +114,9 @@ export function PublicPagesSection({
   async function turnOff(item: PublicContentItem, kind: Kind) {
     const signal = new AbortController().signal;
     try {
-      const { state } = await publicMutationService.state(session, item.pageId, signal);
-      await publicMutationService.mutate(session, item.pageId, kind === "sites"
+      const subject = item.databaseId ? databaseShareSubject(item.pageId, item.databaseId) : item.pageId;
+      const { state } = await publicMutationService.state(session, subject, signal);
+      await publicMutationService.mutate(session, subject, kind === "sites"
         ? { requestId: newId(), expectedRevision: state.revision, action: publicMutationActions.unpublishSite }
         : { requestId: newId(), expectedRevision: state.revision, action: publicMutationActions.setWebSharing, enabled: false }, signal);
       window.dispatchEvent(new Event(PUBLIC_CONTENT_CHANGED_EVENT));
@@ -152,7 +153,7 @@ export function PublicPagesSection({
   const heading = (key: SortKey, label: string) => (
     <th scope="col" aria-sort={sort === key ? (key === "date" ? "descending" : "ascending") : undefined}>
       <button type="button" className={`${table.secondary} ${rowStyles.sort}`} onClick={() => setSort(key)}>
-        {label}{sort === key ? <ArrowUp size="tiny" aria-hidden="true" /> : null}</button>
+        <span className={rowStyles.sortLabel}>{label}</span>{sort === key ? <ArrowUp size="tiny" aria-hidden="true" /> : null}</button>
     </th>
   );
   const kind = KINDS.find((entry) => entry.kind === open);
@@ -197,7 +198,7 @@ export function PublicPagesSection({
                   return (
                     <tr key={key} data-public-page={item.pageId}>
                       <td className={table.name}>
-                        <button type="button" className={`${table.secondary} ${rowStyles.page}`} onClick={() => onOpenPage(item.pageId)}>
+                        <button type="button" className={`${table.secondary} ${rowStyles.page}`} onClick={() => onOpenPage(item.databaseId ?? item.pageId)}>
                           {/* A site without its own icon is a page with its arrow out, as Notion's list draws one. */}
                           <span className={rowStyles.icon} aria-hidden="true">
                             {kind.kind === "sites" && !page?.icon ? <PageLinkIcon size="regular" />
@@ -232,12 +233,13 @@ export function PublicPagesSection({
                             <button type="button" role="menuitem" className={menu.item} data-public-view onClick={() => {
                               setMenuFor("");
                               if (item.path) window.open(serverUrl(item.path), "_blank", "noopener,noreferrer");
-                              else onOpenPage(item.pageId);
+                              else onOpenPage(item.databaseId ?? item.pageId);
                             }}><GlobeIcon size="small" aria-hidden="true" />{t("publicView")}</button>
                             <div role="separator" className={rowStyles.menuLine} />
                             <button type="button" role="menuitem" className={menu.item} data-public-settings onClick={() => {
                               setMenuFor("");
-                              onOpenPage(item.pageId);
+                              // A database's site opens its database alone, whose top bar opens its own window (shareSubjectOf).
+                              onOpenPage(item.databaseId ?? item.pageId);
                               openPageShare({ pageId: item.pageId, tab: kind.kind === "sites" ? "publish" : "share" });
                             }}><Settings size="small" aria-hidden="true" />{t("publicSettings")}</button>
                             {moved && (kind.kind === "sites" || kind.kind === "links") ? (

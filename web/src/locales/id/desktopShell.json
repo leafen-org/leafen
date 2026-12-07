@@ -77,8 +77,11 @@
   },
   "update": {
     "noConnection": "Tidak dapat menghubungi server pembaruan. Periksa koneksi internet Anda, lalu coba lagi nanti.",
+    "checkFailed": "Tidak dapat memeriksa versi baru. Server pembaruan tidak mengirim jawaban yang dapat digunakan aplikasi ini. Coba lagi nanti.",
     "latest": "Leafen yang Anda gunakan ini adalah versi terbaru.",
     "downloading": "Leafen versi yang lebih baru sedang diunduh di latar belakang. Setelah siap, menu aplikasi akan menawarkan untuk memulai ulang ke versi tersebut.",
+    "moveToApplications": "Leafen yang dibuka dari image disk atau dari tempat unduhannya tidak dapat memperbarui dirinya sendiri. Pindahkan ke folder Applications lalu buka lagi.",
+    "folderLocked": "Pengguna ini tidak dapat mengubah folder tempat Leafen berada, sehingga aplikasi tidak dapat memperbarui dirinya sendiri. Unduh versi baru lalu gantikan Leafen di folder Applications dengannya.",
     "available": "Versi baru Leafen tersedia. Perbarui dari Microsoft Store, atau unduh zip yang baru.",
     "openDownloadPage": "Buka halaman unduhan?"
   },
@@ -96,6 +99,7 @@
   },
   "tabs": {
     "newTab": "Tab Baru",
+    "newTabTip": "Tab Baru",
     "back": "Kembali",
     "forward": "Maju",
     "openSidebar": "Buka Bilah Sisi",

@@ -24,8 +24,9 @@
   --toast-error-bg: rgb(143, 50, 48);
   /* Notion's older red, written out where Notion still writes it: a trashed
      page's band, under white words (inline rgb(235, 87, 87), seen 2026-11-24
-     in both themes), and the task conversion window's required marks (seen
-     2026-11-18, dark). */
+     in both themes), the task conversion window's required marks (seen
+     2026-11-18, dark) and a property menu's line on a name another property
+     has (seen 2026-12-05, dark). */
   --older-red: rgb(235, 87, 87);
   /* A date window's field holding text that reads as no day or time: a 15%
      wash of the older red under its 2px ring of it, both written out inline

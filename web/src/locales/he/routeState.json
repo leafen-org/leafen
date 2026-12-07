@@ -16,6 +16,7 @@
   "noAccessAccount": "מחובר/ת בתור <name>{{account}}</name>",
   "noAccessAddAccount": "הוספת חשבון",
   "requestAccess": "בקשת גישה",
+  "noAccessInviteHint": "הגעתם מקישור הזמנה של אורח? הקישור נפתח רק בשלמותו: יש לפתוח אותו כולו, כולל החלק שמתחיל ב-\"#invitation=\", או לבקש אותו שוב.",
   "accessRequestSentTitle": "הבקשה נשלחה!",
   "accessRequestSentBody": "כשהבקשה שלכם לגישה תאושר, תקבלו התראה.",
   "noAccessBackToContent": "חזרה לתוכן שלי",

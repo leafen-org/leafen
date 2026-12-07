@@ -6,12 +6,42 @@ import { afterPageMade } from "@/lib/pagesNotYetMade";
 /** The workspace a page is in, its icon, and the app's address when it is an app's own. */
 export type PageWorkspace = { name: string; icon?: string; appSlug?: string };
 
-// A page made on this device is asked about once the server made it (pagesNotYetMade).
+/**
+ * A read of a page's workspace the server didn't answer about the page: it
+ * turned the read away for now (too many requests, its memory settling), it
+ * failed, or it couldn't be reached. Nothing is known of the page then, so
+ * it is asked again, after the wait the server named when it named one.
+ */
+class PageWorkspaceUnread extends Error {
+  constructor(readonly waitMs?: number) {
+    super("The page's workspace wasn't read.");
+  }
+}
+
+// A page made on this device is asked about once the server made it
+// (pagesNotYetMade). Only the server's answer about the address says the page
+// isn't there; a read turned away or failed says nothing of it (2026-12-06: a
+// guest on a busy server was told an existing page couldn't be found).
 async function readPageWorkspace(pageId: string, signal: AbortSignal): Promise<PageWorkspace> {
   await afterPageMade(pageId, signal);
-  return fetch(serverPath(`/api/leafen/v1/page-login-wall/${encodeURIComponent(pageId)}`), { signal })
-    .then(response => (response.ok ? response.json() as Promise<LoginWallAnswer> : null))
-    .then(answer => ({ ...workspaceOf(answer), ...(answer?.appSlug ? { appSlug: answer.appSlug } : {}) }));
+  const response = await fetch(serverPath(`/api/leafen/v1/page-login-wall/${encodeURIComponent(pageId)}`), { signal })
+    .catch((error: unknown) => {
+      if (signal.aborted) throw error;
+      throw new PageWorkspaceUnread();
+    });
+  if (response.status === 408 || response.status === 425 || response.status === 429 || response.status >= 500) {
+    const seconds = Number(response.headers.get("Retry-After"));
+    throw new PageWorkspaceUnread(Number.isFinite(seconds) && seconds > 0 ? seconds * 1000 : undefined);
+  }
+  const answer = response.ok ? await response.json().catch(() => { throw new PageWorkspaceUnread(); }) as LoginWallAnswer : null;
+  return { ...workspaceOf(answer), ...(answer?.appSlug ? { appSlug: answer.appSlug } : {}) };
+}
+
+// How long a read that wasn't answered waits before it is asked again: the
+// server's own wait when it named one, else twice the last, from 1 s to 16 s.
+function readAgainAfter(error: unknown, tries: number): number {
+  const named = error instanceof PageWorkspaceUnread ? error.waitMs : undefined;
+  return Math.min(named ?? 1000 * 2 ** tries, named ? 60_000 : 16_000);
 }
 
 type LoginWallAnswer = { workspaceName?: string; workspaceIcon?: string; appSlug?: string } | null;
@@ -20,15 +50,28 @@ function workspaceOf(answer: LoginWallAnswer): PageWorkspace {
   return { name: answer?.workspaceName ?? "", ...(answer?.workspaceIcon ? { icon: answer.workspaceIcon } : {}) };
 }
 
-/** A page's workspace, undefined until read, its name empty for a page the server doesn't have. */
+/**
+ * A page's workspace, undefined until read, its name empty for a page the
+ * server doesn't have. A read the server didn't answer is asked again, and
+ * the page stays unread till one is answered.
+ */
 export function usePageWorkspace(pageId: string) {
   const [read, setRead] = useState<{ pageId: string; workspace: PageWorkspace } | null>(null);
   useEffect(() => {
     const controller = new AbortController();
-    void readPageWorkspace(pageId, controller.signal)
-      .then(workspace => setRead({ pageId, workspace }))
-      .catch(() => { if (!controller.signal.aborted) setRead({ pageId, workspace: { name: "" } }); });
-    return () => controller.abort();
+    let timer: number | undefined;
+    const ask = (tries: number) => {
+      void readPageWorkspace(pageId, controller.signal)
+        .then(workspace => setRead({ pageId, workspace }))
+        .catch((error: unknown) => {
+          if (!controller.signal.aborted) timer = window.setTimeout(() => ask(tries + 1), readAgainAfter(error, tries));
+        });
+    };
+    ask(0);
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+    };
   }, [pageId]);
   return read?.pageId === pageId ? read.workspace : undefined;
 }
@@ -64,6 +107,19 @@ export function usePageLoginWall(enabled = true): PageWorkspace | null {
 const PAGE_ID = /^[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}$/iu;
 
 /**
+ * Whether the server answers, to someone signed out, that it has no such
+ * page (page_login_wall.go). Any other answer, or none, says nothing of it.
+ */
+export async function pageMissingSignedOut(pageId: string, signal?: AbortSignal): Promise<boolean> {
+  if (!PAGE_ID.test(pageId)) return false;
+  await afterPageMade(pageId, signal);
+  const response = await fetch(serverPath(`/api/leafen/v1/page-login-wall/${encodeURIComponent(pageId)}`), { signal });
+  if (response.status !== 404) return false;
+  const answer = await response.json().catch(() => null) as { error?: { code?: string } } | null;
+  return answer?.error?.code === "LEAFEN_PAGE_NOT_FOUND";
+}
+
+/**
  * Whether the page at this address is one the server doesn't have — never
  * made, deleted, or on its way out (page_login_wall.go answers such a page
  * as missing) — for the screen signed out to say so, as Notion's does
@@ -82,13 +138,8 @@ export function useSignedOutPageGone(enabled: boolean): boolean {
     // An address that isn't a page's id at all keeps the sign-in, as Notion's sends it to its sign-in (seen 2026-11-29).
     if (route.kind !== "page" || !PAGE_ID.test(route.pageId)) return undefined;
     const controller = new AbortController();
-    void afterPageMade(route.pageId, controller.signal)
-      .then(() => fetch(serverPath(`/api/leafen/v1/page-login-wall/${encodeURIComponent(route.pageId)}`), { signal: controller.signal }))
-      .then(async (response) => {
-        if (response.status !== 404) return;
-        const answer = await response.json().catch(() => null) as { error?: { code?: string } } | null;
-        if (answer?.error?.code === "LEAFEN_PAGE_NOT_FOUND") setGone(true);
-      })
+    void pageMissingSignedOut(route.pageId, controller.signal)
+      .then((missing) => { if (missing) setGone(true); })
       .catch(() => undefined);
     return () => controller.abort();
   }, [enabled]);

@@ -42,6 +42,11 @@
     },
     "quoteSize": "גודל הציטוט",
     "quoteLarge": "גדול",
+    "clickEffect": "אפקט לחיצה",
+    "clickEffects": {
+      "confetti": "קונפטי",
+      "none": "ללא"
+    },
     "turnIntoPage": "להפוך לדף",
     "turnIntoInline": "להפוך למאגר ידע מוטמע",
     "turnIntoDatabase": "להפוך למאגר ידע",

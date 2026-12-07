@@ -222,6 +222,7 @@ export function createNativeContentGraphWriteCoordinator({
     going.keep(pageId, operations, Boolean(riding?.text?.words || riding?.text?.typing));
     const kept = keep?.(pageId, mutationId, operations, riding?.text);
     const save = saveChain.catch(() => false).then(async () => {
+      riding?.going();
       try {
         const receipt = await write(pageId, mutationId, operations, controller.signal, riding?.text);
         riding?.answered(typeof receipt === "object" && receipt.wordsStored === true);
@@ -282,6 +283,22 @@ export function createNativeContentGraphWriteCoordinator({
     pendingPageId = pageId;
     pendingGeneration = generation;
     for (const operation of operations) {
+      // A change of more operations than one write takes goes as several,
+      // each kept on this device as it is cut and sent after the one before
+      // it, in the save chain, as a different change to a waiting record is
+      // below: waiting here for each one's answer before cutting the next
+      // left the rest only in this call, and a window closed meanwhile lost
+      // them (2026-12-06: 3,000 lines pasted and undone, the tab closed at
+      // once, kept 2,000 empty lines on the server; 2,003 deleted kept 1,003).
+      // Cut as the next one comes, the last stays to go as a change made so
+      // goes, with the text written with it (textBehindBlockChanges.ts): cut
+      // whole, 30,000 lines pasted left none, and their words went alone,
+      // ahead of the blocks (2026-12-07).
+      if (pendingOperations.size >= graphWireBounds.mutationOperations) {
+        void flush(pageId);
+        pendingPageId = pageId;
+        pendingGeneration = generation;
+      }
       if (requiresDedicatedDatabaseMutation(operation) && pendingOperations.size > 0) {
         const saved = await flush(pageId);
         if (!saved || !active) return false;
@@ -311,12 +328,6 @@ export function createNativeContentGraphWriteCoordinator({
         pendingPageId = pageId;
         pendingGeneration = generation;
         continue;
-      }
-      if (pendingOperations.size === graphWireBounds.mutationOperations) {
-        const saved = await flush(pageId);
-        if (!saved || !active) return false;
-        pendingPageId = pageId;
-        pendingGeneration = generation;
       }
     }
     // A name's saving goes with the change that sends it, under the ID its typing was kept as.

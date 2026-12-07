@@ -150,11 +150,19 @@ original data source; the linked view's own filters, sorts and layout belong
 to it alone. Make one with **Linked view of data source** in the "/" menu or
 **Link existing data source** in **Manage data sources**.
 
+Someone who can open the page but not the database the view shows sees the
+view's tabs and **No access** in its place, never the database's name or
+rows. Signed in, they can press **Request access** to ask for read access to
+it — for a database inside a page, to that database alone, not the page; a
+published page's visitor has no button.
+
 ## Lock a database
 
 A locked database keeps its views and properties as they are: the controls
 that would change them are hidden or off, while its rows can still be added
-and edited.
+and edited. Pressing a column's header still opens **Filter** and **Sort**,
+which apply for you alone; a database shared with you to edit its content
+alone works the same way.
 
 1. Open **Settings** and press **Lock database**, or turn on **Lock database**
    in the block menu or the page menu (**⋯** at the top right of a full-page

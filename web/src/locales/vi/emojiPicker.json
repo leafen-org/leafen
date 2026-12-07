@@ -71,7 +71,18 @@
     },
     "chooseEachTime": "Luôn hỏi",
     "noColor": "không màu",
-    "colorChoicesLabel": "Màu của biểu tượng {{name}}"
+    "colorChoicesLabel": "Màu của biểu tượng {{name}}",
+    "groupsLabel": "Nhóm biểu tượng",
+    "groups": {
+      "people": "Người",
+      "nature": "Động vật & thiên nhiên",
+      "food": "Thực phẩm & đồ uống",
+      "activity": "Hoạt động",
+      "travel": "Du lịch & địa điểm",
+      "objects": "Đồ vật",
+      "shapes": "Mũi tên & hình khối",
+      "symbols": "Biểu tượng & điều khiển"
+    }
   },
   "custom": {
     "uploadFailed": "Không thể tải hình ảnh đó lên",
@@ -107,5 +118,8 @@
   },
   "pageIconCard": {
     "title": "Biểu tượng trang"
+  },
+  "propertyIconCard": {
+    "title": "Biểu tượng"
   }
 }

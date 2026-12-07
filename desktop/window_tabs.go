@@ -83,9 +83,20 @@ type appTab struct {
 	// (window_tabs_start.go).
 	starting   *application.WebviewWindow
 	startDrawn bool
+	// startRound counts its page's starts, the spare's going to a new
+	// tab's page among them; going is what that page is told to echo once
+	// drawn there (window_tabs_spare.go).
+	startRound int
+	going      string
+	// asksKeys: its page, a page just made, takes the keyboard once it holds
+	// what is typed for it and the typing rests (window_tabs_new_page.go).
+	asksKeys keysAsk
 	// ringDrawn: what of the strip takes the keys back once its page has
 	// drawn its first screen (a copy's tab, window_tabs_strip_keys.go).
 	ringDrawn stripRing
+	// pressDrawn: a press on the strip's sidebar part for its page, held
+	// till the page has drawn its first screen (window_tabs_start.go).
+	pressDrawn func()
 	// awakeUntil is when its page, kept in view behind the shown tab to
 	// follow a step passed there, rests again (window_tabs_start.go).
 	awakeUntil time.Time
@@ -101,21 +112,34 @@ type tabSection struct {
 // tabFrame is one window: its tabs, the groups they are in, in the order
 // they were made (window_tabs_groups.go), and the tab shown.
 type tabFrame struct {
-	window     *application.WebviewWindow
-	section    *tabSection
-	groups     []*tabGroup
-	active     *appTab
+	window  *application.WebviewWindow
+	section *tabSection
+	groups  []*tabGroup
+	active  *appTab
+	// shown is the tab whose page shows in the frame: the chosen one, or
+	// the one shown before it while the chosen one's page starts
+	// (window_tabs_start.go showChosen).
+	shown *appTab
+	// waitFocus: the chosen tab, its page starting behind the shown one,
+	// takes the keyboard as it shows.
+	waitFocus  bool
 	focused    int64
 	adopted    bool
 	show       bool
 	fullscreen bool
+	// stripDrawn: its strip has drawn what it was first told; covered: a
+	// Windows frame is off the screen till then, which coverUsed allows
+	// once (window_tabs_windows_show.go).
+	stripDrawn, covered, coverUsed bool
 	// hideWindowed: closed in full screen, it hides once out of it.
 	hideWindowed bool
 	lights       int
 	sidebar      stripSidebar
 	// menu is the strip's menu its shown page draws, while one is open
-	// (window_tabs_strip_menus.go).
+	// (window_tabs_strip_menus.go), and carded the tab whose page draws the
+	// card of a tab the pointer rests on (window_tabs_page.go previewTab).
 	menu    *stripMenu
+	carded  *appTab
 	saved   *savedFrame
 	closing atomic.Bool
 	// atStart: one of the windows the app opened as it started, which stay
@@ -125,12 +149,29 @@ type tabFrame struct {
 	// keysOnStrip: a tab shown now leaves the keys on the strip, which a key
 	// pressed there showed it with (selectTabByKey).
 	keysOnStrip bool
+	// searchAsked is the chosen tab whose page was still starting as a
+	// search for a new tab was asked, asked of it again once its page can
+	// say whether it searches (newTabSearch).
+	searchAsked *appTab
+	// rising is the shown tab's page put over leaving, the page shown before
+	// it, which stays under it till it has drawn (Windows, riseShown).
+	rising, leaving *appTab
+	// beside is the window it opens beside (cascadeSource), opened is when
+	// it was asked for, and placedAt when it had taken its place and shown
+	// (adopt), for one asked for beside it to wait for (waitsBeside).
+	beside   *tabFrame
+	opened   time.Time
+	placedAt time.Time
 }
 
 // windowTabs is every frame the app has open, front ones first by when they
 // were last in front, and what was closed, newest last.
 type windowTabs struct {
-	frames  []*tabFrame
+	frames []*tabFrame
+	// making are the windows being made: making one runs the app's other
+	// work meanwhile on Windows (WebView2 is set up in a message loop of its
+	// own), a new window asked for then among it (cascadeSource).
+	making  []*tabFrame
 	closed  []closedTabs
 	seq     int
 	focus   int64
@@ -142,6 +183,12 @@ type windowTabs struct {
 	quitting bool
 	// keepNone: the app ends without keeping its tabs (탭 저장 없이 종료).
 	keepNone bool
+	// spare is the page started ahead for a new tab, ready once drawn,
+	// and sparePlanned says one is to be made (window_tabs_spare.go).
+	spare        *appTab
+	spareReady   bool
+	spareDrawn   bool
+	sparePlanned bool
 	// asked: a window has been asked forward since the app started — the
 	// icon's or menu's Open, the Dock, a link, a new window — so a start
 	// behind its windows no longer shows one by itself (background_desktop.go).
@@ -160,7 +207,7 @@ func (t *windowTabs) newTab(path string) *appTab {
 	if path == "" {
 		path = "/"
 	}
-	tab := &appTab{id: "tab-" + strconv.Itoa(t.seq), path: path, back: -1, unusedSince: time.Now()}
+	tab := &appTab{id: "tab-" + strconv.Itoa(t.seq), path: path, back: -1, unusedSince: time.Now(), asksKeys: newPageKeys(path)}
 	if _, front := t.front(); front != nil {
 		tab.signIn = front.signIn
 	}
@@ -291,20 +338,21 @@ func (frame *tabFrame) remove(tab *appTab) int {
 }
 
 // openTab opens a page in a new tab of the frame: shown at once, or behind
-// the one shown (a ⌘-pressed link).
+// the one shown (a ⌘-pressed link); its page the one started ahead when
+// that is ready (window_tabs_spare.go), else made as openedView says.
 func (t *windowTabs) openTab(frame *tabFrame, path string, from *appTab, active, atEnd bool) *appTab {
 	tab := t.newTab(path)
 	tab.opener = from
 	if from != nil {
 		tab.signIn = from.signIn
 	}
+	fresh := tab
+	tab = t.takeSpare(frame, fresh, !active)
 	frame.insert(tab, atEnd)
 	if !atEnd {
 		t.joinOpenersGroup(frame, tab, !active)
 	}
-	if frame.adopted {
-		t.tabWindow(frame, tab)
-	}
+	t.openedView(frame, tab, tab != fresh, active)
 	if active {
 		t.selectTab(frame, tab)
 	} else {
@@ -322,13 +370,14 @@ func (t *windowTabs) selectTab(frame *tabFrame, tab *appTab) {
 		left.unusedSince = time.Now()
 		// What the page left showed for the strip goes with it.
 		t.closeStripMenu(frame, keysStay)
+		dropCard(frame)
 	}
 	frame.active = tab
 	t.choices++
 	tab.shown = t.choices
 	if frame.adopted {
 		if window := t.tabWindow(frame, tab); window != nil {
-			showTabView(frame, tab, !frame.keysOnStrip)
+			t.showChosen(frame, !frame.keysOnStrip)
 			titleWindow(frame)
 		}
 	}
@@ -411,17 +460,18 @@ func (t *windowTabs) closeAround(frame *tabFrame, tab *appTab, which string) {
 	t.closeTabs(frame, closing)
 }
 
-// dropTabWindow ends a tab's page: its web view leaves the frame and its own
-// window closes with it.
+// dropTabWindow ends a tab's page: its web view leaves the frame at once,
+// and its own window closes with it once the page has gone (letPageGo).
 func (t *windowTabs) dropTabWindow(tab *appTab) {
 	window := tab.window
 	if window == nil {
 		return
 	}
+	host := tab.host
 	tab.window, tab.host = nil, nil
 	releaseTabView(window)
-	tab.closing.Store(true)
-	window.Close()
+	t.viewLeft(host, tab)
+	letPageGo(window, pageLeaveWait, func() { tab.closing.Store(true); window.Close() })
 }
 
 func containsFrame(frames []*tabFrame, frame *tabFrame) bool {

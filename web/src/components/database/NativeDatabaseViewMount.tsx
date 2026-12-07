@@ -24,11 +24,8 @@ import { DatabaseQuickFilterBar } from "./DatabaseQuickFilterBar";
 import { DatabaseDashboardWidgets, dashboardWidgetRows } from "./DatabaseDashboardWidgets";
 import { dashboardWidgetEditing } from "./dashboardWidgetEditing";
 import { dashboardFilterProperties, dashboardFilterSources, DashboardFilterSourcesContext, dashboardKeptRowIds } from "./dashboardFilter";
-import {
-  DatabaseDocsRowsContext, DatabaseMeetingRowsContext, DatabaseOwnUntitledNameContext, DatabaseProjectRowsContext,
-  DatabaseRowTemplateNameContext, DatabaseSprintRowsContext, DatabaseTaskRolePropertiesContext, DatabaseTaskRowsContext,
-  databaseUntitledName
-} from "./untitledRowName";
+import { databaseUntitledName } from "./untitledRowName";
+import { DatabaseRowKindProviders } from "./DatabaseRowKindProviders";
 import embeddedStyles from "./DatabaseDashboardWidgets.module.css";
 import { useTranslation } from "react-i18next";
 import { api } from "@/api";
@@ -38,7 +35,7 @@ import { copyText } from "@/lib/copyText";
 import { splitArchivedDatabaseRows } from "@/lib/databaseRowArchive";
 import { createDatabaseRowPageService } from "@/lib/databaseRowPageService";
 import { useInlineDatabaseRequests } from "@/lib/inlineDatabaseRequests";
-import { CardPageContentContext, createCardPageContent } from "@/lib/cardPageContent";
+import { createCardPageContent } from "@/lib/cardPageContent";
 import { DatabaseNamesAddressContext, useDatabaseFullPageLink, useDatabaseOwnPage } from "./databaseFullPageLink";
 import { useDatabaseStructureLocked } from "./databaseStructureLock";
 import { useTrashedAddressRow } from "./useTrashedAddressRow";
@@ -63,7 +60,7 @@ import { FormView } from "./FormView";
 import { NativeCardDatabaseViewMount } from "./NativeCardDatabaseViewMount";
 import { NativeDatabaseToolbarMount } from "./NativeDatabaseToolbarMount";
 import type { DatabasePropertyEditing } from "./DatabasePropertyEditPanel";
-import { newRowPageProperty, WIKI_NEW_PROPERTY_SETTINGS } from "./rowPagePropertyAdd";
+import { newRowPageProperty, WIKI_NEW_PROPERTY_SETTINGS, writeNewRowPageProperty } from "./rowPagePropertyAdd";
 import type { DatabaseToolbarCommands } from "./databaseToolbarModel";
 import { DatabaseRowsPreviewContext } from "./databaseRowsPreview";
 import previewStyles from "./databaseRowsPreview.module.css";
@@ -430,7 +427,10 @@ export function NativeDatabaseViewMount({
     chartRows={{ filterSnapshot: propertyValueSnapshot, sourceContainerId: boardSnapshot.sourceContainerId ?? block.id }} />;
   const quickFilterAdapter = tableAdapter ?? boardAdapter ?? timelineAdapter;
   const viewWritable = !readOnly && !structureLocked && Boolean(session && quickFilterAdapter);
-  const ownQuery = !structureLocked && personal.hasOwnQuery(activeView.id) ? { saved: activeView, onReset: () => personal.resetOwnQuery(activeView.id),
+  // A reader, a locked database's writer and a visitor to its published page change its filters and sorts for themselves alone,
+  // as Notion's do (seen 2026-12-06, a locked one: "필터" kept as the reader's own, with "초기화"), for this visit a visitor's.
+  const readerPills = !viewWritable && (readOnly || structureLocked) && !embedded;
+  const ownQuery = personal.hasOwnQuery(activeView.id) ? { saved: activeView, onReset: () => personal.resetOwnQuery(activeView.id),
     onSaveForEveryone: viewWritable ? () => personal.saveForEveryone(activeView.id) : undefined, onSaveAsNewView: viewWritable ? () => void saveViewAsNew(activeView) : undefined } : null;
   const tableView = <NativeTableViewMount noResults={noResults} adapter={tableAdapter} currentUserId={session?.user.id} subitemsEnabled={subitemsOn} taskDatabase={taskDatabase}
     subitemPair={subitems ? { parentPropertyId: subitems.parentPropertyId, childrenPropertyId: subitems.childrenPropertyId, onTitle: subitems.showToggleOnTitle === true } : undefined}
@@ -441,7 +441,7 @@ export function NativeDatabaseViewMount({
     // A table head's "⋯" opens the view settings at "속성 표시 여부", docked at the side, as Notion's (seen 2026-11-06).
     onOpenProperties={() => toolbarCommands.current?.openViewSettings("properties")}
     onOpenGroupSettings={() => toolbarCommands.current?.openViewSettings("group")}
-    onFilterProperty={viewWritable ? filterBarSurface.add : undefined}
+    onFilterProperty={viewWritable || readerPills ? filterBarSurface.add : undefined}
     onError={viewFailed} onOpenRow={(rowId, mode) => openRow(rowId, mode === "default" ? effectiveOpenPageIn(toolbarView) : mode)} onCloseRow={controller.closeRowAtPress}
     openRowContextMenu={rowMenu.openRowContextMenu} openRowContextMenuFromElement={rowMenu.openRowContextMenuFromElement}
     openRowsContextMenuAt={rowMenu.openRowsContextMenuAt}
@@ -614,9 +614,8 @@ export function NativeDatabaseViewMount({
         propertyEditing={!trashedRow ? rowPagePropertyEditing : undefined}
         onAddProperty={!trashedRow && rowPagePropertyEditing
           ? (type, name, icon) => {
-            const property = newRowPageProperty(type, source.id, properties, name, icon, drawnRowPage?.wiki ? WIKI_NEW_PROPERTY_SETTINGS : undefined);
-            void rowPagePropertyEditing.onCommitProperties([property]);
-            return property.id;
+            return writeNewRowPageProperty(newRowPageProperty(type, source.id, properties, name, icon, drawnRowPage?.wiki ? WIKI_NEW_PROPERTY_SETTINGS : undefined),
+              rowPagePropertyEditing.onCommitProperties);
           }
           : undefined}
         onClose={controller.closeRow} onCreateTemplate={!readOnly ? () => void requestDatabaseTemplate(source.id) : undefined}
@@ -692,12 +691,8 @@ export function NativeDatabaseViewMount({
   const layoutBuilder = builder ? <PageLayoutTabProviders environment={tabEnvironment}>{builder}</PageLayoutTabProviders> : null;
   const accessDialog = usePropertyAccessDialog({ session, workspaceId, source, properties,
     onSaved: () => void databaseViewAdapter.dataSources?.reread() });
-  // A locked database's own filters and sorts stay in its settings, as
-  // Notion's (seen 2026-10-01): its bar shows only the view's own.
-  // A reader changes the pills for themselves, as Notion's viewers do, and
-  // so does a visitor to its published page, for this visit.
-  const readerPills = !viewWritable && readOnly && !structureLocked && !embedded;
-  const filterBar = <DatabaseQuickFilterBar view={structureLocked ? activeView : toolbarView}
+  // The bar shows the view's filters and sorts with the reader's own (readerPills); a locked database's own stay in its settings.
+  const filterBar = <DatabaseQuickFilterBar view={toolbarView}
     properties={dashboardSources ? dashboardFilterProperties(dashboardSources) : properties} snapshot={propertyValueSnapshot}
     hidden={barState.hidden} kept={barState.kept} onPopulated={barState.keep} writable={viewWritable || readerPills}
     request={barState.filterRequest} onRequestDone={barState.clearFilterRequest} sortRequest={barState.sortRequest}
@@ -705,35 +700,20 @@ export function NativeDatabaseViewMount({
     ownQuery={ownQuery} toolbarSheet
     onUpdateView={(view) => readerPills ? personal.setOwnQuery(view) : void quickFilterAdapter?.updateView(view, () => true)} />;
   const cellComments = { session, containerPageId: listOnly ? "" : pageId, workspaceId, canEditPage: !readOnly, canComment: !readOnly || commentAccess };
+  const rowKinds = { source, tasks: taskDatabase || listOnly === "tasks", lockedRoles, rowTemplateName, cardPageContent };
   if (embedded) {
     // A widget's filters are its own, its "필터" no way to the dashboard's bar.
     return <DatabaseSourceRules source={source}>
     <DatabaseFilterBarContext.Provider value={null}>
     <DashboardFilterSourcesContext.Provider value={null}>
     <DashboardWidgetEditingContext.Provider value={widgetHead?.mode === "edit"}>
-    <CellCommentsProvider {...cellComments}>
-    <DatabaseTaskRowsContext.Provider value={taskDatabase || listOnly === "tasks"}>
-    <DatabaseTaskRolePropertiesContext.Provider value={lockedRoles}>
-    <DatabaseSprintRowsContext.Provider value={Boolean(source.sprintStatusPropertyId)}>
-    <DatabaseProjectRowsContext.Provider value={Boolean(source.projectDatabase)}>
-    <DatabaseMeetingRowsContext.Provider value={Boolean(source.meetingDatabase)}>
-    <DatabaseDocsRowsContext.Provider value={Boolean(source.docsDatabase)}>
-    <DatabaseRowTemplateNameContext.Provider value={rowTemplateName}>
-    <DatabaseOwnUntitledNameContext.Provider value={source.untitledName?.trim() ?? ""}>
-    <CardPageContentContext.Provider value={cardPageContent}>
+    <CellCommentsProvider {...cellComments}><DatabaseRowKindProviders {...rowKinds}>
       <div className={embeddedStyles.embedded} data-database-view-embedded={activeView.id}>
         {/* Its tools in the widget's head, as Notion's (seen 2026-11-05). */}
         {widgetHead ? createPortal(databaseToolbar, widgetHead.slot) : null}
         <DatabaseRowCommentKey onComment={rowMenu.commentOnRow}><DatabaseViewRenderer activeType={activeView.type} renderers={renderers} /></DatabaseRowCommentKey>{rowPreview}{layoutBuilder}{accessDialog}
       </div>
-    </CardPageContentContext.Provider></DatabaseOwnUntitledNameContext.Provider></DatabaseRowTemplateNameContext.Provider>
-    </DatabaseDocsRowsContext.Provider>
-    </DatabaseMeetingRowsContext.Provider>
-    </DatabaseProjectRowsContext.Provider>
-    </DatabaseSprintRowsContext.Provider>
-    </DatabaseTaskRolePropertiesContext.Provider>
-    </DatabaseTaskRowsContext.Provider>
-    </CellCommentsProvider>
+    </DatabaseRowKindProviders></CellCommentsProvider>
     </DashboardWidgetEditingContext.Provider>
     </DashboardFilterSourcesContext.Provider>
     </DatabaseFilterBarContext.Provider>
@@ -741,16 +721,7 @@ export function NativeDatabaseViewMount({
   }
   // The view's cells open its settings at a property; a row opened beside it keeps its own.
   return <DatabaseSourceRules source={source}>
-  <CellCommentsProvider {...cellComments}>
-  <DatabaseTaskRowsContext.Provider value={taskDatabase || listOnly === "tasks"}>
-  <DatabaseTaskRolePropertiesContext.Provider value={lockedRoles}>
-  <DatabaseSprintRowsContext.Provider value={Boolean(source.sprintStatusPropertyId)}>
-  <DatabaseProjectRowsContext.Provider value={Boolean(source.projectDatabase)}>
-  <DatabaseMeetingRowsContext.Provider value={Boolean(source.meetingDatabase)}>
-  <DatabaseDocsRowsContext.Provider value={Boolean(source.docsDatabase)}>
-  <DatabaseRowTemplateNameContext.Provider value={rowTemplateName}>
-  <DatabaseOwnUntitledNameContext.Provider value={source.untitledName?.trim() ?? ""}>
-  <CardPageContentContext.Provider value={cardPageContent}>
+  <CellCommentsProvider {...cellComments}><DatabaseRowKindProviders {...rowKinds}>
   <BoardGroupsContext.Provider value={boardGroups}><DatabaseArchivedRowsContext.Provider value={archivedMode}>
     <DatabaseFilterBarContext.Provider value={filterBarSurface}><DashboardFilterSourcesContext.Provider value={dashboardSources}>{layoutBuilder}{accessDialog}
       <DatabasePropertySettingsContext.Provider value={openPropertySettings}>
@@ -766,15 +737,7 @@ export function NativeDatabaseViewMount({
         rowPreview={<DatabasePropertySettingsContext.Provider value={null}>{rowPreview}</DatabasePropertySettingsContext.Provider>} /></DatabaseViewControlsContext.Provider>
       </DatabasePropertySettingsContext.Provider>
     </DashboardFilterSourcesContext.Provider></DatabaseFilterBarContext.Provider>
-  </DatabaseArchivedRowsContext.Provider></BoardGroupsContext.Provider></CardPageContentContext.Provider>
-  </DatabaseOwnUntitledNameContext.Provider>
-  </DatabaseRowTemplateNameContext.Provider>
-  </DatabaseDocsRowsContext.Provider>
-  </DatabaseMeetingRowsContext.Provider>
-  </DatabaseProjectRowsContext.Provider>
-  </DatabaseSprintRowsContext.Provider>
-  </DatabaseTaskRolePropertiesContext.Provider>
-  </DatabaseTaskRowsContext.Provider>
-  </CellCommentsProvider>
+  </DatabaseArchivedRowsContext.Provider></BoardGroupsContext.Provider>
+  </DatabaseRowKindProviders></CellCommentsProvider>
   </DatabaseSourceRules>;
 }

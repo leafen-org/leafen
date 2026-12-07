@@ -128,8 +128,12 @@
     "repliesAndMentions": "ပြန်စာများနှင့် @ဖော်ပြချက်များ",
     "allUpdates": "အပ်ဒိတ်အားလုံး",
     "shortAll": "မှတ်ချက်",
+    "shortAllUpdates": "အားလုံး",
     "shortMentions": "ဖော်ပြချက်များ",
     "allUpdatesHint": "မှတ်ချက်အားလုံးနှင့် ဂုဏ်သတ္တိ ပြောင်းလဲမှုများ",
+    "importantUpdates": "အရေးကြီး အပ်ဒိတ်များ",
+    "shortImportant": "အရေးကြီး",
+    "importantUpdatesHint": "မှတ်ချက်အားလုံးနှင့် အခြေအနေ၊ တာဝန်ပေးခံရသူ သို့မဟုတ် သတ်မှတ်ရက် ပြောင်းလဲမှုများ",
     "loadFailed": "ဖွင့်၍မရပါ"
   },
   "moveConfirm": {

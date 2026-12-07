@@ -651,6 +651,20 @@
         "uncertainEffect": "Leafen kunne ikke bekræfte, om ændringen blev gemt.",
         "stateCheckAction": "Genindlæs indstillingen for at se, om udgående forbindelser er slået til, før du ændrer den igen."
       }
+    },
+    "administratorCommercialLicense": {
+      "read": {
+        "operation": "Indlæs den kommercielle licens",
+        "deniedEffect": "Den kommercielle licens blev ikke indlæst. Intet blev ændret.",
+        "uncertainEffect": "Leafen kunne ikke bekræfte, hvilken licensfil denne server har.",
+        "stateCheckAction": "Genindlæs licensen, før du ændrer den."
+      },
+      "save": {
+        "operation": "Tilføj, erstat, fjern eller kontrollér licensfilen",
+        "deniedEffect": "Licensfilen forblev uændret.",
+        "uncertainEffect": "Leafen kunne ikke bekræfte, om ændringen blev gemt.",
+        "stateCheckAction": "Genindlæs licensen for at se, hvilken fil der er i kraft, før du prøver igen."
+      }
     }
   },
   "correctable": {

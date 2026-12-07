@@ -42,6 +42,11 @@
     },
     "quoteSize": "የጥቅስ መጠን",
     "quoteLarge": "ትልቅ",
+    "clickEffect": "የጠቅታ ውጤት",
+    "clickEffects": {
+      "confetti": "ኮንፌቲ",
+      "none": "ምንም"
+    },
     "turnIntoPage": "ወደ ገጽ ቀይር",
     "turnIntoInline": "ወደ ውስጠ-መስመር ዳታቤዝ ቀይር",
     "turnIntoDatabase": "ወደ ዳታቤዝ ቀይር",

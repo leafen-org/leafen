@@ -45,7 +45,7 @@ func readMCPDataSource(ctx context.Context, app core.App, dataSourceID string) (
 		if err != nil {
 			return err
 		}
-		page, err := authorizePage(txApp, authority.PrincipalID, location.PageID, permissionWorkspaceRead)
+		page, err := authorizeSourceReader(txApp, authority.PrincipalID, location.PageID, dataSourceID)
 		if err != nil || page.Workspace.WorkspaceID != location.WorkspaceID ||
 			page.Workspace.OwnerID != location.OwnerID {
 			return mcpRefusedUnlessStorage(errMCPCantRead, err)

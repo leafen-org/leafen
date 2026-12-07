@@ -71,7 +71,18 @@
     },
     "chooseEachTime": "Запитувати щоразу",
     "noColor": "без кольору",
-    "colorChoicesLabel": "Кольори іконки {{name}}"
+    "colorChoicesLabel": "Кольори іконки {{name}}",
+    "groupsLabel": "Групи іконок",
+    "groups": {
+      "people": "Люди",
+      "nature": "Тварини та природа",
+      "food": "Їжа та напої",
+      "activity": "Активність",
+      "travel": "Подорожі та місця",
+      "objects": "Об’єкти",
+      "shapes": "Стрілки та фігури",
+      "symbols": "Символи та керування"
+    }
   },
   "custom": {
     "uploadFailed": "Не вдалося завантажити це зображення",
@@ -107,5 +118,8 @@
   },
   "pageIconCard": {
     "title": "Значок сторінки"
+  },
+  "propertyIconCard": {
+    "title": "Іконка"
   }
 }

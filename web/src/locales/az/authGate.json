@@ -3,6 +3,7 @@
   "pageWallTitle": "Az qalıb!",
   "pageWall": "Bu səhifəni <name>{{workspace}}</name> iş sahəsində görmək üçün daxil olun",
   "pageWallShareHint": "Kimsə bu səhifəni internetdə paylaşıbsa, ondan paylaşma pəncərəsindəki “Linki kopyala” ilə aldığı linki istəyin.",
+  "pageWallInviteHint": "Qonaq dəvət linki yalnız bütöv şəkildə, “#invitation=” hissəsi ilə birlikdə açılır.",
   "providerNotReady": "Həmin sosial giriş provayderi hazır deyil.",
   "signupRestricted": "Bu serverdə qeydiyyat administrator siyasəti ilə bağlanıb. Dəvət almaq üçün administratora və ya bu serveri sizə bildirən şəxsə müraciət edin.",
   "signupClosedWhoMay": "Bu serverdə qeydiyyat bağlanıb: yalnız dəvət edilmiş ünvan və ya icazə verilmiş şirkət ünvanı hesab yarada bilər. Dəvət almaq üçün administratora müraciət edin.",
@@ -26,7 +27,8 @@
   "nameInvitationExpired": "Bu dəvətin 7 günlük müddəti bitib. Sizi dəvət edən şəxsdən yenisini istəyin.",
   "nameInvitationUnknown": "Bu dəvət tapılmır. Linkin tam kopyalandığını yoxlayın və ya sizi dəvət edən şəxsdən yenisini istəyin.",
   "inviteLinkOff": "Bu dəvət linki deaktiv edilib. Göndərən şəxsdən yenisini istəyin.",
-  "inviteLinkUnknown": "Bu dəvət linki tapılmır. Ola bilsin ki, yeni linklə əvəz olunub: göndərən şəxsdən hazırkı linki istəyin.",
+  "inviteLinkUnknown": "Bu dəvət linki tapılmır. Linkin tam kopyalandığını yoxlayın. O, yeni bir linklə əvəz olunmuş da ola bilər: onu göndərən şəxsdən cari linki istəyin.",
+  "inviteLinkCut": "Bu ünvan dəvət linkidir, sadəcə “#” işarəsindən sonrakı hissəsi yoxdur. Dəvət linki yalnız bütöv şəkildə açılır: aldığınız linki tam açın və ya onu göndərən şəxsdən yenidən göndərməsini istəyin.",
   "invitationWorkspaceDeleted": "Bu dəvətin iş sahəsi silinib.",
   "invitationMemberAddsStopped": "Bu server hazırda iş sahələrinə üzv əlavə etməyə icazə vermir, ona görə bu dəvətdən istifadə oluna bilməz. Serverin administratoruna müraciət edin.",
   "sessionEnded": "Girişinizin müddəti bitdi və ya o dayandırıldı. Olduğunuz yerə qayıtmaq üçün yenidən daxil olun.",
@@ -144,7 +146,7 @@
     "agentIntro": "<client>{{client}}</client> sizin adınızdan Leafen-ə qoşulmağı xahiş edir",
     "access": "Seçilmiş iş sahələrində o, sizin adınızdan sizin edə bildiyiniz hər şeyi edə bilər: oxumaq, redaktə etmək və administratorsunuzsa, idarə etmək. Seçmədiyiniz iş sahələri gizli qalır.",
     "agentAccess": "O, sizin adınızdan işləyir: Leafendə edə biləcəyiniz hər şeyi bütün iş sahələrinizdə edir — oxuyur, redaktə edir və administratorsunuzsa, idarə edir — dəyişdiyi hər şeydə isə adınız görünür. Onun bağlantısını istənilən vaxt Leafenin parametrlərindən kəsə bilərsiniz.",
-    "agentAccessGuest": "Burada qonaq olan siz kimi işləyir: yalnız sizinlə paylaşılan səhifələrdə, sizin edə bildiyiniz qədər oxuyur və redaktə edir, dəyişdiklərində adınız görünür. Bağlantını kəsmək üçün agentdən kəsməsini xahiş edin.",
+    "agentAccessGuest": "O, sizin adınızdan, burada qonaq kimi işləyir: yalnız sizinlə paylaşılan səhifələrdə, icazə verdiyiniz qədər oxuyur və redaktə edir, dəyişdikləri üzərində sizin adınız olur. Onu istənilən vaxt Leafen-in parametrlərindən ayıra bilərsiniz.",
     "agentRefusedGuest": "Siz burada qonaqsınız və sizinlə səhifə paylaşan təşkilat qonaqların agentlərini söndürüb, ona görə agentiniz qoşula bilmir. Oradakı administrator onları yenidən aktivləşdirə bilər.",
     "workspacesLegend": "Qoşulacaq iş sahələri",
     "moreWorkspaces": "Daha çox iş sahəsi göstər",
@@ -409,6 +411,8 @@
   "setupRestorePlaceUnreadable": "Həmin yeri oxumaq mümkün olmadı. Onun ünvanını və ya yolunu, həmçinin giriş məlumatlarını yoxlayın.",
   "setupRestorePlaceInvalid": "Ehtiyat nüsxələrinin olduğu yeri göstərin. Qovluq üçün tam yol yazılmalıdır.",
   "setupRestoreUnavailable": "Həmin ehtiyat nüsxəsini açmaq mümkün deyil və ya siyahısında deyilənləri ehtiva etmir.",
+  "setupRestorePrimarySending": "Bu replikanı yazan köhnə server hələ də ona dəyişikliklər göndərir, ona görə devralınmadı. Devralındıqdan sonra o server artıq dəyişiklik saxlamır. Əvvəlcə onu dayandırıb yenidən cəhd edin və ya “Yenə də devral” seçin.",
+  "setupRestoreTakeOverAnyway": "Yenə də devral",
   "setupRestoreEarlierLeafen": "Bu ehtiyat nüsxə daha əvvəlki Leafen versiyasına aiddir və bu versiya onu açmır. Bunun əvəzinə burada sıfırdan başlayın, sonra onun iş sahələrini bir-bir köçürün: burada yeni iş sahəsi yaradın və onu “Başqa serverdən köçür” seçimi ilə başladın, sonra aldığınız kodu əvvəlki Leafen-in iş sahəsi parametrlərində “Bu iş sahəsini köçür” altına yapışdırın.",
   "setupRestoreNewerLeafen": "Bu ehtiyat nüsxə bundan daha yeni Leafen versiyasına aiddir. Həmin və ya daha yeni versiyanı quraşdırın, sonra onu bərpa edin.",
   "setupRestoreAgentOpen": "Agentə buraxın",
@@ -500,5 +504,15 @@
   "twoStepConfirmCta": "Təsdiqləyin və davam edin",
   "twoStepRecoveryTitle": "Bu bərpa kodlarını saxlayın",
   "twoStepRecoveryBody": "Autentifikasiya tətbiqini itirsəniz, hər kod tətbiqin kodu əvəzinə bir dəfəlik daxil olmağa imkan verir. Onları bu cihazdan başqa yerdə saxlayın.",
-  "twoStepContinue": "Davam edin"
+  "twoStepContinue": "Davam edin",
+  "providerChoice": {
+    "title": "Bu ünvanı olan bir hesab var",
+    "body": "Bu serverdəki bir hesabın {{email}} ünvanı var, lakin bu ünvanın həmin hesaba aid olduğu hələ təsdiqlənməyib.",
+    "account": "Həmin hesaba daxil olun",
+    "accountHelp": "Bu hesab sizindirsə, ona bir dəfə kod, parol və ya passkey ilə daxil olun. İndi istifadə etdiyiniz üsul ona birləşdirilir və digər cihazlardakı girişlər qalır.",
+    "newAccount": "Yeni hesab yarat",
+    "newAccountHelp": "Digər hesab olduğu kimi qalır; yalnız bu ünvan yenisinə keçir.",
+    "signInNotice": "{{email}} ünvanlı hesaba daxil olun. Daxil olduqdan sonra indicə istifadə etdiyiniz üsul ona birləşdirilir.",
+    "otherAccount": "Bu, fərqli bir hesabdır. {{email}} ünvanlı hesaba daxil olun və ya yeni hesab yaradın."
+  }
 }

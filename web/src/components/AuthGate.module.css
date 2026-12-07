@@ -209,6 +209,13 @@
   text-align: center;
 }
 
+/* The line a provider's choice keeps over each sign-in step stands off the
+   step as a step's own line does off its fields: its 8px and the form's
+   10px gap. */
+.panel > .notice[data-auth-provider-choice-waiting] {
+  margin-bottom: 18px;
+}
+
 .panel > .notice strong,
 .panel > .form > .notice:first-child strong {
   font-size: 20px;

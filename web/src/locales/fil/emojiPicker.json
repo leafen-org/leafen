@@ -71,7 +71,18 @@
     },
     "chooseEachTime": "Magtanong sa bawat pagkakataon",
     "noColor": "walang kulay",
-    "colorChoicesLabel": "Mga kulay ng {{name}} na icon"
+    "colorChoicesLabel": "Mga kulay ng {{name}} na icon",
+    "groupsLabel": "Mga grupo ng icon",
+    "groups": {
+      "people": "Mga tao",
+      "nature": "Mga hayop at kalikasan",
+      "food": "Pagkain at inumin",
+      "activity": "Aktibidad",
+      "travel": "Paglalakbay at mga lugar",
+      "objects": "Mga bagay",
+      "shapes": "Mga arrow at hugis",
+      "symbols": "Mga simbolo at kontrol"
+    }
   },
   "custom": {
     "uploadFailed": "Hindi ma-upload ang larawang iyon.",
@@ -107,5 +118,8 @@
   },
   "pageIconCard": {
     "title": "Icon ng page"
+  },
+  "propertyIconCard": {
+    "title": "Icon"
   }
 }

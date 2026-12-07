@@ -6,6 +6,8 @@ import { ChevronLeft, ChevronRight, EnvelopeLetterIcon } from "@/icons/leafen";
 import styles from "./WorkspaceAddMembersDialog.module.css";
 import phoneCss from "./WorkspaceAddMembersPhone.module.css";
 import { nameInitial } from "@/lib/nameInitial";
+import { ownWords } from "@/lib/textDirection";
+import { Backdrop } from "@/lib/overlayLayer";
 
 /** One person or address the field found (WorkspaceAddMembersDialog). */
 export type AddMembersTouchSuggestion = {
@@ -68,7 +70,7 @@ export function WorkspaceAddMembersTouch({
   const frame = wide ? phoneCss.window : `${styles.dialog} ${phoneCss.screen}`;
   return createPortal(
     <div className={styles.overlay} style={{ zIndex }}>
-      {wide ? <button type="button" className={styles.backdrop} tabIndex={-1} aria-label={t("common:actions.close")}
+      {wide ? <Backdrop className={styles.backdrop}
         onClick={() => { if (!busy) onCancel(); }} /> : null}
       <div ref={dialogRef} className={frame} role="dialog" aria-modal="true"
         aria-labelledby={titleId} data-workspace-add-members data-phone-add-members data-touch-window={wide ? "true" : undefined}>
@@ -107,7 +109,7 @@ export function WorkspaceAddMembersTouch({
                 onMouseDown={(event) => event.preventDefault()} onClick={() => onPick(suggestion)}>
                 {suggestion.address ? <span className={phoneCss.letter} aria-hidden="true">{nameInitial(suggestion.label)}</span>
                   : <PersonAvatar userId={suggestion.userId ?? suggestion.email} avatar={suggestion.avatar} name={suggestion.label} size={wide ? 20 : 28} />}
-                <span className={phoneCss.personName}>{suggestion.label}</span>
+                <span className={phoneCss.personName} {...ownWords()}>{suggestion.label}</span>
                 {suggestion.here ? <span className={phoneCss.personHere}>{t("addMembersHere")}</span> : null}
               </div>
             ))}

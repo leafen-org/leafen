@@ -71,7 +71,18 @@
     },
     "chooseEachTime": "Vždy sa opýtať",
     "noColor": "bez farby",
-    "colorChoicesLabel": "Farby ikony {{name}}"
+    "colorChoicesLabel": "Farby ikony {{name}}",
+    "groupsLabel": "Skupiny ikon",
+    "groups": {
+      "people": "Ľudia",
+      "nature": "Zvieratá a príroda",
+      "food": "Jedlo a nápoje",
+      "activity": "Aktivity",
+      "travel": "Cestovanie a miesta",
+      "objects": "Predmety",
+      "shapes": "Šípky a tvary",
+      "symbols": "Symboly a ovládanie"
+    }
   },
   "custom": {
     "uploadFailed": "Nepodarilo sa nahrať tento obrázok",
@@ -107,5 +118,8 @@
   },
   "pageIconCard": {
     "title": "Ikona stránky"
+  },
+  "propertyIconCard": {
+    "title": "Ikona"
   }
 }

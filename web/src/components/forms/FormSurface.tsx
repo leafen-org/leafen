@@ -30,6 +30,7 @@ import { FormPlaceField } from "./FormPlaceField";
 import { FormFileField, type FormFileAnswer } from "./FormFileField";
 import { FormDateField } from "./FormDateField";
 import { useFormContentLanguage } from "./formContentLanguage";
+import { ownWords } from "@/lib/textDirection";
 
 type FormProperty = DbProperty | FormPublicProperty;
 
@@ -75,8 +76,8 @@ export function FormHeader({
         {form.icon ? <span className={styles.icon} aria-hidden="true">
           <PageIconGlyph page={formIconSource(form.icon)} size={78} box={78} fallback="none" />
         </span> : null}
-        {form.title ? <h1 className={styles.title} lang={lang}>{form.title}</h1> : null}
-        {form.description && <p className={styles.description} lang={lang}>{form.description}</p>}
+        {form.title ? <h1 className={styles.title} lang={lang} {...ownWords()}>{form.title}</h1> : null}
+        {form.description && <p className={styles.description} lang={lang} {...ownWords()}>{form.description}</p>}
       </div>
     </header>
   );
@@ -91,7 +92,7 @@ export function FormRespondent({ respondent, anonymous = false }: { respondent: 
     <p className={styles.respondent} data-form-respondent>
       <span>{t("formView:respondingAs")}</span>
       <PersonAvatar userId={respondent.id} name={respondent.name} size={20} />
-      <span className={styles.respondentName}>{respondent.name}</span>
+      <span className={styles.respondentName} {...ownWords()}>{respondent.name}</span>
     </p>
   );
 }
@@ -172,6 +173,8 @@ function textField(
     required: question.required,
     value: typeof value === "string" || typeof value === "number" ? value : "",
     onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => onChange(event.target.value),
+    // An answer reads its own way; an address or a phone number left to right in any language.
+    ...ownWords(property.type === "email" || property.type === "phone" || property.type === "url" ? "ltr" : "words"),
   };
   if ((property.type === "rich_text" || property.type === "title") && question.longAnswer) {
     return <textarea {...common} className={styles.textarea} rows={3} />;
@@ -248,7 +251,7 @@ function choiceField(
               }}
             />
             <span className={styles.choiceMarker} data-radio={single || undefined} aria-hidden="true" />
-            <span lang={lang}>{option.name}</span>
+            <span lang={lang} {...ownWords()}>{option.name}</span>
           </label>
         );
       })}
@@ -364,7 +367,7 @@ export function FormQuestionFields({
                   onChange={(event) => onChange(property.id, event.currentTarget.checked)}
                 />
                 <span className={styles.choiceMarker} aria-hidden="true" />
-                {question.checkboxLabel ? <span className={styles.checkboxLabel} lang={lang}>{question.checkboxLabel}</span> : null}
+                {question.checkboxLabel ? <span className={styles.checkboxLabel} lang={lang} {...ownWords()}>{question.checkboxLabel}</span> : null}
               </label>
             )
             : property.type === "date"
@@ -395,11 +398,11 @@ export function FormQuestionFields({
           <section className={styles.question} key={question.id} data-form-question={property.id}
             data-missing={missing.includes(property.id) || undefined}
             data-field-refused={missing.includes(property.id) || invalid[property.id] ? "" : undefined}>
-            <label className={styles.questionLabel} htmlFor={`form-answer-${property.id}`}>
+            <label className={styles.questionLabel} htmlFor={`form-answer-${property.id}`} {...ownWords()}>
               <span lang={lang}>{label || property.name}</span>
               {question.required && <span className={styles.required} aria-hidden="true">*</span>}
             </label>
-            {question.description && <p className={styles.questionDescription} lang={lang}>{question.description}</p>}
+            {question.description && <p className={styles.questionDescription} lang={lang} {...ownWords()}>{question.description}</p>}
             {/* How many a person's or a page's question takes, as Notion's says to its respondent (seen 2026-11-06). */}
             {property.type === "person" || property.type === "relation" ? <span className={styles.questionHint}>
               {formQuestionMostSelections(question, property) === undefined ? t("formView:pickAnyHint")

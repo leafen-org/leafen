@@ -14,6 +14,7 @@ import styles from "./PersonAppsPage.module.css";
 import own from "./PersonAppPasswords.module.css";
 import { useCopyNotice } from "@/lib/copyNotice";
 import { keptAppsList, useAppsListReading } from "@/lib/appsChangedEvents";
+import { ownWords } from "@/lib/textDirection";
 
 // How few passwords left in an app before the limit is said.
 const PASSWORDS_NOTICE_LEFT = 3;
@@ -179,7 +180,7 @@ export function PersonAppPasswords({ session, ready = true }: { session: Session
             {app.passwords.map((password) => (
               <li key={password.id} className={styles.credential} data-person-app-password={password.id}>
                 <span className={styles.credentialText}>
-                  <span className={styles.credentialName}>{password.name}</span>
+                  <span className={styles.credentialName} {...ownWords()}>{password.name}</span>
                   <span className={styles.note}>{t("appPeople.passwords.item", {
                     hint: password.hint, created: when(password.createdAt),
                     used: password.lastUsedAt ? when(password.lastUsedAt) : t("appPeople.passwords.unused"),

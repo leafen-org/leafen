@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { userErrorText, writeRefusalText } from "@/lib/settingsErrors";
 import type { RowSendTarget, RowSendTargets } from "@/structureWire.generated";
-import { useOverlayLayer } from "@/lib/overlayLayer";
+import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { useProductToast } from "@/lib/productToast";
 import { LeafenApiError } from "@/apiTransport";
 import { structureErrorCodes } from "@/structureWire.generated";
@@ -86,7 +86,7 @@ export function SendItemDialog({ detail, onClose }: { detail: OpenSendItemDetail
 
   return createPortal(
     <div className={styles.overlay} style={{ zIndex }}>
-      <button type="button" className={styles.backdrop} tabIndex={-1} aria-label={t("common:actions.close")} onClick={() => { if (!busy) onClose(); }} />
+      <Backdrop className={styles.backdrop} onClick={() => { if (!busy) onClose(); }} />
       <div ref={dialogRef} className={styles.dialog} role="dialog" aria-modal="true" aria-labelledby={titleId} data-send-item-dialog>
         <h2 id={titleId}>{t("title")}</h2>
         <p>{title || untitledPageDisplayTitle("page")}</p>

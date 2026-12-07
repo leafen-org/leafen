@@ -58,7 +58,8 @@ import (
 )
 
 // macOS opens the app at login as a login item of its own (SMAppService,
-// macOS 13 and later), shown in System Settings → General → Login Items,
+// macOS 13 and later), shown in System Settings → General → Login Items &
+// Extensions (Login Items on macOS 13 and 14),
 // and the app then starts behind its window (login_launch_darwin.go).
 func loginItemState() string {
 	switch C.leafenLoginItemStatus() {

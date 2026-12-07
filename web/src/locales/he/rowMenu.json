@@ -130,8 +130,12 @@
     "repliesAndMentions": "תשובות ואזכורי @",
     "allUpdates": "כל העדכונים",
     "shortAll": "תגובות",
+    "shortAllUpdates": "הכול",
     "shortMentions": "אזכורים",
     "allUpdatesHint": "כל התגובות והשינויים במאפיינים",
+    "importantUpdates": "עדכונים חשובים",
+    "shortImportant": "חשוב",
+    "importantUpdatesHint": "כל התגובות והשינויים ב'סטטוס', ב'מקבל/ת ההקצאה' או ב'תאריך יעד'",
     "loadFailed": "לא ניתן היה לטעון"
   },
   "moveConfirm": {

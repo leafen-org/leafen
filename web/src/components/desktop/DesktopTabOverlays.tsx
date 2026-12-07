@@ -17,6 +17,7 @@ import { DesktopStripTip } from "./DesktopStripTip";
 import styles from "./DesktopTabMenus.module.css";
 import { readsRightToLeft } from "@/lib/readingDirection";
 import { pagesByIdOf } from "@/lib/pageIndex";
+import { Backdrop } from "@/lib/overlayLayer";
 
 // The strip's height over the page (desktop/window_tabs_darwin.go, window_tabs_windows.go).
 const STRIP_HEIGHT = 40;
@@ -133,8 +134,7 @@ function TabHistoryMenu({ entries, pagesById }: { entries: TabHistoryEntry[]; pa
     else window.history.go(entry.offset);
   };
   return createPortal(<>
-    <button type="button" className={rowMenu.backdrop} style={popoverBackdropStyle(place)} tabIndex={-1}
-      aria-label={t("history")} onClick={closeTabHistoryMenu} />
+    <Backdrop under="menu" className={rowMenu.backdrop} style={popoverBackdropStyle(place)} onClick={closeTabHistoryMenu} />
     <div ref={menuRef} role="menu" aria-label={t("history")} className={`${rowMenu.menu} ${styles.historyMenu}`} tabIndex={-1}
       onKeyDown={step} style={popoverPlacementStyle(place)} data-desktop-tab-history>
       {entries.map((entry) => {

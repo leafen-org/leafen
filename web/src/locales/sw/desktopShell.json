@@ -77,8 +77,11 @@
   },
   "update": {
     "noConnection": "Seva ya kusasisha haikufikiwa. Angalia unganisho la intaneti, kisha ujaribu tena baadaye kidogo.",
+    "checkFailed": "Imeshindwa kuangalia toleo jipya. Seva ya masasisho haikutuma jibu ambalo programu hii inaweza kutumia. Jaribu tena baadaye kidogo.",
     "latest": "Nakala hii ya Leafen ni toleo jipya zaidi.",
     "downloading": "Leafen mpya zaidi inapakuliwa chinichini. Ikisha tayari, menyu ya programu itatoa fursa ya kuanzisha upya na kutumia toleo hilo.",
+    "moveToApplications": "Leafen iliyofunguliwa kutoka kwenye picha ya diski au mahali ilipopakuliwa haiwezi kujisasisha yenyewe. Ihamishe kwenye folda ya Programu na uifungue tena.",
+    "folderLocked": "Mtumiaji huyu hawezi kubadilisha folda ambamo Leafen iko, kwa hivyo programu haiwezi kujisasisha yenyewe. Pakua toleo jipya na ubadilishe Leafen iliyo katika folda ya Applications kwa toleo hilo.",
     "available": "Toleo jipya la Leafen linapatikana. Lisasishe kutoka Microsoft Store, au pakua zip mpya.",
     "openDownloadPage": "Fungua ukurasa wa kupakulia?"
   },
@@ -96,6 +99,7 @@
   },
   "tabs": {
     "newTab": "Kichupo Kipya",
+    "newTabTip": "Kichupo kipya",
     "back": "Rudi",
     "forward": "Mbele",
     "openSidebar": "Fungua Upau wa Kando",

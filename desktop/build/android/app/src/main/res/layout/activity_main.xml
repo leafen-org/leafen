@@ -1,8 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The page keeps clear of the status and navigation bars (and a camera
+     cutout): Android 15 and later lay an app out from edge to edge, under
+     see-through bars, so the container takes the bars' room as its padding
+     and LeafenSystemBars.java paints the bars' colours there. Before
+     Android 15 the window keeps the bars' room itself and the padding is
+     none. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/main_container"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:fitsSystemWindows="true">
 
     <WebView
         android:id="@+id/webview"

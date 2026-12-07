@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { useRef, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft, DoubleChevronRight } from "@/icons/leafen";
@@ -8,6 +8,7 @@ import { PageBodyUnavailable } from "@/components/editor/PageBodyUnavailable";
 import sheet from "./databaseSheet";
 import { storedRowPeekWidth } from "./sidePeekWidth";
 import { useMainContentRect } from "./useMainContentRect";
+import { Backdrop } from "@/lib/overlayLayer";
 
 /**
  * A database page the server wasn't there to read, and this device keeps no
@@ -23,7 +24,8 @@ export function RowPageUnavailable({ mode, title, onClose }: {
   onClose: () => void;
 }) {
   const { t } = useTranslation(["databaseView", "editor"]);
-  const fullRect = useMainContentRect(mode === "full");
+  const panelRef = useRef<HTMLElement>(null);
+  const fullRect = useMainContentRect(mode === "full", panelRef);
   const name = title || untitledPageDisplayTitle("page");
   const style = mode === "side"
     ? ({ "--row-peek-width": `${storedRowPeekWidth()}px` } as CSSProperties)
@@ -33,10 +35,9 @@ export function RowPageUnavailable({ mode, title, onClose }: {
   const page = (
     <>
       {mode === "center" ? (
-        <button type="button" className={sheet.rowPeekBackdrop} data-mode={mode} data-motion-state="open" tabIndex={-1}
-          aria-label={t("databaseView:closeRowPreview")} onClick={onClose} />
+        <Backdrop className={sheet.rowPeekBackdrop} data-mode={mode} data-motion-state="open" onClick={onClose} />
       ) : null}
-      <aside className={sheet.rowPeek} data-mode={mode} data-motion-state="open" data-row-peek-panel data-row-page-unavailable
+      <aside ref={panelRef} className={sheet.rowPeek} data-mode={mode} data-motion-state="open" data-row-peek-panel data-row-page-unavailable
         style={style} role={mode === "full" ? "region" : "dialog"} aria-label={mode === "full" ? name : t("databaseView:rowPreviewFor", { title: name })}
         tabIndex={-1} onKeyDown={(event) => { if (event.key === "Escape" && mode !== "full") { event.stopPropagation(); onClose(); } }}>
         <div className={sheet.rowPeekTop} data-row-peek-top={mode === "full" ? undefined : ""}>

@@ -651,6 +651,20 @@
         "uncertainEffect": "Leafenは、変更が保存されたかどうかを確認できませんでした。",
         "stateCheckAction": "もう一度変更する前に設定を再読み込みして、外部接続がオンになっているかどうかを確認してください。"
       }
+    },
+    "administratorCommercialLicense": {
+      "read": {
+        "operation": "コマーシャルライセンスを読み込む",
+        "deniedEffect": "コマーシャルライセンスを読み込めませんでした。変更は行われていません。",
+        "uncertainEffect": "Leafenは、このサーバーが保持しているライセンスファイルを確認できませんでした。",
+        "stateCheckAction": "ライセンスを変更する前に再読み込みしてください。"
+      },
+      "save": {
+        "operation": "ライセンスファイルの追加・置換・削除・確認",
+        "deniedEffect": "ライセンスファイルは変更されていません。",
+        "uncertainEffect": "Leafenは、変更が保存されたかどうかを確認できませんでした。",
+        "stateCheckAction": "もう一度お試しになる前に、ライセンスを再読み込みして、現在有効なファイルを確認してください。"
+      }
     }
   },
   "correctable": {

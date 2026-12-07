@@ -6,6 +6,7 @@ import { databaseViewLabels } from "./databaseViewLabels";
 import { PropertyIcon } from "./PropertyIcon";
 import { useOpenSettingsScreen } from "./settingsScreenHead";
 import styles from "./DatabaseCompactCardSettings.module.css";
+import { ownWords } from "@/lib/textDirection";
 
 /**
  * "컴팩트 카드 설정", as Notion's (seen 2026-11-03, a gallery's layout with
@@ -44,7 +45,7 @@ export function DatabaseCompactCardSettings({ view, properties, disabled, onUpda
         return (
           <label key={property.id} className={styles.row} data-compact-full-line={property.id}>
             <PropertyIcon property={property} size="small" />
-            <span className={styles.name}>{property.name}</span>
+            <span className={styles.name} {...ownWords()}>{property.name}</span>
             <SwitchInput checked={title || full.has(property.id)} disabled={disabled || title}
               onChange={(event) => turn(property.id, event.currentTarget.checked)} />
           </label>

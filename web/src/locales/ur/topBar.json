@@ -1,6 +1,7 @@
 {
   "canComment": "تبصرہ کر سکتے ہیں",
   "canEdit": "ترمیم کر سکتے ہیں",
+  "canEditContent": "مواد میں ترمیم",
   "canView": "دیکھ سکتے ہیں",
   "closePageMenu": "صفحہ مینو بند کریں",
   "closeSidebar": "سائیڈبار بند کریں",
@@ -20,6 +21,9 @@
   "hiddenBreadcrumbPages": "چھپے ہوئے بریڈ کرمب صفحات",
   "crumbMenuRest_one": "{{count}} مزید",
   "crumbMenuRest_other": "{{count}} مزید",
+  "crumbMenuViews": "مناظر",
+  "crumbMenuDatabasePages": "{{name}} میں دیگر صفحات",
+  "crumbMenuMorePages": "مزید صفحات",
   "verified": "تصدیق شدہ",
   "availableOffline": "آف لائن دستیاب",
   "updatesAndAnalytics": "اپ ڈیٹس اور تجزیات",
@@ -134,6 +138,7 @@
   "emailNoLink": "ای میل میں کوئی لنک نہیں ہے",
   "fullAccessDescription": "ترمیم، تجویز، تبصرہ اور شیئر",
   "canEditDescription": "ترمیم، تجویز اور تبصرہ",
+  "canEditContentDescription": "قطاروں اور ان کی اقدار کو تبدیل کریں، ویوز یا پراپرٹیز کو نہیں۔",
   "canCommentDescription": "تجویز اور تبصرہ",
   "youMark": "(آپ)",
   "generalAccess": "عام رسائی",
@@ -357,6 +362,7 @@
     "listHead": "وہ آئٹمز جنہیں پڑھنے کی رسائی دی جا سکتی ہے",
     "allow": "پڑھنے کی رسائی دیں",
     "ok": "ٹھیک ہے",
+    "allowed": "اب آپ کے مدعو کردہ تمام افراد منسلک آئٹمز پڑھ سکتے ہیں۔",
     "refused": "کچھ آئٹمز ان کے لیے نہیں کھولے جا سکے۔"
   },
   "shareOffline": {

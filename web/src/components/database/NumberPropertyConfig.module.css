@@ -93,12 +93,18 @@
   stroke: var(--number-card-fill);
 }
 
+/* A colour's mark is its option's wash inside a 1px ring of the same wash,
+   a paler ring on dark, as Notion's (seen 2026-12-06 on the A90's Chrome at
+   411, light, the select's and its sheet's, and at 1440 dpr 1, dark, the ten). */
 .swatch {
   display: inline-block;
   width: 18px;
   height: 18px;
   border-radius: 4px;
+  background: var(--swatch);
+  box-shadow: inset 0 0 0 1px var(--swatch-ring, var(--swatch));
 }
+:global([data-theme="dark"]) .swatch { --swatch-ring: var(--swatch-dark-ring); }
 
 .switchRow {
   display: flex;
@@ -111,15 +117,16 @@
 }
 /* In line with the color's row above it. */
 .displaySwitch { padding: 0 8px; }
-.divideRow { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 8px; color: var(--text-default); font-size: 14px; }
+/* "나누기" and its field each take half the row, 16 between them, as Notion's (seen 2026-12-06: at 1440 dpr 1 the field
+   1231 to 1324 in a row of 1106 to 1340, on the A90's Chrome at 411 213.7 to 347.4, the same in its Android app). */
+.divideRow { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; gap: 16px; padding: 4px 8px; color: var(--text-default); font-size: 14px; }
 .divideRow input {
-  width: 110px;
-  min-width: 0;
+  width: 100%;
   height: 30px;
-  padding: 1px 9px;
+  padding: 1px 10px;
   border: 0;
   box-shadow: var(--name-field-ring);
-  border-radius: 5px;
+  border-radius: 6px;
   background: var(--name-field-bg);
   color: var(--text-default);
   text-align: end;
@@ -153,3 +160,54 @@
    settings' line 14px under its words. */
 :global([data-property-type-settings]) .kinds { margin-inline: 21px; }
 :global([data-property-type-settings]) .note { margin: 14px 22px 0; padding-bottom: 5px; }
+
+/* A bar's or ring's options in a box under the cards, as Notion's (seen
+   2026-12-06 at 1440 dpr 2 in two tabs and on the A90's Chrome at 411): its
+   rows 28 high and 8 apart, their words 16 in, 12 inside its top and foot,
+   round 5, 14 under the cards (13 on a phone) and as wide as their row, the
+   note 13 under it. A property's settings wash it in the palette's light grey
+   (light rgba(84,72,49,.04), dark rgb(21,21,21)), 28 in from the menu's
+   sides, a page's and a view's alike (2026-12-06 at 1440 dpr 1: a page's
+   menu 1078 to 1368, the box 1106 to 1340); a page layout's card settings, which leave out the note, line it
+   as a card (the element ground, a 1px line in the secondary border
+   colour), 24 in and 28 from the end, "스타일" 22 under it. */
+.options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 14px 20px 0;
+  padding: 12px 0;
+  border-radius: 5px;
+  background: var(--number-options-wash, rgba(84, 72, 49, 0.04));
+}
+:global([data-theme="dark"]) .options { --number-options-wash: rgb(21, 21, 21); }
+.displayField:has(+ .options) { margin-bottom: 0; }
+.options[data-number-options="layout"] {
+  margin-block: 14px 6px;
+  margin-inline: 16px 20px;
+  background: var(--bg-element);
+  box-shadow: 0 0 0 1px var(--border-subtle);
+}
+/* A phone's sheet, its cards' gap 8 over it, 13 under their foot, 1px wider than they are each side. */
+.options[data-phone] { margin: 4px 14px 0; }
+/* A page layout's card settings line the cards up with the box, a card's
+   edge 1px inside it, 17px in from the menu's rows and 21px from their end,
+   where a view's stand 21px in (Notion's, seen 2026-12-06 at 1440 dpr 1:
+   cards 747 to 983, the box 746 to 984, in a menu whose rows run 730 to 1004). */
+:global([data-property-type-settings]) .kinds.layoutKinds { margin-inline: 17px 21px; }
+/* A phone's layout card sheet stands both 4px further out at their start
+   (Notion's, seen 2026-12-06 on the A90's Chrome at 411: cards 45 to 362.4,
+   the box 44 to 363.4, where a view's sheet has 49 and 48). */
+:global([data-number-display-section]) .kinds.layoutKinds { margin-inline-start: 11px; }
+.options[data-phone][data-number-options="layout"] { margin-inline-start: 10px; }
+.options :global([data-property-setting-row]), .options .divideRow, .options .switchRow {
+  min-height: 28px;
+  height: 28px;
+  margin: 0;
+  padding: 0 16px;
+  border: 0;
+  font-size: 14px;
+}
+.options :global([data-phone-setting-row]) :is(:global([data-property-setting-label]), :global([data-property-setting-value])) { font-size: 14px; }
+.options .divideRow input { height: 28px; }
+.note[data-under-options] { margin-top: 13px; }

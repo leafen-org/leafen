@@ -91,7 +91,7 @@ export function TopBarShareGeneralAccess({ state, disabled, readOnly: viewerRead
   // unlinks the page's sharing from its parent's (TopBarShare).
   const inheritedWeb = !ownWeb ? state?.inheritedWebLink ?? null : null;
   const web = ownWeb || Boolean(inheritedWeb);
-  const roles = [publicMutationRoles.view, publicMutationRoles.comment, publicMutationRoles.edit, publicMutationRoles.fullAccess];
+  const roles: PublicMutationRole[] = [publicMutationRoles.view, publicMutationRoles.comment, publicMutationRoles.edit, publicMutationRoles.fullAccess];
   const inherited = [state?.teamspace?.openRole, state?.workspaceInheritedRole].filter(Boolean) as PublicMutationRole[];
   const inheritedRole = inherited.sort((a, b) => roles.indexOf(b) - roles.indexOf(a))[0];
   const openRole = [...inherited, state?.workspacePermission?.role].filter(Boolean)

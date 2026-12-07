@@ -1,0 +1,10 @@
+/* The line over another server's backups stands apart from this server's
+   rows above it as two lists of the section do, and from its own rows as a
+   section's lead line does. */
+.othersApart {
+  margin-block: 16px;
+}
+
+.othersFirst {
+  margin-block-end: 16px;
+}

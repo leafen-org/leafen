@@ -3,6 +3,7 @@ import { CalendarDate, today, getLocalTimeZone, startOfWeek, endOfWeek, type Dat
 import { I18nProvider, useButton, useCalendar, useCalendarCell, useCalendarGrid } from "react-aria";
 import { useCalendarState, type CalendarState } from "react-stately";
 import { ChevronLeft, ChevronRight } from "@/icons/leafen";
+import { i18next } from "@/i18n";
 import { activeDateLocale } from "./i18n";
 import { weekdayHeads } from "./dateWords";
 import { nativeCalendar } from "./nativeDate";
@@ -39,6 +40,14 @@ function DateCalendar({ value, focusedValue, onFocusChange, onPick, label, previ
   // the chosen week's boundaries. Public state policy methods provide these
   // differences; Aria still dispatches every key, focus and press operation.
   const state: CalendarState = { ...engine,
+    // A pick says nothing aloud: Notion's date pickers put no line in a live
+    // region when a day is chosen (seen 2026-12-05 twice, a page's date
+    // property and a table's date cell: only the month over the days is
+    // polite), and Aria's "Selected Date: …" comes from its own dictionary,
+    // English in most of the screen's languages. Its line is made from the
+    // value it reads here, so it reads none; the day chosen is told by its
+    // cell (isSelected, aria-selected) as before.
+    value: null,
     // Native filters select both stored endpoints; their two-step write
     // policy remains with the filter rather than a second range state.
     isSelected: isSelected ?? engine.isSelected,
@@ -52,9 +61,16 @@ function DateCalendar({ value, focusedValue, onFocusChange, onPick, label, previ
   // as Notion's date pickers (seen 2026-11-19 in a date cell's and an
   // automation's "Starting": "Nov 2026" over "Su Mo Tu We Th Fr Sa", "2026년
   // 11월" over "일 월 화 …", "Nov. 2026" over "So Mo Di …"; dateWords.ts).
-  const month = new Intl.DateTimeFormat(activeDateLocale(), { year: "numeric", month: "short", timeZone: state.timeZone })
+  const dateLocale = activeDateLocale();
+  const month = new Intl.DateTimeFormat(dateLocale, { year: "numeric", month: "short", timeZone: state.timeZone })
     .format(state.visibleRange.start.toDate(state.timeZone));
-  const heads = weekdayHeads(), weekDays = weekStart ? [...heads.slice(1), heads[0]] : heads;
+  // The heads in the language the month and the days are written in: English
+  // where the browser holds no writing for the screen's language and writes
+  // its dates in English (activeDateLocale — Chrome's Azerbaijani, Kazakh,
+  // Khmer …), rather than the catalog's heads over an English month.
+  const language = i18next.resolvedLanguage ?? i18next.language ?? "en";
+  const heads = weekdayHeads(dateLocale === "en-US" && !/^en\b/iu.test(language) ? "en" : language);
+  const weekDays = weekStart ? [...heads.slice(1), heads[0]] : heads;
   const previous = <CalendarControl props={{ ...prevButtonProps, "aria-label": previousLabel }} className={classes.shift}><ChevronLeft size="small" /></CalendarControl>;
   const next = <CalendarControl props={{ ...nextButtonProps, "aria-label": nextLabel }} className={classes.shift}><ChevronRight size="small" /></CalendarControl>;
   return <div {...calendarProps} className={classes.root}>
@@ -79,6 +95,20 @@ function CalendarControl({ props, className, children }: { props: Parameters<typ
   const ref = useRef<HTMLButtonElement>(null), { buttonProps } = useButton(props, ref);
   return <button {...buttonProps} ref={ref} type="button" className={className}>{children}</button>;
 }
+// A day is named by its date alone, written as the month over it is
+// (activeDateLocale), as Notion names its days ("5일 12월 (토요일)", seen
+// 2026-12-05 in a form's date question). Aria's own words around it ("Today, …
+// selected", "First available date") come from its dictionary, which lacks most
+// of the screen's languages and read them in English around a Vietnamese or
+// Hindi date; the chosen day is told by its cell's aria-selected and today by
+// aria-current, which a screen reader says in its own language.
+const dayNames = new Map<string, Intl.DateTimeFormat>();
+function dayName(date: CalendarDate, timeZone: string) {
+  const locale = activeDateLocale(), key = `${locale} ${timeZone}`;
+  let format = dayNames.get(key);
+  if (!format) dayNames.set(key, format = new Intl.DateTimeFormat(locale, { weekday: "long", year: "numeric", month: "long", day: "numeric", timeZone }));
+  return format.format(date.toDate(timeZone));
+}
 function DateCell({ date, state, className, marker, selectable }: {
   date: CalendarDate; state: CalendarState; className?: string; marker?: Record<string, string | undefined>; selectable: boolean;
 }) {
@@ -86,11 +116,13 @@ function DateCell({ date, state, className, marker, selectable }: {
   const outside = date.month !== state.visibleRange.start.month;
   // Adjacent-month days remain selectable in the native six-row picker.
   const { cellProps, buttonProps, isSelected, isFocused, isUnavailable, formattedDate } = useCalendarCell({ date }, state, ref);
+  const isToday = date.compare(today(getLocalTimeZone())) === 0;
   return <div {...cellProps} style={{ display: "contents" }}>
     <button {...buttonProps} ref={ref} type="button" disabled={!selectable} className={className}
+      aria-label={dayName(date, state.timeZone)} aria-current={isToday ? "date" : undefined}
       data-date={date.toString()} data-date-day={date.toString()} data-outside={outside ? "true" : undefined}
       data-selected={isSelected ? "true" : undefined} data-focused={isFocused ? "true" : undefined} data-unavailable={isUnavailable ? "true" : undefined}
-      data-today={date.compare(today(getLocalTimeZone())) === 0 ? "true" : undefined} {...marker}>
+      data-today={isToday ? "true" : undefined} {...marker}>
       {formattedDate}
     </button>
   </div>;

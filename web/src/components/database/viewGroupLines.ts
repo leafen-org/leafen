@@ -1,4 +1,5 @@
 import { rowAfterInRun } from "@/lib/dragReorderOwnPlace";
+import { mapItems } from "@/lib/rowsReplaced";
 
 /**
  * A grouped view's line of a row: the row under one of its groups. A row
@@ -45,6 +46,7 @@ export function chosenRowsOf(chosen: Iterable<string>): ReadonlySet<string> {
  * it is. The same set while each is a line shown.
  */
 export function chosenAsLines(chosen: ReadonlySet<string>, lines: readonly string[]): ReadonlySet<string> {
+  if (!chosen.size) return chosen;
   const shown = new Set(lines);
   if ([...chosen].every((id) => shown.has(id))) return chosen;
   const first = new Map<string, string>();
@@ -90,6 +92,11 @@ export function linesMoved(carried: readonly string[], target: string) {
   return { rowIds, targetId: lineRowId(target), to, groupOf: (rowId: string) => groups.get(rowId), landed: rowIds.map((rowId) => groupLine(to, rowId)) };
 }
 
+/** A view's line read as a row's: its line's name, parent and depth. */
+type LineRead = { line: string; parentId: string | null; depth: number };
+/** What a view's lines read as rows, kept for each list of lines (viewLinesDrag). */
+export type LinesReadKept<Line> = { read: WeakMap<readonly Line[], readonly (LineRead | undefined)[]>; shown: WeakMap<readonly LineRead[], readonly string[]> };
+
 /**
  * How a view's rows are dragged by their lines — a table's, a list's: `rowOf`
  * reads each of its lines (`lines`, in order) that is a row's, its line's
@@ -99,16 +106,25 @@ export function linesMoved(carried: readonly string[], target: string) {
  * `shown` are the rows' lines in order.
  */
 export function viewLinesDrag<Line extends { kind: string; depth?: number }>(lines: readonly Line[],
-  rowOf: (line: Line, index: number) => { line: string; parentId: string | null; depth: number } | undefined, chosen: ReadonlySet<string>) {
-  const read = lines.map(rowOf), rows = read.flatMap((row) => row ? [row] : []);
-  const run = lines.map((line, index) => { const row = read[index]; return row ? { kind: "row", item: { row: { id: row.line }, depth: row.depth } } : line; });
+  rowOf: (line: Line, index: number) => LineRead | undefined, chosen: ReadonlySet<string>, kept?: LinesReadKept<Line>) {
+  // Kept (a rowOf that reads the line alone), a list of lines spliced from one read (rows another session put in) is
+  // read again for the lines put in alone (mapItems), and its rows' lines too where every line is a row's; what only
+  // a drag reads is worked out at the drag (2026-12-05: each change a CSV merged into a table of 50,000 rows read
+  // every line again, some 12 ms of each on the slower device).
+  const read = kept ? mapItems(lines, kept.read, (line) => rowOf(line, -1)) : lines.map(rowOf);
+  const allRows = read.every(Boolean);
+  let rows: readonly LineRead[] | null = null, run: Parameters<typeof rowAfterInRun>[0] | null = null;
+  const rowsOf = () => rows ??= allRows ? read as readonly LineRead[] : read.flatMap((row) => row ? [row] : []);
   let asked: { source: string; rows: ReadonlySet<string> } | null = null;
-  const carry = (source: string) => chosenLinesCarried(rows, chosen, source);
+  const carry = (source: string) => chosenLinesCarried(rowsOf(), chosen, source);
   return {
-    shown: rows.map(({ line }) => line),
+    shown: kept && allRows ? mapItems(read as readonly LineRead[], kept.shown, ({ line }) => line) : rowsOf().map(({ line }) => line),
     /** The line at `index` among the view's lines, where it is a row's. */
     lineAt: (index: number) => read[index]?.line,
-    next: (source: string) => rowAfterInRun(run, source),
+    next: (source: string) => rowAfterInRun(run ??= lines.map((line, index) => {
+      const row = read[index];
+      return row ? { kind: "row", item: { row: { id: row.line }, depth: row.depth } } : line;
+    }), source),
     carry,
     /** Whether a dragged line may land beside a line of row `rowId`: not one of the rows it carries. */
     takes(source: string, rowId: string) {

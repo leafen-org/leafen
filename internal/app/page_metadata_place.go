@@ -34,12 +34,19 @@ func pageMetadataPlaceRefusal(
 			return pagePlace{}, refusedPlace(fenced, "Trash is being emptied: try again once it's done", true, false), err
 		}
 	}
-	if refusal, err := pageMetadataGuestRefusal(app, actorID, authorization, input); err != nil || refusal != nil {
-		return pagePlace{}, refusal, err
-	}
-	// Sent to the trash, it leaves the page it is in (pageLeavingAboveRefusal); moved, below.
-	if refusal, err := pageLeavingAboveRefusal(app, actorID, page, input.InTrash && !page.GetBool("in_trash")); err != nil || refusal != nil {
-		return pagePlace{}, refusal, err
+	// A person's own rules, which Leafen's own upkeep, at work with the
+	// system's authority, doesn't keep (page_metadata_upkeep.go): the page
+	// above a member's database is closed to the workspace's owner it works
+	// under, and the trash's retention failed there again and again
+	// (2026-12-05).
+	if !pageMetadataUpkeep(subject) {
+		if refusal, err := pageMetadataGuestRefusal(app, actorID, authorization, input); err != nil || refusal != nil {
+			return pagePlace{}, refusal, err
+		}
+		// Sent to the trash, it leaves the page it is in (pageLeavingAboveRefusal); moved, below.
+		if refusal, err := pageLeavingAboveRefusal(app, actorID, page, input.InTrash && !page.GetBool("in_trash")); err != nil || refusal != nil {
+			return pagePlace{}, refusal, err
+		}
 	}
 	var destinationPage *core.Record
 	// A page goes to its new parent's place, or at the top to the teamspace

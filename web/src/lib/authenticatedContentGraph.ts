@@ -10,8 +10,9 @@ import {
   type GraphRow,
 } from "@/contentGraph";
 import { collectContentGraphPages } from "@/lib/contentGraphCollection";
+import { noteChangesRead } from "@/lib/changesReadPace";
 import { rememberDataSourceUntitledRowNames } from "@/lib/untitledRowNames";
-import { placesById, replaceItems } from "@/lib/rowsReplaced";
+import { moveItems, placesById, replaceItems } from "@/lib/rowsReplaced";
 import { noteWordsRead } from "@/lib/pageWordsWithBlocks";
 import type { Session } from "@/types";
 
@@ -110,8 +111,11 @@ export type ContentGraphRowChanges = { rows: GraphRow[]; gone: string[]; databas
  * and again for a sort they set; 2026-11-25: one paragraph added there, some
  * 7 seconds on a NAS-class server for a page of 5,000 rows).
  */
-export function collectContentGraphChanges(session: Session, pageId: string, since: number, shouldContinue = () => true) {
-  return collectChanges(session, pageId, api.contentGraph(session, pageId, null, { since }), shouldContinue);
+export async function collectContentGraphChanges(session: Session, pageId: string, since: number, shouldContinue = () => true) {
+  const read = await collectChanges(session, pageId, api.contentGraph(session, pageId, null, { since }), shouldContinue);
+  // How many rows it brought sets when the next read goes (lib/changesReadPace.ts).
+  if (read) noteChangesRead(pageId, read.changes ? read.changes.rows.length + read.changes.gone.length : read.graph.rows.length, read.snapshotRevision - since);
+  return read;
 }
 
 /** Another page a page shows rows of, and the position of its changes the page shows. */
@@ -183,10 +187,10 @@ export function changesShowOtherSources(graph: ContentGraph, { databases }: Cont
 
 /**
  * `graph` with its rows changed as read, in the order a whole read gives
- * them: rows changed where they stand are replaced in place
- * (lib/rowsReplaced.ts), so only they are worked out again. Its databases
- * and its blocks read with them replace its own, each item kept that reads
- * the same.
+ * them: rows changed where they stand are replaced in place, and rows gone,
+ * moved or new are taken out and put in at their places (lib/rowsReplaced.ts),
+ * so only they are worked out again. Its databases and its blocks read with
+ * them replace its own, each item kept that reads the same.
  */
 export function withChangedRows(shown: ContentGraph, { rows, gone, databases, blocks }: ContentGraphRowChanges): ContentGraph {
   const keptBlocks = blocks ? keptWhereSame(shown.blocks, blocks) : shown.blocks;
@@ -201,11 +205,47 @@ export function withChangedRows(shown: ContentGraph, { rows, gone, databases, bl
   if (rows.length === 0 && gone.length === 0) return graph;
   const inPlace = gone.length === 0 ? rowsChangedInPlace(graph.rows, rows) : null;
   if (inPlace) return { ...graph, rows: replaceItems(graph.rows, inPlace) };
+  return { ...graph, rows: rowsSplicedIn(graph.rows, rows, gone) ?? rowsSorted(graph.rows, rows, gone) };
+}
+
+/**
+ * The rows shown less those gone and those read, with those read put in at
+ * their places among the rest, kept as spliced from the rows shown
+ * (lib/rowsReplaced.ts): what is worked out from the rows is worked out
+ * again for those alone, as for a row made here. A row both read and gone
+ * stays, as read. Made whole again, every row's page, place and lines were
+ * worked out anew for each change heard while a CSV of 20,000 rows was
+ * merged into a database of 50,000: a long task of some 170 ms about every
+ * quarter second, the tab answering a press late throughout (2026-12-05).
+ * None when a row put in doesn't stand in a whole read's order between the
+ * rows beside it, as among rows shown out of that order.
+ */
+function rowsSplicedIn(shown: readonly GraphRow[], read: readonly GraphRow[], gone: readonly string[]): GraphRow[] | null {
+  const byId = (row: GraphRow) => row.id;
+  const places = placesById(shown, byId);
+  const coming = new Map(read.map((row) => [row.id, row]));
+  const removed = new Set<number>();
+  for (const id of [...gone, ...coming.keys()]) {
+    const place = places.get(id);
+    if (place !== undefined) removed.add(place);
+  }
+  const next = moveItems(shown, [...removed], [...coming.values()], (row, other) => compareGraphOrder(row, other) < 0);
+  const placed = placesById(next, byId);
+  for (const id of coming.keys()) {
+    const place = placed.get(id);
+    if (place === undefined || (place > 0 && compareGraphOrder(next[place - 1], next[place]) >= 0)
+      || (place + 1 < next.length && compareGraphOrder(next[place], next[place + 1]) >= 0)) return null;
+  }
+  return next;
+}
+
+/** The rows shown with those read in, less those gone, sorted as a whole read gives them. */
+function rowsSorted(shown: readonly GraphRow[], rows: readonly GraphRow[], gone: readonly string[]): GraphRow[] {
   const fresh = new Map(rows.map((row) => [row.id, row]));
   const left = new Set(gone);
   let reorder = false;
   const next: GraphRow[] = [];
-  for (const row of graph.rows) {
+  for (const row of shown) {
     if (left.has(row.id)) continue;
     const read = fresh.get(row.id);
     if (!read) {
@@ -221,7 +261,7 @@ export function withChangedRows(shown: ContentGraph, { rows, gone, databases, bl
     next.push(...fresh.values());
   }
   if (reorder) next.sort(compareGraphOrder);
-  return { ...graph, rows: next };
+  return next;
 }
 
 /**

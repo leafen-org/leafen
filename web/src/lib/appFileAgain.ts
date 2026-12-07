@@ -1,5 +1,5 @@
 import { reloadKeepingPlace } from "./reloadKeepingPlace";
-import { serverSaysAwayNow } from "./serverAnswers";
+import { serverHealthForPress, serverSaysAwayNow } from "./serverAnswers";
 
 // A file of the app's that failed to load in a page is fetched again only by
 // a new load of the page: a browser keeps a module it couldn't fetch as
@@ -11,24 +11,23 @@ import { serverSaysAwayNow } from "./serverAnswers";
 // nothing while a reload opened the page; and the first screen's language
 // that didn't come drew every word as its key, with no way on.
 
-// A press of "다시 시도": how long it waits to hear the server is away before
-// it loads the page again all the same, how long it shows it is trying at
-// least, and how long a load again that hasn't taken the page yet (its
-// address not answering) keeps the press before it can be pressed again.
-const PRESS_WAIT_MS = 1_500;
+// A press of "다시 시도": how long it shows it is trying at least, and how
+// long a load again that hasn't taken the page yet (its address not
+// answering) keeps the press before it can be pressed again.
 const PRESS_SHOWN_MS = 600;
 const PRESS_STAYS_MS = 10_000;
 
 const wait = (ms: number) => new Promise<void>((done) => { setTimeout(done, ms); });
 
 /**
- * Whether the server said it is away within a press's wait. A question this
- * page asked that hears nothing at all says nothing of the server — this
- * page's own requests may be what is stuck, which a new load asks anew
- * (serverHealthOrSilence) — and neither does one still out when the wait is.
+ * Whether the server said it is away within a press's wait
+ * (serverHealthForPress). A question this page asked that hears nothing at
+ * all says nothing of the server — this page's own requests may be what is
+ * stuck, which a new load asks anew — and neither does one still out when
+ * the wait is.
  */
 async function serverSaidAway(): Promise<boolean> {
-  return Promise.race([serverSaysAwayNow(), wait(PRESS_WAIT_MS).then(() => false)]);
+  return await serverHealthForPress() === "away";
 }
 
 /**

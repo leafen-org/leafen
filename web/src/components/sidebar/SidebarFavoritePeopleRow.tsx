@@ -87,7 +87,7 @@ export function SidebarFavoritePeopleRow({ page, link, session }: { page: Page; 
           </button>
           <span className={treeStyles.treeIcon} data-tree-icon="true"><PageIconGlyph page={page} size={18} /></span>
         </span>
-        <span id={titleId} className={treeStyles.treeTitle} data-tree-title="true" {...ownWords()}>{name}</span>
+        <span id={titleId} className={treeStyles.treeTitle} data-tree-title="true" {...ownWords("words", name)}>{name}</span>
         <span className={treeStyles.treeActions}>
           <button ref={moreRef} type="button" className={treeStyles.iconBtn} aria-label={t("pageTreeItem:openActions", { title: name })}
             onClick={(event) => { event.stopPropagation(); setMenu(treeMenuPoint(event)); }}>

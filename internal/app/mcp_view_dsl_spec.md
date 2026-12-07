@@ -84,12 +84,16 @@ or new lines, property names in double quotes, keywords in any case.
   `warnings` say so.
 - `FORM CLOSE`, `FORM OPEN`, `FORM ANONYMOUS true|false`,
   `FORM PERMISSIONS none|comment_only|reader|read_and_write|editor`.
+  `FORM ANONYMOUS` is the form share menu's anonymous responses switch, as
+  Notion's `anonymous_submissions` is: answers are kept without who sent
+  them, whoever the form is open to, and it holds while the form is closed.
 - `FORM QUESTIONS "Property" [AS "question"] [REQUIRED] [MAX 2] [DROPDOWN], "Property"`
   — the questions a form asks, in order, as fetch's `questions` lists them: a
   question keeps its name unless AS gives it one; MAX is how many a
   multi-select, person, relation or files question takes; DROPDOWN shows a
   choice question's options in a menu. A form first given questions opens to
-  the workspace's members.
+  the workspace's members. A new form asks its title alone, named "Title",
+  until FORM QUESTIONS or a person on the screen gives it more.
 
 Several FILTERs are kept as one "and" of all their conditions, as fetch's
 `advancedFilter` reads them back: each condition with Notion's operator

@@ -201,10 +201,23 @@
 :global([data-phone="true"]) .pageStarter {
   display: none;
 }
+/* One line, as Notion's: the pills it has no room for go into "⋯"
+   (pageStarterFold.ts), drawn out of the flow, unseen, so their width still
+   reads. */
 .pageStarterPrimary {
   display: flex;
-  flex-wrap: wrap;
   gap: 8px;
+  min-width: 0;
+}
+/* A pill keeps its width: the first stays whole past a column too narrow
+   for it, as Notion's. */
+.pageStarterPrimary > * {
+  flex: none;
+}
+.pageStarterPrimary > [data-page-starter-folded] {
+  position: absolute;
+  visibility: hidden;
+  pointer-events: none;
 }
 .pageStarterMore {
   display: flex;
@@ -421,8 +434,10 @@ div.pageStarterMenu {
    them from before (⌘A's first press, a drag) is hidden, as Notion's. Its
    text's own boxes take the highlight their words read: a held block's
    state over "*" restyled all of it each time it was held or let go
-   (2026-11-12: about 60 ms for a table of 30 rows by 40 properties). */
-:global(.ProseMirror) [data-block-id][data-selected="true"] .editable {
+   (2026-11-12: about 60 ms for a table of 30 rows by 40 properties). A block
+   held over such a highlight says so (BlockFrame's data-hides-text): read
+   from the hold itself, every line of a held toggle was restyled. */
+:global(.ProseMirror) [data-block-id][data-hides-text] .editable {
   --text-selection: transparent;
 }
 
@@ -657,26 +672,18 @@ div.pageStarterMenu {
 /* A row holding an open picker, menu or card rises over the rows after it,
    which the picker hangs over: any open dialog, menu or list inside it, as
    a database's toolbar menus (2026-10-13: they went under the next block),
-   or what marks itself as hanging out of its block. A database's row looks
-   into itself only while a window, menu or tip is open on the page
-   (overlayLayer's body[data-layer-open]; its own that open in it, as the
-   template chooser, are such layers): looked into at every change in it,
-   the browser went through its whole table again — some 12,000 elements
-   for a table of 30 rows by 40 properties, 6.5 ms a focus move (2026-11-15).
-   So does a row a database stands in (a toggle's, a column group's, a
-   callout's: databaseBlockRowMarks' data-holds-database), where each row
-   put in the table had the browser look through it all again; what opens
-   in its other blocks is such a layer too, or opens outside the row (the
-   person card and the date editor, on the page's body). The mark names
-   the rows it gates (body[data-layer-open] .blockRow), never every element
-   (body[data-layer-open] *): with `*` the browser worked out every element
-   of the page again at each first layer opened and last closed, the
-   closing icon picker's 7,300 among them, 100 ms of the icon's pick at CPU
-   ×2 (2026-11-18). */
-.blockRow:not([data-type="inline_database"], [data-holds-database]):has(.pageLinkPicker, .pastedUrlMenu, .inlinePersonMenu, .syncedPlacesMenu,
-  [data-date-mention-editor], [role="dialog"], [role="menu"], [role="listbox"], [data-block-overlay]),
-.blockRow:is([data-type="inline_database"], [data-holds-database]):where(body[data-layer-open] .blockRow):has(.pageLinkPicker, .pastedUrlMenu,
-  .inlinePersonMenu, .syncedPlacesMenu, [data-date-mention-editor], [role="dialog"], [role="menu"], [role="listbox"], [data-block-overlay]) {
+   or what marks itself as hanging out of its block. A database's row, and
+   a row a database stands in (a toggle's, a column group's, a callout's:
+   databaseBlockRowMarks' data-holds-database), rises so only while a
+   window, menu or tip is open on the page (overlayLayer's
+   body[data-layer-open]); what opens in its other blocks is such a layer
+   too, or opens outside the row (the person card and the date editor, on
+   the page's body). What a row holds is told by blockHolderMarks.ts
+   (data-holds-overlay), not looked for with ":has()": the browser looked
+   through a whole table at every change in it (2026-11-15), and through all
+   a top block holds at each element put in or taken out anywhere in it
+   (2026-12-06, a toggle of 30,000 lines). */
+.blockRow[data-holds-overlay] {
   z-index: 50;
 }
 /* A top block is laid out and painted on its own, so a block coming or going
@@ -685,14 +692,12 @@ div.pageStarterMenu {
    1,031-block page of pictures at CPU ×2: 23.5 ms before painting, 5.8 so).
    It stands over the blocks before it as its row did (z-index 1). One that
    holds what is placed on the screen itself rather than in it — an open
-   picker, menu, card or tip, a database's menus — is left as it was, as such
-   a box would place them in itself, and its row rises as above. A
-   database's own block, which always holds its view or its one line, and a
-   block a database stands in, are left as they are without being looked
-   into (above). */
-.blockGroup[data-depth="0"]:not([data-block-type="inline_database"], [data-holds-database]):not(:has(.pageLinkPicker, .pastedUrlMenu, .inlinePersonMenu, .syncedPlacesMenu,
-  [data-date-mention-editor], [role="dialog"], [role="menu"], [role="listbox"], [role="tooltip"], [data-block-overlay],
-  [data-inline-database-wrapper], [data-database-view])) {
+   picker, menu, card or tip, a database's menus or view — is left as it was
+   (blockHolderMarks.ts' data-holds-placed), as such a box would place them
+   in itself, and its row rises as above. A database's own block, which
+   always holds its view or its one line, and a block a database stands in,
+   are left as they are. */
+.blockGroup[data-depth="0"]:not([data-block-type="inline_database"], [data-holds-database], [data-holds-placed]) {
   contain: layout style;
   z-index: 1;
 }
@@ -798,9 +803,13 @@ div.pageStarterMenu {
   100% { opacity: 0; }
 }
 /* Inside a selected block, a selected child adds no wash of its own: one
-   layer over both, as Notion's (seen 2026-11-01). */
+   layer over both, as Notion's (seen 2026-11-01). A simple table's table and
+   a view's grid are named here by their column count before their role: a
+   block chosen or let go restyles what these rules name inside it, and the
+   browser goes by the first attribute named, "role" being on every block's
+   own boxes (2026-12-06: half of choosing a toggle of 3,000 lines). */
 .blockGroup[data-selected="true"] .blockGroup[data-selected="true"] > .selectionHalo,
-.blockGroup[data-selected="true"] .blockGroup[data-selected="true"] :is([data-database-view] > :is([data-database-chrome], [data-view-type]), [data-structured-table] [role="table"])::after {
+.blockGroup[data-selected="true"] .blockGroup[data-selected="true"] :is([data-database-view] > :is([data-database-chrome], [data-view-type]), [data-structured-table] [aria-colcount][role="table"])::after {
   display: none;
 }
 /* A run block's is 1px inside where another of its run runs on above or
@@ -923,8 +932,10 @@ div.pageStarterMenu {
    of columns from the text's start, over a 700px column). A view looks into
    itself (":has()") only while its block is chosen: matched from the view
    first, the look ran through the whole table at each row it put in or took
-   out (2026-11-13). */
-.blockGroup[data-block-type="inline_database"][data-selected="true"] [data-database-view] > [data-view-type="board"]:where(.blockGroup[data-selected="true"] *):has([data-board-scroll])::after {
+   out (2026-11-13). That check names the view itself, not "*": with "*" a
+   block chosen or let go restyled everything inside it, a toggle of 30,000
+   lines for some 20 seconds (2026-12-06). */
+.blockGroup[data-block-type="inline_database"][data-selected="true"] [data-database-view] > [data-view-type="board"]:where(.blockGroup[data-selected="true"] [data-view-type]):has([data-board-scroll])::after {
   display: none;
 }
 .blockGroup[data-block-type="inline_database"][data-selected="true"] [data-database-view] > [data-view-type="board"] [data-board-scroll] {
@@ -949,13 +960,13 @@ div.pageStarterMenu {
    cut at the page's edges where its scroller is (Notion's, seen 2026-11-11 at
    1191px: from 368 to the scroller's end at 1173, from its edge at 267 once
    scrolled sideways). */
-.blockGroup[data-block-type="inline_database"][data-selected="true"] [data-database-view] > [data-view-type]:where(.blockGroup[data-selected="true"] *):has([data-table-scroll][data-page-wide="true"])::after {
+.blockGroup[data-block-type="inline_database"][data-selected="true"] [data-database-view] > [data-view-type]:where(.blockGroup[data-selected="true"] [data-view-type]):has([data-table-scroll][data-page-wide="true"])::after {
   display: none;
 }
-.blockGroup[data-block-type="inline_database"][data-selected="true"] [data-table-scroll][data-page-wide="true"] > [role="grid"] {
+.blockGroup[data-block-type="inline_database"][data-selected="true"] [data-table-scroll][data-page-wide="true"] > [aria-colcount][role="grid"] {
   position: relative;
 }
-.blockGroup[data-block-type="inline_database"][data-selected="true"] [data-table-scroll][data-page-wide="true"] > [role="grid"]::after {
+.blockGroup[data-block-type="inline_database"][data-selected="true"] [data-table-scroll][data-page-wide="true"] > [aria-colcount][role="grid"]::after {
   position: absolute;
   inset-block: 2px 0;
   inset-inline: calc(var(--table-gutter-width) - 6px) 0;
@@ -1010,10 +1021,10 @@ div.pageStarterMenu {
 .blockGroup[data-block-type="table"] > .selectionHalo {
   display: none;
 }
-.blockGroup[data-block-type="table"][data-selected="true"] [data-structured-table] [role="table"] {
+.blockGroup[data-block-type="table"][data-selected="true"] [data-structured-table] [aria-colcount][role="table"] {
   position: relative;
 }
-.blockGroup[data-block-type="table"][data-selected="true"] [data-structured-table] [role="table"]::after {
+.blockGroup[data-block-type="table"][data-selected="true"] [data-structured-table] [aria-colcount][role="table"]::after {
   position: absolute;
   inset: 1.5px;
   z-index: 2;
@@ -5373,6 +5384,22 @@ button.fileInfo:focus-visible::after { content: ""; position: absolute; inset: 0
 .columnResize + .column .blockRow:not(.column .blockRow .blockRow) > .gutter::after {
   display: none;
 }
+/* So does an embed's or an inline database's reach before its row
+   (EditorBlocks .blockGroup::before), and the handles' own room down a tall
+   block's height under them (EditorBlockHandles .gutter) takes none of the
+   gap's presses but on the handles: they took the gap's press beside an
+   embed, which chose that embed, where Notion's chooses the list (seen
+   2026-12-06 in Chrome 1440 in two tabs, a letter typed after going
+   nowhere). */
+.columnResize + .column .blockGroup:is([data-block-type="embed"], [data-block-type="inline_database"]):not(.column .blockGroup .blockGroup)::before {
+  display: none;
+}
+.columnResize + .column .blockRow:not(.column .blockRow .blockRow) > .gutter {
+  pointer-events: none;
+}
+.columnResize + .column .blockRow:not(.column .blockRow .blockRow) > .gutter > * {
+  pointer-events: auto;
+}
 .columnControls {
   position: absolute;
   top: -22px;
@@ -6289,6 +6316,22 @@ button.fileInfo:focus-visible::after { content: ""; position: absolute; inset: 0
 /* A long name — Korean's page mention item — stays on the row's one line
    and ends in "…", so every row keeps Notion's 32px. */
 .slashNameText {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* A row's name stays whole and its "· 데이터베이스" gives way first, cut
+   with "…" on the same line, its "New" kept, as Notion's (read 2026-12-05:
+   its name keeps its width, its "·" and group shrink with an ellipsis, its
+   "New" holds) — a long translated name ("Gösterge paneli görünümü · Ve…")
+   is read whole; a name wider than the row itself is cut at the row's end. */
+.slashItem .slashNameText {
+  flex: 0 0 auto;
+  max-width: 100%;
+}
+.slashItem .slashGroupSuffix {
+  flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;

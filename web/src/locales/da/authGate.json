@@ -3,6 +3,7 @@
   "pageWallTitle": "Du er næsten klar!",
   "pageWall": "Log ind for at se denne side i <name>{{workspace}}</name>",
   "pageWallShareHint": "Hvis nogen har delt denne side på nettet, så bed dem om linket, de fik fra “Kopiér link” i delingsvinduet.",
+  "pageWallInviteHint": "Et gæsteinvitationslink åbner kun i sin helhed, når delen fra “#invitation=” og frem er med.",
   "providerNotReady": "Login-udbyderen til sociale medier er ikke klar endnu",
   "signupRestricted": "Tilmelding på denne server er lukket efter administratorens politik. For at få en invitation skal du spørge en administrator eller den person, der fortalte dig om denne server.",
   "signupClosedWhoMay": "Tilmelding på denne server er lukket: Kun en inviteret adresse eller en tilladt virksomhedsadresse kan oprette en konto. For at få en invitation skal du spørge administratoren.",
@@ -26,7 +27,8 @@
   "nameInvitationExpired": "Denne invitation er mere end 7 dage gammel. Bed den person, der inviterede dig, om en ny.",
   "nameInvitationUnknown": "Denne invitation kan ikke findes. Kontrollér, at hele linket blev kopieret, eller bed den person, der inviterede dig, om en ny.",
   "inviteLinkOff": "Dette invitationslink er blevet deaktiveret. Bed den person, der sendte det, om et nyt.",
-  "inviteLinkUnknown": "Dette invitationslink kan ikke findes. Det er muligvis blevet erstattet af et nyt. Bed den person, der sendte det, om det aktuelle link.",
+  "inviteLinkUnknown": "Dette invitationslink kunne ikke findes. Kontroller, at du kopierede hele linket. Det kan også være blevet erstattet af et nyt: spørg den person, der sendte det, om det aktuelle link.",
+  "inviteLinkCut": "Denne adresse er et invitationslink uden delen efter “#”. Et invitationslink åbner kun i sin helhed: åbn hele det link, du har fået, eller bed den person, der sendte det, om at sende det igen.",
   "invitationWorkspaceDeleted": "Invitationens arbejdsområde er blevet slettet.",
   "invitationMemberAddsStopped": "Denne server tillader ikke, at arbejdsområder tilføjer medlemmer lige nu, så denne invitation kan ikke bruges. Kontakt serverens administrator.",
   "sessionEnded": "Dit login er udløbet eller blevet afsluttet. Log ind igen for at komme tilbage til der, hvor du var.",
@@ -144,7 +146,7 @@
     "agentIntro": "<client>{{client}}</client> anmoder om at oprette forbindelse til Leafen som dig",
     "access": "I de valgte arbejdsområder kan den gøre alt, hvad du kan, som dig: læse, redigere og, hvis du er administrator, administrere. Arbejdsområder, du ikke vælger, forbliver skjulte.",
     "agentAccess": "Den fungerer som dig og kan alt, hvad du kan i Leafen, i alle dine arbejdsområder – læse, redigere og, hvis du er administrator, administrere – og dit navn står på det, den ændrer. Du kan til enhver tid afbryde forbindelsen i Leafens indstillinger.",
-    "agentAccessGuest": "Den fungerer som dig, en gæst her: kun på de sider, der er delt med dig, læser og redigerer den så langt, som du må, og dit navn står på det, den ændrer. For at afbryde forbindelsen skal du bede den om det.",
+    "agentAccessGuest": "Den arbejder som dig, en gæst her: kun på de sider, der er delt med dig, og læser og redigerer kun så langt, du har adgang. Dit navn står på det, den ændrer. Du kan til enhver tid afbryde den i Leafens indstillinger.",
     "agentRefusedGuest": "Du er gæst her, og organisationen, der delte sider med dig, har slået gæsters agenter fra, så en af dine agenter ikke kan oprette forbindelse. En administrator i organisationen kan slå dem til igen.",
     "workspacesLegend": "Arbejdsområder, der skal forbindes",
     "moreWorkspaces": "Vis flere arbejdsområder",
@@ -409,6 +411,8 @@
   "setupRestorePlaceUnreadable": "Kunne ikke læse det sted. Kontrollér adressen eller stien og loginoplysningerne.",
   "setupRestorePlaceInvalid": "Angiv stedet, hvor backupperne ligger. En mappe angives med sin fulde sti.",
   "setupRestoreUnavailable": "Den backup kan ikke åbnes, eller også indeholder den ikke det, listen angiver.",
+  "setupRestorePrimarySending": "Den gamle server, der skriver denne replika, sender stadig ændringer til den, så den blev ikke overtaget. Når overtagelsen er sket, gemmer den server ikke flere ændringer. Stop den først, og prøv igen, eller vælg “Overtag alligevel”.",
+  "setupRestoreTakeOverAnyway": "Overtag alligevel",
   "setupRestoreEarlierLeafen": "Den backup er fra en tidligere version af Leafen, som denne version ikke åbner. Start i stedet forfra her, og flyt derefter dens arbejdsområder over ét ad gangen: opret et nyt arbejdsområde her, og start det med »Flyt fra en anden server«, og indsæt derefter dens kode i den tidligere Leafens indstillinger for arbejdsområde under Flyt dette arbejdsområde.",
   "setupRestoreNewerLeafen": "Den backup er fra en nyere version af Leafen end denne. Installér den version eller en senere, og gendan den derefter.",
   "setupRestoreAgentOpen": "Overlad det til en agent",
@@ -500,5 +504,15 @@
   "twoStepConfirmCta": "Bekræft og fortsæt",
   "twoStepRecoveryTitle": "Gem disse genoprettelseskoder",
   "twoStepRecoveryBody": "Hvis du mister godkendelsesappen, logger hver kode dig ind én gang i stedet for appens kode. Opbevar dem et andet sted end på denne enhed.",
-  "twoStepContinue": "Fortsæt"
+  "twoStepContinue": "Fortsæt",
+  "providerChoice": {
+    "title": "En konto har denne adresse",
+    "body": "En konto på denne server har {{email}}, men det er endnu ikke blevet bekræftet, at adressen er dens.",
+    "account": "Log ind på den konto",
+    "accountHelp": "Hvis den er din, skal du logge ind på den én gang med dens kode, adgangskode eller adgangsnøgle. Den måde, du lige har brugt, knyttes til den, og dens andre enheder forbliver logget ind.",
+    "newAccount": "Opret en ny konto",
+    "newAccountHelp": "Den anden konto forbliver uændret; kun denne adresse flyttes over til den nye.",
+    "signInNotice": "Log ind på kontoen med {{email}}. Når du har gjort det, knyttes den måde, du lige har brugt, til den.",
+    "otherAccount": "Det er en anden konto. Log ind på kontoen med {{email}}, eller opret en ny konto."
+  }
 }

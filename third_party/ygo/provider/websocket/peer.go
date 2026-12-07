@@ -46,6 +46,8 @@ type peer struct {
 	identity            any           // ConnectionConfig.Identity, handed to OnPeerUpdate and (Leafen fork) with its stateless messages; set and read on the read loop
 	hocuspocusFraming   bool          // #104: docName-prefixed framing for this connection
 	inputClosed         atomic.Bool   // a close is queued or sent; the read loop drops input from then on
+	name                string        // ConnectionConfig.Name: who opened it, in the server's warnings (Leafen fork)
+	inbound             inboundKinds  // what the peer sent, by kind, for those warnings; read loop only (Leafen fork)
 
 	// awarenessState rewrites each awareness state this peer sends before the
 	// room applies it (ConnectionConfig.AwarenessState; Leafen fork).
@@ -123,10 +125,13 @@ func (p *peer) handleMessage(data []byte) {
 			return
 		}
 		if p.awarenessState != nil {
-			if awBytes, err = rewriteAwarenessStates(awBytes, p.awarenessState); err != nil {
+			if awBytes, err = rewriteAwarenessStates(awBytes, p.awarenessState, p.room.awareness.Meta); err != nil {
 				p.server.log().Debug("discarded malformed awareness frame",
 					"room", p.roomName, "err", err)
 				return
+			}
+			if awBytes == nil {
+				return // nothing in it was news to the room
 			}
 		}
 		res, err := p.applyAwareness(awBytes)
@@ -532,14 +537,24 @@ func (p *peer) sendCloseFrame() {
 
 // rewriteAwarenessStates (Leafen fork) answers an awareness update with each
 // client's state as rewrite answers it; a nil answer is that client removed.
-func rewriteAwarenessStates(payload []byte, rewrite func([]byte) []byte) ([]byte, error) {
+// An entry no newer than the room's clock for its client (known) is left out
+// first, and nil answers an update left with none: a y-websocket client sends
+// on every awareness change it hears, others' and the room's own, and such an
+// entry is no news, which the room drops by its clock — but rewritten, a
+// state without what rewrite keeps (the room's own announcements) came as
+// that client removed at its clock, which the room takes as news: for its own
+// client it moved its clock on and sent its state again, which every such
+// peer sent back, without end (2026-12-06: three readers on one page sent
+// some 520 awareness messages each within a second and were disconnected).
+func rewriteAwarenessStates(payload []byte, rewrite func([]byte) []byte,
+	known func(clientID uint64) (awareness.ClientMeta, bool)) ([]byte, error) {
 	dec := encoding.NewDecoder(payload)
 	n, err := dec.ReadVarUint()
 	if err != nil {
 		return nil, err
 	}
 	enc := encoding.NewEncoder()
-	enc.WriteVarUint(n)
+	kept := uint64(0)
 	for i := uint64(0); i < n; i++ {
 		clientID, err := dec.ReadVarUint()
 		if err != nil {
@@ -553,16 +568,25 @@ func rewriteAwarenessStates(payload []byte, rewrite func([]byte) []byte) ([]byte
 		if err != nil {
 			return nil, err
 		}
+		if meta, ok := known(clientID); ok && clock <= meta.Clock {
+			continue
+		}
 		if string(state) != "null" {
 			if state = rewrite(state); state == nil {
 				state = []byte("null")
 			}
 		}
+		kept++
 		enc.WriteVarUint(clientID)
 		enc.WriteVarUint(clock)
 		enc.WriteVarBytes(state)
 	}
-	return enc.Bytes(), nil
+	if kept == 0 {
+		return nil, nil
+	}
+	out := encoding.NewEncoder()
+	out.WriteVarUint(kept)
+	return append(out.Bytes(), enc.Bytes()...), nil
 }
 
 // applyAwareness applies an awareness frame from this peer, recording which

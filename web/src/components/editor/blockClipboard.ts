@@ -15,6 +15,7 @@ import { contentWithOwnViews, withPastedViewCopies } from "./blockViewCopies";
 import { tidyColumns } from "./columnLayoutModel";
 import { editorBlockChildren, insertEditorBlock, insertEditorChildBlock, removeEditorBlocks } from "./editorGraphModel";
 import { normalizePastedLink, pastedBlockTextSpans } from "./editorInputModel";
+import { bareNameLinks, writtenBare } from "./autoLinkRule";
 import type { EditorBlockSpot, NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 import { pastedLineBlocks } from "./pastedLine";
 import { cutRowsPasted } from "./cutPagePaste";
@@ -432,7 +433,9 @@ export function readSelectionPaste(data: DataTransfer): SelectionPaste | null {
     const text = data.getData("text/plain");
     if (internal.length === 0 && htmlBlocks.length === 0) {
       if (!text.trim()) return null;
-      const url = text.trim().includes("\n") ? "" : normalizePastedLink(text);
+      // A lone bare name is a link by its top-level domain, as in a paste's words (bareNameLinks).
+      const lone = text.trim();
+      const url = lone.includes("\n") || (writtenBare(lone) && !bareNameLinks(lone, "pasted")) ? "" : normalizePastedLink(text);
       if (url) return { url };
     }
     // One line is read as a line (pastedLine.ts), several as Markdown, as the body's paste reads them.

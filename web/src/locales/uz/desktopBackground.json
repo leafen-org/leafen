@@ -8,7 +8,7 @@
   "keepRunningHelp": "Oxirgi oynani yopsangiz, Leafen yopilmaydi, yashiriladi — shunda Buyruq qidiruvi va boshqa qurilmalarga taqdim etish davom etadi.",
   "openAtLogin": "Tizimga kirganda ochish",
   "openAtLoginHelp": "Bu kompyuter o‘z ish maydonini boshqa qurilmalarga taqdim etayotganda, tizimga kirganingizda Leafen ochiladi.",
-  "openAtLoginApproval": "Tizim sozlamalari → Umumiy → Kirish elementlari bo‘limida Leafen’ga ruxsat bering.",
+  "openAtLoginApproval": "Tizim sozlamalari → Umumiy → Kirish elementlari va kengaytmalar bo‘limida Leafenga ruxsat bering.",
   "openAtLoginApprovalWindows": "Windows sozlamalari → Ilovalar → Ishga tushirish bo‘limida Leafen’ni yoqing.",
   "keepAwake": "Taqdim etish paytida kompyuterni uyg‘oq tutish",
   "keepAwakeHelp": "Kompyuter o‘z ish maydonini boshqa qurilmalarga taqdim etayotganda uyquga ketmaydi. Ekran esa avvalgidek o‘chadi.",

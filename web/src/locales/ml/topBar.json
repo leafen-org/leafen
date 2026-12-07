@@ -1,6 +1,7 @@
 {
   "canComment": "കമന്റ് ചെയ്യാം",
   "canEdit": "എഡിറ്റ് ചെയ്യാം",
+  "canEditContent": "ഉള്ളടക്കം തിരുത്താം",
   "canView": "കാണാം",
   "closePageMenu": "പേജ് മെനു അടയ്ക്കുക",
   "closeSidebar": "സൈഡ്ബാർ അടയ്ക്കുക",
@@ -20,6 +21,9 @@
   "hiddenBreadcrumbPages": "മറഞ്ഞ ബ്രെഡ്ക്രംബ് പേജുകൾ",
   "crumbMenuRest_one": "{{count}} കൂടി",
   "crumbMenuRest_other": "{{count}} കൂടി",
+  "crumbMenuViews": "കാഴ്ചകൾ",
+  "crumbMenuDatabasePages": "{{name}}-ലെ മറ്റ് പേജുകൾ",
+  "crumbMenuMorePages": "കൂടുതൽ പേജുകൾ",
   "verified": "സ്ഥിരീകരിച്ചു",
   "availableOffline": "ഓഫ്ലൈനിൽ ലഭ്യം",
   "updatesAndAnalytics": "അപ്ഡേറ്റുകളും അനലിറ്റിക്സും",
@@ -134,6 +138,7 @@
   "emailNoLink": "ഇമെയിലിൽ ലിങ്ക് ഇല്ല",
   "fullAccessDescription": "എഡിറ്റ്, നിർദ്ദേശം, കമന്റ്, പങ്കിടൽ",
   "canEditDescription": "എഡിറ്റ്, നിർദ്ദേശം, കമന്റ്",
+  "canEditContentDescription": "വരികളും അവയുടെ മൂല്യങ്ങളും മാറ്റാം, വ്യൂകളോ പ്രോപ്പർട്ടികളോ അല്ല.",
   "canCommentDescription": "നിർദ്ദേശവും കമന്റും",
   "youMark": "(നിങ്ങൾ)",
   "generalAccess": "പൊതു ആക്സസ്",
@@ -357,6 +362,7 @@
     "listHead": "നിങ്ങൾക്ക് വായനാ ആക്സസ് നൽകാവുന്നത്",
     "allow": "വായനാ ആക്സസ് നൽകുക",
     "ok": "ശരി",
+    "allowed": "നിങ്ങൾ ക്ഷണിച്ച എല്ലാവർക്കും ഇപ്പോൾ ലിങ്ക് ചെയ്ത ഇനങ്ങൾ വായിക്കാം.",
     "refused": "ചില ഇനങ്ങൾ അവർക്കായി തുറക്കാനായില്ല."
   },
   "shareOffline": {

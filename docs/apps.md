@@ -15,7 +15,11 @@ AGPL-3.0-only. An app may take any license its author chooses.
 ## Quick start
 
 The `leafen` executable carries the app commands. They work on an app's
-folder and never open a server's data folder.
+folder and never open a server's data folder. The desktop app's program
+carries them too (`leafen-desktop app …`, typed as [the first run by
+commands](install.md#the-first-run-by-commands) says), and the next commands
+they print name it as it is typed there; the README `app init` writes says
+`leafen`, as a document read on any computer.
 
 ```sh
 leafen app init my-app --worker      # a manifest, a screen and a Go worker

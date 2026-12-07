@@ -45,7 +45,9 @@ export function AuthenticatedPageEditor({
   const pageLocked = pageLockHoldsBody(page, lockedForMe,
     onlyBlockId && onlyBlockId === inlineDatabaseBlockId ? onlyBlockId : undefined),
     writable = !pageTrashRoot(page, pageLookup(pages)) && graphCanEdit, editable = writable && !pageLocked;
-  const readOnly = !editable || suggesting.active;
+  // A page read for its databases alone has no body of the reader's: its databases take their edits, as a suggestion's
+  // body leaves them (the server takes changes within those databases alone).
+  const alone = Boolean(page.databasesAlone?.length), readOnly = !editable || suggesting.active || alone;
   const lock = databasePageLock(page, graphCanEdit);
   const loading = graphLoading || collaboration.status === "loading";
   return (
@@ -53,7 +55,8 @@ export function AuthenticatedPageEditor({
     <StructuredEditor
       // An inline database alone in the trash, opened alone, reads as it was (lib/trashedDatabaseAlone.ts).
       readOnly={readOnly || trashedAloneBlock(editorGraph, onlyBlockId)}
-      databaseStructureLocked={lockedForMe && page.kind === "database"} databasesWritable={editable && suggesting.active} databasesLockable={writable && pageLocked && !suggesting.active}
+      databaseStructureLocked={lockedForMe && page.kind === "database"} databasesWritable={editable && (suggesting.active || alone)} databasesLockable={writable && pageLocked && !suggesting.active}
+      sharedDatabasesWritable={!pageTrashRoot(page, pageLookup(pages)) && !pageLocked}
       canComment={graphCanEdit || graphCanSuggest}
       databasePageLock={lock}
       pageId={page.id}

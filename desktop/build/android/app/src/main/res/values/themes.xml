@@ -1,14 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <style name="Theme.WailsApp" parent="Theme.MaterialComponents.DayNight.NoActionBar">
-        <!-- Primary brand color. -->
-        <item name="colorPrimary">@color/wails_blue</item>
-        <item name="colorPrimaryVariant">@color/wails_blue_dark</item>
+        <!-- Leafen's blue for the brand colour, and Notion's teal for the
+             text selection handles and the controls the system draws
+             (colors.xml). -->
+        <item name="colorPrimary">@color/leafen_primary</item>
+        <item name="colorPrimaryVariant">@color/leafen_primary_variant</item>
         <item name="colorOnPrimary">@android:color/white</item>
-        <!-- Status bar color. -->
-        <item name="android:statusBarColor">@color/wails_background</item>
-        <item name="android:navigationBarColor">@color/wails_background</item>
+        <item name="colorSecondary">@color/leafen_secondary</item>
+        <!-- The launch screen and both bars until the page draws: the launch
+             ground (colors.xml), as Notion's Android app starts, with icons
+             readable on it. The page then gives the bars its screens' edges
+             (LeafenSystemBars.java). -->
+        <item name="android:statusBarColor">@color/leafen_launch</item>
+        <item name="android:navigationBarColor">@color/leafen_launch</item>
+        <item name="android:windowLightStatusBar" tools:targetApi="23">@bool/leafen_launch_light</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="27">@bool/leafen_launch_light</item>
+        <!-- No grey veil over the navigation bar's buttons: from Android 15
+             the bar is see-through over the colour painted under it
+             (LeafenSystemBars.java), which keeps its icons readable. -->
+        <item name="android:enforceNavigationBarContrast" tools:targetApi="29">false</item>
         <!-- Window background -->
-        <item name="android:windowBackground">@color/wails_background</item>
+        <item name="android:windowBackground">@color/leafen_launch</item>
     </style>
 </resources>

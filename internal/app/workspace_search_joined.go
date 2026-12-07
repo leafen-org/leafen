@@ -26,30 +26,49 @@ import (
 // letters and digits typed alone is its parts written joined ("13차" is 13
 // and 차: workspaceSearchKeywordWords), which a word of a title or a body
 // holds as its parts too ("13차 회의", "제13차"), the index holding a word's
-// parts in order among its grams (searchLineGrams).
+// parts in order among its grams (searchLineGrams). Words typed with spaces
+// between are such a run too, Notion listing for "13 차" what it lists for
+// "13차" (seen 2026-11-30): for "Z 드라이브" its search lists the page
+// holding "Z 드라이브" above those holding Z and 드라이브 apart, a scan's
+// scattered Z or 드라이브 in another sense, and for "A 서버" the page holding
+// "A 서버" above the other bodies holding both (seen 2026-12-07 on synthetic
+// pages, in the search window and through its agent's search tool). A word
+// with something written onto it ("Z 드라이브에") is another word there, as
+// the index holds it, and Notion doesn't lift it either. Side by side is in
+// one line of a page, a block or a sub-page's title, as Notion's search holds
+// a phrase (workspace_search_line_phrases.go): the last word of a paragraph
+// and the first of the next are apart.
 
-// workspaceSearchJoinedRuns are the runs of words a part of the keywords
-// writes joined, each of two words or more: the words joined by marks
-// ("v7.2" is v7 and 2), or a word of letters and digits alone its parts.
+// workspaceSearchJoinedRuns is the run of words a part of the keywords writes
+// side by side, when it is of two words or more: the words joined by marks
+// ("v7.2" is v7 and 2) or typed with spaces between ("z 드라이브"), a word of
+// letters and digits alone its parts.
 func workspaceSearchJoinedRuns(text string) [][]string {
-	runs := [][]string{}
+	run := []string{}
 	for _, field := range strings.Fields(text) {
 		words := workspaceSearchWords(field)
 		if len(words) == 1 {
 			words, _ = workspaceSearchKeywordWords(words)
 		}
-		if len(words) > 1 {
-			runs = append(runs, words)
-		}
+		run = append(run, words...)
 	}
-	return runs
+	if len(run) < 2 {
+		return nil
+	}
+	return [][]string{run}
 }
 
 // joinedPhrases are the joined runs, each a phrase of whole words in order.
 func (keywords workspaceSearchKeywords) joinedPhrases() []string {
 	phrases := make([]string, 0, len(keywords.Joined))
-	for _, run := range keywords.Joined {
-		phrases = append(phrases, `"`+strings.Join(run, " ")+`"`)
+	for index, run := range keywords.Joined {
+		phrase := `"` + strings.Join(run, " ") + `"`
+		// A run written as a database item's ID is held as the ID's own word
+		// too (database_unique_id_search.go).
+		if id := keywords.joinedUniqueID(index); id != "" {
+			phrase = "(" + phrase + " OR " + id + ")"
+		}
+		phrases = append(phrases, phrase)
 	}
 	return phrases
 }
@@ -79,11 +98,12 @@ type workspaceSearchJoinedRead struct {
 }
 
 // joinedPages reads once the pages holding every joined run as written: in
-// a title, in a chunk of a body (whose words stand in order, with the end of
-// the chunk before: workspace_search_chunks.go), or in the body of a page's
-// row indexed before chunks; a chunked page's row holds its body's words
-// without their order. Every run is whole words, so the index reads no
-// word's start, which a common one makes long (2026-10-19).
+// a title, or in a line of a body (workspace_search_line_phrases.go) — of a
+// chunk (whose words stand in order, with the end of the chunk before:
+// workspace_search_chunks.go), or of a page's row indexed before chunks; a
+// chunked page's row holds its body's words without their order. Every run
+// is whole words, so the index reads no word's start, which a common one
+// makes long (2026-10-19).
 func (tiers workspaceSearchTiers) joinedPages() (*workspaceSearchJoinedRead, error) {
 	joined := tiers.joined
 	if joined.read {
@@ -96,11 +116,12 @@ func (tiers workspaceSearchTiers) joinedPages() (*workspaceSearchJoinedRead, err
 		found := map[string]bool{}
 		rows := []struct {
 			PageID  string `db:"page_id"`
+			Row     int64  `db:"row"`
 			Chunked bool   `db:"chunked"`
 			Title   string `db:"title"`
 		}{}
 		if err := tiers.app.DB().NewQuery(`
-			SELECT [[projection]].[[page_id]], [[projection]].[[chunked]], [[projection]].[[title_folded]] AS [[title]]
+			SELECT [[projection]].[[page_id]], [[fts]].[[rowid]] AS [[row]], [[projection]].[[chunked]], [[projection]].[[title_folded]] AS [[title]]
 			FROM {{leafen_search_pages_fts}} [[fts]]
 			CROSS JOIN {{leafen_search_pages}} [[projection]] INDEXED BY [[idx_leafen_search_pages_fts_row]]
 				ON [[projection]].[[fts_row]] = [[fts]].[[rowid]]
@@ -110,21 +131,27 @@ func (tiers workspaceSearchTiers) joinedPages() (*workspaceSearchJoinedRead, err
 		}).All(&rows); err != nil {
 			return nil, err
 		}
+		// A body's lines are read for the run: a page's row indexed before
+		// chunks, and the chunks holding it, up to the bound's pages.
+		lines := []workspaceSearchFoundRow{}
 		for _, row := range rows {
-			if !row.Chunked || readWorkspaceSearchText(row.Title, true).holdsRun(runs[index]) {
+			switch {
+			case readWorkspaceSearchText(row.Title, true).holdsRun(runs[index]):
 				found[row.PageID] = true
+			case !row.Chunked:
+				lines = append(lines, workspaceSearchFoundRow{PageID: row.PageID, Row: row.Row})
 			}
 		}
-		chunked := []string{}
 		chunkScope := workspaceSearchFTSTerm("workspace_token", workspaceSearchChunkScopeToken(tiers.workspaceID))
-		if err := tiers.app.DB().NewQuery(`
-			SELECT DISTINCT [[chunk]].[[page_id]] FROM {{leafen_search_pages_fts}} [[fts]]
-			CROSS JOIN {{leafen_search_chunks}} [[chunk]] ON [[chunk]].[[fts_row]] = [[fts]].[[rowid]]
-			WHERE {{leafen_search_pages_fts}} MATCH {:match} LIMIT {:bound}
-		`).Bind(dbx.Params{"match": chunkScope + " AND {body grams} : " + phrase, "bound": workspaceSearchJoinedPages}).Column(&chunked); err != nil {
+		lines, err := tiers.joinedChunks(chunkScope+" AND {body grams} : "+phrase, lines)
+		if err != nil {
 			return nil, err
 		}
-		for _, id := range chunked {
+		inLine, err := workspaceSearchRowsHoldInALine(tiers.app, lines, tiers.match.Keywords.joinedLinePhrases(index), true)
+		if err != nil {
+			return nil, err
+		}
+		for id := range inLine {
 			found[id] = true
 		}
 		if held == nil {
@@ -173,6 +200,44 @@ func (tiers workspaceSearchTiers) joinedPages() (*workspaceSearchJoinedRead, err
 		}
 	}
 	return joined, nil
+}
+
+// joinedChunks adds to rows the chunks a match finds, until they are of the
+// bound's pages: a page's other chunks found after that are left, as a page
+// past the bound is.
+func (tiers workspaceSearchTiers) joinedChunks(match string, rows []workspaceSearchFoundRow) ([]workspaceSearchFoundRow, error) {
+	found, err := tiers.app.DB().NewQuery(`
+		SELECT [[chunk]].[[page_id]], [[fts]].[[rowid]] AS [[row]] FROM {{leafen_search_pages_fts}} [[fts]]
+		CROSS JOIN {{leafen_search_chunks}} [[chunk]] ON [[chunk]].[[fts_row]] = [[fts]].[[rowid]]
+		WHERE {{leafen_search_pages_fts}} MATCH {:match}
+	`).Bind(dbx.Params{"match": match}).Rows()
+	if err != nil {
+		return nil, err
+	}
+	defer found.Close()
+	pages := map[string]bool{}
+	for found.Next() {
+		row := workspaceSearchFoundRow{}
+		if err := found.ScanStruct(&row); err != nil {
+			return nil, err
+		}
+		if !pages[row.PageID] && len(pages) == workspaceSearchJoinedPages {
+			break
+		}
+		pages[row.PageID] = true
+		rows = append(rows, row)
+	}
+	return rows, found.Err()
+}
+
+// joinedLinePhrases are the words a line holds a joined run by: the run's,
+// and the database item's ID it writes (database_unique_id_search.go).
+func (keywords workspaceSearchKeywords) joinedLinePhrases(index int) [][]string {
+	phrases := [][]string{keywords.Joined[index]}
+	if id := keywords.joinedUniqueID(index); id != "" {
+		phrases = append(phrases, []string{strings.Trim(id, `"`)})
+	}
+	return phrases
 }
 
 // readJoined reads up to n of a joined tier's pages after a position, in

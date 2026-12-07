@@ -1,7 +1,5 @@
-import { useEffect, useState } from "react";
 import { menuKeyHint } from "@/lib/menuKeyHint";
 import { useTranslation } from "react-i18next";
-import { request } from "@/apiTransport";
 import type { GraphBlock } from "@/contentGraph";
 import { useProductPages } from "@/components/product/productPagesContext";
 import { useOptionalProductToast } from "@/lib/productToast";
@@ -25,7 +23,7 @@ import { inlineDatabasePeekHref } from "@/lib/pagePeek";
 import { requestInlineDatabase } from "@/lib/inlineDatabaseRequests";
 import { useRouter } from "@/lib/router";
 import { archivesPages, useWorkspaceGuest } from "@/lib/pageReaderChrome";
-import type { PageActionAccess } from "@/workspaceMembershipWire.generated";
+import { usePageFullAccess } from "@/lib/pageActionAccessContext";
 import type { BlockTurnChoice } from "./blockTurnInto";
 import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 import { inlineDatabaseViews } from "./InlineDatabaseBlock";
@@ -102,17 +100,13 @@ export function useBlockDatabaseMenu(adapter: NativeEditorGraphAdapter, block: G
   const router = useRouter();
   const toast = useOptionalProductToast();
   const productPages = useProductPages();
-  const [canManage, setCanManage] = useState(false);
   // A guest archives no database (archivesPages).
   const archives = archivesPages(useWorkspaceGuest(adapter.workspaceId));
   const session = adapter.session, pageId = adapter.pageId, isDatabase = block.type === "inline_database";
-  useEffect(() => {
-    if (!open || !session || !isDatabase) return;
-    const controller = new AbortController();
-    void request<PageActionAccess>(`/pages/${encodeURIComponent(pageId)}?accessOnly=1`, { signal: controller.signal }, session)
-      .then((access) => setCanManage(access.canManage === true), () => undefined);
-    return () => controller.abort();
-  }, [isDatabase, open, pageId, session]);
+  // The page's full access, which a simple table asks, read as the menu opens: until its read answers — offline too — as the
+  // menu's other rows, by the person's edit, nothing dimmed for a read not answered (holdsFullAccess).
+  const reads = open && Boolean(session) && isDatabase;
+  const canManage = usePageFullAccess(reads ? pageId : "", reads);
   const viewAdapter = adapter.database.databaseViewAdapter;
   if (block.type !== "inline_database" || adapter.fixedBody || !viewAdapter) return undefined;
   // A view block's menu — a linked database's, a waiting link's or a

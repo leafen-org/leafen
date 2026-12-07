@@ -77,8 +77,11 @@
   },
   "update": {
     "noConnection": "Nepodařilo se připojit k aktualizačnímu serveru. Zkontrolujte připojení k internetu a zkuste to za chvíli znovu.",
+    "checkFailed": "Novou verzi se nepodařilo zkontrolovat. Server aktualizací neposlal odpověď, kterou by tato aplikace mohla použít. Zkuste to za chvíli znovu.",
     "latest": "Tato kopie aplikace Leafen je nejnovější verzí.",
     "downloading": "Novější verze aplikace Leafen se stahuje na pozadí. Jakmile bude připravena, můžete ji z nabídky aplikace restartovat.",
+    "moveToApplications": "Leafen spuštěný z diskového obrazu nebo z místa stažení se sám neaktualizuje. Přesuňte ho do složky Aplikace a znovu ho otevřete.",
+    "folderLocked": "Tento uživatel nemůže měnit složku, ve které se Leafen nachází, takže se aplikace nemůže sama aktualizovat. Stáhněte si novou verzi a nahraďte jí Leafen ve složce Aplikace.",
     "available": "K dispozici je nová verze aplikace Leafen. Aktualizujte ji přes Microsoft Store nebo stáhněte nový zip.",
     "openDownloadPage": "Otevřít stránku ke stažení?"
   },
@@ -96,6 +99,7 @@
   },
   "tabs": {
     "newTab": "Nová karta",
+    "newTabTip": "Nový panel",
     "back": "Zpět",
     "forward": "Vpřed",
     "openSidebar": "Otevřít postranní panel",

@@ -20,8 +20,13 @@ import (
 // largest number its rows already carry, in bounded windows, then numbers
 // the rows that have none in the order they were created. Once every row
 // has a number, new rows are numbered as they are added. It writes as the
-// system (system_job_access.go), in the workspace owner's name, and changes
-// no one's notifications or automations.
+// system (system_job_access.go), under the workspace owner's authority, and
+// changes no one's notifications or automations. Numbering is no one's edit
+// of the rows: Notion's rows keep their last editor when someone adds an ID
+// (seen 2026-12-05, added by hand and through the API), so here it is
+// Leafen's own upkeep (contentGraphMutationHooks.LeafenOwn) — the rows'
+// versions are Leafen's, and the workspace's updates, its audit and its
+// webhooks get no edit of each row by the workspace's owner, who did none.
 
 const (
 	databaseUniqueIDRunnerStoreKey  = "leafenDatabaseUniqueIDRunner"
@@ -291,7 +296,7 @@ func (p *pocketBaseYgoPersistence) backfillDatabaseUniqueIDs(ctx context.Context
 	_, err = p.applyContentGraphMutationContext(ctx, system.actorID(), work.PageID, graphMutationInput{MutationID: mutationID},
 		contentGraphMutationHooks{
 			SkipRelationPairSync: true, SuppressAutomationEvents: true, SuppressNotifications: true,
-			AllowTrashedPage: true, PreserveRowEditStamps: true,
+			AllowTrashedPage: true, PreserveRowEditStamps: true, LeafenOwn: true,
 			Authorize: func(txApp core.App) (pageAuthorization, error) {
 				return system.authorizePageBody(txApp, work.PageID, permissionWorkspaceWrite)
 			},

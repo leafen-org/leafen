@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { databaseViewLabels } from "@/components/database/databaseViewLabels";
 import { PhoneSheet } from "@/components/shell/PhoneSheet";
 import panelStyles from "./LibraryPanel.module.css";
+import { Backdrop } from "@/lib/overlayLayer";
 
 /**
  * What the library row's "필터" opens: under the button, while no filter is
@@ -14,10 +15,9 @@ import panelStyles from "./LibraryPanel.module.css";
  * phone's "필터" opened the desktop popover over the table). "최근" has its
  * "정렬 · 마지막 방문 시간" too (seen 2026-11-16).
  */
-export function LibraryFilterMenu({ phone, label, closeLabel, filterCount, sortCount, menu, phoneList, phoneSorts, end, onClose }: {
+export function LibraryFilterMenu({ phone, label, filterCount, sortCount, menu, phoneList, phoneSorts, end, onClose }: {
   phone: boolean;
   label: string;
-  closeLabel: string;
   filterCount: number;
   sortCount: number;
   /** The desktop's list of the columns to filter by. */
@@ -42,7 +42,7 @@ export function LibraryFilterMenu({ phone, label, closeLabel, filterCount, sortC
       </PhoneSheet>
     );
   }
-  return <LibraryToolMenu label={label} closeLabel={closeLabel} end={end} marker="data-library-filter-menu" onClose={onClose}>{menu}</LibraryToolMenu>;
+  return <LibraryToolMenu label={label} end={end} marker="data-library-filter-menu" onClose={onClose}>{menu}</LibraryToolMenu>;
 }
 
 /**
@@ -61,9 +61,8 @@ export function libraryMenuEnd(button: HTMLElement) {
 }
 
 /** The tab row's "필터" or "정렬" list under its button (libraryMenuEnd), closed by Escape or a press outside. */
-export function LibraryToolMenu({ label, closeLabel, end, marker, onClose, children }: {
+export function LibraryToolMenu({ label, end, marker, onClose, children }: {
   label: string;
-  closeLabel: string;
   end: number;
   marker: "data-library-filter-menu" | "data-library-sort-menu";
   onClose(): void;
@@ -71,7 +70,7 @@ export function LibraryToolMenu({ label, closeLabel, end, marker, onClose, child
 }) {
   return (
     <>
-      <button type="button" className={panelStyles.menuBackdrop} tabIndex={-1} aria-label={closeLabel} onClick={onClose} />
+      <Backdrop under="menu" className={panelStyles.menuBackdrop} onClick={onClose} />
       <div className={panelStyles.filterMenu} style={{ insetInlineEnd: end }} role="dialog" aria-label={label} {...{ [marker]: "" }}
         onKeyDown={(event) => {
           if (event.key !== "Escape") return;

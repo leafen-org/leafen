@@ -4,10 +4,14 @@
 /* "spills": the title runs on past its third, uncut — where Leafen's letters
    run wider than Notion's in a title Notion's third holds whole (the account
    sheet's "계정과 워크스페이스" at 390px; "적용할 페이지 위치", 121.9px of
-   a 137px third on a Galaxy A90 at 411, seen 2026-11-17). */
-.spills > strong {
-  overflow: visible;
-  text-overflow: clip;
+   a 137px third on a Galaxy A90 at 411, seen 2026-11-17) — but only into the
+   room its sides leave: the sides share what the title does not take and
+   never get less than what they hold, so a title that fits stays in the
+   middle as in thirds, a longer one moves off the "완료" it would run into,
+   and one wider than the head and its "완료" allow is cut with "…" before it
+   ("Accounts en werkruimten" beside "Gereed" at 390). */
+.spills[data-title-fit] {
+  grid-template-columns: minmax(auto, 1fr) minmax(0, max-content) minmax(auto, 1fr);
 }
 
 /* "shares": "‹", the title and "완료" each as wide as what they hold, spread

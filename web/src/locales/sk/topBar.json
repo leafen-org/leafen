@@ -1,6 +1,7 @@
 {
   "canComment": "Môže komentovať",
   "canEdit": "Môže upravovať",
+  "canEditContent": "Môže upravovať obsah",
   "canView": "Môže zobraziť",
   "closePageMenu": "Zavrieť ponuku stránky",
   "closeSidebar": "Zavrieť bočný panel",
@@ -24,6 +25,9 @@
   "crumbMenuRest_few": "{{count}} ďalšie",
   "crumbMenuRest_many": "{{count}} ďalších",
   "crumbMenuRest_other": "{{count}} ďalších",
+  "crumbMenuViews": "Zobrazenia",
+  "crumbMenuDatabasePages": "Ostatné stránky v {{name}}",
+  "crumbMenuMorePages": "Ďalšie stránky",
   "verified": "Overené",
   "availableOffline": "Dostupné offline",
   "updatesAndAnalytics": "Aktualizácie a analytika",
@@ -142,6 +146,7 @@
   "emailNoLink": "E-mail neobsahuje odkaz",
   "fullAccessDescription": "Upravovať, navrhovať, komentovať a zdieľať",
   "canEditDescription": "Upravovať, navrhovať a komentovať",
+  "canEditContentDescription": "Úprava riadkov a ich hodnôt, nie zobrazení ani vlastností",
   "canCommentDescription": "Navrhovať a komentovať",
   "youMark": "(Vy)",
   "generalAccess": "Všeobecný prístup",
@@ -383,6 +388,7 @@
     "listHead": "Môžete udeliť prístup na čítanie",
     "allow": "Povoliť čítanie",
     "ok": "OK",
+    "allowed": "Každý, koho ste pozvali, teraz môže čítať prepojené položky.",
     "refused": "Nepodarilo sa im sprístupniť niektoré položky."
   },
   "shareOffline": {

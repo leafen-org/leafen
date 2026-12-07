@@ -386,6 +386,9 @@ function typingOnItsWay() {
     || (active instanceof HTMLTextAreaElement && Boolean(active.dataset.newPageTypingHold) && active.value !== "");
 }
 
+/** Whether held keys are being played, which keys typed meanwhile wait behind (playHeldTyping). */
+export function heldTypingPlaying() { return playing !== null; }
+
 /**
  * Calls then once what was typed before has reached its place: what the
  * desktop app's menu asks for (desktopMenuCommands.ts — ⇧⌘K's search,

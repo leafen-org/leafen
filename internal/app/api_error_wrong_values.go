@@ -1,6 +1,7 @@
 package app
 
 import (
+	"slices"
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -19,8 +20,15 @@ import (
 func apiErrorWrongParts(event *core.RequestEvent, input apiOperationInput, fields []apiErrorField) ([]apiErrorField, bool) {
 	wrong := []apiErrorField{}
 	named, _ := event.Get(apiErrorNamedKey).(apiErrorNamed)
+	// One the body left out that the operation needs is missing, not wrong,
+	// whatever the route said of it (apiErrorDetails).
+	left := func(name string) bool {
+		return slices.ContainsFunc(fields, func(field apiErrorField) bool {
+			return field.Name == name && field.Problem == apiErrorFieldMissing
+		})
+	}
 	for _, field := range named.fields {
-		if field.Problem != apiErrorFieldMissing {
+		if field.Problem != apiErrorFieldMissing && !left(field.Name) {
 			wrong = append(wrong, field)
 		}
 	}

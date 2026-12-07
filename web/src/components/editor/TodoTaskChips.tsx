@@ -80,11 +80,11 @@ function TodoTaskChips({ adapter, block, run }: TaskProps) {
     <span ref={rootRef} className={styles.chips} contentEditable={false} data-todo-task data-editable={editable ? "true" : undefined}
       data-adds={addPerson || addDue ? "true" : undefined}>
       {addPerson ? (
-        <button ref={addPeopleRef} type="button" className={styles.add} aria-label={blockItemText("todo.addAssignee")}
+        <button ref={addPeopleRef} type="button" className={styles.add} data-edit-control aria-label={blockItemText("todo.addAssignee")}
           onClick={() => setOpen("people")}><UserIcon size="small" aria-hidden="true" /></button>
       ) : null}
       {addDue ? (
-        <button type="button" className={styles.add} aria-label={blockItemText("todo.addDueDate")}
+        <button type="button" className={styles.add} data-edit-control aria-label={blockItemText("todo.addDueDate")}
           onClick={(event) => openDate(event.currentTarget)}><CalendarIcon size="small" aria-hidden="true" /></button>
       ) : null}
       {shownPeople.length ? (

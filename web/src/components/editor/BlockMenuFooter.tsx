@@ -6,7 +6,7 @@ import { menuFootEditedTime } from "@/lib/menuFootWords";
 import { readPageBlockLastEdit } from "@/lib/pageHistoryService";
 import type { PageBlockLastEdit } from "@/pageHistoryWire.generated";
 import type { Session } from "@/types";
-import { blockTextCounts } from "./blockHandleModel";
+import { useBlockTextCounts } from "./blockTextCountsLater";
 import styles from "./editorStyles.generated.module.css";
 import { wordAndCharacterCounts } from "@/lib/wordAndCharacterCounts";
 
@@ -36,14 +36,16 @@ const when = (at: number | undefined) => (at ? new Date(at).toISOString() : null
  * editor and the integration as its maker, one no one touched the
  * integration twice).
  */
-export function BlockMenuFooter({ session, pageId, blockIds, lastEdit = true, activity = false, texts }: {
+export function BlockMenuFooter({ session, pageId, blockIds, lastEdit = true, activity = false, texts, textsOf }: {
   session: Session | null;
   pageId: string;
   blockIds: readonly string[];
   lastEdit?: boolean;
   activity?: boolean;
-  /** The blocks' own text; none for a block that holds no text. */
-  texts: readonly string[];
+  /** The blocks' own texts, or how to read each (blockMenuOwnTextReads); none for a block that holds no text. */
+  texts: readonly (string | (() => string))[];
+  /** What the texts are of (the blocks and their graph): counted once for it (useBlockTextCounts). */
+  textsOf?: unknown;
 }) {
   const { t } = useTranslation(["blockHandle", "updatesPanel"]);
   const [edit, setEdit] = useState<PageBlockLastEdit | null>(null);
@@ -59,7 +61,7 @@ export function BlockMenuFooter({ session, pageId, blockIds, lastEdit = true, ac
       });
     return () => controller.abort();
   }, [ids, lastEdit, pageId, session]);
-  const counts = blockTextCounts(texts);
+  const counts = useBlockTextCounts(texts, textsOf);
   // Its time and counts in the language's own digits, as Notion's foot writes
   // them (Arabic "اليوم الساعة ٩:٤٥ ص", "١٨ من الكلمات", seen 2026-11-19).
   const editedAt = edit?.editedAt && lastEdit ? menuFootEditedTime(edit.editedAt) : "";
@@ -72,13 +74,14 @@ export function BlockMenuFooter({ session, pageId, blockIds, lastEdit = true, ac
   const { open, pointed } = useFootActivityHover(rows.length > 0);
   return (
     <>
-      <div ref={footRef} className={styles.blockMenuFoot} data-block-menu-footer
+      {/* Filled in as its reads come, it keeps its menu's rows still (popoverSteady.ts). */}
+      <div ref={footRef} className={styles.blockMenuFoot} data-block-menu-footer data-popover-fills-later
         onMouseEnter={rows.length ? () => pointed(true) : undefined} onMouseLeave={rows.length ? () => pointed(false) : undefined}>
         {editor || editedAt ? <span className={styles.blockMenuFootLabel}>{t("blockHandle:footer.lastEdited")}</span> : null}
         {editor ? <EditedByLine className={styles.blockMenuFootPerson} data={{ "data-block-menu-editor": "" }}
           userId={editor.id} name={editor.name} bot={editor.bot} via={editor.via} /> : null}
         {editedAt ? <span data-block-menu-edited-at>{editedAt}</span> : null}
-        {texts.length > 0 ? <span data-block-menu-counts>{ownDigits(wordAndCharacterCounts(counts.words, counts.chars, t))}</span> : null}
+        {texts.length > 0 && counts ? <span data-block-menu-counts>{ownDigits(wordAndCharacterCounts(counts.words, counts.chars, t))}</span> : null}
       </div>
       {open ? <FootActivityPanel foot={footRef} head={t("blockHandle:footer.activity")} rows={rows} pointed={pointed} /> : null}
     </>

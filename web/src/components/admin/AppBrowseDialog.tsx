@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { appPlatformErrorCodes, type AppCatalogBrowse, type AppCatalogEntry } from "@/appPlatformWire.generated";
 import { LeafenApiError } from "@/apiTransport";
 import { announceAppsChanged } from "@/lib/appsChangedEvents";
-import { useOverlayLayer } from "@/lib/overlayLayer";
+import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { appCatalogFacts } from "./appPermissionWords";
 import { settingsErrorMessage } from "@/lib/settingsErrors";
 import type { Session } from "@/types";
@@ -150,7 +150,7 @@ export function AppBrowseDialog({ session, reviewing, onRead, onClose, allowed, 
 
   return createPortal(
     <div ref={overlayRef} className={styles.overlay} style={{ zIndex }} data-app-browse>
-      <button type="button" className={styles.backdrop} tabIndex={-1} aria-label={t("common:actions.close")} disabled={busy} onClick={onClose} />
+      <Backdrop className={styles.backdrop} disabled={busy} onClick={onClose} />
       <section ref={dialogRef} className={`${styles.dialog} ${browseStyles.dialogWide}`} role="dialog" aria-modal="true" aria-labelledby={titleId}
         aria-busy={busy || undefined}>
         <div className={browseStyles.browseHead}>

@@ -1,5 +1,5 @@
 import type { GridEntry } from "./tableGridLines";
-import { chosenRowsOf, groupLine, viewLinesDrag } from "./viewGroupLines";
+import { chosenRowsOf, groupLine, viewLinesDrag, type LinesReadKept } from "./viewGroupLines";
 
 type RowEntry = Extract<GridEntry, { kind: "row" }>;
 
@@ -24,5 +24,9 @@ export function gridGroupLines(group: string, items: readonly Pick<RowEntry, "it
  */
 export function tableGridDrag(entries: readonly GridEntry[], chosen: ReadonlySet<string>) {
   return { ...viewLinesDrag(entries, (entry) => entry.kind === "row"
-    ? { line: gridEntryLine(entry), parentId: entry.item.row.parentId, depth: entry.item.depth } : undefined, chosen), chosenRows: chosenRowsOf(chosen) };
+    ? { line: gridEntryLine(entry), parentId: entry.item.row.parentId, depth: entry.item.depth } : undefined, chosen, linesRead),
+  chosenRows: chosenRowsOf(chosen) };
 }
+
+// The table's lines as read for its drags, kept for each list of lines (its rows read again for those changed alone).
+const linesRead: LinesReadKept<GridEntry> = { read: new WeakMap(), shown: new WeakMap() };

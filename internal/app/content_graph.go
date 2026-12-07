@@ -243,10 +243,13 @@ func readContentGraph(event *core.RequestEvent) error {
 		return apiError(event, http.StatusUnauthorized, errorCodeUnauthorized, "Login required.")
 	}
 	pageID := strings.TrimSpace(event.Request.PathValue("id"))
+	// A window holds maxGraphReadItems unless the reader asks for up to maxGraphReadWindowItems: a whole read
+	// takes fewer windows, each a round trip and the page's access read again (2026-12-05: a table of 50,000
+	// rows opened after its 500 windows, 80-90 s on a NAS-class server).
 	limit := maxGraphReadItems
 	if raw := strings.TrimSpace(event.Request.URL.Query().Get("limit")); raw != "" {
 		parsed, err := strconv.Atoi(raw)
-		if err != nil || parsed < 1 || parsed > maxGraphReadItems {
+		if err != nil || parsed < 1 || parsed > maxGraphReadWindowItems {
 			return apiError(event, http.StatusBadRequest, errorCodeGraphCursorInvalid, "Check the content query range.")
 		}
 		limit = parsed
@@ -326,7 +329,8 @@ func readContentGraph(event *core.RequestEvent) error {
 	var wordsMoment pageWordsMoment
 	// One moment of the page, read beside the writes (read_snapshot.go).
 	read := func(txApp core.App) error {
-		authorization, err := authorizePage(txApp, user.Id, pageID, permissionWorkspaceRead)
+		// Someone the page is closed to reads the databases of it shared with them alone (database_share_access.go).
+		authorization, only, err := authorizeGraphReader(txApp, user.Id, pageID)
 		if isGuestMFARequired(err) {
 			return &graphRequestError{
 				status: http.StatusForbidden, code: errorCodeGuestMFARequired,
@@ -343,7 +347,7 @@ func readContentGraph(event *core.RequestEvent) error {
 			return err
 		}
 		// Taken as the snapshot has begun: its first reads were the page's access.
-		if withWords {
+		if withWords && len(only) == 0 {
 			if words, wordsMoment, err = pageWordsAsRead(txApp, user.Id, pageID); err != nil {
 				return err
 			}
@@ -352,7 +356,7 @@ func readContentGraph(event *core.RequestEvent) error {
 		linkedScope, err := authorizeLinkedDatabaseReadScope(
 			txApp, user.Id, authorization, pageID,
 		)
-		if err != nil {
+		if linkedScope.only = only; err != nil {
 			return err
 		}
 		// An inline database alone in the trash, opened alone, read beside the page (content_graph_trashed_database.go).
@@ -423,7 +427,7 @@ func readContentGraph(event *core.RequestEvent) error {
 		if err := markAutomatedDatabases(txApp, authorization.Workspace.OwnerID, response.Items); err != nil {
 			return err
 		}
-		response.CanEdit, err = pageAcceptsContentEdits(txApp, user.Id, pageID)
+		response.CanEdit, err = graphReaderEdits(txApp, user.Id, pageID, only, response.Items)
 		if err != nil {
 			return err
 		}

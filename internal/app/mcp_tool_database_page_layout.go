@@ -47,7 +47,7 @@ func registerMCPDatabasePageLayoutTool(server *mcp.Server, app core.App) {
 		Description: "A database's page layout, Notion's \"Customize layout\" for all its pages, which Notion's API doesn't give. " +
 			"Without layout it answers the current one (Notion’s original page until one is applied) and the properties’ IDs. " +
 			"heading.pinned: property IDs under the title (up to 15); page and panel: modules in order, kind properties (the one property group), " +
-			"property (propertyId), relations (relations: [{propertyId, display minimized or section}], the display options \"Minimal\" and \"As page section\"), " +
+			"property (propertyId; style: a files property's landscape, portrait or square, a number's large or small), relations (relations: [{propertyId, display minimized or section}], the display options \"Minimal\" and \"As page section\"), " +
 			"comments or content (one, on the page); propertyGroup: {kind:section,id,name} and " +
 			"{kind:property,propertyId} in order; structure simple or tabbed (tabs); options: inlineComments default|minimal, pageComments, " +
 			"propertyIcons, fullWidth, templates. Give layout back changed, with its revision, to apply it; reset goes back to the original. " +
@@ -142,7 +142,8 @@ func mcpDatabasePageLayout(
 	case errors.Is(err, errDatabasePageLayoutInvalid):
 		return nil, leafenMCPDatabasePageLayoutOutput{}, mcpInvalid("the layout doesn't read: each property once (not the title) among heading.pinned, " +
 			"the modules and propertyGroup by an ID in properties, one properties and one content module (content on the page), " +
-			"structure simple or tabbed, inlineComments default or minimal, and no field this tool doesn't answer")
+			"style landscape, portrait, square, large or small on a property card alone, structure simple or tabbed, inlineComments default or minimal, " +
+			"and no field this tool doesn't answer")
 	case errors.Is(err, errDatabasePageLayoutConflict):
 		return nil, leafenMCPDatabasePageLayoutOutput{}, mcpInvalid("the layout is at revision %d now: read it again (without layout) "+
 			"and make the change on that one", revision)

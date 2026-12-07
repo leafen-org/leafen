@@ -23,11 +23,35 @@
 // measured while the page moves (2026-11-14: a side peek sliding shut from
 // under the pointer on its "×" had the look work out some 310 elements'
 // styles in its slide, 5–6 ms, four closes in six, NAS condition, CPU ×2).
+//
+// Words a tip or a card of the app's own reads whole as the pointer rests on
+// them get no title as well: that tip already shows them whole, and the
+// browser's white tip came up beside it (2026-12-07 in Edge: a view tab's cut
+// name under its dark tip), where Notion shows its own alone, with no title
+// on the tab or its name (seen 2026-12-07 in Chrome at 1440, a cut view tab
+// in a page's database and in a full-page one, and a database page's cut
+// property name, in different tabs). A title given to what holds them goes as
+// the pointer reaches them. Words a tip only speaks about — a card value
+// under its property's name, a row under what its access means — keep their
+// title: it is the one way to read them whole. Each such tip says which words
+// it reads (namedByOwnTip): one its element's own code draws marks them
+// `data-own-tip`; the cards of members and of mentions name theirs by what
+// marks them.
 
 import { afterNextPaint } from "./afterPress";
 
 const GIVEN = "data-overflow-title";
 const DEPTH = 3;
+
+const ownTips = new Set(["[data-own-tip]"]);
+let ownTipped = "[data-own-tip]";
+
+/** Elements matching `selector` show a tip or a card of the app's own, reading their words whole, as the pointer rests on them. */
+export function namedByOwnTip(selector: string) {
+  if (ownTips.has(selector)) return;
+  ownTips.add(selector);
+  ownTipped = [...ownTips].join(", ");
+}
 
 function cut(element: HTMLElement) {
   const style = getComputedStyle(element);
@@ -43,6 +67,13 @@ function editorDrawn(element: HTMLElement) {
 
 function showWhole(target: HTMLElement) {
   if (editorDrawn(target)) return;
+  if (target.closest(ownTipped)) {
+    // A title given to what holds it, the pointer having been over the rest of it, goes.
+    for (let element: HTMLElement | null = target, depth = 0; element && depth < DEPTH; depth += 1, element = element.parentElement) {
+      if (element.hasAttribute(GIVEN)) { element.removeAttribute("title"); element.removeAttribute(GIVEN); }
+    }
+    return;
+  }
   let element: HTMLElement | null = target;
   for (let depth = 0; element && depth < DEPTH; depth += 1, element = element.parentElement) {
     const given = element.hasAttribute(GIVEN);

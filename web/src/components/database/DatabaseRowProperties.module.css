@@ -1,15 +1,18 @@
 /* "⌄ 속성 N개 더 보기" starts its line under the property names, a 34 tall
-   14px tertiary button (6 in, rounded 6), as Notion's (seen 2026-11-05). */
+   14px tertiary button (6 in, 8 to its end, rounded 6), as Notion's (seen 2026-11-05); its mark Notion's small filled
+   chevron, 10.15 wide and 16 high, its words 6 after it, turned up for "속성 N개 숨기기" (seen 2026-12-06 at 1440 dpr 1:
+   arrowChevronSingleDownFillSmall and UpFillSmall at 1084, the words at 1100.1). */
 .rowHiddenPropertiesLine {
   grid-column: 1 / -1;
 }
 .rowHiddenProperties {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   align-self: flex-start;
   min-height: 34px;
-  padding: 0 6px;
+  padding-block: 0;
+  padding-inline: 6px 8px;
   border-radius: 6px;
   color: var(--text-tertiary);
   font-size: 14px;
@@ -17,6 +20,10 @@
 .rowHiddenPropertiesIcon {
   flex: 0 0 auto;
 }
+.rowHiddenPropertiesIcon[data-row-properties-toggle-icon="up"] { rotate: 180deg; }
+/* A phone's is drawn 18 high, 11.42 wide, its words 6 after it (Notion's phone web and Android app, seen 2026-12-06 on
+   the A90 at 411: the mark 28 to 39.4, the words at 45.4), as its "+" is (DatabaseRowPage.module.css .rowAddProperty). */
+:global([data-phone="true"]) .rowHiddenPropertiesIcon { width: calc(18px * 10.15 / 16); height: 18px; }
 .rowHiddenProperties:hover,
 .rowHiddenProperties:focus-visible {
   background: var(--bg-hover);

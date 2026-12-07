@@ -8,7 +8,7 @@ import type { GraphDataSource, GraphProperty, GraphValueType } from "@/contentGr
 import type { DbProperty, Page } from "@/lib/types";
 import { placeAround, placeAtPoint, placeBeside, popoverBackdropStyle, popoverPlacementStyle, popoverRectAt, usePopoverPlacement } from "@/lib/popoverPlacement";
 import { relationTargetConfig, relationTwoWayConfig } from "@/lib/relationPairConfig";
-import { dataSourcePage } from "@/lib/dataSourcePage";
+import { dataSourcePage, databasePagesIn } from "@/lib/dataSourcePage";
 import { organizationModule } from "@/lib/organizationModule";
 import { propertyAccessRestrictable, requestPropertyAccessDialog } from "@/lib/propertyAccess";
 import {
@@ -22,13 +22,13 @@ import { usePropertyTypeChangeConfirm } from "./PropertyTypeChangeConfirm";
 import { PropertyAppEditorChoice, usePropertyAppEditors } from "./PropertyAppEditorChoice";
 import { PropertyTypeConfig, propertyTypeHasConfig } from "./PropertyTypeConfig";
 import { configWithDescription, propertyDescription } from "./propertyDescription";
-import { TablePropertyMenuHead, type TablePropertyHeadChange } from "./TablePropertyMenuHead";
+import { propertyNameTaken, TablePropertyMenuHead, type TablePropertyHeadChange } from "./TablePropertyMenuHead";
 import { TablePropertyPhoneSheet } from "./TablePropertyPhoneSheet";
 import { TouchSheetLayout, useSidebarLayout } from "@/components/shell/AppShell";
 import { PropertyTypeMenu } from "./PropertyTypeChoices";
 import { NativeMenuItem, useNativeMenu } from "@/lib/nativeMenu";
 import { isMenuMoveKey, isTextField } from "@/lib/menuKeyboard";
-import { duplicatedProperty, propertyAfterTypeChange } from "./propertyEditModel";
+import { duplicatedProperty, presentationProperty, propertyAfterTypeChange } from "./propertyEditModel";
 import {
   RelationPropertyCreationDialog,
   type RelationPropertyCreationContext,
@@ -56,7 +56,7 @@ import {
   tableStatusCheckboxIds,
 } from "./tablePropertyMenuModel";
 import { TableStatusDisplayMenu } from "./TableStatusDisplay";
-import { TablePropertySide, TableSortSideMenu, useTablePropertySideHover } from "./TablePropertySide";
+import { columnHeadRows, TablePropertySide, TableSortSideMenu, useLockedColumnHead, useTablePropertySideHover } from "./TablePropertySide";
 import { submenuRowMarks } from "../PageMenu";
 import { TableCalculationMenu } from "./TableCalculationMenu";
 import { tableCalculation } from "./tableCalculationModel";
@@ -67,18 +67,7 @@ import { inlineDatabasePlaceholderTitle } from "../editor/databaseTitles";
 import { inlineEndKey, inlineStartKey } from "@/lib/readingDirection";
 import { plainTitleOf } from "@/lib/closedMentions";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
-
-function presentationProperty(property: GraphProperty, index = 0): DbProperty {
-  return {
-    id: property.id,
-    databaseId: property.dataSourceId,
-    name: property.name,
-    type: property.type as DbProperty["type"],
-    config: property.config as DbProperty["config"],
-    position: index,
-    sprintManaged: property.sprintManaged,
-  };
-}
+import { Backdrop } from "@/lib/overlayLayer";
 
 export type TableRelationCreation = {
   context: RelationPropertyCreationContext;
@@ -159,7 +148,7 @@ export function TablePropertyMenu({
   onUpdate,
   onViewConfig,
 }: TablePropertyMenuProps) {
-  const { t } = useTranslation(["tableView", "databaseView"]);
+  const { t } = useTranslation(["tableView", "databaseView"]), lockedHead = useLockedColumnHead();
   // A touch screen's menu is Notion's bottom sheet (TablePropertyPhoneSheet),
   // an iPad's as a phone's "속성 편집" (seen 2026-11-14 at 834).
   const layout = useSidebarLayout(true), phone = layout.phone || layout.touch;
@@ -177,7 +166,7 @@ export function TablePropertyMenu({
   // 2026-11-08 in a 723 window: 498 high, 152..650 over a header at 650,
   // 213..711 under one at 400 or 299); a side menu beside it on the right,
   // or on the left where the window ends.
-  const backdropRef = useRef<HTMLButtonElement>(null);
+  const backdropRef = useRef<HTMLDivElement>(null);
   const menuPlace = usePopoverPlacement(
     menuRef, (size, viewport) => anchor.headerTop === undefined ? placeAtPoint({ x: anchor.left, y: anchor.top }, size, viewport)
       : placeAround(popoverRectAt({ top: anchor.headerTop, bottom: anchor.top, left: anchor.left }), size, viewport, { gap: 0, align: "start", minHeight: 0, margin: 18, marginY: 12, whole: true }),
@@ -283,7 +272,7 @@ export function TablePropertyMenu({
   };
   // A relation's settings name the database it reaches and its pair there.
   const configSnapshot = {
-    databases: [database, ...Object.values(pagesById ?? {}).filter((page) => page.kind === "database" && page.id !== database.id)],
+    databases: [database, ...databasePagesIn(pagesById).filter((page) => page.id !== database.id)],
     formulaBounds,
     propertiesByDatabase: { ...(propertiesByDataSourceId ?? {}), [dataSource.id]: presentationProperties },
     snapshotIdentity,
@@ -335,14 +324,12 @@ export function TablePropertyMenu({
     }
     if (next !== property) onUpdate(next);
   }
-  // What its fields hold goes with a column made beside it.
+  // What its fields hold goes with a column made beside it, a name another property has left out (propertyNameTaken).
   function keepHead() {
-    changeHead({ name: nameRef.current?.value, description: descriptionRef.current?.value });
+    changeHead({ name: propertyNameTaken(nameRef.current?.value, property, properties) ? undefined : nameRef.current?.value, description: descriptionRef.current?.value });
   }
   // Closing the menu leaves its fields, which keep what was typed, under the change it was kept on the device as (useTypedName).
-  function close() {
-    onClose();
-  }
+  function close() { onClose(); }
   const wrapped = tableColumnWrapped(config, property.id);
   const statusCheckbox = tableStatusCheckboxIds(config).has(property.id);
   const grouped = config.groupBy === property.id;
@@ -372,19 +359,17 @@ export function TablePropertyMenu({
   useLayoutEffect(() => {
     if (pointerSide) sideRef.current?.focus({ preventScroll: true });
   }, [pointerSide]);
-  // Closing a side menu from its keys gives them back to its row: the menu
-  // holds the focus, the name without its ring, the row lit with no keyboard
-  // ring until an arrow moves on, as Notion's (2026-11-15, Chrome, no script
-  // before the action; judged by the screen and one typed letter: 유형 변경
-  // pressed, Escape — the row lit with no ring, the letter landing nowhere).
-  function closeSide() {
-    const kind = submenu?.kind;
-    setSubmenu(null);
-    if (!kind || !list.state.collection.getItem(kind)) return;
-    if (listRef.current) listRef.current.dataset.searchLit = kind;
+  // Closing a side menu from its keys, or a button's window however it closes, gives them back to its row: the menu
+  // holds the focus, the name without its ring, the row lit, and no row the keys light after is ringed; a window's row
+  // alone takes the keyboard's ring at the next key, a letter, Shift or an arrow, and keeps it as the arrows light others,
+  // as Notion's (judged after the action by the screen, no script before it, Chrome 1440 in two tabs on 2026-12-06).
+  function lightRow(kind: string | undefined, ringOnKey = false) {
+    if (!kind || !list.state.collection.getItem(kind) || !listRef.current) return;
+    Object.assign(listRef.current.dataset, { searchLit: kind, ringless: "true" }, ringOnKey ? { ringOnKey: kind } : {});
     list.state.selectionManager.setFocused(true); list.state.selectionManager.setFocusedKey(kind);
     menuRef.current?.focus({ preventScroll: true });
   }
+  function closeSide() { lightRow(submenu?.kind); setSubmenu(null); }
   // Escape closes a side menu, then the menu; a field or picker inside that
   // handles Escape itself keeps it.
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
@@ -421,7 +406,7 @@ export function TablePropertyMenu({
     meta?: string; dividerBefore?: boolean; tip?: string; run?: () => void; on?: boolean };
   const button = property.type === "button";
   const fullUrl = propertyShowsFullUrl(property, config);
-  const rows: Row[] = [
+  const rows: Row[] = columnHeadRows(lockedHead, { filter: Boolean(onFilter), sort: !button && sortableProperty(property) }, [
     // The title column's "페이지 아이콘 표시" and a URL column's "전체 URL
     // 표시" are their menus' first rows, switch rows that leave the menu open
     // (the URL's with ↔), as Notion's (seen 2026-11-07).
@@ -483,7 +468,7 @@ export function TablePropertyMenu({
           }).then((confirmed) => { if (confirmed) onDelete(property.id); });
         } },
     ] : []),
-  ];
+  ]);
   // The name keeps focus as Notion's does; arrows move the rows' highlight,
   // the name a stop of its own at their head.
   const keyboardAction = useRef(false);
@@ -503,6 +488,8 @@ export function TablePropertyMenu({
     name.setAttribute("aria-controls", list.ownerProps["aria-controls"] ?? "");
   }, [highlighted, list.ownerProps]);
   function onDialogKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    const ringed = listRef.current?.dataset.ringOnKey;
+    if (ringed) { delete listRef.current?.dataset.ringOnKey; listRef.current?.querySelector(`[data-key="${CSS.escape(ringed)}"]`)?.setAttribute("data-held-ring", ""); }
     // ArrowRight opens the highlighted row's side menu with the keys.
     const focused = list.state.selectionManager.focusedKey;
     const opens = focused === null ? undefined : rows.find((row) => row.key === focused && !row.disabled)?.opens;
@@ -522,10 +509,11 @@ export function TablePropertyMenu({
     onKeyDown(event);
   }
   if (typeof document === "undefined") return null;
-  if (buttonDialog) {
-    return <DatabaseButtonAutomationDialog property={property} current={currentProperty} properties={presentationProperties} pages={[database]}
-      readOnly={readOnly} onRename={(name) => onUpdate({ ...property, name })} onSave={onUpdate} onClose={close} />;
-  }
+  // Over the menu or, a step of its own, a phone's sheet, which is there again as it closes (Notion's Android, seen
+  // 2026-12-06 at 411: its "완료" back to the column's sheet and to a row page's "속성 편집" alike).
+  const buttonWindow = buttonDialog && <DatabaseButtonAutomationDialog property={property} current={currentProperty} properties={presentationProperties}
+    pages={[database]} readOnly={readOnly} onSave={onUpdate} returnsFocus={phone}
+    onClose={() => { setButtonDialog(false); if (!phone) window.requestAnimationFrame(() => lightRow("edit", true)); }} />;
   let side: ReactNode = null;
   if (submenu) {
     const width = SUBMENU_WIDTH[submenu.kind];
@@ -581,9 +569,9 @@ export function TablePropertyMenu({
     return createPortal(
       <SheetLayer>
         <TablePropertyPhoneSheet property={property} title={t("editProperty")} opened={editing ? "edit" : undefined}
-          // A button's "자동화 편집" opens its window, as on a desktop.
+          // A button's "자동화 편집" opens its step, a sheet over this one (DatabaseButtonAutomationDialog on a phone).
           rows={rows.map((row) => button && row.opens === "edit" ? { ...row, opens: undefined, run: () => setButtonDialog(true) } : row)}
-          head={fixed ? null : <TablePropertyMenuHead phone property={property} readOnly={readOnly} nameRef={nameRef} descriptionRef={descriptionRef}
+          head={fixed ? null : <TablePropertyMenuHead phone property={property} properties={properties} readOnly={readOnly} nameRef={nameRef} descriptionRef={descriptionRef}
             onChange={changeHead} onUpdate={onUpdate} />}
           edit={{ title: t("editProperty"), content: advanced }}
           sort={{ ascending: t(ascending), descending: t(descending), onSort: (direction) => view(tableConfigAfterSort(config, property.id, direction)) }}
@@ -598,7 +586,7 @@ export function TablePropertyMenu({
             else close();
           })}
           onClose={close} />
-        {typeChangeConfirmDialog}
+        {typeChangeConfirmDialog}{buttonWindow}
         {relationDialog}
       </SheetLayer>,
       document.body,
@@ -607,7 +595,7 @@ export function TablePropertyMenu({
   if (settingsOnly) {
     return createPortal(
       <>
-        <button ref={backdropRef} type="button" className={styles.propertyMenuBackdrop} style={popoverBackdropStyle(menuPlace)} aria-label={t("closePropertyMenu")} onClick={close} />
+        <Backdrop under="menu" ref={backdropRef} className={styles.propertyMenuBackdrop} style={popoverBackdropStyle(menuPlace)} onClick={close} />
         <div ref={menuRef} className={menuStyles.menu} role="dialog" tabIndex={-1} aria-label={t("editProperty")} data-table-property-settings={property.id}
           style={popoverPlacementStyle(menuPlace)} onKeyDown={onDialogKeyDown}>
           {advanced}
@@ -618,7 +606,7 @@ export function TablePropertyMenu({
   }
   return createPortal(
     <>
-      <button ref={backdropRef} type="button" className={styles.propertyMenuBackdrop} style={popoverBackdropStyle(menuPlace)} aria-label={t("closePropertyMenu")} onClick={close} />
+      <Backdrop under="menu" ref={backdropRef} className={styles.propertyMenuBackdrop} style={popoverBackdropStyle(menuPlace)} onClick={close} />
       <div
         ref={menuRef}
         className={menuStyles.menu}
@@ -632,7 +620,7 @@ export function TablePropertyMenu({
         onKeyDown={onDialogKeyDown} onPointerMove={sideHover.onMenuPointerMove} onPointerOver={sideHover.onMenuPointerOver}
         onKeyUp={(event) => { if (event.target === nameRef.current) list.ownerProps.onKeyUp(event); }}
       >
-        {fixed ? null : <TablePropertyMenuHead property={property} readOnly={readOnly} nameRef={nameRef} descriptionRef={descriptionRef}
+        {fixed || lockedHead ? null : <TablePropertyMenuHead property={property} properties={properties} readOnly={readOnly} nameRef={nameRef} descriptionRef={descriptionRef}
           onChange={changeHead} onUpdate={onUpdate} />}
         <div {...list.menuProps} ref={listRef} style={{ display: "contents" }}>
           {rows.map((row) => (
@@ -658,7 +646,7 @@ export function TablePropertyMenu({
           ))}
         </div>
       </div>
-      {side}
+      {side}{buttonWindow}
       {typeChangeConfirmDialog}
       {relationDialog}
     </>,

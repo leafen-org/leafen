@@ -190,8 +190,7 @@ func ownPendingAccessRequests(app core.App, principalID, workspaceID string, aft
 		if err != nil {
 			return response, err
 		}
-		// A revoked share must not reveal a later private page title.
-		item.PageTitle = ""
+		// A revoked share reveals no page title (accessRequestPageNamedTo).
 		response.Requests = append(response.Requests, item)
 	}
 	return response, nil
@@ -244,7 +243,7 @@ func requestMemberAddInTransaction(app core.App, requesterID, workspaceID, rawEm
 	if policy.MemberAdds != sharingSecurityMemberAddsApproval {
 		return accessRequestResponse{}, errAccessRequestNotAllowed
 	}
-	if existing, err := findWorkspaceMemberByEmail(app, email); err == nil {
+	if existing, err := findWorkspaceMemberByEmail(app, workspaceID, email); err == nil {
 		if memberRole, err := workspaceRoleOf(app, existing.Id, workspaceID); err != nil {
 			return accessRequestResponse{}, err
 		} else if memberRole != "" {

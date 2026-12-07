@@ -39,6 +39,12 @@ An inline database in an old version shows its rows as they were then, up to
 The **Updates** tab of the panel that the top bar's **Edited** time opens
 lists the page's changes too, newest first, with who made each.
 
+The version history is offered to people who may edit the page. People who
+may only comment on it read its updates on a phone; people who may only view
+it have neither, and the API and agents don't give them its earlier versions
+or their changes either, so text written by mistake and deleted again stays
+out of their reach.
+
 ## Bookmark a version
 
 The bookmark beside a version (**Bookmark this version**) asks **Name this
@@ -86,6 +92,8 @@ what came through it; changes others made afterwards stay.
 - `notion-get-version-changes` lists what changed in a page or database
   between two times (the last 24 hours by default), and who changed it.
 - `notion-view-version` reads a page or database as it was at a past time.
+- These two read the past of a page their account may comment on or edit;
+  on a page it may only view they refuse and say so.
 - `notion-restore-version` restores a whole page or database to a past time,
   as **Restore this version** does; comments stay.
 - The native API: `GET /api/leafen/v1/pages/{pageId}/history` and

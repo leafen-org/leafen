@@ -30,13 +30,26 @@ func registerDatabaseNotificationPreferenceRoutes(event *core.ServeEvent) {
 }
 
 // databaseNotificationPreferenceTarget is the person, the page and the
-// database on it the preference is asked of, read through the page.
+// database on it the preference is asked of, read through the page or, for
+// someone the database alone is shared with, through the database
+// (authorizePageOrDatabase), as Notion's offers them its "알림 받기".
 func databaseNotificationPreferenceTarget(event *core.RequestEvent) (*core.Record, pageAuthorization, string, bool, error) {
-	user, authorization, ok, err := pageNotificationPreferenceTarget(event)
+	user, ok := authenticatedUser(event)
 	if !ok {
-		return nil, pageAuthorization{}, "", false, err
+		return nil, pageAuthorization{}, "", false, apiError(event, http.StatusUnauthorized, errorCodeUnauthorized, "Login required.")
 	}
 	containerID := strings.TrimSpace(event.Request.PathValue("containerId"))
+	authorization, err := authorizePageOrDatabase(event.App, user.Id, strings.TrimSpace(event.Request.PathValue("id")), containerID, permissionWorkspaceRead)
+	if isPermissionDenied(err) || (err == nil && authorization.Page.GetBool("in_trash")) {
+		return nil, pageAuthorization{}, "", false, apiError(event, http.StatusNotFound, errorCodePageNotFound, "Page not found.")
+	}
+	if err != nil {
+		return nil, pageAuthorization{}, "", false, apiErrorWithCause(
+			event, http.StatusInternalServerError, errorCodeNotificationSettingsFailed,
+			"Couldn't load the notification settings.", "database_notification_preference.authorize", "authorize",
+			errorCodeNotificationSettingsFailed, err,
+		)
+	}
 	held := 0
 	if err := event.App.DB().NewQuery(`
 		SELECT COUNT(*) FROM {{leafen_database_containers}} WHERE [[id]] = {:containerId} AND [[page_id]] = {:pageId}

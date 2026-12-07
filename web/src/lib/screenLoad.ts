@@ -7,6 +7,14 @@ import { errorField } from "./errorField";
 const SCREEN_LOAD_WAIT_MS = 30_000;
 
 /**
+ * How much longer than its load's own wait a screen's late code is waited for
+ * before the page loads again for it: over a slow link (a server seconds
+ * away, dozens of files through a browser's six connections) it is still on
+ * its way then (ErrorBoundary, ScreenLoadBoundary).
+ */
+export const LATE_CODE_GRACE_MS = 120_000;
+
+/**
  * The load, failing when it takes longer than the wait. The wait counts only
  * while the tab shows: a tab behind others that a new build reloaded is given
  * little of a busy machine, and its code came after the wait there, leaving

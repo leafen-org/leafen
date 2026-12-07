@@ -9,7 +9,7 @@ export type DimmedRowTip = Record<string, string>;
 
 /**
  * How wide a dimmed row's reason runs before it wraps: up to 400px, up to
- * 300px, at the tip's own 240px, or at the row's own width.
+ * 300px, at 240px, or at the row's own width.
  */
 export type DimmedRowTipWidth = "widest" | "wide" | "wrapped" | "row";
 

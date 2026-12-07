@@ -114,4 +114,16 @@
   --c-card-ring-red: rgba(255, 106, 94, 0.173);
   --c-card-bg-plain: rgba(255, 255, 255, 0.055);
   --c-card-hover-plain: rgb(47, 47, 47);
+  /* A colour's swatch ring on dark (a number's colour list, NumberPropertyConfig), where light rings it in its wash
+     (Notion's, seen 2026-12-06 at 1440 dpr 1, the ten). */
+  --c-swatch-ring-default: rgba(255, 255, 235, 0.1);
+  --c-swatch-ring-gray: rgba(255, 255, 235, 0.1);
+  --c-swatch-ring-brown: rgba(255, 177, 129, 0.192);
+  --c-swatch-ring-orange: rgba(255, 147, 75, 0.28);
+  --c-swatch-ring-yellow: rgba(255, 205, 75, 0.24);
+  --c-swatch-ring-green: rgba(108, 255, 172, 0.157);
+  --c-swatch-ring-blue: rgba(67, 155, 255, 0.24);
+  --c-swatch-ring-purple: rgba(200, 125, 255, 0.2);
+  --c-swatch-ring-pink: rgba(255, 103, 177, 0.23);
+  --c-swatch-ring-red: rgba(255, 104, 92, 0.24);
 }

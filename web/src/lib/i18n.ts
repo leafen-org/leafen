@@ -123,6 +123,34 @@ export function activeDateLocale(language?: string): string {
   return found;
 }
 
+const shortTimeFieldsByLocale = new Map<string, ShortTimeFields>();
+type ShortTimeFields = Readonly<{ hour: "numeric" | "2-digit"; minute: "2-digit" }>;
+
+/**
+ * The hour and minute of a time of day as the language writes its short time
+ * (Intl's timeStyle "short", the language's usual clock): "5:21 AM",
+ * "오전 5:21", "5:21" in Hebrew and Japanese, and "05:21" where the language
+ * writes the hour in two digits, as Norwegian, Turkish and German do. A
+ * format that names the day as well can't take timeStyle, and its
+ * `{ hour: "numeric" }` drops that zero ("I dag kl. 5:21"), so every time of
+ * day takes these fields.
+ */
+export function shortTimeFields(locale: string = activeDateLocale()): ShortTimeFields {
+  let found = shortTimeFieldsByLocale.get(locale);
+  if (!found) {
+    let hour: ShortTimeFields["hour"] = "numeric";
+    try {
+      const parts = new Intl.DateTimeFormat(locale, { timeStyle: "short" }).formatToParts(new Date(2000, 0, 1, 5, 0));
+      if ((parts.find((part) => part.type === "hour")?.value.length ?? 0) > 1) hour = "2-digit";
+    } catch {
+      // A locale Intl can't take keeps the numeric hour.
+    }
+    found = Object.freeze({ hour, minute: "2-digit" });
+    shortTimeFieldsByLocale.set(locale, found);
+  }
+  return found;
+}
+
 export function activeNumberLocale(): string {
   return activeIntlLocale();
 }

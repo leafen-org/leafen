@@ -4,7 +4,7 @@ import type { WorkspaceSearchActor, WorkspaceSearchResult } from "@/workspaceSea
 import { LEAFEN_SYSTEM_USER_ID, personName } from "@/lib/peopleDirectory";
 import { recentTimeStep, type RecentTimeStep } from "@/lib/recentTime";
 import { readSearchKeywords, searchKeywordsHeld, searchTextQuery } from "./searchModel";
-import { searchMarkRanges, searchTextHoldsWritten, searchTitleHoldsStart, searchTypedStart } from "./searchMarks";
+import { searchMarkRanges, searchTextHoldsWritten, searchTitleHoldsStart, searchTypedAfter, searchTypedStart } from "./searchMarks";
 import { foldSearchText } from "@/lib/textMatch";
 import { peopleDatabaseHit } from "./searchPeopleHits";
 
@@ -66,13 +66,13 @@ export function searchPreviewLine(preview: string, query: string) {
     "vorquen only line two" under "W383 Vorquen two" or a row of the database "W383 Vorquen Plistar fulldb", both in
     "vorquen plistar line five b" under "W383 plain five"; 2026-11-16 in two tabs: "hostrak vimble" both in "hostrak
     vimble line two" under "W1507 hostrak title", "dravik mulpen" nothing in "dravik mulpen both" under "W1507 dravik
-    mulpen"); and the last word typed by the letters it starts a word with, where they don't hold it (typedStart,
-    searchTypedStart). A title holds a word as written (searchTextHoldsWritten — not by its English stem: "run zzqq"
+    mulpen"); and the last word typed by the letters it starts a word with, right after the word typed before it,
+    where they don't mark it (typedStart, typedAfter, searchTypedStart). A title holds a word as written (searchTextHoldsWritten — not by its English stem: "run zzqq"
     marks "{running} x {running} x {running}" under "w2486 lx [runs]", seen 2026-11-24 in two tabs; 2026-11-16 in two
-    tabs "pobbler" marked "pobbler trelvan line three" under "W1507 pobblering title") or as a word's start, a place
+    tabs "pobbler" marked "pobbler trelvan line three" under "W1507 pobblering title") or as a word's start it marks, a place
     where it marks it whole (seen 2026-11-24 in two tabs: "line gri" marks "grindle [line] one" under "w2474 qa
     grindlewick", "grindle line" "[grindle line] one", holding both). A line is held whole only. */
-export function searchLineQuery(query: string, line: string, title: string, place = ""): { query: string; typedStart?: string } {
+export function searchLineQuery(query: string, line: string, title: string, place = ""): { query: string; typedStart?: string; typedAfter?: string } {
   const keywords = readSearchKeywords(query);
   const phraseIn = (phrase: string[], text: string) => searchKeywordsHeld({ phrases: [phrase], words: [] }, text);
   const wordIn = (word: string, text: string) => searchMarkRanges(text, word).length > 0;
@@ -88,6 +88,7 @@ export function searchLineQuery(query: string, line: string, title: string, plac
       ...words.filter((_, index) => markAll || !wordsHeld[index]),
     ].join(" "),
     typedStart: searchTypedStart(query, title, place),
+    typedAfter: searchTypedAfter(query),
   };
 }
 

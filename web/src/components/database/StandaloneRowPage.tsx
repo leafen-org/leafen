@@ -43,7 +43,7 @@ import { DatabaseTaskRowsContext, rowPageUntitledName } from "./untitledRowName"
 import { DatabaseStructureLockContext } from "./databaseStructureLock";
 import { CellCommentsProvider } from "./CellComments";
 import { rowPagePresentationSaver, rowPageStyle } from "./rowPageStyleSave";
-import { newRowPageProperty, WIKI_NEW_PROPERTY_SETTINGS } from "./rowPagePropertyAdd";
+import { newRowPageProperty, WIKI_NEW_PROPERTY_SETTINGS, writeNewRowPageProperty } from "./rowPagePropertyAdd";
 import { galleryPresentationPage, galleryPresentationProperty } from "./galleryViewModel";
 import type { PropertyCellEnvironment } from "./propertyCellTypes";
 import type { PropertyValueReadContext } from "./PropValue";
@@ -533,7 +533,7 @@ export function StandaloneRowPage({
   }, [load, notify, properties, relationRows.load, relationRows.pagesById, relationRows.propertiesByDataSourceId, rowId, session, snapshot, sourceName, t]);
 
   const notifications = useMemo<DatabaseRowNotifications>(() => ({
-    read: async (signal) => (await api.readDatabaseRowNotificationPreference(session, rowId, signal)).level,
+    read: (signal) => api.readDatabaseRowNotificationPreference(session, rowId, signal),
     save: async (level) => (await api.saveDatabaseRowNotificationPreference(session, rowId, level)).level,
   }), [rowId, session]);
 
@@ -654,9 +654,8 @@ export function StandaloneRowPage({
         propertyCellEnvironment={editable ? propertyCellEnvironment : undefined}
         propertyEditing={propertyEditing}
         onAddProperty={propertyEditing ? (type: PropertyType, name?: string, icon?: string) => {
-          const property = newRowPageProperty(type, snapshot.row.dataSourceId, properties, name, icon, snapshot.wiki ? WIKI_NEW_PROPERTY_SETTINGS : undefined);
-          void propertyEditing.onCommitProperties([property]);
-          return property.id;
+          return writeNewRowPageProperty(newRowPageProperty(type, snapshot.row.dataSourceId, properties, name, icon, snapshot.wiki ? WIKI_NEW_PROPERTY_SETTINGS : undefined),
+            propertyEditing.onCommitProperties);
         } : undefined}
         onPresentationChange={editable ? changePresentation : undefined}
         onClose={onClose} onOpenMode={(mode) => peek?.onOpenMode(mode)}

@@ -1084,6 +1084,9 @@
   "emailMissing": "Bu ünvan artıq bu hesabda yoxdur.",
   "emailChanged": "E-poçt ünvanlarınız başqa yerdə dəyişdirilib. Siyahıya indiki vəziyyətində baxın, sonra yenidən cəhd edin.",
   "emailAdded": "E-poçt ünvanı əlavə edildi!",
+  "emailUnverified": "Təsdiqlənməyib",
+  "emailProveDescription": "Bu ünvana göndərdiyimiz kodu daxil edərək onun sizə aid olduğunu təsdiqləyin.",
+  "emailVerified": "E-poçt ünvanı təsdiqləndi",
   "emailSendFailed": "Kod göndərilə bilmədi. Serverdə e-poçt çatdırılmasının konfiqurasiya edildiyini yoxlayın.",
   "emailUpdateFailed": "E-poçt ünvanlarınızı yeniləyə bilmədik. Səhifəni yeniləyib yenidən cəhd edin.",
   "emailSecondaryPolicy": "İcazə verilən ikincil e-poçtlar",
@@ -2026,6 +2029,7 @@
       "placeHidden": "{{address}} (Docker şəbəkəsindən kənarda; əsl ünvan gizlədilib)",
       "placeUnknown": "naməlum ünvan",
       "effect": "Sizin adınızdan işləyir və Leafen-də edə bildiyiniz hər şeyi bütün iş sahələrinizdə edə bilər. Leafen-in “{{screen}}” bölməsində daha tez bağlantısını kəsməsəniz, {{date}} tarixinə qədər bağlı qalır.",
+      "effectGuest": "Qonaq kimi sizin adınızdan işləyir: yalnız sizinlə paylaşılan səhifələrdə, orada icazəniz olduğu qədər oxuyur və redaktə edir. {{date}} tarixinə qədər qoşulmuş qalır; onu Leafen-in “{{screen}}” bölməsində daha tez ayıra bilərsiniz.",
       "own": "Yalnız bu bağlantını digər kompüterinizdə özünüz başlatmısınızsa, ona icazə verin."
     },
     "connectorHint": "Bu ünvanla Claude-da (Fərdiləşdirmə → Konnektorlar → Əlavə et → Fərdi konnektor əlavə et) və ya ChatGPT-də (Plaginlər → + → Fərdi MCP server əlavə et) konnektor əlavə edin, sonra Leafen soruşanda ona daxil olun.",
@@ -2995,5 +2999,8 @@
   "auditSettingOthers_other": "{{count}} digər ayar",
   "emailRemove": "Sil",
   "emailRemoved": "E-poçt ünvanı silindi",
-  "auditOutwardConnectionsUpdate": "Xarici bağlantılar yandırıldı və ya söndürüldü"
+  "auditOutwardConnectionsUpdate": "Xarici bağlantılar yandırıldı və ya söndürüldü",
+  "auditCommercialLicenseUpdate": "Kommersiya lisenziyası faylında dəyişiklik",
+  "auditCommercialLicenseRevokedUpdate": "Kommersiya lisenziyasının ləğv vəziyyətində dəyişiklik",
+  "auditDetailRevoked": "Ləğv edilib: {{value}}"
 }

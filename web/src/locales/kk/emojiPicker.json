@@ -71,7 +71,18 @@
     },
     "chooseEachTime": "Әр жолы сұрау",
     "noColor": "түс жоқ",
-    "colorChoicesLabel": "{{name}} белгішесінің түстері"
+    "colorChoicesLabel": "{{name}} белгішесінің түстері",
+    "groupsLabel": "Белгіше топтары",
+    "groups": {
+      "people": "Адамдар",
+      "nature": "Жануарлар мен табиғат",
+      "food": "Тағам мен сусындар",
+      "activity": "Белсенділік",
+      "travel": "Саяхат және орындар",
+      "objects": "Нысандар",
+      "shapes": "Көрсеткілер мен пішіндер",
+      "symbols": "Таңбалар мен басқару элементтері"
+    }
   },
   "custom": {
     "uploadFailed": "Бұл суретті жүктеу мүмкін болмады",
@@ -107,5 +118,8 @@
   },
   "pageIconCard": {
     "title": "Бет белгішесі"
+  },
+  "propertyIconCard": {
+    "title": "Белгіше"
   }
 }

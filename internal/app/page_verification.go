@@ -84,7 +84,7 @@ func requestVerificationTarget(app core.App, event *core.RequestEvent) (verifica
 func authorizedVerificationTarget(
 	app core.App, event *core.RequestEvent, userID string, requirement permissionRequirement,
 ) (verificationTarget, error) {
-	if _, err := authorizePageBody(app, userID, strings.TrimSpace(event.Request.PathValue("pageId")), requirement); err != nil {
+	if _, err := authorizePageOrDatabase(app, userID, strings.TrimSpace(event.Request.PathValue("pageId")), event.Request.PathValue("blockId"), requirement); err != nil {
 		if isPermissionDenied(err) {
 			err = refusedFor(http.StatusNotFound, errorCodePageNotFound, "Page not found.")
 		}
@@ -92,7 +92,7 @@ func authorizedVerificationTarget(
 	}
 	target, err := requestVerificationTarget(app, event)
 	if err == nil && target.DataSourceID != "" {
-		if _, err = authorizePageBody(app, userID, target.PageID, requirement); isPermissionDenied(err) {
+		if _, err = authorizePageOrDatabase(app, userID, target.PageID, event.Request.PathValue("blockId"), requirement); isPermissionDenied(err) {
 			err = errWikiNotFound
 		}
 	}

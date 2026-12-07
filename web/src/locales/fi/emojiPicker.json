@@ -71,7 +71,18 @@
     },
     "chooseEachTime": "Kysy aina",
     "noColor": "ei väriä",
-    "colorChoicesLabel": "{{name}}-kuvakkeen värit"
+    "colorChoicesLabel": "{{name}}-kuvakkeen värit",
+    "groupsLabel": "Kuvakeryhmät",
+    "groups": {
+      "people": "Henkilöt",
+      "nature": "Eläimet ja luonto",
+      "food": "Ruoka ja juoma",
+      "activity": "Toiminta",
+      "travel": "Matkailu ja paikat",
+      "objects": "Objektit",
+      "shapes": "Nuolet ja muodot",
+      "symbols": "Symbolit ja säätimet"
+    }
   },
   "custom": {
     "uploadFailed": "Kuvan lähettäminen epäonnistui",
@@ -107,5 +118,8 @@
   },
   "pageIconCard": {
     "title": "Sivun kuvake"
+  },
+  "propertyIconCard": {
+    "title": "Kuvake"
   }
 }

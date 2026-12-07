@@ -23,15 +23,35 @@ type KeptChangesOutbox = Pick<NativePageMutationBrowser<unknown>, "pagesWithKept
 const told = new Set<KeptChangesOutbox>();
 // How often a wait reads the outbox again though it heard of no change.
 const READ_AGAIN_MS = 3_000;
+// How long a wait reads again an outbox that can't be read before it holds no page.
+const UNREADABLE_WAIT_MS = 10_000;
+// What waits for an outbox to be told, none told yet.
+let firstTold: Promise<void> | null = null;
+let tellFirst = () => {};
 
 /** Tells which outbox keeps an account's changes; the returned function stops it. */
 export function tellKeptChanges(outbox: KeptChangesOutbox): () => void {
   told.add(outbox);
+  tellFirst();
+  firstTold = null;
   return () => { told.delete(outbox); };
 }
 
-/** The pages whose changes the outboxes in use keep, or "every" when one can't be read now. */
+// Settles once an outbox is told, or `signal` aborts.
+function outboxTold(signal?: AbortSignal | null): Promise<void> {
+  if (told.size > 0) return Promise.resolve();
+  firstTold ??= new Promise<void>((resolve) => { tellFirst = resolve; });
+  return signal ? Promise.race([firstTold, new Promise<void>((resolve) => signal.addEventListener("abort", () => resolve(), { once: true }))]) : firstTold;
+}
+
+/**
+ * The pages whose changes the outboxes in use keep, or "every" when one can't
+ * be read now — or none is told yet: what a tab closed left of a page's text,
+ * taken as the store opened, read the pages before the screen told its outbox,
+ * found none kept and went ahead of the blocks it left (2026-12-07).
+ */
 export async function pagesWithKeptChangesNow(): Promise<PagesWithKeptChanges> {
+  if (told.size === 0) return "every";
   const pages = new Set<string>();
   for (const outbox of [...told]) {
     const kept = await Promise.resolve().then(() => outbox.pagesWithKeptChanges()).catch(() => "every" as const);
@@ -43,16 +63,25 @@ export async function pagesWithKeptChangesNow(): Promise<PagesWithKeptChanges> {
 
 /**
  * Settles once no outbox in use keeps a change of the page, or once signal is
- * aborted: true when it waited for some. An outbox that can't be read now
- * (another tab keeps it past the wait, deviceStoreLock.ts) holds no page here:
- * the page's own room doesn't wait on a tab that may never let go; nor does
- * one that fails to be read or heard, so it never rejects.
+ * aborted: true when it waited for some. An outbox that can't be read
+ * (another tab keeps it past the wait, deviceStoreLock.ts) is read again a
+ * while, and holds no page once it stayed so UNREADABLE_WAIT_MS: the page's
+ * own room doesn't wait on a tab that may never let go; nor does one that
+ * fails to be heard, so it never rejects. Taken at once for none kept, a read
+ * that failed for a moment while the tab moved a closed tab's 30,000 lines
+ * into the store let their words go ahead of them (2026-12-07).
  */
 export async function afterKeptChangesWent(pageId: string, signal?: AbortSignal | null): Promise<boolean> {
-  for (let held = false; ; held = true) {
+  // Which pages are kept is known once an outbox is told: until then, every one waits.
+  const untold = told.size === 0;
+  await outboxTold(signal);
+  let unreadableSince: number | null = null;
+  for (let held = untold; ; held = true) {
     if (signal?.aborted) return held;
     const kept = await pagesWithKeptChangesNow().catch(() => "every" as const);
-    if (kept === "every" || !kept.has(pageId) || signal?.aborted) return held;
+    if (kept === "every") unreadableSince ??= Date.now();
+    else unreadableSince = null;
+    if ((kept === "every" ? Date.now() - unreadableSince! >= UNREADABLE_WAIT_MS : !kept.has(pageId)) || signal?.aborted) return held;
     const heard = await new Promise<void>((resolve) => {
       let stops: (() => void)[] = [];
       let timer = 0;

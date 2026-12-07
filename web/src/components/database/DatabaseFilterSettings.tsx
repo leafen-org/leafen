@@ -161,7 +161,13 @@ export function DatabaseFilterSettings({
           <span>{labels.addFilter}</span>
         </button>
       )}
-      {saved && changed > 0 ? (
+      {/* One "필터 초기화" ends it: a locked database's own takes the viewer's away, so its rows here would say it twice. */}
+      {onReset ? (
+        <button type="button" className={styles.action} data-reset-filters onClick={() => { setReset(true); onReset(); }}>
+          <span className={styles.actionIcon} aria-hidden="true"><ResetIcon size="regular" /></span>
+          <span>{labels.resetFilters}</span>
+        </button>
+      ) : saved && changed > 0 ? (
         <DatabaseOwnQueryRows note={labels.filtersChangedFromView(changed)} resetLabel={labels.resetFilters}
           rowClassName={styles.action} iconClassName={styles.actionIcon}
           onSaveForEveryone={ownQuery?.onSaveForEveryone} onSaveAsNewView={ownQuery?.onSaveAsNewView}
@@ -172,12 +178,6 @@ export function DatabaseFilterSettings({
               ...Object.fromEntries(ADVANCED_KEYS.map((key) => [key, saved.config[key]])) } });
           }} />
       ) : null}
-      {onReset && (
-        <button type="button" className={styles.action} data-reset-filters onClick={() => { setReset(true); onReset(); }}>
-          <span className={styles.actionIcon} aria-hidden="true"><ResetIcon size="regular" /></span>
-          <span>{labels.resetFilters}</span>
-        </button>
-      )}
     </div>
   );
 }

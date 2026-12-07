@@ -129,8 +129,12 @@
     "repliesAndMentions": "മറുപടികളും @മെൻഷനുകളും",
     "allUpdates": "എല്ലാ അപ്ഡേറ്റുകളും",
     "shortAll": "കമന്റുകൾ",
+    "shortAllUpdates": "എല്ലാം",
     "shortMentions": "മെൻഷനുകൾ",
     "allUpdatesHint": "എല്ലാ അഭിപ്രായങ്ങളും പ്രോപ്പർട്ടി മാറ്റങ്ങളും",
+    "importantUpdates": "പ്രധാന അപ്ഡേറ്റുകൾ",
+    "shortImportant": "പ്രധാനം",
+    "importantUpdatesHint": "എല്ലാ കമന്റുകളും സ്റ്റാറ്റസ്, ചുമതലക്കാരൻ അല്ലെങ്കിൽ അവസാന തീയതി എന്നിവയിലെ മാറ്റങ്ങളും",
     "loadFailed": "ലോഡ് ചെയ്യാനായില്ല"
   },
   "moveConfirm": {

@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { AppAdminCredentialList, AppHook, AppHookSecret, AppOAuthReturn, AppSecret, AppSetting, AppTenancy } from "@/appPlatformWire.generated";
-import { useOverlayLayer } from "@/lib/overlayLayer";
+import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { settingsErrorMessage } from "@/lib/settingsErrors";
 import type { Session } from "@/types";
 import { confirmAction } from "../ConfirmActionDialog";
@@ -17,6 +17,7 @@ import { useOptionalProductToast } from "@/lib/productToast";
 import { displayDateTime } from "@/lib/displayDate";
 import { SettingSwitch } from "./AdministratorSettingRows";
 import { ReadFailed } from "../ReadFailed";
+import { ownWords } from "@/lib/textDirection";
 
 /**
  * An app's secrets (docs/app-platform.md 8): each one its relay addresses
@@ -167,7 +168,7 @@ export function AppSecretsDialog({ session, installId, name, tenancies = [], onC
   const hosts = (relays: string[]) => relays.map((relay) => { try { return new URL(relay).host; } catch { return relay; } }).join(", ");
   return createPortal(
     <div ref={overlayRef} className={styles.overlay} style={{ zIndex }} data-app-secrets>
-      <button type="button" className={styles.backdrop} tabIndex={-1} aria-label={t("common:actions.close")} disabled={busy} onClick={onClose} />
+      <Backdrop className={styles.backdrop} disabled={busy} onClick={onClose} />
       <section ref={dialogRef} className={styles.dialog} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-busy={busy || undefined}>
         <h2 id={titleId} className={styles.dialogTitle}>{t("apps.settings.title", { name })}</h2>
         {settings.length ? <p className={styles.note}>{t("apps.settings.meta")}</p> : null}
@@ -233,7 +234,7 @@ export function AppSecretsDialog({ session, installId, name, tenancies = [], onC
           <form key={secret.name} className={styles.secretRow} data-app-secret={secret.name}
             onSubmit={(event) => { event.preventDefault(); if (values[secret.name]) void change(secret.name, values[secret.name]); }}>
             <span className={styles.secretName}>
-              <strong>{secret.name}</strong>
+              <strong {...ownWords()}>{secret.name}</strong>
               <span>{[secret.set ? t("apps.secrets.set", { last4: secret.last4 }) : t("apps.secrets.empty"),
                 t("apps.secrets.usedBy", { hosts: hosts(secret.relays) })].join(" · ")}</span>
               {secret.needsEntry ? <span className={styles.unreadable} data-app-secret-unreadable>{t("apps.secrets.needsEntry")}</span> : null}

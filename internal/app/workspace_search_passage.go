@@ -45,9 +45,10 @@ func searchBlockText(text string) string {
 }
 
 // searchLineShown is a line of a page's search text as it is shown, a
-// block's own line breaks as spaces.
+// block's own line breaks as spaces and a database item's ID as its table
+// shows it (database_unique_id_search.go).
 func searchLineShown(line string) string {
-	return strings.ReplaceAll(line, string(searchSoftBreak), " ")
+	return searchUniqueIDShown(strings.ReplaceAll(line, string(searchSoftBreak), " "))
 }
 
 // workspaceSearchPassageBlock is a block holding keywords, as shown: its

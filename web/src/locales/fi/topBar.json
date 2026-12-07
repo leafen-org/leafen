@@ -1,6 +1,7 @@
 {
   "canComment": "Voi kommentoida",
   "canEdit": "Voi muokata",
+  "canEditContent": "Voi muokata sisältöä",
   "canView": "Voi tarkastella",
   "closePageMenu": "Sulje sivun valikko",
   "closeSidebar": "Sulje sivuvalikko",
@@ -20,6 +21,9 @@
   "hiddenBreadcrumbPages": "Piilotetut navigointipolun sivut",
   "crumbMenuRest_one": "{{count}} muuta",
   "crumbMenuRest_other": "{{count}} muuta",
+  "crumbMenuViews": "Näkymät",
+  "crumbMenuDatabasePages": "Muut sivut kohteessa {{name}}",
+  "crumbMenuMorePages": "Lisää sivuja",
   "verified": "Vahvistettu",
   "availableOffline": "Käytettävissä offline-tilassa",
   "updatesAndAnalytics": "Ilmoitukset ja analytiikka",
@@ -134,6 +138,7 @@
   "emailNoLink": "Sähköpostissa ei ole linkkiä",
   "fullAccessDescription": "Muokkaa, ehdota, kommentoi ja jaa",
   "canEditDescription": "Muokkaa, ehdota ja kommentoi",
+  "canEditContentDescription": "Voi muuttaa rivejä ja niiden arvoja, ei näkymiä tai ominaisuuksia",
   "canCommentDescription": "Ehdota ja kommentoi",
   "youMark": "(sinä)",
   "generalAccess": "Yleinen käyttöoikeus",
@@ -357,6 +362,7 @@
     "listHead": "Voit antaa lukuoikeuden seuraaviin:",
     "allow": "Anna lukuoikeus",
     "ok": "OK",
+    "allowed": "Kaikki kutsumasi henkilöt voivat nyt lukea linkitetyt kohteet.",
     "refused": "Joitakin kohteita ei voitu avata heille."
   },
   "shareOffline": {

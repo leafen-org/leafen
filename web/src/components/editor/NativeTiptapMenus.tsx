@@ -28,12 +28,12 @@ import { TouchSheetLayout, useSidebarLayout } from "@/components/shell/AppShell"
 import { useSuggestingMode } from "./suggestingMode";
 import { pickSlashRowWhileSuggesting } from "./suggestedSlashRows";
 import { mapMenuRange } from "./nativeTiptapMenuRange";
-import { slashMenuTrigger, mentionMenuTrigger, pageLinkMenuTrigger, plusPageLinkTrigger, triggerOpensAfter, typedTrigger } from "./textBlockInputModel";
+import { letterOpenerAt, slashMenuTrigger, mentionMenuTrigger, pageLinkMenuTrigger, triggerOpensAfter, typedTrigger } from "./textBlockInputModel";
 import { putInOnePiece } from "./keyboardMode";
 import { triggerFor } from "./triggerCharacters";
 import { editorHoldsPageFocus } from "./editorHoldsPageFocus";
 import { nativeProjectionMeta, nativeTiptapRangeSelection, resolveNativeTiptapSelection, type NativeRelativeSelection } from "./nativeTiptapBinding";
-import { nativeTiptapTextFields } from "./nativeTiptapTextFields";
+import { docHoldsWords, nativeTiptapTextFields } from "./nativeTiptapTextFields";
 import { nativeOffsetAt, nativeRichTextToFragment, pmOffsetAt } from "./nativeTiptapInline";
 import { nativeTiptapSelectionContext } from "./nativeTiptapSelectionContext";
 import { NativeTiptapReactContext, useNativeTiptapAdapter } from "./nativeTiptapReactContext";
@@ -60,6 +60,7 @@ import { pushRoute } from "@/lib/router";
 import { pageHref } from "@/lib/navigation";
 import { readsRightToLeft } from "@/lib/readingDirection";
 import { compositionEnds, imeComposing } from "@/lib/fieldKeyBoundary";
+import { menuCaretState } from "./menuInputCaret";
 import { giveFocusBack } from "@/lib/focusGiveBack";
 import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
 
@@ -67,15 +68,6 @@ import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
 const CLOSED_WHEN_TURNED: ReadonlySet<string> = new Set(["toggle_heading_1", "toggle_heading_2", "toggle_heading_3"]);
 
 // A held menu stays while a window it opened (adding a workspace emoji) has the focus.
-/**
- * A typed "+" opens the page link menu in a synced block's lines as in any
- * other, as Notion's (seen 2026-11-12 in an original: after "ab ", at a
- * line's start and after a space on an empty line).
- */
-function plusTriggerAt(text: string, caret: number) {
-  return plusPageLinkTrigger(text, caret);
-}
-
 // The text an input method committed, read as typed (NativeTiptapMenus).
 const COMMITTED = "nativeMenuCommitted";
 
@@ -92,7 +84,7 @@ function firstLineTyped(tr: Transaction): string | null {
   // Only a page with no words yet makes its first line around what is typed;
   // a line put back whole (⇧Tab, a block moved) is no typing, so its words
   // open no menu, as Notion's (seen 2026-11-08).
-  if (tr.before.textContent) return null;
+  if (docHoldsWords(tr.before)) return null;
   for (const step of tr.steps) {
     const line = step instanceof ReplaceStep && step.slice.content.childCount === 1 ? step.slice.content.firstChild : null;
     if (line?.type.name !== "nativeBlock" || line.childCount !== 1) continue;
@@ -229,16 +221,15 @@ export function NativeTiptapMenus() {
       if ((latest.current.adapter.readOnly && !suggestingRef.current.active) || !latest.current.adapter.isCurrent() ||
         (!editorHoldsPageFocus(editor) && !menuRef.current?.explicit && !menuRef.current?.held) ||
         !editor.isEditable) { setMenu(null); return; }
-      const target = nativeTiptapSelectionContext(editor.state);
-      // An IME composing after the "/", "@" or ":" (Korean on a phone's
+      const caret = menuCaretState(editor.state, editor.view), target = nativeTiptapSelectionContext(caret);
+      // An IME composing after the "/", "@" or ":" (Korean on a phone's or a Mac's
       // keyboard) keeps its menu, filtered by what it has written so far.
-      // While composing only the "+" menu opens, whose opener is the "+" and
-      // the letter after it, which a Korean or Japanese IME composes ("+가"):
-      // an Enter that ends the composition then picks its first row, as the
-      // "@" menu's does and as Notion's makes the new page (seen 2026-11-08);
-      // the others open at the commit (committed, below).
-      if (imeComposing(editor.view) && !menuRef.current && !(target && plusTriggerAt(target.text, target.start))) return;
-      if (!target?.block.id || !editor.state.selection.empty || target.node.type.name === "nativeCode") {
+      // While composing only the "+" and ":" menus open, whose opener is the "+" or ":"
+      // and the letter after it, which a Korean or Japanese IME composes ("+가", ":엇";
+      // letterOpenerAt): an Enter that ends it picks the first row, as the "@" menu's does;
+      // the others open at the commit (committed, below). A synced block's lines open them too.
+      if (imeComposing(editor.view) && !menuRef.current && !(target && letterOpenerAt(target.text, target.start))) return;
+      if (!target?.block.id || !caret.selection.empty || target.node.type.name === "nativeCode") {
         if (local && !target?.block.id) typedFirstLine = firstLineTyped(tr);
         setMenu(null); return;
       }
@@ -259,7 +250,11 @@ export function NativeTiptapMenus() {
       // What was typed starts a menu by typedTrigger: text put in at once by
       // its first letter, keys that landed together (the page busy, as
       // straight after Enter makes a block) each in turn, the rest the query.
-      const started = !previous && typed ? typedTrigger(target.text, target.start, typed, putInOnePiece(typed)) : null;
+      // An input method's commit opens only an opener it put in itself: a "+" or ":" before it opened its
+      // menu as the letter after it was composed (letterOpenerAt), and stays closed once the key that ended
+      // the composition closed it (Escape).
+      const found = !previous && typed ? typedTrigger(target.text, target.start, typed, putInOnePiece(typed)) : null;
+      const started = found && !(!typedStep && tr.getMeta(COMMITTED) && found.start < target.start - typed.length) ? found : null;
       const existing = previous ? { start: nativeOffsetAt(target.node.content,
         Math.max(0, previous.from - target.contentFrom)) } : started ? { start: started.start } : null;
       const letterOnly = (trigger: string) => phoneRef.current && (trigger === "/" || trigger === ":");
@@ -293,7 +288,7 @@ export function NativeTiptapMenus() {
       const anchor = nativeTiptapMenuAnchor(editor, kind === "mention" ? from + 1 : from, kind === "emoji" ? 3 : 0, kind === "mention", previous?.value.kind === kind ? previous.value.anchor : undefined);
       const next: Menu = { blockId: target.block.nativeId, occurrenceId: target.block.id,
         from,
-        to: editor.state.selection.head,
+        to: caret.selection.head,
         value: { kind, query: trigger.query, trigger, anchor, only: previous?.value.only,
           newPageFirst: kind === "page-link" && triggerFor(target.text[trigger.start]) === "+",
           lineEmpty: target.text.length === trigger.end - trigger.start, composing: imeComposing(editor.view) } };

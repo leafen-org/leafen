@@ -98,7 +98,7 @@ func (p *pocketBaseYgoPersistence) anchorCommentText(
 		return nil
 	}
 	places := anchor.textPlaces(comment.BlockID)
-	quote := strings.Join(strings.Fields(anchor.Quote), " ")
+	quote := commentQuoteWords(anchor.Quote)
 	if len(places) == 0 || quote == "" {
 		return nil
 	}
@@ -113,55 +113,61 @@ func (p *pocketBaseYgoPersistence) anchorCommentText(
 		if err != nil {
 			return err
 		}
-		document, err := loadPageTextDocument(txApp, room)
-		if err != nil {
-			return err
-		}
-		captions := &commentCaptionMarks{pageID: room}
-		chosen := make([]string, 0, len(places))
-		for _, place := range places {
-			var units []uint16
-			if place.caption || place.cell > 0 {
-				if units, err = captions.units(txApp, place); err != nil || units == nil {
-					return err
-				}
-			} else {
-				units = utf16.Encode([]rune(document.GetText(ygoBlockTextRootPrefix + place.blockID).ToString()))
-			}
-			if place.end > len(units) || !suggestionTextBoundary(units, place.start) || !suggestionTextBoundary(units, place.end) {
-				return nil
-			}
-			chosen = append(chosen, string(utf16.Decode(units[place.start:place.end])))
-		}
-		if strings.Join(strings.Fields(strings.Join(chosen, " ")), " ") != quote {
-			return nil
-		}
-		type textMark struct {
-			root string
-			runs []commentAnchorRun
-		}
-		marks := []textMark{}
-		for _, place := range places {
-			if !place.caption && place.cell == 0 {
-				root := ygoBlockTextRootPrefix + place.blockID
-				marks = append(marks, textMark{root: root, runs: commentAnchorRuns(document.GetText(root).ToDelta(), place.start, place.end, comment.ID)})
-			}
-		}
-		if len(marks) > 0 {
-			update, changes := transactPageText(document, func(transaction *crdt.Transaction) {
-				for _, mark := range marks {
-					text := transaction.GetText(mark.root)
-					for _, run := range mark.runs {
-						text.Format(transaction, run.start, run.length, crdt.Attributes{"commentId": run.threads})
-					}
-				}
-			})
-			if err := storeCommentAnchorText(ctx, txApp, authorization, actorID, update, changes); err != nil {
-				return err
-			}
-		}
-		return captions.mark(txApp, authorization, actorID, places, comment.ID)
+		_, err = markCommentWords(ctx, txApp, authorization, actorID, comment.ID, places, quote)
+		return err
 	})
+}
+
+// markCommentWords marks a thread's words with its id, at its places in the
+// text of the page or database page that holds it (authorization's target)
+// and in its captions and table cells, when the words standing there are the
+// words its quote names (commentQuoteNames); false, nothing changed, when
+// they aren't. The mark is its writer's (actorID).
+func markCommentWords(
+	ctx context.Context, txApp core.App, authorization commentAuthorization, actorID, threadID string,
+	places []commentTextPlace, quote string,
+) (bool, error) {
+	document, err := loadPageTextDocument(txApp, authorization.Target.ID)
+	if err != nil {
+		return false, err
+	}
+	captions := &commentCaptionMarks{pageID: authorization.Target.ID}
+	if named, err := commentQuoteNames(txApp, document, captions, places, quote, readerCloser(txApp, actorID)); err != nil || !named {
+		return false, err
+	}
+	// The mentions among the words, kept with the quote once marked (comment_quote_mentions.go).
+	mentions, err := commentQuoteMentionsWithin(txApp, document, captions, places)
+	if err != nil {
+		return false, err
+	}
+	type textMark struct {
+		root string
+		runs []commentAnchorRun
+	}
+	marks := []textMark{}
+	for _, place := range places {
+		if !place.caption && place.cell == 0 {
+			root := ygoBlockTextRootPrefix + place.blockID
+			marks = append(marks, textMark{root: root, runs: commentAnchorRuns(document.GetText(root).ToDelta(), place.start, place.end, threadID)})
+		}
+	}
+	if len(marks) > 0 {
+		update, changes := transactPageText(document, func(transaction *crdt.Transaction) {
+			for _, mark := range marks {
+				text := transaction.GetText(mark.root)
+				for _, run := range mark.runs {
+					text.Format(transaction, run.start, run.length, crdt.Attributes{"commentId": run.threads})
+				}
+			}
+		})
+		if err := storeCommentAnchorText(ctx, txApp, authorization, actorID, update, changes); err != nil {
+			return false, err
+		}
+	}
+	if err := captions.mark(txApp, authorization, actorID, places, threadID); err != nil {
+		return false, err
+	}
+	return true, keepCommentQuoteMentions(txApp, threadID, mentions)
 }
 
 // commentAnchorRun is a stretch of text and the threads marked on it, which a

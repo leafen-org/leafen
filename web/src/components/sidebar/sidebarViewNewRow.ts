@@ -18,6 +18,7 @@ import {
 import { isNewSprintName } from "@/lib/sprintRows";
 import type { TextSpan } from "@/lib/types";
 import { sameTitle } from "@/lib/titleMerge";
+import { graphEditsDatabase } from "@/lib/databaseEditableAlone";
 import type { Session } from "@/types";
 import type { SidebarLayoutShortcut, SidebarLayoutView } from "@/workspaceMembershipWire.generated";
 
@@ -241,8 +242,9 @@ export function useSidebarShortcutAhead(session: Session, shortcut: SidebarLayou
     let live = true;
     const read = () => void collectContentGraphToFirstRow(session, pageId, dataSourceId, () => live).then((found) => {
       if (!live || !found) return;
-      heldGraphs.set(aheadKey(session, pageId, dataSourceId), { graph: found.graph, canEdit: found.canEdit === true });
-      setEditable(found.canEdit === true);
+      const edits = graphEditsDatabase(found, dataSourceId);
+      heldGraphs.set(aheadKey(session, pageId, dataSourceId), { graph: found.graph, canEdit: edits });
+      setEditable(edits);
     }, () => undefined);
     read();
     const again = () => { if (document.visibilityState === "visible") read(); };

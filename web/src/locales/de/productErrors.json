@@ -651,6 +651,20 @@
         "uncertainEffect": "Leafen konnte nicht bestätigen, ob die Änderung gespeichert wurde.",
         "stateCheckAction": "Lade die Einstellung neu, um zu prüfen, ob externe Verbindungen aktiviert sind, bevor du sie erneut änderst."
       }
+    },
+    "administratorCommercialLicense": {
+      "read": {
+        "operation": "Kommerzielle Lizenz laden",
+        "deniedEffect": "Die kommerzielle Lizenz wurde nicht geladen; es wurde nichts geändert.",
+        "uncertainEffect": "Leafen konnte nicht bestätigen, welche Lizenzdatei auf diesem Server liegt.",
+        "stateCheckAction": "Lade die Lizenz neu, bevor du sie änderst."
+      },
+      "save": {
+        "operation": "Lizenzdatei hinzufügen, ersetzen, entfernen oder prüfen",
+        "deniedEffect": "Die Lizenzdatei blieb unverändert.",
+        "uncertainEffect": "Leafen konnte nicht bestätigen, ob die Änderung gespeichert wurde.",
+        "stateCheckAction": "Lade die Lizenz neu, um die aktuell wirksame Datei zu sehen, bevor du es erneut versuchst."
+      }
     }
   },
   "correctable": {

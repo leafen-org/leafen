@@ -16,6 +16,7 @@
   "noAccessAccount": "<name>{{account}}</name> ਵਜੋਂ ਲੌਗਇਨ ਕੀਤਾ ਗਿਆ",
   "noAccessAddAccount": "ਖਾਤਾ ਸ਼ਾਮਲ ਕਰੋ",
   "requestAccess": "ਪਹੁੰਚ ਦੀ ਬੇਨਤੀ ਕਰੋ",
+  "noAccessInviteHint": "ਕੀ ਤੁਸੀਂ ਮਹਿਮਾਨ ਸੱਦਾ ਲਿੰਕ ਤੋਂ ਆਏ ਹੋ? ਇਹ ਸਿਰਫ਼ ਪੂਰਾ ਹੀ ਖੁੱਲ੍ਹਦਾ ਹੈ: ਇਸਨੂੰ ਪੂਰਾ ਖੋਲ੍ਹੋ, “#invitation=” ਤੋਂ ਅੱਗੇ ਦਾ ਹਿੱਸਾ ਵੀ ਸ਼ਾਮਲ ਕਰਕੇ, ਜਾਂ ਇਸਨੂੰ ਦੁਬਾਰਾ ਮੰਗੋ।",
   "accessRequestSentTitle": "ਬੇਨਤੀ ਭੇਜ ਦਿੱਤੀ ਗਈ!",
   "accessRequestSentBody": "ਤੁਹਾਡੀ ਐਕਸੈਸ ਬੇਨਤੀ ਮਨਜ਼ੂਰ ਹੋਣ 'ਤੇ ਤੁਹਾਨੂੰ ਸੂਚਨਾ ਮਿਲੇਗੀ।",
   "noAccessBackToContent": "ਮੇਰੀ ਸਮੱਗਰੀ 'ਤੇ ਵਾਪਸ ਜਾਓ",

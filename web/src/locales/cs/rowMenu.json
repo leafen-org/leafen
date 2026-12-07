@@ -131,8 +131,12 @@
     "repliesAndMentions": "Odpovědi a @zmínky",
     "allUpdates": "Všechny aktualizace",
     "shortAll": "Komentáře",
+    "shortAllUpdates": "Vše",
     "shortMentions": "Zmínky",
     "allUpdatesHint": "Všechny komentáře a změny vlastností",
+    "importantUpdates": "Důležité aktualizace",
+    "shortImportant": "Důležité",
+    "importantUpdatesHint": "Všechny komentáře a změny stavu, přiřazení nebo data splnění",
     "loadFailed": "Nepodařilo se načíst"
   },
   "moveConfirm": {

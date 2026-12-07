@@ -10,6 +10,7 @@ import type { TextSpan } from "@/lib/types";
 import { usePeopleDirectoryRevision } from "@/lib/workspacePeopleDirectory";
 import styles from "../CommentsPanel.module.css";
 import listedStyles from "./AllDiscussions.module.css";
+import { ownWords } from "@/lib/textDirection";
 import headStyles from "./ReactedHead.module.css";
 import { CommentAttachmentList } from "./CommentAttachmentList";
 import type { CommentAttachmentDraft } from "./commentAttachmentDraft";
@@ -27,6 +28,7 @@ import { discussionShownWhole } from "./discussionListModel";
 import {
   authorLabel,
   commentAuthorFace,
+  commentDraftEmpty,
   editedCommentSpans,
   isReactionThread,
   quoteText,
@@ -36,6 +38,7 @@ import {
   timeLabel,
 } from "./commentModel";
 import { commentQuotePlacesOf } from "./commentQuotePlaces";
+import { CommentQuoteWords } from "./CommentQuoteWords";
 import { copyCommentText } from "./commentCopy";
 import { ReactionThreadFaces, ReactionThreadWords, reactionThreadNames, reactionThreadPeople } from "./ReactionThreadHead";
 import { suggestionFacts } from "./suggestionModel";
@@ -201,7 +204,7 @@ export function CommentCard({
   // it had none — or when a reply is the comment an address or a notice
   // opened, so it shows.
   const activeReply = Boolean(activeCommentId) && replies.some((reply) => reply.id === activeCommentId);
-  const [repliesOpen, setRepliesOpen] = useState(() => replies.length === 0 || activeReply);
+  const [repliesOpen, setRepliesOpen] = useState(() => replies.length === 0 || activeReply || !commentDraftEmpty(replyDraft.get()));
   useEffect(() => { if (activeReply) setRepliesOpen(true); }, [activeReply]);
   // The new reply its row's press read, its "New" line kept while they stay open.
   const [readNewId, setReadNewId] = useState<string | undefined>(undefined);
@@ -212,7 +215,7 @@ export function CommentCard({
   // 1440 and 1000, two tabs: its "↩", or the suggestion pressed, opened its
   // reply row and a letter typed went there).
   const ownReply = Boolean(flat && canComment && !comment.resolved && !reactionThread);
-  const [replyOpen, setReplyOpen] = useState(false);
+  const [replyOpen, setReplyOpen] = useState(() => !commentDraftEmpty(replyDraft.get())); // open again over words kept (commentDraftsKept.ts)
   // Its reply row opened by a press — its "↩", or the thread pressed or
   // reopened as its thread card asks, listed or in its own view — takes the
   // caret once drawn, what is typed from the press going in (replyRowCaret.ts).
@@ -352,8 +355,8 @@ export function CommentCard({
             <div className={listedStyles.quote} data-discussion-quote>
               <span className={listedStyles.quoteBar} aria-hidden="true" />
               {/* Words chosen across blocks quote each block on its own line, as Notion's (seen 2026-11-09). */}
-              <div className={listedStyles.quoteText} data-quote-lines={commentQuotePlacesOf(comment.body).quoteBlocks ? "" : undefined}>
-                {listed ? listedQuote : <>{windowQuote ? quoteLabel : null}{quote}</>}
+              <div className={listedStyles.quoteText} data-quote-lines={commentQuotePlacesOf(comment.body).quoteBlocks ? "" : undefined} {...ownWords()}>
+                {listed ? listedQuote : <>{windowQuote ? quoteLabel : null}<CommentQuoteWords body={comment.body} words={windowQuote} /></>}
               </div>
             </div>
           ) : null
@@ -366,7 +369,7 @@ export function CommentCard({
                 : t("commentsPanel:anchor.onABlock")}
           </div>
         )}
-        {quote && !beside && !listed && !under && !windowQuote && <div className={styles.commentQuote}>{quote}</div>}
+        {quote && !beside && !listed && !under && !windowQuote && <div className={styles.commentQuote}><span {...ownWords()}><CommentQuoteWords body={comment.body} /></span></div>}
         {/* A settled suggestion says so only by its thread's "✓ 해결됨", its
             summary as it was, accepted or rejected alike (ResolvedThreadMark). */}
         {suggestion ? <SuggestionCardSummary facts={suggestion} listed={listed} /> : editing ? (

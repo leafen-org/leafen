@@ -366,6 +366,8 @@
     "inlinePlacement": "tekstiin sidottu",
     "label": "Tietokanta",
     "unavailable": "Tietokanta ei ole saatavilla",
+    "noAccess": "Ei käyttöoikeutta",
+    "noAccessBody": "Vain henkilöt, jotka voivat avata tämän näkymän näyttämän tietokannan, voivat nähdä sen sisällön.",
     "duplicating": "Kopioidaan...",
     "duplicateFailed": "Lohkojen kopiointi epäonnistui.",
     "turnFailed": "Tietokannan muuttaminen epäonnistui.",

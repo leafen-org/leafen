@@ -382,6 +382,8 @@
     "inlinePlacement": "in linea",
     "label": "Database",
     "unavailable": "Database non disponibile",
+    "noAccess": "Nessun accesso",
+    "noAccessBody": "Solo le persone che possono aprire il database mostrato da questa visualizzazione possono vederne il contenuto.",
     "duplicating": "Duplicazione...",
     "duplicateFailed": "Impossibile duplicare i blocchi",
     "turnFailed": "Impossibile convertire il database",

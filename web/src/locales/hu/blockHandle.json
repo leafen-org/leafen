@@ -42,6 +42,11 @@
     },
     "quoteSize": "Idézetméret",
     "quoteLarge": "Nagy",
+    "clickEffect": "Kattintási effekt",
+    "clickEffects": {
+      "confetti": "Konfetti",
+      "none": "Nincs"
+    },
     "turnIntoPage": "Oldallá alakítás",
     "turnIntoInline": "Beágyazott adatbázissá alakítás",
     "turnIntoDatabase": "Adatbázissá alakítás",

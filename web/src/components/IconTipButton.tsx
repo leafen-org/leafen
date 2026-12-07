@@ -9,6 +9,7 @@ import { optionKeyName, shortcutCompactLabel } from "@/lib/keyboardShortcuts";
 import { QuestionCircleIcon } from "@/icons/leafen/automationIcons";
 import { InfoIcon } from "@/icons/leafen";
 import { keysLedFocus } from "@/lib/lastPress";
+import { ownWords } from "@/lib/textDirection";
 import styles from "./IconTipButton.module.css";
 
 /**
@@ -89,25 +90,30 @@ export function IconTipButton({ label, tip, said, placement = "top", wait = "con
  * Notion's "..." in a path (seen 2026-10-31) — for a spot inside a link,
  * where a button cannot go — after the tips' wait (lib/tipTiming.ts).
  */
-export function HoverTip({ label, className, placement = "bottom", gap = 6, width, wide = false, widest = false, wrap = false, keepOnPress = false, keys = false, around, children }: {
+export function HoverTip({ label, className, placement = "bottom", gap = 6, width, wide = false, widest = false, wrap = false, keepOnPress = false, keys = false, around, personWords = false, children }: {
   /** Its words, or more than words (the property access window's list of who has full access). */
   label: ReactNode; className?: string;
+  /** Its words are a value a person wrote, as a comment file's name: read their own way and cut at their own end (ownWords). */
+  personWords?: boolean;
   /** The box it is placed by, when not the words' own (a setting's name with its ⓘ: SettingInfoTip). */
   around?: (element: HTMLElement) => PopoverRect;
   /** Above, as a comment file's whole name over its card (Notion's, seen 2026-11-06); before it,
    *  as the settings teamspace table's dim "기본 ⌄" (seen 2026-11-11); above from its start, as a
-   *  home section's head (seen 2026-11-11); after it, as "관계형 대상"'s ⓘ (seen 2026-11-16). */
-  placement?: "top" | "top-start" | "bottom" | "left" | "right";
+   *  home section's head (seen 2026-11-11); after it, as "관계형 대상"'s ⓘ (seen 2026-11-16); under
+   *  it from its start, as a teamspace's locked kind in its settings (seen 2026-12-07). */
+  placement?: "top" | "top-start" | "bottom" | "bottom-start" | "left" | "right";
   /** How far from the words, 6px unless said (a home section's head: 8px, seen 2026-11-11). */
   gap?: number;
-  /** Lines wrapped at this width, as Notion's ⓘ by a setting (200px, seen 2026-11-07). */
+  /** This wide whatever its words, wrapped within it, as Notion's ⓘ by a setting (200px, seen
+   *  2026-11-07) and its other tips of a set width, which give it as their width and their cap
+   *  alike (a teamspace's locked kind, 350px over one shorter line, seen 2026-12-07). */
   width?: number;
   /** As wide as its words up to 300px, then wrapped, as Notion's tip over a dim
    *  settings button (seen 2026-11-11); its class holds the cap, so it is placed by its wrapped width. */
   wide?: boolean;
   /** The same up to 400px (iconTips' `data-tip-widest`), for one line longer than 300px. */
   widest?: boolean;
-  /** As wide as its words up to the tip's own 240px, then wrapped (an option's ⓘ: OptionInfoTip). */
+  /** As wide as its words up to 240px, then wrapped (an option's ⓘ: OptionInfoTip). */
   wrap?: boolean;
   /** Kept through a press on the words, as Notion's card on a trashed page's "인증됨" (PageVerifiedBadge). */
   keepOnPress?: boolean;
@@ -123,7 +129,7 @@ export function HoverTip({ label, className, placement = "bottom", gap = 6, widt
     [anchor], undefined, false);
   return (
     <>
-      <span className={className} onMouseEnter={(event) => {
+      <span className={className} {...(personWords ? ownWords() : null)} onMouseEnter={(event) => {
         const words = event.currentTarget;
         clock.rest(() => { if (words.isConnected) setAnchor(around?.(words) ?? words.getBoundingClientRect()); });
       }} onMouseLeave={() => clock.leave(() => { fadeTipOut(tipRef.current, { copy: true }); setAnchor(null); })}
@@ -137,7 +143,7 @@ export function HoverTip({ label, className, placement = "bottom", gap = 6, widt
       </span>
       {anchor && typeof document !== "undefined" ? createPortal(
         <span ref={tipRef} className={widest ? `${styles.tip} ${styles.tipWidest}` : wide ? `${styles.tip} ${styles.tipWide}` : wrap ? `${styles.tip} ${styles.tipWrapped}` : styles.tip} role="tooltip"
-          style={{ ...popoverPlacementStyle(place), ...(width ? { width, whiteSpace: "normal" } : null) }}>{label}</span>,
+          style={{ ...popoverPlacementStyle(place), ...(width ? { width, maxWidth: width } : null) }}>{label}</span>,
         document.body,
       ) : null}
     </>
@@ -223,7 +229,7 @@ export function useHoverTip({ delay = 400, maxWidth = 300 }: { delay?: number; m
   useTipPress(waiting || shown !== null, leave);
   const tip = shown && typeof document !== "undefined" ? createPortal(
     <span ref={tipRef} className={styles.tip} role="tooltip"
-      style={{ ...popoverPlacementStyle(place), maxWidth, whiteSpace: "normal" }}>{shown.label}</span>,
+      style={{ ...popoverPlacementStyle(place), maxWidth }}>{shown.label}</span>,
     document.body,
   ) : null;
   return { enter, leave, tip };
@@ -263,17 +269,17 @@ export function GridCellTip({ gridRef, cellKey, label }: {
 
 /**
  * What a "+" that adds a block or a row says, as Notion's (seen 2026-11-08,
- * the block handle's and a table row's alike): two lines, the press in the
- * tip's own color and what it does in its grey — "클릭해서 아래에 추가",
+ * the block handle's and a table row's alike): two lines, centred, the press
+ * in the tip's own color and what it does in its grey — "클릭해서 아래에 추가",
  * "옵션-클릭해서 위에 추가" (Alt on a computer with no Option key).
  */
 export function AddHereTip() {
   const mac = optionKeyName() === "Option";
   return (
-    <>
+    <span className={styles.tipCentred}>
       <span className={styles.tipLine}>{i18next.t("blockHandle:tip.click")} <span className={styles.tipNote}>{i18next.t("blockHandle:tip.below")}</span></span>
       <span className={styles.tipLine}>{i18next.t("blockHandle:tip.optionClick", { key: mac ? i18next.t("blockHandle:tip.optionKey") : "Alt" })} <span className={styles.tipNote}>{i18next.t("blockHandle:tip.above")}</span></span>
-    </>
+    </span>
   );
 }
 
@@ -281,18 +287,18 @@ export function AddHereTip() {
  * What a block's "⋮⋮" says, as Notion's (its language file and Chrome at
  * 1440, 2026-11-18): "드래그해서 옮기기" where the block can be moved, then
  * "클릭하거나 ⌘/로 메뉴 열기" — the drag line left out where it cannot (a
- * page locked, only read, or suggested in), the press in the tip's own color
- * and the rest in its grey as each language's words put them.
+ * page locked, only read, or suggested in), the lines centred, the press in
+ * the tip's own color and the rest in its grey as each language's words put them.
  */
 export function HandleTip({ drag }: { drag: boolean }) {
   const note = <span className={styles.tipNote} />;
   return (
-    <>
+    <span className={styles.tipCentred}>
       {drag ? <span className={styles.tipLine}><Trans i18n={i18next} i18nKey="blockHandle:tip.drag" components={{ note }} /></span> : null}
       <span className={styles.tipLine}>
         <Trans i18n={i18next} i18nKey="blockHandle:tip.menu" values={{ key: shortcutCompactLabel("openBlockMenu") }}
           components={{ note, kbd: <kbd className={styles.tipKbd} /> }} />
       </span>
-    </>
+    </span>
   );
 }

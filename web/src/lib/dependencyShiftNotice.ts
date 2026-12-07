@@ -1,5 +1,7 @@
-import { stepBackNativeEditorCommand } from "@/components/editor/nativeEditorUndoScopes";
+import { nativeEditorCommandHeld, stepBackNativeEditorCommand } from "@/components/editor/nativeEditorUndoScopes";
+import type { GraphOperation } from "@/contentGraph";
 import { i18next } from "@/i18n";
+import { rowMadeStepKey } from "./nativeTableRowSteps";
 import { appToastStack } from "./productToast";
 import type { ToastAction } from "./toastStackView";
 
@@ -49,6 +51,27 @@ export function sayDependencyShift(input: {
     label: i18next.t("toastStack:undo"), icon: "none",
     onClick: () => { if (step.shown()) stepBackNativeEditorCommand(step.key, () => void step.back()); },
   });
+}
+
+/**
+ * The step back of the notice for dates a change moved that left no command:
+ * a row it made, linked after a bar and moved past it with the link (a
+ * timeline's link let go on its "+ 새로 만들기" before the bar's end). It is
+ * the page's ⌘Z, as a command's (stepBackNativeEditorCommand), while the
+ * history holds the row's making: it takes back the latest step — a title
+ * typed into the row since, else the row with its link and its move — as
+ * Notion's (seen 2026-12-05 in two tabs, the notice pressed in its time: the
+ * row, link and move gone; a title typed first, that title alone, its editor
+ * open again empty). None once the history holds it no more.
+ */
+export function madeRowShiftStep(operations: readonly GraphOperation[], shown: () => boolean) {
+  const made = new Set(operations.flatMap((operation) => operation.kind === "upsertRow" ? [operation.row.id] : []));
+  for (const operation of operations) {
+    if (operation.kind !== "upsertDependencyEdge" || !made.has(operation.dependencyEdge.successorRowId)) continue;
+    const key = rowMadeStepKey(operation.dependencyEdge.successorRowId);
+    if (nativeEditorCommandHeld(key)) return { key, shown, back: () => undefined };
+  }
+  return undefined;
 }
 
 /** A page left for another takes the notices said on it with it; a row's window closed only lets go of them (sayDependencyShift). */

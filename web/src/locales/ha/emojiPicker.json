@@ -71,7 +71,18 @@
     },
     "chooseEachTime": "Tambaya kowane lokaci",
     "noColor": "babu launi",
-    "colorChoicesLabel": "Launukan alamar {{name}}"
+    "colorChoicesLabel": "Launukan alamar {{name}}",
+    "groupsLabel": "Ƙungiyoyin alamomi",
+    "groups": {
+      "people": "Mutane",
+      "nature": "Dabbobi da yanayi",
+      "food": "Abinci da abin sha",
+      "activity": "Ayyuka",
+      "travel": "Tafiye-tafiye da wurare",
+      "objects": "Abubuwa",
+      "shapes": "Kibiyoyi da siffofi",
+      "symbols": "Alamomi da sarrafawa"
+    }
   },
   "custom": {
     "uploadFailed": "Ba a iya loda wannan hoton ba",
@@ -107,5 +118,8 @@
   },
   "pageIconCard": {
     "title": "Alamar shafi"
+  },
+  "propertyIconCard": {
+    "title": "Alama"
   }
 }

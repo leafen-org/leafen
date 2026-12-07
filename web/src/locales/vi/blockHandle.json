@@ -42,6 +42,11 @@
     },
     "quoteSize": "Kích cỡ trích dẫn",
     "quoteLarge": "Lớn",
+    "clickEffect": "Hiệu ứng nhấp chuột",
+    "clickEffects": {
+      "confetti": "Confetti",
+      "none": "Không có"
+    },
     "turnIntoPage": "Chuyển thành trang",
     "turnIntoInline": "Chuyển thành cơ sở dữ liệu nội dòng",
     "turnIntoDatabase": "Chuyển thành cơ sở dữ liệu",

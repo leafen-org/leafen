@@ -366,6 +366,8 @@
     "inlinePlacement": "daxili",
     "label": "Verilənlər bazası",
     "unavailable": "Verilənlər bazası əlçatan deyil",
+    "noAccess": "İcazə yoxdur",
+    "noAccessBody": "Yalnız bu görünüşün göstərdiyi verilənlər bazasını aça bilən şəxslər onun məzmununu görə bilər.",
     "duplicating": "Dublikat yaradılır…",
     "duplicateFailed": "Blokların dublikatını yaratmaq mümkün olmadı",
     "turnFailed": "Verilənlər bazasını çevirmək alınmadı",

@@ -107,13 +107,16 @@ func mcpClientKind(clientID string) connectionKind {
 }
 
 // mcpTokenAgentWay is how an agent on an MCP token comes to do what only an
-// agent connection does.
-const mcpTokenAgentWay = "your person connects you as an agent by a connection code or `leafen connect`"
+// agent connection does, the command named as it is typed on Leafen's
+// computer (leafenCommand).
+func mcpTokenAgentWay() string {
+	return "your person connects you as an agent by a connection code or `" + leafenCommand("connect") + "`"
+}
 
 // mcpTokenNeedsAgent says, within a sentence, that doing something takes an
 // agent connection, for an MCP token.
 func mcpTokenNeedsAgent(doing string) string {
-	return doing + " takes an agent connection (this MCP token is kept to its workspace, as Notion's tokens are): " + mcpTokenAgentWay
+	return doing + " takes an agent connection (this MCP token is kept to its workspace, as Notion's tokens are): " + mcpTokenAgentWay()
 }
 
 // connectionCrossingRefusal is what a connection reaching only some of its
@@ -191,7 +194,7 @@ const connectionKindsInMap = "The person's connections; opened, which to suggest
 // to suggest; in the map, that it says them.
 func connectionKindsAbout(about string, opened bool) string {
 	if opened {
-		return connectionKindsToSuggest + " " + about
+		return connectionKindsToSuggest() + " " + about
 	}
 	return connectionKindsInMap + " " + about
 }
@@ -206,13 +209,15 @@ func connectionKindsAbout(about string, opened bool) string {
 // computers open keeps only a narrowed MCP token in its settings. The
 // instructions send such a request to the operations' groups
 // (mcp_instructions.go), whose map sends it on to this group.
-const connectionKindsToSuggest = "The person's connections, and which to suggest when they ask for one, for a folder or a tool too: " +
-	"an agent that works for them → an agent connection (as them, everything they may in all their workspaces; a connection code or " +
-	"`leafen connect`); a narrowed key to hand another program, or the key in the settings of a folder several computers open (a NAS's " +
-	"shared or a synced folder) → an MCP token (one workspace, the tools and pages chosen, as Notion's; an agent connection's key " +
-	"stays in each computer's own settings, never in such a folder's, as a folder copied or passed on whole takes its keys along); " +
-	"an external service on the Notion-compatible API → an internal integration (a bot of its own, which isn't taken on Leafen's MCP). " +
-	"Apps have theirs."
+func connectionKindsToSuggest() string {
+	return "The person's connections, and which to suggest when they ask for one, for a folder or a tool too: " +
+		"an agent that works for them → an agent connection (as them, everything they may in all their workspaces; a connection code or " +
+		"`" + leafenCommand("connect") + "`); a narrowed key to hand another program, or the key in the settings of a folder several computers open (a NAS's " +
+		"shared or a synced folder) → an MCP token (one workspace, the tools and pages chosen, as Notion's; an agent connection's key " +
+		"stays in each computer's own settings, never in such a folder's, as a folder copied or passed on whole takes its keys along); " +
+		"an external service on the Notion-compatible API → an internal integration (a bot of its own, which isn't taken on Leafen's MCP). " +
+		"Apps have theirs."
+}
 
 // connectionWiden is how a connection comes to do more, by its kind.
 func connectionWiden(kind connectionKind) string {
@@ -220,9 +225,9 @@ func connectionWiden(kind connectionKind) string {
 	case connectionKindAgent:
 		return nativeOperationWidenAgent
 	case connectionKindToken:
-		return nativeOperationWidenToken
+		return nativeOperationWidenToken()
 	}
-	return nativeOperationWiden
+	return nativeOperationWiden()
 }
 
 // mcpConnectionWiden is connectionWiden for an MCP tool's connection.
@@ -238,7 +243,9 @@ const nativeOperationWidenAgent = "This agent connection does what its person ma
 
 // nativeOperationWidenToken is an MCP token's: its page and every other
 // workspace are an agent connection's to reach.
-const nativeOperationWidenToken = "This MCP token stays in its one workspace with the tools its page leaves on, as Notion's tokens do, held " +
-	"to what its organization lets keys do: an agent connection, by a connection code or `leafen connect`, reaches all its person's " +
-	"workspaces and turns this token's tools on (leafen_call PATCH " + apiRoot + "/mcp/connections/{this token's id}/settings with its " +
-	"disabledTools); what keys may do in an organization its administrators set."
+func nativeOperationWidenToken() string {
+	return "This MCP token stays in its one workspace with the tools its page leaves on, as Notion's tokens do, held " +
+		"to what its organization lets keys do: an agent connection, by a connection code or `" + leafenCommand("connect") + "`, reaches all its person's " +
+		"workspaces and turns this token's tools on (leafen_call PATCH " + apiRoot + "/mcp/connections/{this token's id}/settings with its " +
+		"disabledTools); what keys may do in an organization its administrators set."
+}

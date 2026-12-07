@@ -10,7 +10,7 @@ import type { WorkspaceCustomEmoji } from "@/lib/customEmoji";
 import { createFocusManager } from "@react-aria/focus";
 import { FocusScope, useDialog } from "react-aria";
 import { Tabs, TabList, Tab, TabPanel } from "react-aria-components";
-import { useOverlayLayer } from "@/lib/overlayLayer";
+import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { useFitPopoverInWindow } from "@/lib/popoverPlacement";
 import type { WorkspaceFileTarget } from "@/lib/storage";
 import { CustomEmojiAddDialog } from "./CustomEmojiAddDialog";
@@ -45,6 +45,7 @@ export function PageIconPicker({
   short = false,
   uploadsImage = true,
   pageIcon = false,
+  cardTitle,
   tabOrder = PAGE_ICON_TABS,
   current,
   openingTab,
@@ -64,6 +65,13 @@ export function PageIconPicker({
    * its "제거" in the card's head rather than the tab row.
    */
   pageIcon?: boolean;
+  /**
+   * Another icon's picker that opens as that card on a phone alone, its head
+   * naming it so: a property's, "제거 · 아이콘 · 닫기", as Notion's Android
+   * (seen 2026-12-06 at 411, its column's settings head and a new
+   * property's box alike). Wider, it is the popover its opener places.
+   */
+  cardTitle?: string;
   /** Whether a picked image may be uploaded as the icon: not where nothing keeps the file (a callout's, until its block holds its icon's file). */
   uploadsImage?: boolean;
   /** Emoji offered in a row of their own after the recent ones (a callout's "콜아웃"). */
@@ -112,7 +120,8 @@ export function PageIconPicker({
   const [addAnchor, setAddAnchor] = useState<HTMLElement | null>(null);
   const pickerRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
-  const touchCard = useTouchPickerCard() && pageIcon;
+  const touchScreen = useTouchPickerCard(), phoneScreen = usePhonePickerCard();
+  const touchCard = (touchScreen && pageIcon) || (phoneScreen && cardTitle !== undefined);
   // A random pick leaves the picker open at a desk for another, as Notion's
   // (seen 2026-11-17 in Chrome at 1440, two tabs: either tab's random, the
   // icon changed and the picker stayed); a touch card closes after it as
@@ -124,7 +133,7 @@ export function PageIconPicker({
     if (touchCard) onClose();
   });
   const iconChoice = useBuiltInIconChoice((value) => onPickBuiltInIcon?.(value), iconColors, shuffle && ((value) => shuffle(value, "icon")));
-  const phoneCard = usePhonePickerCard() && touchCard;
+  const phoneCard = phoneScreen && touchCard;
   // A phone's card is drawn at the press, its tab's panel after that frame (pickerCellsDrawn.ts).
   const bodyDrawn = usePickerBodyDrawn(phoneCard);
   useFitPopoverInWindow(pickerRef, placement !== "anchored" && !touchCard);
@@ -132,21 +141,25 @@ export function PageIconPicker({
   // offers "제거" itself, else the row does at its right, as Notion's.
   const tabsHidden = tabs.length === 1 && Boolean(onPick);
   const panelRemove = tabsHidden ? onRemove : undefined;
-  const backdropRef = useRef<HTMLButtonElement>(null);
+  const backdropRef = useRef<HTMLDivElement>(null);
   const keysNow = useOpenedFromKeyboard();
   const [openedFromKeys] = useState(keysNow);
+  // A phone's card takes no focus: it stays on the box or icon that opened the card, as Notion's Android (judged after
+  // the press only, no script in the page before it, on the A90's Chrome at 411 on 2026-12-06: a new property's icon
+  // box in two tabs 11 minutes apart, the focus left on "아이콘 바꾸기"; a page's icon pressed, left on it).
+  const quietCard = leavesFocus || phoneCard;
   const layer = useOverlayLayer(true, { kind: "picker", floats: false, ref: pickerRef, onEscape: onClose, onOutsidePress: onClose,
-    restoreFocus: !leavesFocus && (!returnFocusFromKeysOnly || openedFromKeys), returnFocusRef });
+    restoreFocus: !leavesFocus && (!returnFocusFromKeysOnly || openedFromKeys), returnFocusRef, initialFocus: phoneCard ? "opener" : undefined });
   // Opened without taking the focus (leavesFocus), it gets none from React Aria's dialog either: neither its focus as it
   // mounts nor the second one half a second later, which took the picker whenever the focus had gone to the page by
   // then — an Escape from the reply box within 0.5 s left the next key to the picker, where Notion's lands nowhere
   // (2026-11-26, Chrome 1440, two tabs). `isEntering` is the hook's own hold on both.
-  const { dialogProps } = useDialog({ "aria-label": label ?? t("dialog.label"), isEntering: leavesFocus }, pickerRef);
+  const { dialogProps } = useDialog({ "aria-label": label ?? t("dialog.label"), isEntering: quietCard }, pickerRef);
   useEffect(() => { onLayerZIndexChange?.(layer.zIndex); }, [layer.zIndex, onLayerZIndexChange]);
-  // A touch card takes the focus itself, its filter waiting for a tap with the keyboard down, as Notion's iPad.
+  // An iPad's card takes the focus itself, its filter waiting for a tap with the keyboard down, as Notion's iPad.
   // Measured 2026-11-16 after the press only (no script in the page before it), Notion's iPad Pro 11 Safari (two tabs
   // 11 minutes apart): "아이콘 추가" and the icon tapped, no caret in "필터", the keyboard down (Leafen the same).
-  useEffect(() => { if (touchCard) pickerRef.current?.focus({ preventScroll: true }); }, [touchCard]);
+  useEffect(() => { if (touchCard && !phoneCard) pickerRef.current?.focus({ preventScroll: true }); }, [touchCard, phoneCard]);
   const canUploadImageFile = hasLifecycleTrackedIconUploadTarget(uploadTarget);
 
   function selectTab(nextTab: IconPickerTab) {
@@ -169,13 +182,10 @@ export function PageIconPicker({
 
   return (
     <>
-      <button
+      <Backdrop under="menu"
         ref={backdropRef}
-        type="button"
         className={touchCard ? `${styles.backdrop} ${touchPickerCard.shade}` : styles.backdrop}
         style={{ zIndex: layer.zIndex === undefined ? undefined : layer.zIndex - 1 }}
-        tabIndex={-1}
-        aria-label={t("dialog.backdropLabel")}
       />
       <div
         ref={pickerRef}
@@ -190,8 +200,8 @@ export function PageIconPicker({
         style={{ zIndex: layer.zIndex }}
         onKeyDown={layer.onKeyDown}
       >
-        <FocusScope contain={!leavesFocus}>
-        {touchCard ? <TouchPickerHead title={t("pageIconCard.title")} removeLabel={t("remove.label")} onRemove={onRemove} onClose={onClose} /> : null}
+        <FocusScope contain={!quietCard}>
+        {touchCard ? <TouchPickerHead title={cardTitle ?? t("pageIconCard.title")} removeLabel={t("remove.label")} onRemove={onRemove} onClose={onClose} /> : null}
         <Tabs selectedKey={tab} onSelectionChange={key => selectTab(key as IconPickerTab)}>
           <div className={touchCard ? `${styles.head} ${touchPickerCard.tabRow}` : styles.head} style={tabsHidden ? { display: "none" } : undefined}>
             <TabList className={styles.tabs} aria-label={t("tabs.groupLabel")}>

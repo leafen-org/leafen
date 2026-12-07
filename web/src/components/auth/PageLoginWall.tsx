@@ -5,6 +5,7 @@ import { routeInfoFromPath } from "@/lib/router";
 import type { PageWorkspace } from "./usePageLoginWall";
 import styles from "./PageLoginWall.module.css";
 import { nameInitial } from "@/lib/nameInitial";
+import { joinSentences } from "@/lib/sentenceGap";
 
 /** The wall's screen and card, for the sign-in screen to take on at a page's address. */
 export const pageWallStyles = { screen: styles.screen, card: styles.card };
@@ -65,14 +66,16 @@ export function PageWallHead({ workspace, line }: {
  * A line, Leafen's own, for whoever was sent a page's address rather than
  * its web link: a page shared on the web opens signed out only by the link
  * its share window copies, which can be made again to cut off those who
- * have it, so its address asks to sign in as any page's does. The words are
- * the same at every page's address, shared on the web or not, so the wall
- * tells no one which pages are. Not at a form's link, nor on a step of its
- * own (a reset, an invitation).
+ * have it, so its address asks to sign in as any page's does; and a guest
+ * invite link lets in only with its code after "#", which a chat app pasting
+ * it may cut off, leaving the page's address. The words are the same at
+ * every page's address, shared on the web or by such a link or not, so the
+ * wall tells no one which pages are. Not at a form's link, nor on a step of
+ * its own (a reset, an invitation).
  */
 export function PageWallShareHint({ step }: { step: string }) {
   const { t } = useTranslation("authGate");
   if (routeInfoFromPath(window.location.pathname).kind !== "page") return null;
   if (step !== "signin" && step !== "email" && step !== "signup") return null;
-  return <p className={styles.shareHint} data-page-wall-share-hint>{t("pageWallShareHint")}</p>;
+  return <p className={styles.shareHint} data-page-wall-share-hint>{joinSentences([t("pageWallShareHint"), t("pageWallInviteHint")])}</p>;
 }

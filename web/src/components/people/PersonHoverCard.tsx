@@ -9,6 +9,7 @@ import type { Session } from "@/types";
 import { PersonAvatar } from "./PersonAvatar";
 import styles from "./PersonHoverCard.module.css";
 import { mouseBringsTips } from "@/lib/tipTiming";
+import { namedByOwnTip } from "@/lib/overflowTitles";
 
 // A card names the person's first three groups or teamspaces, as Notion's
 // (no count of the rest); their profile lists the teamspaces all.
@@ -24,6 +25,7 @@ const SHOW_AFTER_MS = 500;
 const HIDE_AFTER_MS = 150;
 /** A person mention, or any other name that shows its person's card. */
 const PERSON_SELECTOR = '[data-mention="person"][data-user-id], [data-person-card]';
+namedByOwnTip(PERSON_SELECTOR);
 
 type Shown = { userId: string; anchor: PopoverRect; note?: string; name: HTMLElement };
 

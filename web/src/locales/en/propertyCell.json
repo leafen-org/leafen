@@ -169,7 +169,7 @@
   "placeLocationFailed": "Couldn’t get your location. Allow location access or choose a point on the map.",
   "placeLocationRefusedMacApp": "Location is off for Leafen. Turn it on in System Settings → Privacy & Security → Location Services, or choose a point on the map.",
   "placeLocationRefusedWindowsApp": "Location is off. Turn on location services and apps’ access in Windows Settings → Privacy & security → Location, or choose a point on the map.",
-  "placeLocationRefusedIphone": "Location is off for Leafen. Turn it on in Settings → Leafen → Location, or choose a point on the map.",
+  "placeLocationRefusedIphone": "Location is off for Leafen. Turn it on in Settings → Privacy & Security → Location Services → Leafen, or choose a point on the map.",
   "placeLocationRefusedAndroid": "Location is off for Leafen. Turn it on in Settings → Apps → Leafen → Permissions → Location, or choose a point on the map.",
   "placeLocationRefusedBrowser": "Location is blocked for this site. Allow it from the site information in the address bar, or choose a point on the map.",
   "placeSearching": "Searching places…",

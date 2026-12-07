@@ -26,14 +26,14 @@ var errWorkspaceGuestRemoveInvalid = errors.New(errorCodeWorkspaceGuestRemoveInv
 
 // pageShareNamesAccountSQL says a share (an unaliased row of
 // leafen_page_permissions) names an account given by a parameter: by its id,
-// or by an address it verified and proved (account_email_identity.go), as a
-// page shared with such an address opens to it.
+// or by an address of theirs that counts in the share's workspace — proven
+// (account_email_identity.go), or trusted there
+// (account_email_workspace_trust.go) — as a page shared with such an address
+// opens to it.
 func pageShareNamesAccountSQL(accountParam string) string {
 	account := `{:` + accountParam + `}`
 	return `(([[principal_type]] = 'user' AND [[principal_id]] = ` + account + `)
-		OR ([[principal_type]] = 'email' AND lower(trim([[principal_id]])) IN (
-			SELECT lower(trim([[email]].[[email]])) FROM {{leafen_account_emails}} [[email]]
-			WHERE [[email]].[[user_id]] = ` + account + ` AND ` + provenAccountEmailSQL("[[email]].") + `)))`
+		OR ([[principal_type]] = 'email' AND ` + accountShareEmailSQL("{{leafen_page_permissions}}", accountParam) + `))`
 }
 
 func removeWorkspaceGuests(event *core.RequestEvent) error {
@@ -50,7 +50,7 @@ func removeWorkspaceGuests(event *core.RequestEvent) error {
 	if !valid {
 		return apiError(event, http.StatusBadRequest, errorCodeWorkspaceGuestRemoveInvalid, "Check the guests to remove.")
 	}
-	keys, err := workspaceGuestKeysOf(event.App, keys)
+	keys, err := workspaceGuestKeysOf(event.App, workspaceID, keys)
 	if err != nil {
 		return apiErrorWithCause(event, http.StatusInternalServerError, errorCodeWorkspaceGuestRemoveFailed,
 			"Couldn't remove the guests.", "workspace_guest_removal", "guests", errorCodeWorkspaceGuestRemoveFailed, err)

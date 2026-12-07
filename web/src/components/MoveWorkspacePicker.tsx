@@ -88,7 +88,7 @@ export function MoveWorkspacePicker({
               : <WorkspaceIconGlyph icon={current.icon} size={16} fallback="" />}
           </span>
         ) : null}
-        <span className={styles.name}>{current?.name}</span>
+        <span className={styles.name} {...ownWords()}>{current?.name}</span>
         <ChevronDown size="badge" className={styles.chevron} aria-hidden="true" />
       </button>
       {open ? (

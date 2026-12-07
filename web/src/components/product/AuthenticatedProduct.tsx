@@ -93,6 +93,7 @@ import { useAdministratorAccess } from "./useAdministratorAccess";
 import { usePageLockState } from "./usePageLockState";
 import { usePageVisitRecorder } from "./usePageVisitRecorder";
 import { useStartPage } from "./useStartPage";
+import { homeFor } from "./GuestHome";
 import { usePageSuggesting } from "./usePageSuggesting";
 import { useProductSignOut } from "./useProductSignOut";
 import { useFirstRun } from "./useFirstRun";
@@ -155,8 +156,8 @@ export default function AuthenticatedProduct({
   useEffect(() => closeProductWindows, []);
   const openSettingsImport = useRef<(source: ImportSource, destination: ImportDestination | null) => void>(() => undefined);
   const openImport = useCallback((source: ImportSource, destination: ImportDestination | null = null) => {
-    // Notion's "가져오기" opens its settings' with the page as the place (seen 2026-11-05); a full database's asks first (ImportDialog).
-    if (source !== "notion" && !destination?.mergeIntoPage && !destination?.askFirst) {
+    // Notion's "가져오기" opens its settings' with the page as the place (seen 2026-11-05); a full database's asks first and "/csv" opens the CSV window alone (ImportDialog).
+    if (source !== "notion" && !destination?.mergeIntoPage && !destination?.askFirst && destination?.format !== "csv") {
       openSettingsImport.current(source, destination);
       return;
     }
@@ -276,7 +277,8 @@ export default function AuthenticatedProduct({
   ), [data.pages, selectedWorkspace]);
   const openStartPage = useStartPage({
     session, pathname, loaded: data.snapshotRevision > 0 && !consent, pages: data.pages, workspace: selectedWorkspace, workspaces: data.workspaces,
-    openPage: (page) => openPage(page, false), openLibrary: (workspace) => pushRoute(libraryHref(libraryOpeningView(session.user.id, workspace))),
+    openPage: (page, replace) => openPage(page, false, replace),
+    openLibrary: (workspace, replace) => (replace ? replaceRoute : pushRoute)(libraryHref(libraryOpeningView(session.user.id, workspace))),
   });
   // A body edited away from the page view reads the page list again through the latest bootstrap read.
   const refreshRef = useRef(refresh);
@@ -468,10 +470,8 @@ export default function AuthenticatedProduct({
   const mergeWorkspace = (workspace: Workspace) => setData((current) => ({
     ...current, workspaces: current.workspaces.map((item) => item.id === workspace.id ? { ...item, ...workspace } : item),
   }));
-  const homeView = (
-    <HomeView
-      workspaceName={selectedWorkspace?.name}
-      workspace={selectedWorkspace ?? undefined}
+  const homeView = homeFor(selectedWorkspace, openStartPage, (
+    <HomeView workspaceName={selectedWorkspace?.name} workspace={selectedWorkspace ?? undefined}
       canCreatePage={!selectedWorkspace?.guest && !creatingPage}
       noWorkspace={selectedWorkspace || !listShown ? undefined : listSettled ? "none" : "unread"}
       guest={selectedWorkspace?.guest === true}
@@ -481,9 +481,9 @@ export default function AuthenticatedProduct({
       creationRestricted={!selectedWorkspace && noWorkspaceOffer?.creationRestricted === true}
       joinable={!selectedWorkspace && noWorkspaceOffer?.joinable === true}
     />
-  );
+  ));
   return (
-    <PageActionAccessProvider session={session} revision={data.snapshotRevision}><PageGraphStoreContext.Provider value={graphStore}>
+    <PageActionAccessProvider session={session} revision={data.snapshotRevision} pages={data.pages}><PageGraphStoreContext.Provider value={graphStore}>
     <ProductPagesProvider value={productPages}><CommentMentionContext.Provider value={mentionSnapshot}>
     <AppShell
       routeLabel={productRouteLabel({ route, trashOpen: trashAddressed,

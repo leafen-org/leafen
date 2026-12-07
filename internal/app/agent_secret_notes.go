@@ -9,7 +9,8 @@ import (
 // list (leafen_operations) says beside each (an
 // agent puts a secret in itself without the value entering its
 // conversation): an agent that can run commands is pointed first to
-// `leafen mcp secret` on its computer, naming the file, environment variable
+// `leafen mcp secret` on its computer (the desktop app's program where the
+// app's own server answers), naming the file, environment variable
 // or keychain item that holds each value, and keeps what the operation
 // answers with the same way (mcp_secret_command.go). It is guidance, never a
 // gate: leafen_call takes and answers the same fields as before, as every task
@@ -78,9 +79,11 @@ var agentSecretOperations = map[string]agentSecretFields{
 	"POST /workspaces/{workspaceId}/notion-import/connections":  {In: []string{"token"}},
 }
 
+// The notes are made as the operations list is read, naming the program as
+// it is typed then (nativeOperationNoteMakers).
 func init() {
 	for id, fields := range agentSecretOperations {
-		nativeOperationNotes[nativeOperationShape(id)] = agentSecretNote(id, fields)
+		nativeOperationNoteMakers[nativeOperationShape(id)] = func() string { return agentSecretNote(id, fields) }
 	}
 }
 
@@ -89,9 +92,9 @@ func init() {
 // secrets.
 func agentSecretNote(id string, fields agentSecretFields) string {
 	method, path, _ := strings.Cut(id, " ")
-	// The command with flags, for a POSIX shell and Windows PowerShell (command_json_argument.go).
+	// The command with flags, as an agent types it (command_json_argument.go).
 	command := func(flags string) string {
-		return jsonCommandWords("leafen mcp secret "+method+" "+path, "<the body without them>", flags, true)
+		return leafenJSONCommandWords("mcp secret "+method+" "+path, "<the body without them>", flags)
 	}
 	givenIn := false
 	made, madeOut := agentSecretMade(fields)
@@ -122,7 +125,7 @@ func agentSecretNote(id string, fields agentSecretFields) string {
 	for _, field := range agentSecretSorted(fields.MadeBy) {
 		maker := fields.MadeBy[field]
 		parts = append(parts, "; or, for "+field+", have Leafen make the protection with "+
-			jsonCommandWords("leafen mcp secret "+maker, "{}", agentSecretSaveFlags(agentSecretOperations[maker].Out), true)+
+			leafenJSONCommandWords("mcp secret "+maker, "{}", agentSecretSaveFlags(agentSecretOperations[maker].Out))+
 			": a recovery code, answered once")
 	}
 	note := strings.Join(parts, "") + ", so the value stays out of your conversation; else leafen_call takes and answers them as usual. "
@@ -196,7 +199,7 @@ func agentSecretAnswerNote(method, path string, status int) string {
 			holds = "This answer holds " + strings.Join(madeOut, ", ") + " where Leafen made it, now in this conversation"
 		}
 		note := holds + ". If you can run commands, " +
-			jsonCommandWords("leafen mcp secret "+id, "<the body>", " --save-file <field>=<a new file>", true) +
+			leafenJSONCommandWords("mcp secret "+id, "<the body>", " --save-file <field>=<a new file>") +
 			" (or --save-keychain) keeps such a value out of it next time."
 		if fields.Held && len(madeOut) > 0 {
 			note += ` An agent not allowed to handle secrets sends "secretsFromPerson": true instead, and Leafen shows it to its person alone.`

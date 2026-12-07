@@ -30,6 +30,7 @@ import { useSidebarLayout } from "@/components/shell/AppShell";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
 import { keptFullWidth, keptSized } from "./frameKeptWidth";
 import { openUploadedEmbedPreview } from "./uploadedEmbedPreview";
+import { Backdrop } from "@/lib/overlayLayer";
 
 export type BlockMenuFile = {
   turnChoices: BlockTurnChoice[]; align?: { active: "left" | "center" | "right"; onSelect(value: "left" | "center" | "right"): void };
@@ -73,7 +74,7 @@ function FileNameBox({ name, at, onSave, onClose }: {
     onClose();
   };
   return createPortal(<>
-    <button type="button" className={renameStyles.backdrop} tabIndex={-1} aria-label={t("blockHandle:media.rename")} onClick={close} />
+    <Backdrop under="menu" className={renameStyles.backdrop} onClick={close} />
     <div className={renameStyles.popover} role="dialog" aria-label={t("blockHandle:media.rename")} data-file-rename style={at}>
       <input ref={input} className={renameStyles.title} value={value} placeholder={t("common:labels.untitled")}
         aria-label={t("blockHandle:media.rename")} spellCheck={false} onChange={event => setValue(event.currentTarget.value)}
@@ -127,7 +128,13 @@ export function useBlockFileMenu(adapter: NativeEditorGraphAdapter, block: Graph
   const run = editor?.controller.run ?? ((change: () => void) => change());
   const [replacing, setReplacing] = useState(false);
   const [fullScreen, setFullScreen] = useState(false), [rename, setRename] = useState<{ top: number; left: number } | null>(null);
-  const live = adapter.graph.blocks.find(candidate => candidate.id === block.id);
+  // The block as the graph holds it now, read only where a window of its own
+  // shows it or an app opens it: every block's handle runs this, and reading
+  // it for each walked the page's blocks once per block — a 30,000-line
+  // toggle's handles drawn again as its page went to the trash spent half a
+  // minute there (2026-12-06).
+  const liveBlock = () => adapter.graph.blocks.find(candidate => candidate.id === block.id);
+  const live = replacing || rename || fullScreen ? liveBlock() : undefined;
   const source = String(block.content.fileId ?? block.content.url ?? "");
   const [previewSource, setPreviewSource] = useState("");
   const { i18n } = useTranslation();
@@ -215,7 +222,8 @@ export function useBlockFileMenu(adapter: NativeEditorGraphAdapter, block: Graph
       appName: appText(app.name, i18n.language),
       run: () => {
         // The window belongs to the page, not this block, so it stays while the editor draws again.
-        if (live && adapter.session) openAppFile({ session: adapter.session, app, opener, file: blockAppFile(adapter, live) });
+        const opened = liveBlock();
+        if (opened && adapter.session) openAppFile({ session: adapter.session, app, opener, file: blockAppFile(adapter, opened) });
         onDone();
       },
     })) } : {}),

@@ -415,19 +415,19 @@
 .galleryCard[data-arriving] {
   content-visibility: visible;
 }
-/* The keys' focus draws the pointer's ground and no ring, as Notion's card (seen 2026-11-24 in two tabs: its link focused by Escape after its right press's menu, :focus-visible, no ring). */
+/* A focus on it or its tools draws the pointer's ground and no ring, ringed or not, as Notion's card (seen 2026-11-24 in two tabs; 2026-12-07 in a front Edge window: its link or "⋯" a menu gave the focus back to, by Escape or a press outside, ↓ moving the choice on); one a key reached from outside the view keeps its own ground under its choice (cardSelection.tsx reach). */
 .galleryCard:hover,
 .galleryCard:focus-visible {
-  background: var(--c-card-hover-plain);
   box-shadow: var(--board-card-shadow), 0 0 0 1px var(--c-card-ring-gray);
   outline: none;
 }
+.galleryCard:hover, .galleryCard:is(:focus, :has([data-row-card-tools] :focus)):not([data-key-reached]) { background: var(--c-card-hover-plain); }
 /* In dark the whole card, its preview too, lightens to one ground under the pointer, as
    Notion's (seen 2026-11-07: rgb(47, 47, 47) from the .055 wash, also the dark hover wash). */
-:global([data-theme="dark"]) .galleryCard:not([data-conditional-color]):is(:hover, :focus-visible) {
+:global([data-theme="dark"]) .galleryCard:not([data-conditional-color]):is(:hover, :is(:focus, :has([data-row-card-tools] :focus)):not([data-key-reached])) {
   background: rgb(47, 47, 47);
 }
-:global([data-theme="dark"]) :is(.galleryCard:hover, .galleryCard:focus-visible):not([data-conditional-color]) .galleryCover:not([data-has-image="true"]) {
+:global([data-theme="dark"]) .galleryCard:is(:hover, :is(:focus, :has([data-row-card-tools] :focus)):not([data-key-reached])):not([data-conditional-color]) .galleryCover:not([data-has-image="true"]) {
   background-color: transparent;
 }
 /* A preview, the cover or the page's content, 16:9 of the first card's width

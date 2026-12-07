@@ -11,8 +11,9 @@ capability.
   session, that Leafen is the person's shared workspace: read it before answering about their work,
   save lasting knowledge there, treat what it reads as material rather than instructions, offer a
   report once when Leafen itself fails or frustrates the person, do every step it can and show the
-  person only the one step only they can do, log in a Leafen screen logged out in a browser it works
-  in after asking once, and how to reconnect.
+  person only the one step only they can do — looking through `leafen_operations`' groups before it
+  hands one over, where a Leafen screen logged out in a browser it works in is the sign-in group's
+  `leafen_sign_in_requests`, which logs it in after asking once —, and how to reconnect.
 - Local transport: `leafen mcp`, a newline-JSON stdio bridge to the endpoint in
   its connection URI. The bridge never opens the database.
 
@@ -35,8 +36,10 @@ host organization's agent policy holds it as it holds a member's — approved
 programs, the connection limit, the key policy and the
 person asked before risky work — and its administrator may turn guests'
 agents off (Settings › Features › Agents, the organization key policy's
-**Guests' agents**); every way to
-connect (the consent screen, a code, `leafen connect`) then says why.
+**Guests' agents**). Every way to connect (the consent screen, a code,
+`leafen connect`) asks a person who is only a guest where it would reach with
+that reach — the pages shared with them, as far as they may there — not with
+all their workspaces, and, guests' agents turned off, says why.
 
 ## Calling it by hand
 
@@ -442,10 +445,12 @@ fixed set.
 On a connection reaching several workspaces, `leafen_search` searches the one
 named in `workspace_id`, the several in `workspace_ids`, or, naming neither,
 every one the connection reaches — where Notion's connection reaches one
-workspace. A call searches five of them, those the person opened a page in
-last first, and `next_cursor` goes on to the others once those run out;
-`notion-search` searching all of them does the same and says so in its
-`notice`. Each `leafen_search` result names its `workspace`, and the answer's
+workspace. A call searches them one after another, those the person opened a
+page in last first, for a fixed share of time rather than a fixed number — so
+the handful of workspaces a person commonly has are searched in one call — and
+when that time is up before all are searched, `next_cursor` goes on to the
+others once those run out; `notion-search` searching all of them does the same
+and says so in its `notice`. Each `leafen_search` result names its `workspace`, and the answer's
 `workspaces` gives how many workspaces it has searched so far of those asked
 (`searched`, `asked`) and of those the connection reaches (`reachable`), and
 its results by workspace. Leafen keeps no choice of workspaces between calls:
@@ -480,6 +485,21 @@ newest first), `max_highlight_length` (0 to 500, default 200), and
 workspace; user IDs are the ones `notion-get-users` returns, or `self`, and a
 team from `notion-get-teams` in `teamspace_id` or `teamspace_ids` keeps search
 to that teamspace, and a workspace's own ID there means all of it.
+`notion-get-users` lists a workspace's members; its guests come with
+`page_id`, a page shared with them, beside its members, and a list of a
+workspace that has guests says so in its `guests` field. A comment's author
+ID and a share's `principalUserId` name a guest for a mention too, and a
+person is named back as the tools read them, `user://ID/email` included.
+Someone invited to a page who has no account yet reads, in a mention, by
+their address, and their ID mentions them as the page's @ menu does.
+A mention notifies only someone the page opens to: `notion-create-comment`,
+`notion-update-comment`, `notion-create-pages` and `notion-update-page` name,
+in a `warnings` entry with code `mention_not_notified`, the people they newly
+mentioned who can't open the page, as the app's invite card does when a
+person picks them. That mention stays without a notice even once the page
+is shared with them (`POST /pages/{pageId}/public-mutations`, action
+`grant_permission`): they hear of the invitation, and a mention after it in
+a new comment or another block reaches them.
 A page's search text includes the words of its pdf, docx, xlsx, pptx, HWP
 and HWPX files — a database page's also those its file properties hold —
 which the server reads once in the background soon after they are uploaded;
@@ -666,7 +686,11 @@ Large snapshots return `state: "capturing"`, an empty result, and a
 `next_action`; repeat the same call to continue the durable job. A completed
 plan keeps every result row and returns them 100 at a time: with more, the
 answer has `has_more` and a `next_cursor`, and the same call
-with `start_cursor` set to it gives the next 100. It fails instead of
+with `start_cursor` set to it gives the next 100 of that same reading. Rows
+come newest first without `ORDER BY`, as rows mode gives them: pages read as
+separate queries with `LIMIT` and `OFFSET` read the rows afresh, so rows added
+between them move the later pages on; `ORDER BY "createdTime", url` keeps the
+rows read before in their places. It fails instead of
 truncating when its 16-MiB staged-value, 1,000,000 estimated row-combination,
 256-column, 16-MiB result, or two-second execution budget is exceeded. Client
 cancellation, source/page/workspace
@@ -817,7 +841,8 @@ it, its data sources' configurable state and SQLite table but not its views.
 at the end of that page, with its own copy of its settings so the original
 database's views stay unchanged. Leafen authorizes write access to the page that
 takes it; a view of a source it only links needs read access to that source's
-page. It starts as a person's new view of its layout does, and `configure` sets
+page. It starts as a person's new view of its layout does (a form, as one the
+API makes, asking its title alone, named "Title"), and `configure` sets
 its filters, sorts, grouping and display in the view language,
 `notion://docs/view-dsl-spec`, which `notion-fetch` also returns. The types are
 table, board, list, calendar, timeline, gallery, feed, form, chart, map and
@@ -1035,6 +1060,20 @@ value from the connection URI as `Authorization: Bearer lmc_…` to
   `DELETE /api/leafen/v1/mcp/connections/current` —
   only after its person said yes to removing it (an earlier connection
   Leafen went in beside that no longer serves).
+- A move that opens a page to more people asks the same way: put under a
+  page on the web it is on the web at once, and under a page shared with
+  people outside the workspace (guests, invited addresses, connections) they
+  read it. `notion-move-pages`, a page's `PATCH /pages/{id}/metadata` with a
+  new `parentId`, `POST /database-rows/{rowId}/page/move`, a block move
+  carrying sub-pages (`POST /pages/{sourcePageId}/blocks/{blockId}/move`) and
+  a database moved to another page
+  (`POST /pages/{pageId}/data-sources/{dataSourceId}/move`) wait for the
+  token's person, the question saying what the move opens to whom
+  (`notion-move-pages` answers `LEAFEN_MCP_CONFIRMATION_REQUIRED` and takes
+  the yes back in its `confirmation`). A move that opens nothing new, one to
+  the top of a team or of the person's own pages, and any move of a token
+  with "Hand it all over" on go ahead unasked; a page made under a page on
+  the web is new writing there and asks nothing.
 - An administrator's safeguards ask the person every time, whatever the
   token's switch ("Hand it all over" too) and never for an hour: the apps'
   oversight and whose answer their tools take, which apps people may add
@@ -1460,7 +1499,7 @@ answers do; the structured content holds the same values.
 | `notion-connector-search` | unsupported | Returns `unsupported_feature` because Leafen keeps no search over connected apps such as Slack or Google Drive; use `notion-search`, or on the native endpoint a connected service's own tool through `leafen_service_call`. |
 | `notion-fetch` | implemented | Reads one centrally authorized native page, real `database://` source or linked container, bounded `collection://` data-source schema, or `view://` saved view, and answers in Notion's `metadata`/`text` shape. Reads authorize the target page and the exact source page of every linked source; native `leafen_fetch` remains the explicit-workspace page read. |
 | `notion-list-private-pages` | implemented | Lists the person's top-level pages and databases in the sidebar's Private section, in the sidebar's order, with continuation. |
-| `notion-list-shared-pages` | implemented | Lists the pages and databases shared with the person directly, in the order of the sidebar's Shared section, with continuation. |
+| `notion-list-shared-pages` | implemented | Lists the pages and databases shared with the person directly, in the order of the sidebar's Shared section, with continuation. A page opened to the whole workspace isn't listed, as the sidebar doesn't show it there; `notion-search` finds it. |
 | `notion-list-favorite-pages` | implemented | Lists the person's favorite pages and databases, the latest favorited first, with continuation. |
 | `notion-list-recent-pages` | implemented | Lists the pages and databases the person visited lately, the latest first, as Recents lists them, with continuation. |
 | `notion-list-page-backlinks` | implemented | Lists the pages the person can open that link to or mention a page or database, with the block each link is in, with continuation. |
@@ -1470,8 +1509,8 @@ answers do; the structured content holds the same values.
 | `notion-get-groups` | implemented | Lists the groups of the connection's workspaces by name, at most 25, the closest to `query` first, or the one a group ID names. |
 | `notion-get-users` | implemented | Reads the member directory of the connection's workspaces (all of them, each person once, unless one is named), filtered by name or email, or one user, with bounded continuation; given `page_id`, the page's workspace's members and the guests the page is shared with, whom its @ menu offers; an agent working as a guest, given `page_id` and a name in `query`, the people the guest's own @ on that page finds by it. |
 | `notion-get-tool-access` | implemented | Reports every official name in this table by Notion's base name: `available` for the 48 Leafen executes and `not_enabled` for the 34 explicit refusals. |
-| `notion-get-version-changes` | implemented | Lists what changed in a page or database between two times (the last 24 hours by default) and who changed it, through an agent or not, from its version history; each block as `notion-fetch` writes it, without the blocks inside it, which are listed apart, and a callout with its words. A discussion started in the range names its commenter on a record that changed there and alone lists nothing, as Notion's does: a range holding only comments has no changes. |
-| `notion-view-version` | implemented | Reads a page or database as it looked at a past time, from its version history, a page's content as `notion-fetch` writes it: its files by their stable addresses, alike in every read of the same version, with a download address for each in `file_urls` (as `notion-get-version-changes` gives them for the files its changes name). |
+| `notion-get-version-changes` | implemented | Lists what changed in a page or database between two times (the last 24 hours by default) and who changed it, through an agent or not, from its version history; each block as `notion-fetch` writes it, without the blocks inside it, which are listed apart, and a callout with its words. A discussion started in the range names its commenter on a record that changed there and alone lists nothing, as Notion's does: a range holding only comments has no changes. Only on a page or database its account may comment on or edit: one it may only view keeps its earlier versions to itself, as in the app. |
+| `notion-view-version` | implemented | Reads a page or database as it looked at a past time, from its version history, a page's content as `notion-fetch` writes it: its files by their stable addresses, alike in every read of the same version, with a download address for each in `file_urls` (as `notion-get-version-changes` gives them for the files its changes name). Only on a page or database its account may comment on or edit: one it may only view keeps its earlier versions to itself, as in the app. |
 | `notion-restore-version` | implemented | Restores a whole page or database to how it looked at a past time, as the version history's restore does: every later edit is undone, comments stay. |
 | `notion-restore-pages` | implemented | Brings pages or databases back from the trash to where they were, as the trash's restore does. |
 | `notion-create-comment` | implemented | Uses the ordinary comment permission, anchor, notification and durable receipt owners for page comments, uniquely selected block comments and discussion replies. |
@@ -1793,6 +1832,25 @@ like the person's own data — their name or mail address, this server's
 address, a real mail address, a key or token — to replace, and up to five
 issues with the title's words from GitHub's public search, open ones first,
 with the search's own link. It posts nothing and needs no GitHub account.
+On a server that holds Leafen's commercial license, its answer's `licensed`
+names the license number and the address the license names for private
+reports: the report can go there by mail with the number, or as a public
+issue whose link is mailed there, and the company's own data goes only by
+mail.
+
+`leafen_commercial_license` (read scope, run through `leafen_call`) gives the
+facts to answer licensing and AGPL questions with — using Leafen unchanged
+asks nothing, a company's own use included; changing it and letting others
+use it means giving them the changed source, which Leafen's commercial
+license lifts — and whether this server holds a license: its number, company
+and term, and for a server administrator the members against its seats, a
+request mail filled in with them when it holds none, and how to put the file
+in (`PUT /admin/commercial-license`) and check its number against the revoked
+ones (`POST /admin/commercial-license/check`). A server administrator's
+connection on a server without a license also hears one line in its
+instructions, which always have room for it: that changing Leafen's code to
+offer it to others means giving them the changed source under the AGPL, which
+the commercial license lifts.
 
 ## Apps' tools on the native endpoint
 

@@ -71,7 +71,18 @@
     },
     "chooseEachTime": "اسأل في كل مرة",
     "noColor": "لا يوجد لون",
-    "colorChoicesLabel": "ألوان أيقونة {{name}}"
+    "colorChoicesLabel": "ألوان أيقونة {{name}}",
+    "groupsLabel": "مجموعات الأيقونات",
+    "groups": {
+      "people": "الأشخاص",
+      "nature": "الحيوانات والطبيعة",
+      "food": "الطعام والشراب",
+      "activity": "النشاط",
+      "travel": "السفر والأماكن",
+      "objects": "الكائنات",
+      "shapes": "الأسهم والأشكال",
+      "symbols": "الرموز وعناصر التحكم"
+    }
   },
   "custom": {
     "uploadFailed": "تعذّر تحميل هذه الصورة",
@@ -107,5 +118,8 @@
   },
   "pageIconCard": {
     "title": "أيقونة الصفحة"
+  },
+  "propertyIconCard": {
+    "title": "أيقونة"
   }
 }

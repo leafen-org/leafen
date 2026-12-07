@@ -1124,6 +1124,9 @@
   "emailMissing": "Este endereço já não está associado a esta conta.",
   "emailChanged": "Os seus endereços de e-mail foram alterados noutro local. Verifique a lista atual e tente novamente.",
   "emailAdded": "Endereço de e-mail adicionado!",
+  "emailUnverified": "Não verificado",
+  "emailProveDescription": "Introduza o código que enviámos para este endereço para mostrar que é seu.",
+  "emailVerified": "Endereço de email verificado",
   "emailSendFailed": "Não foi possível enviar o código. Verifique se o servidor tem o envio de e-mails configurado.",
   "emailUpdateFailed": "Não foi possível atualizar os seus endereços de e-mail. Atualize a página e tente novamente.",
   "emailSecondaryPolicy": "E-mails secundários permitidos",
@@ -2085,6 +2088,7 @@
       "placeHidden": "{{address}} (fora da rede Docker; o endereço real está oculto)",
       "placeUnknown": "um endereço desconhecido",
       "effect": "Funciona em seu nome e pode fazer tudo o que pode fazer no Leafen, em todos os seus espaços de trabalho. Fica ligado até {{date}}, a menos que o desligue mais cedo em “{{screen}}” do Leafen.",
+      "effectGuest": "Funciona em seu nome, como convidado: apenas nas páginas partilhadas consigo, lendo e editando conforme o que aí lhe é permitido. Mantém-se ligado até {{date}}, a menos que o desligue mais cedo em “{{screen}}” da Leafen.",
       "own": "Só permita se tiver iniciado esta ligação no seu outro computador."
     },
     "connectorHint": "Adicione um conector com este endereço no Claude (Personalizar → Conectores → Adicionar → Adicionar conector personalizado) ou no ChatGPT (Plugins → + → Adicionar servidor MCP personalizado) e, quando lhe for pedido, inicie sessão no Leafen.",
@@ -3080,5 +3084,8 @@
   "auditSettingOthers_other": "{{count}} outras definições",
   "emailRemove": "Remover",
   "emailRemoved": "Endereço de e-mail removido",
-  "auditOutwardConnectionsUpdate": "Ligações externas ligadas ou desligadas"
+  "auditOutwardConnectionsUpdate": "Ligações externas ligadas ou desligadas",
+  "auditCommercialLicenseUpdate": "Ficheiro de licença comercial alterado",
+  "auditCommercialLicenseRevokedUpdate": "Revogação da licença comercial alterada",
+  "auditDetailRevoked": "Revogada: {{value}}"
 }

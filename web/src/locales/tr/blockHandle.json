@@ -42,6 +42,11 @@
     },
     "quoteSize": "Alıntı boyutu",
     "quoteLarge": "Büyük",
+    "clickEffect": "Tıklama efekti",
+    "clickEffects": {
+      "confetti": "Konfeti",
+      "none": "Yok"
+    },
     "turnIntoPage": "Sayfaya dönüştür",
     "turnIntoInline": "Satır içi veritabanına dönüştür",
     "turnIntoDatabase": "Veritabanına dönüştür",

@@ -42,6 +42,11 @@
     },
     "quoteSize": "উদ্ধৃতির আকার",
     "quoteLarge": "বড়",
+    "clickEffect": "ক্লিক ইফেক্ট",
+    "clickEffects": {
+      "confetti": "কনফেটি",
+      "none": "কোনোটিই নয়"
+    },
     "turnIntoPage": "পৃষ্ঠায় রূপান্তর করুন",
     "turnIntoInline": "ইনলাইন ডেটাবেসে রূপান্তর করুন",
     "turnIntoDatabase": "ডেটাবেসে রূপান্তর করুন",

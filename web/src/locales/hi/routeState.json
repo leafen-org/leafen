@@ -16,6 +16,7 @@
   "noAccessAccount": "<name>{{account}}</name> के रूप में लॉग इन है",
   "noAccessAddAccount": "खाता जोड़ें",
   "requestAccess": "एक्सेस का अनुरोध करें",
+  "noAccessInviteHint": "किसी गेस्ट आमंत्रण लिंक से आए हैं? वह पूरा होने पर ही खुलता है: “#invitation=” वाले हिस्से सहित पूरा लिंक खोलें, या उसे दोबारा माँगें।",
   "accessRequestSentTitle": "अनुरोध भेज दिया गया!",
   "accessRequestSentBody": "आपका एक्सेस अनुरोध स्वीकृत होने पर आपको सूचना मिल जाएगी।",
   "noAccessBackToContent": "मेरी सामग्री पर वापस जाएँ",

@@ -79,6 +79,27 @@
   text-align: match-parent;
   text-align: -webkit-match-parent;
 }
+/* The room a box of a person's words keeps at the frame's end for buttons
+   drawn over it there — a sidebar row's "+" and "⋯" — set as
+   --own-words-end-room and laid by the box as its padding
+   (--own-words-padding-start and -end). Read its own way under a
+   right-to-left screen, an English title's own end faces away from those
+   buttons, so the room goes to its own start, which is the frame's end. Its
+   way is the one its words read (`data-reads`, ownWords given them), not
+   :dir(): the build rewrites that to the document's language. */
+@property --own-words-end-room {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+:where([data-own-words]) {
+  --own-words-padding-start: 0px;
+  --own-words-padding-end: var(--own-words-end-room);
+}
+:where(:root[dir="rtl"] [data-own-words][data-reads="ltr"]) {
+  --own-words-padding-start: var(--own-words-end-room);
+  --own-words-padding-end: 0px;
+}
 /* What the app shows as code — an address, a command, a key, an ID — reads
    left to right in any language: shown whole it starts at its start, cut or
    scrolled it shows its start first. Code in a person's own text (a page's
@@ -273,6 +294,8 @@ textarea { resize: none; }
    that list left the keys on the row ("연결 ›" with connections, seen
    2026-11-18: ringed, data-beside-keeps-keys). */
 [data-native-menu] [data-focused="true"][data-focus-visible="true"]:not([aria-expanded="true"]:not([data-beside-keeps-keys])) { box-shadow: var(--keyboard-focus-ring); }
+/* A column menu's row a window gave the keys back to, ringed from the next key on (TablePropertyMenu lightRow). */
+[data-native-menu] [data-held-ring] { box-shadow: var(--keyboard-focus-ring); }
 /* A row whose list beside it is open stays shaded while that list holds the
    keys or the pointer, as Notion's (seen 2026-11-16 at 1440 in Chrome: a
    page's "⋯" "테마와 레이아웃 ›" opened by → and "알림 받기 ›" by →, each

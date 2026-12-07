@@ -32,6 +32,15 @@
   line-height: 20px;
 }
 
+/* A row's name keeps its width beside a long value, which wraps instead
+   (2026-12-06: "복제본" folded a letter or two a line beside a long status);
+   a name as long as an address wraps past half the row. */
+.summaryRow > :first-child:has(+ :is(strong, code, time)) {
+  flex: 0 0 auto;
+  max-width: 50%;
+  overflow-wrap: anywhere;
+}
+
 .summaryRow strong,
 .summaryRow code,
 .summaryRow time {
@@ -79,6 +88,11 @@
   .actions {
     width: 100%;
     text-align: start;
+  }
+
+  /* Over its value, a name has the row's whole width. */
+  .summaryRow > :first-child:has(+ :is(strong, code, time)) {
+    max-width: none;
   }
 }
 

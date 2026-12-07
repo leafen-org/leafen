@@ -3,7 +3,9 @@
 package main
 
 import (
+	"bytes"
 	_ "embed"
+	"encoding/base64"
 	"net/http"
 )
 
@@ -41,12 +43,14 @@ var (
 	tabStripPointerJS []byte
 	//go:embed tab_strip_typing.js
 	tabStripTypingJS []byte
+	//go:embed tab_strip_grips.js
+	tabStripGripsJS []byte
 )
 
 // tabStripFiles serves the strip's page to the frames (server.go).
 func tabStripFiles() http.Handler {
 	files := map[string][2]any{
-		stripPage:                               {"text/html; charset=utf-8", tabStripHTML},
+		stripPage:                               {"text/html; charset=utf-8", stripHTMLWithMark()},
 		"/desktop-tabs/tab_strip.js":            {"text/javascript; charset=utf-8", tabStripJS},
 		"/desktop-tabs/tab_strip_drag.js":       {"text/javascript; charset=utf-8", tabStripDragJS},
 		"/desktop-tabs/tab_strip_groups.js":     {"text/javascript; charset=utf-8", tabStripGroupsJS},
@@ -61,9 +65,7 @@ func tabStripFiles() http.Handler {
 		"/desktop-tabs/tab_strip_edge.js":       {"text/javascript; charset=utf-8", tabStripEdgeJS},
 		"/desktop-tabs/tab_strip_pointer.js":    {"text/javascript; charset=utf-8", tabStripPointerJS},
 		"/desktop-tabs/tab_strip_typing.js":     {"text/javascript; charset=utf-8", tabStripTypingJS},
-		// The app's mark for the Windows strip's app menu button, drawn as a
-		// 16px mask: the menu bar's leaf (background_desktop.go).
-		"/desktop-tabs/mark.png": {"image/png", trayMenuBar},
+		"/desktop-tabs/tab_strip_grips.js":      {"text/javascript; charset=utf-8", tabStripGripsJS},
 	}
 	return http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
 		file, ok := files[request.URL.Path]
@@ -75,4 +77,15 @@ func tabStripFiles() http.Handler {
 		response.Header().Set("Cache-Control", "no-store")
 		_, _ = response.Write(file[1].([]byte))
 	})
+}
+
+// stripHTMLWithMark is the strip's page with the app's mark for the Windows
+// strip's app menu button in it, drawn as a mask: the menu bar's leaf
+// (background_desktop.go). Fetched apart as mark.png, it came after the
+// new window's strip was first drawn — the strip without its leaf for one
+// to a dozen frames (30–600 ms, the Windows VM at 100%, 2026-12-06) — while
+// a picture in the page itself is there as the strip is first drawn.
+func stripHTMLWithMark() []byte {
+	mark := "url(data:image/png;base64," + base64.StdEncoding.EncodeToString(trayMenuBar) + ")"
+	return bytes.ReplaceAll(tabStripHTML, []byte("url(mark.png)"), []byte(mark))
 }

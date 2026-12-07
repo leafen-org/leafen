@@ -1,6 +1,7 @@
 {
   "canComment": "Kann kommentieren",
   "canEdit": "Kann bearbeiten",
+  "canEditContent": "Kann Inhalte bearbeiten",
   "canView": "Kann anzeigen",
   "closePageMenu": "Seitenmenü schließen",
   "closeSidebar": "Seitenleiste schließen",
@@ -20,6 +21,9 @@
   "hiddenBreadcrumbPages": "Ausgeblendete Pfadnavigationsseiten",
   "crumbMenuRest_one": "{{count}} weitere",
   "crumbMenuRest_other": "{{count}} weitere",
+  "crumbMenuViews": "Ansichten",
+  "crumbMenuDatabasePages": "Weitere Seiten in {{name}}",
+  "crumbMenuMorePages": "Weitere Seiten",
   "verified": "Verifiziert",
   "availableOffline": "Offline verfügbar",
   "updatesAndAnalytics": "Updates und Analysen",
@@ -134,6 +138,7 @@
   "emailNoLink": "E-Mail enthält keinen Link",
   "fullAccessDescription": "Bearbeiten, vorschlagen, kommentieren und teilen",
   "canEditDescription": "Inhalte bearbeiten, vorschlagen und kommentieren",
+  "canEditContentDescription": "Zeilen und ihre Werte ändern, nicht Ansichten oder Eigenschaften",
   "canCommentDescription": "Inhalte vorschlagen und kommentieren",
   "youMark": "(Du)",
   "generalAccess": "Allgemeiner Zugriff",
@@ -357,6 +362,7 @@
     "listHead": "Du kannst Lesezugriff gewähren:",
     "allow": "Lesezugriff gewähren",
     "ok": "OK",
+    "allowed": "Alle, die du eingeladen hast, können die verknüpften Elemente jetzt lesen.",
     "refused": "Einige Elemente konnten ihnen nicht geöffnet werden."
   },
   "shareOffline": {

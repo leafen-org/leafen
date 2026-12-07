@@ -18,6 +18,7 @@ import { useValueEditorBox, ValueBoxLine, ValueBoxTools } from "./ValueEditorBox
 import { wikiBarWidth } from "./wikiBar";
 import styles from "./RowPageLayout.module.css";
 import nameStyles from "./RowPagePinnedName.module.css";
+import { ownWords } from "@/lib/textDirection";
 
 /**
  * Whether "세부 정보 보기" is the last line under the title: the layout has a
@@ -138,7 +139,7 @@ function PinnedLabel({ property, icons, open, onOpen }: { property: GraphPropert
   const { description, handlers, tip } = usePropertyDescriptionTip(property, "above");
   const name = <>
     {icons ? <PropertyIcon property={property} size="small" /> : null}
-    <span>{property.name}</span>
+    <span {...ownWords()}>{property.name}</span>
     {description ? <span className={styles.pinnedInfo} aria-description={description} data-property-described {...handlers}>
       <InfoIcon size="tiny" aria-hidden="true" /></span> : null}
     {tip}

@@ -72,7 +72,7 @@ func publicMutationOpenOnWeb(ctx context.Context, app core.App, keys []string, p
 	}
 	var published bool
 	err := app.DB().NewQuery(`SELECT EXISTS (SELECT 1 FROM {{leafen_public_sites}}
-  WHERE [[workspace_id]]={:workspace} AND [[published]]=1 AND [[root_page_id]] IN (` + joinSQL(keys) + `))`).
+  WHERE [[workspace_id]]={:workspace} AND [[published]]=1 AND [[root_container_id]]='' AND [[root_page_id]] IN (` + joinSQL(keys) + `))`).
 		WithContext(ctx).Bind(params).Row(&published)
 	return published, err
 }

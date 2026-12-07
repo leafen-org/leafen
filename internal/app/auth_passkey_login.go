@@ -237,7 +237,15 @@ func authorizePasskeySignIn(app core.App, user *core.Record) error {
 		if err != nil {
 			return err
 		}
+		// An address a copied invitation link gave counts, as its workspace
+		// trusts it (account_email_workspace_trust.go).
+		trusted := false
 		if len(emails) == 0 {
+			if trusted, err = accountTrustedSomewhere(app, user.Id); err != nil {
+				return err
+			}
+		}
+		if len(emails) == 0 && !trusted {
 			return errLoginVerificationRequired
 		}
 	}

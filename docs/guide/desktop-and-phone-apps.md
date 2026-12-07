@@ -101,9 +101,11 @@ on Windows, with **Quit Leafen** in its menu. Settings → **Server accounts** �
 - **Keep in background**: hide Leafen instead of quitting when its last window
   closes.
 - **Open at login**: while the computer serves, Leafen opens when you log in.
-  macOS may ask you to allow it in System Settings → General → Login Items.
-- **Keep this computer awake while it serves**: the computer doesn't sleep,
-  though the display turns off. **Also on battery** is off by default.
+  macOS may ask you to allow it in System Settings → General → Login Items &
+  Extensions (Login Items on macOS 13 and 14).
+- **Keep this computer awake while it serves**: on by default; the computer
+  doesn't sleep while it serves, though the display turns off. **Also on
+  battery** is off by default.
 - **Use Command Search** and **Command Search shortcut**: a shortcut opens
   Leafen's search even when the app is closed.
 
@@ -123,8 +125,9 @@ have not seen after 10 seconds. Leafen runs no push service of its own.
 ## When the app's server can't start
 
 If the app's own server can't start, because another program holds its
-database, the database is damaged or the disk is full, or it takes longer than
-15 seconds, the window says why. It offers to try again, copy the details,
+database, the database is damaged, the disk is full or a newer Leafen updated
+the data (open that newer Leafen again, or update this one), or it takes
+longer than 15 seconds, the window says why. It offers to try again, copy the details,
 save the log and open the data folder, and, where the database won't open, to
 restore the last scheduled backup (see [Backups](backups.md)).
 
@@ -135,6 +138,7 @@ restore the last scheduled backup (see [Backups](backups.md)).
 | Device code from **Add a device** | Once, 10 minutes | Renewed while the window is open. |
 | Phone background check | At most every 15 minutes | As the phone allows. |
 | Push after unseen | 10 seconds | Mentions, replies and pages you follow. |
+| **Keep this computer awake while it serves** | On | Only while an outside address is on. An install that saved its switches before keeps what they say. |
 | **Also on battery** | Off | Keeping awake works on a power adapter only, unless turned on. |
 | macOS version | 13 Ventura or later | |
 

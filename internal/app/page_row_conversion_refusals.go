@@ -138,10 +138,15 @@ func rowUnderPageAccessRefused(parentID string) error {
 // database (field names where to) by someone without full access to it
 // (authorizeDatabaseRowPlaceMove), in its database's place or another.
 func rowToPlaceAccessRefused(field string) error {
-	return refusedFor(http.StatusForbidden, errorCodeDatabaseRowPageMoveDenied, "Check "+field+": moving this item out of its "+
-		"database takes full access to it, as every move of a page does; ask someone with full access to the item to move it, or "+
-		"to give you full access.", apiErrorField{Name: field, Problem: "full access needed"})
+	return refusedFor(http.StatusForbidden, errorCodeDatabaseRowPageMoveDenied, "Check "+field+": "+rowMoveAccessReason,
+		apiErrorField{Name: field, Problem: "full access needed"})
 }
+
+// rowMoveAccessReason is why a database's item someone edits doesn't leave
+// its database for them — under a page, to the top of a place or into
+// another database (errDatabaseRowPageMoveDenied).
+const rowMoveAccessReason = "moving this item out of its database takes full access to it, as every move of a page does; " +
+	"ask someone with full access to the item to move it, or to give you full access."
 
 // rowToTopAccessRefused refuses a database's item moved to the top of a
 // teamspace the mover can't add pages to (teamspace), or of private pages

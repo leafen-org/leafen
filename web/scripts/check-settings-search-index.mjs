@@ -25,6 +25,9 @@ const LEFT_OUT = {
     'serverConsole:schedule.lastAttempt', 'serverConsole:schedule.lastSuccess', 'serverConsole:schedule.next', 'serverConsole:schedule.openedTitle',
     'serverConsole:report.files', 'serverConsole:report.sessions', 'serverConsole:report.users', 'serverConsole:report.workspaces',
     'serverConsole:updates.available', 'serverConsole:standby.versionPair', 'serverConsole:apps.usage.endpointPublic',
+    // What a held commercial license file says (AdministratorCommercialLicense.tsx).
+    'serverConsole:license.status', 'serverConsole:license.number', 'serverConsole:license.licensee', 'serverConsole:license.term',
+    'serverConsole:license.seats', 'serverConsole:license.support',
     'workspaceAnalytics:viewsCount', 'workspaceSettingsDialog:usageExpiredRow', 'workspaceSettingsDialog:groupsEmptyTitle', 'workspaceSettingsDialog:groupsNoMatchTitle',
     'workspaceSettingsDialog:move.movedPeopleTitle', 'workspaceSettingsDialog:move.movedPublicTitle',
     // A finished move's report, shown on the new server until it is put away.

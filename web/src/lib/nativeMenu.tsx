@@ -9,6 +9,7 @@ import { keysLeadNow, keysLeadRows, lastLeadingKeyAt, lastPointerMoveAt, pointer
 import { ariaScrollsNothing } from "./menuKeyScroll";
 import { arrivalHoldsLight, SUBMENU_SETTLE_MS, useSubmenuHeadedFor, useSubmenuHoverHold, useSubmenuOtherRowTakes, useSubmenuSettledClose } from "./submenuHoverHold";
 import { useBesideListLeftUnused } from "./besideListLeftUnused";
+import { useSubmenuMenuRoomPress } from "./submenuMenuRoomPress";
 import { rowNameProps } from "./pickerRow";
 import { besideLightHeld, useBesideListLeaving } from "./besideListLeaving";
 import { useMenuVirtualFocus } from "./nativeMenuVirtualFocus";
@@ -176,6 +177,8 @@ export function useNativeSubmenu({ triggerKey, rootTrigger, parentMenuRef, subme
   // Closed with the pointer on its row, it waits for the pointer to leave the row (submenuHoverHold.ts).
   const held = useSubmenuHoverHold(state.isOpen, triggerRef);
   useSubmenuOtherRowTakes(state.isOpen, { parentMenuRef, submenuRef, triggerRef, focusBack });
+  // A press on the menu between its rows lets the list go, the focus back in the menu (submenuMenuRoomPress.ts).
+  useSubmenuMenuRoomPress(state.isOpen, { parentMenuRef, submenuRef, triggerRef, focusBack, close: state.close });
   useSubmenuHeadedFor(state.isOpen, { parentMenuRef, triggerRef, list });
   // Left by the pointer straight out over the page, unused, a list the pointer opened goes (besideListLeftUnused.ts).
   useBesideListLeftUnused(state.isOpen ? triggerRef.current : null, { list, keysOpened: () => state.focusStrategy !== null, close: state.close });

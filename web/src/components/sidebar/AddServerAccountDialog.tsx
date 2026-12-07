@@ -11,6 +11,7 @@ import { startServerConnect } from "@/lib/switcherLists";
 import { answeringServer, typedServerAddress, UNREADABLE_SERVER_ADDRESS } from "@/lib/typedServerAddress";
 import { isActiveServerOrigin, serverIdentity } from "@/lib/serverOrigin";
 import { useOverlayLayer } from "@/lib/overlayLayer";
+import { fieldFocusOnOpen } from "@/lib/screenKind";
 import { useClosedForLink } from "@/lib/productWindows";
 import { styles } from "./sidebarStyles";
 
@@ -131,7 +132,7 @@ export function AddServerAccountDialog({ onClose, returnFocusRef }: { onClose: (
         <label className={styles.addServerLabel} htmlFor="add-server-address">{t("profiles.serverAddress")}</label>
         <input
           ref={input}
-          autoFocus
+          autoFocus={fieldFocusOnOpen()}
           id="add-server-address"
           className={styles.addServerInput}
           type="url"

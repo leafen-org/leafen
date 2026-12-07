@@ -11,6 +11,7 @@ import { databaseViewLabels } from "./databaseViewLabels";
 import { reckonedViewTabWidth, VIEW_TAB_ROOM, visibleDatabaseViewTabs } from "./databaseViewModel";
 import sheet from "./databaseSheet";
 import listStyles from "./DatabaseViewList.module.css";
+import { ownWords } from "@/lib/textDirection";
 
 /** A page layout's tab as its row draws it: the name it shows and its icon. */
 export type LayoutStripTab = { id: string; name: string; icon: ReactNode };
@@ -140,7 +141,7 @@ export function LayoutTabStrip({ tabs, activeId, renderTab, after, onPick, onAdd
   const choice = (tab: LayoutStripTab) => (
     <NativeMenuItem key={tab.id} itemKey={tab.id} state={menu.state} className={listStyles.item}
       aria-current={tab.id === activeId ? "true" : undefined} data-layout-tabs-row={tab.id}>
-      {() => <>{tab.icon}<span className={listStyles.itemName}>{tab.name}</span>
+      {() => <>{tab.icon}<span className={listStyles.itemName} {...ownWords()}>{tab.name}</span>
         {tab.id === activeId ? <CheckIcon size="small" aria-hidden="true" className={listStyles.current} /> : null}</>}
     </NativeMenuItem>
   );
@@ -151,7 +152,7 @@ export function LayoutTabStrip({ tabs, activeId, renderTab, after, onPick, onAdd
   );
   return (
     <div ref={ref} className={`${className} ${sheet.layoutTabStrip}`} {...attributes} data-layout-tab-strip>
-      {projected.collapsed && active ? opener(<>{active.icon}<span>{active.name}</span><ChevronDown size="small" aria-hidden="true" /></>, true) : (
+      {projected.collapsed && active ? opener(<>{active.icon}<span {...ownWords()}>{active.name}</span><ChevronDown size="small" aria-hidden="true" /></>, true) : (
         <>
           {shown.map((tab) => renderTab(tab))}
           {projected.overflow.length > 0 ? opener(<span>{labels.moreViews(projected.overflow.length)}</span>, false) : after}

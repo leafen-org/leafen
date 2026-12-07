@@ -25,16 +25,23 @@ type storedFormSubmissionAdmissionSummary struct {
 	Duplicate int `db:"duplicate"`
 }
 
-func admitFormSubmission(
-	app core.App,
-	address string,
-	input formSubmitRequest,
-) (bool, error) {
+// admitFormSubmission counts an answer sent for its respondent as the form's
+// other acts are (form_respondent_pace.go): its own count, and behind a hidden
+// address that address's, at requestLimitHiddenShare times as many.
+func admitFormSubmission(app core.App, keys formPaceKeys, input formSubmitRequest) (bool, error) {
 	if requestLimitProfileIsDevelopment(os.Getenv(requestLimitProfileEnvironment)) {
 		return true, nil
 	}
+	admitted, err := admitFormSubmissionWithin(app, keys.own, maxFormSubmissionAdmission, input)
+	if err != nil || !admitted || keys.shared == "" {
+		return admitted, err
+	}
+	return admitFormSubmissionWithin(app, keys.shared, maxFormSubmissionAdmission*requestLimitHiddenShare, input)
+}
+
+func admitFormSubmissionWithin(app core.App, holder string, most int, input formSubmitRequest) (bool, error) {
 	keyDigest := formSubmissionAdmissionDigest(
-		formActionSubmit, strings.TrimSpace(address), input.Token,
+		formActionSubmit, strings.TrimSpace(holder), input.Token,
 	)
 	logicalDigest := formSubmissionAdmissionDigest(input.RequestID)
 	now := time.Now().UTC().UnixMilli()
@@ -84,7 +91,7 @@ func admitFormSubmission(
 			admitted = true
 			return nil
 		}
-		if summary.Count >= maxFormSubmissionAdmission {
+		if summary.Count >= most {
 			return nil
 		}
 		if err := insertFormSubmissionAdmissionLogicalID(

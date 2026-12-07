@@ -95,6 +95,7 @@ var accountDeletionInventory = []accountDeletionPersonTable{
 	{Table: "leafen_auth_mfa_challenges", Key: "owner_id", Disposition: accountDeletionCleared},
 	{Table: "leafen_auth_mfa_factors", Key: "owner_id", Disposition: accountDeletionCleared},
 	{Table: "leafen_auth_mfa_recovery_codes", Key: "owner_id", Disposition: accountDeletionCleared},
+	{Table: "leafen_auth_provider_choices", Key: "user_id", Disposition: accountDeletionCleared},
 	{Table: "leafen_auth_provider_exchanges", Key: "user_id", Disposition: accountDeletionCleared},
 	{Table: "leafen_auth_provider_identities", Key: "user_id", Disposition: accountDeletionCleared},
 	{Table: "leafen_auth_sessions", Key: "owner_id", Disposition: accountDeletionCleared},
@@ -174,6 +175,7 @@ var administratorAccountCleanupTables = []administratorAccountCleanupTable{
 	{Table: "leafen_account_password_state", Key: "owner_id"},
 	{Table: "leafen_auth_sessions", Key: "owner_id"},
 	{Table: "leafen_auth_provider_exchanges", Key: "user_id"},
+	{Table: "leafen_auth_provider_choices", Key: "user_id"},
 	{Table: "leafen_auth_mfa_recovery_codes", Key: "owner_id"},
 	{Table: "leafen_auth_mfa_challenges", Key: "owner_id"},
 	{Table: "leafen_auth_mfa_factors", Key: "owner_id"},
@@ -186,6 +188,7 @@ var administratorAccountCleanupTables = []administratorAccountCleanupTable{
 	// A deleted person keeps no page grant or favorite: share windows would
 	// show the internal address left in their place.
 	{Table: "leafen_page_permissions", Key: "principal_id"},
+	{Table: "leafen_database_shares", Key: "principal_id"},
 	{Table: "leafen_page_favorites", Key: "principal_id"},
 	{Table: "leafen_mcp_device_connections", Key: "owner_id"},
 	// The person's sign-in ways, settings, devices and what apps and outside
@@ -247,6 +250,7 @@ var administratorAccountCleanupTables = []administratorAccountCleanupTable{
 	{Table: "leafen_mcp_enterprise_member_access", Key: "user_id"},
 	{Table: "leafen_access_requests", Key: "requester_id", Where: "[[status]] = 'pending'"},
 	{Table: "leafen_account_joins", Key: "user_id"},
+	{Table: "leafen_workspace_trusted_account_emails", Key: "user_id"},
 	{Table: "leafen_notion_import_connections", Key: "owner"},
 	// The language they last read Leafen in on a screen (person_screen_language.go).
 	{Table: "leafen_person_screen_languages", Key: "owner_id"},

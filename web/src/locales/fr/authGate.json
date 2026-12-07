@@ -3,6 +3,7 @@
   "pageWallTitle": "Vous y êtes presque !",
   "pageWall": "Connectez-vous pour voir cette page dans <name>{{workspace}}</name>",
   "pageWallShareHint": "Si quelqu’un a partagé cette page sur le Web, demandez-lui le lien qu’il a obtenu avec « Copier le lien » dans la fenêtre de partage.",
+  "pageWallInviteHint": "Un lien d’invitation d’invité·e ne s’ouvre que s’il est complet, avec sa partie à compter de « #invitation= ».",
   "providerNotReady": "Ce fournisseur de connexion sociale n’est pas prêt",
   "signupRestricted": "L’inscription sur ce serveur est fermée par la politique de l’administrateur·rice. Pour recevoir une invitation, demandez à un·e administrateur·rice ou à la personne qui vous a fait connaître ce serveur.",
   "signupClosedWhoMay": "L’inscription sur ce serveur est fermée : seule une adresse invitée ou une adresse d’entreprise autorisée peut créer un compte. Pour recevoir une invitation, demandez à l’administrateur·rice.",
@@ -26,7 +27,8 @@
   "nameInvitationExpired": "Cette invitation a dépassé ses 7 jours. Demandez-en une nouvelle à la personne qui vous a invité·e.",
   "nameInvitationUnknown": "Cette invitation est introuvable. Vérifiez que le lien a bien été copié en entier ou demandez-en une nouvelle à la personne qui vous a invité·e.",
   "inviteLinkOff": "Ce lien d’invitation a été désactivé. Demandez-en un nouveau à la personne qui vous l’a envoyé.",
-  "inviteLinkUnknown": "Ce lien d’invitation est introuvable. Il a peut-être été remplacé par un nouveau : demandez le lien actuel à la personne qui vous l’a envoyé.",
+  "inviteLinkUnknown": "Ce lien d’invitation est introuvable. Vérifiez que le lien a été copié en entier. Il a peut-être aussi été remplacé par un nouveau : demandez le lien actuel à la personne qui vous l’a envoyé.",
+  "inviteLinkCut": "Cette adresse est un lien d’invitation auquel il manque sa partie après « # ». Un lien d’invitation ne s’ouvre que s’il est complet : ouvrez le lien entier que vous avez reçu ou demandez à la personne qui vous l’a envoyé de vous le renvoyer.",
   "invitationWorkspaceDeleted": "L’espace de travail de cette invitation a été supprimé.",
   "invitationMemberAddsStopped": "Ce serveur ne permet pas aux espaces de travail d’ajouter des membres pour le moment, cette invitation ne peut donc pas être utilisée. Contactez l’administrateur du serveur.",
   "sessionEnded": "Votre connexion a expiré ou a été interrompue. Reconnectez-vous pour revenir à l’endroit où vous étiez.",
@@ -146,7 +148,7 @@
     "agentIntro": "<client>{{client}}</client> demande à se connecter à Leafen sous votre identité",
     "access": "Dans les espaces de travail sélectionnés, cette connexion peut faire tout ce que vous pouvez faire, en votre nom : lire, modifier et, si vous êtes administrateur, gérer. Les espaces de travail que vous ne sélectionnez pas restent masqués.",
     "agentAccess": "Il agit en votre nom, avec toutes les actions que vous pouvez effectuer dans Leafen, dans tous vos espaces de travail — lire, modifier et, si vous êtes administrateur·rice, gérer — votre nom apparaît sur ce qu’il modifie. Vous pouvez le déconnecter à tout moment dans les paramètres de Leafen.",
-    "agentAccessGuest": "Il agit en votre nom, en tant qu’invité ici : uniquement sur les pages partagées avec vous, en lisant et en modifiant dans la limite de vos droits, et votre nom figure sur ce qu’il modifie. Pour le déconnecter, demandez-le-lui.",
+    "agentAccessGuest": "Il agit en votre nom, en tant qu’invité·e ici : uniquement sur les pages partagées avec vous, en lisant et en modifiant dans la mesure de ce que vous pouvez, votre nom sur ce qu’il modifie. Vous pouvez le déconnecter à tout moment dans les paramètres de Leafen.",
     "agentRefusedGuest": "Vous êtes invité·e ici, et l’organisation qui a partagé des pages avec vous a désactivé les agents des invités : l’un de vos agents ne peut donc pas se connecter. Un·e administrateur·rice de cette organisation peut les réactiver.",
     "workspacesLegend": "Espaces de travail à connecter",
     "moreWorkspaces": "Afficher plus d’espaces de travail",
@@ -415,6 +417,8 @@
   "setupRestorePlaceUnreadable": "Impossible de lire cet emplacement. Vérifiez son adresse ou son chemin, ainsi que ses détails de connexion.",
   "setupRestorePlaceInvalid": "Indiquez l’emplacement des sauvegardes. Pour un dossier, indiquez son chemin complet.",
   "setupRestoreUnavailable": "Impossible d’ouvrir cette sauvegarde, ou son contenu ne correspond pas à ce qu’indique sa liste.",
+  "setupRestorePrimarySending": "L’ancien serveur qui écrit cette réplique lui envoie encore des modifications : la reprise n’a donc pas eu lieu. Une fois la reprise effectuée, ce serveur n’enregistre plus aucune modification. Arrêtez-le d’abord et réessayez, ou choisissez « Reprendre quand même ».",
+  "setupRestoreTakeOverAnyway": "Reprendre quand même",
   "setupRestoreEarlierLeafen": "Cette sauvegarde vient d’une version antérieure de Leafen, que cette version-ci n’ouvre pas. Repartez plutôt de zéro ici, puis transférez ses espaces de travail un par un : créez un nouvel espace de travail ici et démarrez-le avec « Déplacer depuis un autre serveur », puis collez son code dans les paramètres de l’espace de travail de l’ancien Leafen, sous « Déplacer cet espace de travail ».",
   "setupRestoreNewerLeafen": "Cette sauvegarde vient d’une version de Leafen plus récente que celle-ci. Installez cette version ou une version ultérieure, puis restaurez-la.",
   "setupRestoreAgentOpen": "Confier à un agent",
@@ -508,5 +512,15 @@
   "twoStepConfirmCta": "Confirmer et continuer",
   "twoStepRecoveryTitle": "Conservez ces codes de récupération",
   "twoStepRecoveryBody": "Si vous perdez l’application d’authentification, chaque code vous connecte une fois à la place du code de l’application. Conservez-les ailleurs que sur cet appareil.",
-  "twoStepContinue": "Continuer"
+  "twoStepContinue": "Continuer",
+  "providerChoice": {
+    "title": "Un compte possède cette adresse",
+    "body": "Un compte de ce serveur possède l’adresse {{email}}, mais il n’a pas encore été établi que cette adresse est bien la sienne.",
+    "account": "Se connecter à ce compte",
+    "accountHelp": "Si c’est le vôtre, connectez-vous-y une fois avec son code, son mot de passe ou sa clé d’accès. La méthode que vous venez d’utiliser y est rattachée, et ses autres appareils restent connectés.",
+    "newAccount": "Créer un nouveau compte",
+    "newAccountHelp": "L’autre compte reste tel quel ; seule cette adresse passe au nouveau.",
+    "signInNotice": "Connectez-vous au compte associé à {{email}}. Une fois connecté·e, la méthode que vous venez d’utiliser y est rattachée.",
+    "otherAccount": "Vous vous êtes connecté·e à un autre compte. Connectez-vous au compte associé à {{email}} ou créez un nouveau compte."
+  }
 }

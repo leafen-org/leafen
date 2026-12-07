@@ -8,7 +8,7 @@
   "keepRunningHelp": "Itago ang Leafen sa halip na isara ito kapag isinara mo ang huling window nito, para magpatuloy ang Command Search at ang pagse-serve.",
   "openAtLogin": "Buksan sa pag-log in",
   "openAtLoginHelp": "Habang nagse-serve ang computer na ito ng workspace nito sa iba pang device, binubuksan ang Leafen kapag nag-log in ka.",
-  "openAtLoginApproval": "Payagan ang Leafen sa System Settings → General → Login Items.",
+  "openAtLoginApproval": "Payagan ang Leafen sa Mga Setting ng System → Pangkalahatan → Mga Login Item at Extension.",
   "openAtLoginApprovalWindows": "I-on ang Leafen sa Windows Settings → Apps → Startup.",
   "keepAwake": "Panatilihing gising ang computer na ito habang nagse-serve",
   "keepAwakeHelp": "Hindi natutulog ang computer habang nagse-serve ng workspace nito sa iba pang device. Naka-off pa rin ang display.",

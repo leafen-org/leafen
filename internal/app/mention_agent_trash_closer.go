@@ -23,12 +23,7 @@ func mcpAgentOpens(app core.App, authority mcpAuthority, pageIDs []string) (map[
 	if err != nil {
 		return open, err
 	}
-	for pageID := range open {
-		if !mcpAuthorityReachesPageID(app, authority, pageID) {
-			delete(open, pageID)
-		}
-	}
-	return open, nil
+	return mcpAuthorityKeepReached(app, authority, open)
 }
 
 // agentTrashClosed is the closer of an agent's reading, given the closer

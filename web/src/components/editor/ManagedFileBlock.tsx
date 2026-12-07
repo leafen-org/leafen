@@ -7,6 +7,7 @@ import { formatFileSize } from "../database/files";
 import { touchScreen } from "@/lib/screenKind";
 import { blockItemText } from "./blockItemLabels";
 import { useBlockFileActions } from "./useBlockFileActions";
+import { FileRow } from "./FileRow";
 import styles from "./editorStyles.generated.module.css";
 
 type ManagedFileBlockProps = {
@@ -58,14 +59,11 @@ export function ManagedFileBlock({ block, session, readOnly = false, onReplace, 
   const open = onPreview ?? (opening ? opening.open : actions.open);
   return <figure className={styles.fileBlock} contentEditable={false} data-read-only={readOnly ? "true" : undefined}>
     <div className={styles.fileCard}>
-      <span className={styles.fileIcon} data-kind={rowKind ?? undefined}><KindIcon size="wide" aria-hidden="true" /></span>
-      <button type="button" className={styles.fileInfo} disabled={!actions.available} onClick={open}
-        aria-label={opening?.way === "app" ? blockItemText("file.openNamedInApp", { fileName, app: opening.appName })
+      <FileRow kind={rowKind} Icon={KindIcon} name={fileName} open={open} disabled={!actions.available}
+        label={opening?.way === "app" ? blockItemText("file.openNamedInApp", { fileName, app: opening.appName })
           : opening || onPreview ? blockItemText("file.previewNamed", { fileName })
-          : blockItemText(actions.downloadsOnOpen ? "file.downloadNamed" : "file.openNamed", { fileName })} data-file-open>
-        <span className={styles.fileName}>{fileName}</span>
-        <span className={styles.fileMeta}>{actions.error ? blockItemText(actions.blocked ? "file.downloadBlocked" : "file.loadFailed") : fileSize}</span>
-      </button>
+          : blockItemText(actions.downloadsOnOpen ? "file.downloadNamed" : "file.openNamed", { fileName })}
+        meta={<span className={styles.fileMeta}>{actions.error ? blockItemText(actions.blocked ? "file.downloadBlocked" : "file.loadFailed") : fileSize}</span>} />
       <span className={styles.fileActions}>
         {onReplace && !readOnly ? <button type="button" aria-label={blockItemText("file.replaceNamed", { fileName })}
           data-editor-file-action onClick={onReplace}>{blockItemText("common.replace")}</button> : null}

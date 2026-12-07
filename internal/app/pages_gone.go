@@ -16,6 +16,14 @@ func DataRestoredAtStart(app core.App) bool {
 	return app.Store().Has(dataRestoredAtStartStoreKey)
 }
 
+// DataNewAtStart says the server's data folder was made new as it started —
+// none was there, or it had been emptied —, as its start line says "a new
+// data folder" (server_build_start_line.go).
+func DataNewAtStart(app core.App) bool {
+	from, moved := serverSchemaMovedAtStart(app)
+	return moved && from == 0
+}
+
 // PagesGone are those of the addresses' ids — a page's, or an inline
 // database's block — the server's data holds no more: after a restore took
 // them away, the app's tabs kept on them open home

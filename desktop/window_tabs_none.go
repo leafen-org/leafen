@@ -29,3 +29,6 @@ func tabServices() []application.Service { return nil }
 
 // tabStripFiles: no strip to serve.
 func tabStripFiles() http.Handler { return nil }
+
+// pagesLeaveFirst: no tabs, so nothing to wait for as the app ends.
+func pagesLeaveFirst() bool { return true }

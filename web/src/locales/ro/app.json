@@ -18,6 +18,8 @@
     "storeSecurity": "A apărut o actualizare de securitate, Leafen {{version}}. Odată ce ajunge în {{store}}, magazinul actualizează această aplicație.",
     "openStore": "Deschide {{store}}",
     "rolledBack": "Leafen {{version}} nu a pornit, așa că aplicația a revenit la versiunea anterioară și la datele de dinainte de actualizare.",
+    "moveToApplications": "A apărut Leafen {{version}}. Leafen deschis din imaginea sa de disc sau din locul de descărcare nu se poate actualiza singur: mută-l în folderul Aplicații și deschide-l din nou.",
+    "folderLocked": "A apărut Leafen {{version}}. Acest utilizator nu poate schimba folderul în care se află Leafen, așa că descarcă noua versiune și înlocuiește-o.",
     "dismiss": "Închide"
   },
   "serverKeyChanged": {
@@ -103,6 +105,8 @@
     "damagedBody": "Baza sa de date nu se deschide.",
     "diskFullTitle": "Discul este plin",
     "diskFullBody": "Leafen are nevoie de spațiu pe discul pe care se află datele sale. Eliberează puțin spațiu, apoi încearcă din nou.",
+    "newerTitle": "O versiune mai nouă a Leafen a actualizat aceste date",
+    "newerBody": "Această versiune de Leafen nu le poate deschide, așa că datele au fost lăsate așa cum sunt. Deschide din nou versiunea mai nouă de Leafen sau actualizează Leafen la cea mai recentă versiune.",
     "failedTitle": "Leafen nu a putut porni",
     "failedBody": "Încearcă din nou. Dacă problema persistă, salvează jurnalul și trimite-l persoanei care te ajută cu Leafen.",
     "backup": "Ultimul backup a fost creat {{when}}. Restaurarea acestuia păstrează datele actuale deoparte până la următorul backup, timp de până la 7 zile, astfel încât restaurarea să poată fi anulată.",

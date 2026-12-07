@@ -3,10 +3,12 @@
 .icon { display: inline-flex; flex: none; width: 20px; height: 20px; align-items: center; justify-content: center; color: var(--icon-secondary); font-size: 16px; line-height: 1; }
 .title { min-width: 0; overflow: hidden; color: var(--text-default); font-weight: 500; text-overflow: ellipsis; white-space: nowrap;
   text-decoration: underline; text-decoration-color: var(--text-tertiary); text-underline-offset: 3px; }
-.chip { display: inline-block; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 2px 8px; border: 0;
+.chip { display: inline-block; max-width: min(220px, 100%); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 2px 8px; border: 0;
   border-radius: 4px; background: var(--bg-hover); color: var(--text-secondary); font: inherit; font-size: 12px; cursor: pointer; }
 .chip:hover { color: var(--text-default); }
-.person { display: inline-flex; align-items: center; gap: 6px; }
+.person { display: inline-flex; max-width: 100%; align-items: center; gap: 6px; }
+.person > :first-child { flex: none; }
+.person > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .actions { position: relative; width: 32px; text-align: end; }
 .more { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border: 0; border-radius: 4px;
   background: transparent; color: var(--text-secondary); cursor: pointer; }
@@ -60,7 +62,24 @@ table.table { margin-top: 14px; border-top: 1px solid var(--border-default); tab
 .table th:nth-child(2) { width: 28%; }
 .table th:nth-child(3) { width: 20%; }
 .table th:nth-child(5) { width: 40px; }
-.sort { display: inline-flex; align-items: center; gap: 4px; }
+.sort { display: inline-flex; max-width: 100%; align-items: center; gap: 4px; }
+.sortLabel { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* Each cell keeps to its column: words longer than it end in "…" at the
+   column's end, as the page's title does, and never run over the next
+   column's (the "⋯" cell holds its menu, which drops out past it). The
+   row's "⋯" stays at every width — the developer tokens' table, whose look
+   this one wears, hides its own fifth column on a narrow screen. A narrow
+   settings box keeps the page, its date and its "⋯": below about 740px
+   (a phone, a window 1024 wide) the date's column — the table's last 22%
+   less the "⋯" — no longer holds a long date, and the address (which the
+   "⋯" copies and opens) and who published it give way, as the tokens'
+   table lets its lesser columns go. */
+.table th, .table td:not(.actions) { overflow: hidden; text-overflow: ellipsis; }
+table.table th:nth-child(5), table.table td:nth-child(5) { display: table-cell; }
+@container settings (max-width: 740px) {
+  table.table th:nth-child(2), table.table td:nth-child(2), table.table th:nth-child(3), table.table td:nth-child(3) { display: none; }
+  .table th:nth-child(1) { width: 50%; }
+}
 /* The head's names at their column's start; the page's icon 8px in and its title 36px in. */
 .table .sort { padding-inline: 0; }
 .table .page { padding-inline: 8px; }

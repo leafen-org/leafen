@@ -53,6 +53,9 @@ func registerReleaseKeyCheck(pb *pocketbase.PocketBase) {
 		if err := checkReleaseKeys(releaseBuild, leafenReleaseVersion, releaseNoticeKeys, sponsorListKeys); err != nil {
 			return err
 		}
+		if err := checkCommercialLicenseKeys(releaseBuild, commercialLicenseKeys); err != nil {
+			return err
+		}
 		return event.Next()
 	})
 }

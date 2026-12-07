@@ -42,6 +42,11 @@
     },
     "quoteSize": "ကိုးကား အရွယ်အစား",
     "quoteLarge": "အကြီး",
+    "clickEffect": "ကလစ်အကျိုးသက်ရောက်မှု",
+    "clickEffects": {
+      "confetti": "ကွန်ဖက်တီ",
+      "none": "မရှိ"
+    },
     "turnIntoPage": "စာမျက်နှာအဖြစ် ပြောင်းရန်",
     "turnIntoInline": "အင်လိုင်း ဒေတာဘေ့စ်အဖြစ် ပြောင်းရန်",
     "turnIntoDatabase": "ဒေတာဘေ့စ်အဖြစ် ပြောင်းရန်",

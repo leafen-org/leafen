@@ -651,6 +651,20 @@
         "uncertainEffect": "Leafen không thể xác nhận liệu thay đổi đã được lưu hay chưa.",
         "stateCheckAction": "Hãy tải lại cài đặt để xem kết nối bên ngoài có đang bật không trước khi thay đổi lại."
       }
+    },
+    "administratorCommercialLicense": {
+      "read": {
+        "operation": "Tải giấy phép thương mại",
+        "deniedEffect": "Không thể tải giấy phép thương mại; không có thay đổi nào được thực hiện.",
+        "uncertainEffect": "Leafen không thể xác nhận máy chủ này đang giữ tệp giấy phép nào.",
+        "stateCheckAction": "Hãy tải lại giấy phép trước khi thay đổi."
+      },
+      "save": {
+        "operation": "Thêm, thay thế, xóa hoặc kiểm tra tệp giấy phép",
+        "deniedEffect": "Tệp giấy phép vẫn giữ nguyên.",
+        "uncertainEffect": "Leafen không thể xác nhận liệu thay đổi đã được lưu hay chưa.",
+        "stateCheckAction": "Hãy tải lại giấy phép để xem tệp đang có hiệu lực trước khi thử lại."
+      }
     }
   },
   "correctable": {

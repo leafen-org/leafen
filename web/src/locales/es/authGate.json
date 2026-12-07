@@ -3,6 +3,7 @@
   "pageWallTitle": "¡Ya casi está!",
   "pageWall": "Inicia sesión para ver esta página en <name>{{workspace}}</name>",
   "pageWallShareHint": "Si alguien compartió esta página en la web, pídele el enlace que obtuvo con “Copiar enlace” en la ventana de uso compartido.",
+  "pageWallInviteHint": "Un enlace de invitación para invitados solo se abre entero, con su parte desde “#invitation=” en adelante.",
   "providerNotReady": "Ese proveedor de inicio de sesión social no está disponible",
   "signupRestricted": "El registro en este servidor está cerrado por la política del administrador. Para obtener una invitación, pídesela a un administrador o a la persona que te habló de este servidor.",
   "signupClosedWhoMay": "El registro en este servidor está cerrado: solo una dirección invitada o una dirección de empresa permitida puede crear una cuenta. Para obtener una invitación, pídesela al administrador.",
@@ -26,7 +27,8 @@
   "nameInvitationExpired": "Ya pasaron los 7 días de esta invitación. Pídele a quien te invitó que te envíe una nueva.",
   "nameInvitationUnknown": "No se encuentra esta invitación. Verifica que hayas copiado el enlace completo o pídele a quien te invitó que te envíe una nueva.",
   "inviteLinkOff": "Este enlace de invitación se desactivó. Pídele a quien lo envió que te envíe uno nuevo.",
-  "inviteLinkUnknown": "No se encuentra este enlace de invitación. Es posible que se haya reemplazado por uno nuevo: pídele a quien lo envió el enlace actual.",
+  "inviteLinkUnknown": "No se encontró este enlace de invitación. Comprueba que se copió el enlace completo. También puede que lo hayan reemplazado por uno nuevo: pide el enlace actual a quien te lo envió.",
+  "inviteLinkCut": "Esta dirección es un enlace de invitación al que le falta la parte posterior a “#”. Un enlace de invitación solo se abre entero: abre el enlace completo que recibiste o pide a quien te lo envió que te lo mande de nuevo.",
   "invitationWorkspaceDeleted": "Se eliminó el espacio de trabajo de esta invitación.",
   "invitationMemberAddsStopped": "Este servidor no permite que los espacios de trabajo agreguen miembros en este momento, así que esta invitación no se puede usar. Consulta al administrador del servidor.",
   "sessionEnded": "Tu sesión expiró o se cerró. Inicia sesión de nuevo para volver a donde estabas.",
@@ -146,7 +148,7 @@
     "agentIntro": "<client>{{client}}</client> solicita conectarse a Leafen en tu nombre",
     "access": "En los espacios de trabajo seleccionados puede hacer todo lo que tú puedes, como tú: leer, editar y, si eres administrador, gestionar. Los espacios de trabajo que no selecciones permanecen ocultos.",
     "agentAccess": "Funciona como tú, con todo lo que puedes hacer en Leafen, en todos tus espacios de trabajo: leer, editar y, si eres administrador, gestionar, y deja tu nombre en lo que cambia. Puedes desconectarlo en cualquier momento en la configuración de Leafen.",
-    "agentAccessGuest": "Funciona como tú, que eres invitado aquí: solo en las páginas compartidas contigo, leyendo y editando hasta donde tú puedas, con tu nombre en lo que cambia. Para desconectarlo, pídeselo.",
+    "agentAccessGuest": "Funciona como tú, que eres invitado aquí: solo en las páginas compartidas contigo, leyendo y editando hasta donde tú puedes, con tu nombre en lo que cambia. Puedes desconectarlo en cualquier momento en la configuración de Leafen.",
     "agentRefusedGuest": "Aquí eres invitado y la organización que compartió páginas contigo ha desactivado los agentes de los invitados, así que ninguno de tus agentes puede conectarse. Un administrador de esa organización puede volver a activarlos.",
     "workspacesLegend": "Espacios de trabajo para conectar",
     "moreWorkspaces": "Mostrar más espacios de trabajo",
@@ -415,6 +417,8 @@
   "setupRestorePlaceUnreadable": "No se pudo leer esa ubicación. Comprueba su dirección o ruta y sus datos de inicio de sesión.",
   "setupRestorePlaceInvalid": "Indica el lugar donde están las copias de seguridad. Si es una carpeta, usa su ruta completa.",
   "setupRestoreUnavailable": "Esa copia de seguridad no se puede abrir o no contiene lo que indica su lista.",
+  "setupRestorePrimarySending": "El servidor anterior que escribe esta réplica todavía le sigue enviando cambios, así que no se asumió. Una vez asumida, ese servidor ya no guarda más cambios. Detenlo primero y vuelve a intentarlo, o elige “Asumir de todos modos”.",
+  "setupRestoreTakeOverAnyway": "Asumir de todos modos",
   "setupRestoreEarlierLeafen": "Esa copia de seguridad es de un Leafen anterior, que esta versión no abre. Empieza de cero aquí y luego traslada sus espacios de trabajo uno por uno: crea un espacio de trabajo nuevo aquí e inícialo con “Mover desde otro servidor”; después pega su código en la configuración del espacio de trabajo del Leafen anterior, en Mover este espacio de trabajo.",
   "setupRestoreNewerLeafen": "Esa copia de seguridad es de un Leafen más reciente que este. Instala esa versión o una posterior y luego restáurala.",
   "setupRestoreAgentOpen": "Déjalo en manos de un agente",
@@ -508,5 +512,15 @@
   "twoStepConfirmCta": "Confirmar y continuar",
   "twoStepRecoveryTitle": "Guardar estos códigos de recuperación",
   "twoStepRecoveryBody": "Si pierdes la app de autenticación, cada código te permite iniciar sesión una vez en lugar del código de la app. Guárdalos en un lugar que no sea este dispositivo.",
-  "twoStepContinue": "Continuar"
+  "twoStepContinue": "Continuar",
+  "providerChoice": {
+    "title": "Ya hay una cuenta con esta dirección",
+    "body": "Una cuenta de este servidor tiene {{email}}, pero todavía no se ha demostrado que esa dirección sea suya.",
+    "account": "Iniciar sesión en esa cuenta",
+    "accountHelp": "Si es tuya, inicia sesión en ella una vez con su código, contraseña o clave de acceso. La forma en que acabas de entrar se vincula a ella y sus otros dispositivos siguen con la sesión iniciada.",
+    "newAccount": "Crear una cuenta nueva",
+    "newAccountHelp": "La otra cuenta queda como está; solo esta dirección pasa a la nueva.",
+    "signInNotice": "Inicia sesión en la cuenta con {{email}}. Cuando lo hagas, la forma en que acabas de entrar se vinculará a ella.",
+    "otherAccount": "Esa es otra cuenta. Inicia sesión en la cuenta con {{email}} o crea una cuenta nueva."
+  }
 }

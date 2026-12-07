@@ -42,6 +42,8 @@ type notionMCPGetUsersOutput struct {
 	HasMore    bool             `json:"has_more"`
 	Type       string           `json:"type"`
 	User       map[string]any   `json:"user"`
+	// Guests says where the workspace's guests are listed (mcp_tool_directory_guests.go).
+	Guests string `json:"guests,omitempty"`
 }
 
 type mcpUserDirectoryCursor struct {
@@ -69,7 +71,7 @@ func registerMCPDirectoryTools(
 	})
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "notion-get-users", Title: "Get Leafen users",
-		Description: "Read the workspace user directory with bounded continuation — on a connection reaching several, all their people, each once, unless workspace_id or teamspace_id names one — or one user, a guest too, by user_id: the ID comments, fetch and sharing name them by, or Leafen's own. The list holds members, and given page_id that page's guests, to find and mention there. An agent working as a guest reads people by user_id, or with page_id and a name in query those its own @ on that page finds; as a guest or a restricted member, it reads others without their emails, as its person's screen shows them.",
+		Description: "Read the workspace user directory with bounded continuation — on a connection reaching several, all their people, each once, unless workspace_id or teamspace_id names one — or one user, a guest too, by user_id: the ID comments, fetch and sharing name them by, or Leafen's own. The list holds members, and given page_id that page's guests, to find and mention there; a list of a workspace with guests says so in its guests field. An agent working as a guest reads people by user_id, or with page_id and a name in query those its own @ on that page finds; as a guest or a restricted member, it reads others without their emails, as its person's screen shows them.",
 		Annotations: readOnly,
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, input notionMCPGetUsersInput) (*mcp.CallToolResult, notionMCPGetUsersOutput, error) {
 		return getMCPUsers(ctx, app, input)
@@ -213,9 +215,13 @@ func getMCPUsers(
 		}
 		nextCursor = &encoded
 	}
+	guests, err := mcpDirectoryGuestsNoted(app, workspace.WorkspaceID)
+	if err != nil {
+		return nil, notionMCPGetUsersOutput{}, failedBecause(errMCPToolFailed, err)
+	}
 	return nil, notionMCPGetUsersOutput{
 		Object: "list", Results: results, NextCursor: nextCursor, HasMore: hasMore,
-		Type: "user", User: map[string]any{},
+		Type: "user", User: map[string]any{}, Guests: guests,
 	}, nil
 }
 

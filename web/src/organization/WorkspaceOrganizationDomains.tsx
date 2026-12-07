@@ -7,7 +7,7 @@ import dialogs from "@/components/settings/DeveloperSettings.module.css";
 import { styles } from "@/components/settings/workspaceSettingsOverviewStyles";
 import { Plus } from "@/icons/leafen";
 import { displayDateTime } from "@/lib/displayDate";
-import { useOverlayLayer } from "@/lib/overlayLayer";
+import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import type { OrganizationSettingsMutation } from "@/lib/workspaceOrganizationSettings";
 import {
   organizationSettingsActions,
@@ -51,7 +51,7 @@ function DomainAddDialog({ onAdd, onClose }: { onAdd: (domain: string) => void |
   };
   return createPortal(
     <div ref={overlayRef} className={dialogs.overlay} style={{ zIndex }} data-domain-add-dialog>
-      <button type="button" className={dialogs.backdrop} tabIndex={-1} aria-label={t("common:actions.close")} onClick={onClose} />
+      <Backdrop className={dialogs.backdrop} onClick={onClose} />
       <section ref={dialogRef} className={`${dialogs.dialog} ${own.dialog}`} role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <h2 id={titleId} className={own.title}>{t("domainAddTitle")}</h2>
         <form onSubmit={submit}>

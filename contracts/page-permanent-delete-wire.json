@@ -987,6 +987,11 @@
       "disposition": "sqlite_cascade"
     },
     {
+      "table": "leafen_database_shares",
+      "key": "page_id",
+      "disposition": "sqlite_cascade"
+    },
+    {
       "table": "leafen_public_share_links",
       "key": "root_page_id",
       "disposition": "sqlite_cascade"

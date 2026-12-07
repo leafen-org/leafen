@@ -65,10 +65,10 @@ func ownDomainGuide(facts ownDomainFacts, internet bool) string {
 			"Last, have the person open it on a phone on mobile data.",
 		"When stuck — the usual cases; judge the rest: one router: forward on it, the person only logs in; a carrier modem in front of " +
 			"the router (double NAT): forward on both, or put the modem in bridge mode — the person chooses; the carrier's shared address " +
-			"(CGNAT): no forward reaches it — offer the built-in Tailscale (action tailscale) or their own Cloudflare tunnel; a company or " +
+			"(CGNAT): no forward reaches it — offer " + ownDomainWaysRound(facts) + "; a company or " +
 			"school network run by IT: change nothing, write the request to IT with the values above and why; no browser tool: give the " +
 			"person the values and what to do, in their words; the line blocks inbound 443 (the certificate keeps failing though the " +
-			"forward is right): the carrier, or Tailscale or a Cloudflare tunnel. Anything else: find a way within the goal and what to " +
+			"forward is right): the carrier, or " + ownDomainWaysRound(facts) + ". Anything else: find a way within the goal and what to " +
 			"keep, and ask the person only what you can't decide.",
 	}
 	return strings.Join(lines, "\n")

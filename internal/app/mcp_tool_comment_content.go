@@ -1,6 +1,7 @@
 package app
 
 import (
+	"cmp"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -320,8 +321,18 @@ func populateMCPCommentMention(
 		if !ok || publicID == "" {
 			return mcpInvalid("a user mention names the user: {\"user\":{\"id\":\"…\"}}, an ID from notion-get-users")
 		}
-		// Its Notion-compatible ID, or its Leafen ID as Leafen's own API names people.
+		// Its Notion-compatible ID, or its Leafen ID as Leafen's own API names
+		// people; one invited who has no account yet by the ID the reading of
+		// a mention of them gives (mentionedInvitee), kept with their address.
 		internalID := leafenPersonReference(publicID)
+		if invitee, invited, err := mentionedInvitee(app, workspaceID, internalID); err != nil {
+			return err
+		} else if invited && invitee.AccountID == "" {
+			span.Mention, span.UserID, span.Text = "person", invitee.ID, cmp.Or(plain, mentionedInviteeWords(invitee))
+			return nil
+		} else if invited {
+			internalID = invitee.AccountID
+		}
 		if !validNotionCompatibleInternalID(internalID) {
 			return mcpInvalid("that user ID isn't one notion-get-users gives")
 		}

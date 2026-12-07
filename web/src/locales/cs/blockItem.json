@@ -398,6 +398,8 @@
     "inlinePlacement": "vložená",
     "label": "Databáze",
     "unavailable": "Databáze není dostupná",
+    "noAccess": "Bez přístupu",
+    "noAccessBody": "Obsah vidí jen lidé, kteří mohou otevřít databázi, kterou toto zobrazení ukazuje.",
     "duplicating": "Duplikuje se…",
     "duplicateFailed": "Bloky se nepodařilo duplikovat",
     "turnFailed": "Databázi se nepodařilo převést",

@@ -1,4 +1,5 @@
 import * as Y from "yjs";
+import { applyHeardText } from "./heardTextApply";
 
 // The longest the words of a change the page didn't draw wait for its blocks.
 const WORDS_WAIT_LIMIT_MS = 10_000;
@@ -67,7 +68,7 @@ export function holdWordsBehindBlocks(document: Y.Doc, origin: unknown, shownAt:
     window.clearTimeout(hold.limit);
     held = held.filter((each) => each !== hold);
     if (!held.length) { window.clearInterval(looking); looking = 0; }
-    Y.applyUpdate(document, hold.words, origin);
+    applyHeardText(document, hold.words, origin);
   };
   const look = () => {
     for (const hold of [...held]) {

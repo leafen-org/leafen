@@ -4,7 +4,6 @@ import (
 	"net/http"
 	"os"
 	"strings"
-	"sync"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/apis"
@@ -33,38 +32,9 @@ type formPlaceSearchInput struct {
 	Query      string `json:"query"`
 }
 
-// formPlaceSearchPace keeps each respondent (or address on the web) of a
-// form to a few searches a minute.
-type formPlaceSearchPace struct {
-	mu       sync.Mutex
-	searches map[string][]time.Time
-}
-
-var formPlaceSearchPaces = &formPlaceSearchPace{searches: map[string][]time.Time{}}
-
-func (pace *formPlaceSearchPace) admit(key string, now time.Time) bool {
-	pace.mu.Lock()
-	defer pace.mu.Unlock()
-	kept := pace.searches[key][:0]
-	for _, at := range pace.searches[key] {
-		if now.Sub(at) < formPlaceSearchWindow {
-			kept = append(kept, at)
-		}
-	}
-	if len(kept) >= formPlaceSearchesPerWindow {
-		pace.searches[key] = kept
-		return false
-	}
-	pace.searches[key] = append(kept, now)
-	if len(pace.searches) > 4096 {
-		for other, times := range pace.searches {
-			if len(times) == 0 || now.Sub(times[len(times)-1]) >= formPlaceSearchWindow {
-				delete(pace.searches, other)
-			}
-		}
-	}
-	return true
-}
+// formPlaceSearchPaces keeps each respondent of a form to a few searches a
+// minute (form_respondent_pace.go).
+var formPlaceSearchPaces = newFormRespondentPace(formPlaceSearchesPerWindow, formPlaceSearchWindow)
 
 func registerFormPlaceSearchRoute(event *core.ServeEvent) {
 	provider := placeSearchProviderFor(event.App)
@@ -90,7 +60,7 @@ func serveFormPlaceSearch(event *core.RequestEvent, provider *placeSearchProvide
 		return writeFormError(event, err, "place-search")
 	}
 	if !requestLimitProfileIsDevelopment(os.Getenv(requestLimitProfileEnvironment)) &&
-		!formPlaceSearchPaces.admit(grant.paceKey(event), time.Now()) {
+		!formPlaceSearchPaces.admit(grant.paceKeys(event), time.Now()) {
 		return placeSearchRouteError(event, errPlaceSearchRateLimited)
 	}
 	config, err := formPlaceSearchConfig(event.App)

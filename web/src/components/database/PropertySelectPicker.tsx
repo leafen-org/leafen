@@ -21,6 +21,7 @@ import { useDatabasePropertySettings } from "./databasePropertySettings";
 import { NativePickerOption, useNativeAutocomplete } from "@/lib/nativeAutocomplete";
 import { useCellText } from "./cellText";
 import { optionNameTaken, optionNameWithoutCommas, optionRenameChange } from "./optionNameText";
+import { ownWords } from "@/lib/textDirection";
 
 /**
  * A select's, a multi-select's or a status's open picker (PropertySelectCell):
@@ -219,7 +220,7 @@ export function PropertySelectPicker({
         {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions */}
         <div className={styles.selectField} onClick={() => inputRef.current?.focus()}>
           {selected.map((o) => (
-            <span key={o.id} className={styles.chip} style={chipStyle(o.color)} data-status-chip={status ? "" : undefined}
+            <span key={o.id} className={styles.chip} style={chipStyle(o.color)} {...ownWords()} data-status-chip={status ? "" : undefined}
               data-selected-option={o.id}>
               <span className={styles.chipText}>{o.name}</span>
               {status ? null : (
@@ -259,7 +260,7 @@ export function PropertySelectPicker({
               className={styles.selectOpt}
               data-active={picker.activeKey === o.id ? "true" : undefined}
               data-option-id={o.id}
-              onMouseEnter={(event) => optionTip.show(event, o)}
+              onMouseEnter={(event) => optionTip.show(event, o)} data-own-tip={o.description ? "" : undefined}
               onMouseLeave={optionTip.hide}
               onMouseDown={optionTip.hide}
               {...row}
@@ -282,7 +283,7 @@ export function PropertySelectPicker({
               <NativePickerOption itemKey={o.id} state={picker.state} className={styles.selectOptMain}
                 aria-selected={selectedIds.includes(o.id)} data-select-index={index}>
                 {({ labelProps }) => <>
-                <span {...labelProps} className={styles.chip} style={chipStyle(o.color)} data-status-chip={status ? "" : undefined}>
+                <span {...labelProps} className={styles.chip} style={chipStyle(o.color)} {...ownWords()} data-status-chip={status ? "" : undefined}>
                   <span className={styles.chipText}>{o.name}</span>
                 </span>
                 </>}</NativePickerOption>
@@ -308,7 +309,7 @@ export function PropertySelectPicker({
             <NativePickerOption itemKey="__create" state={picker.state} className={styles.selectCreate}
               aria-selected={false} data-select-index={filtered.length}>{({ labelProps }) => <span {...labelProps} className={styles.selectCreateLabel}>
               <span>{t("propertyCell:createOption")}</span>
-              <span className={styles.chip} style={chipStyle(newColor)}>
+              <span className={styles.chip} style={chipStyle(newColor)} {...ownWords()}>
                 <span className={styles.chipText}>{newName}</span>
               </span>
             </span>}</NativePickerOption>

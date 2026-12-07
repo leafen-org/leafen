@@ -368,21 +368,8 @@ func readPublicMutationState(
 		if err != nil {
 			return publicMutationState{}, err
 		}
-		navigation := []string{}
-		if err := json.Unmarshal([]byte(site.NavigationPageIDs), &navigation); err != nil {
+		if state.Site, err = projectPublicMutationSite(app, site); err != nil {
 			return publicMutationState{}, err
-		}
-		preview, err := loadPublicSitePreview(app, site.ID)
-		if err != nil {
-			return publicMutationState{}, err
-		}
-		state.Site = &publicMutationSite{
-			ID: site.ID, Slug: site.Slug, Title: site.Title, Description: site.Description,
-			Theme: site.Theme, ShowBreadcrumbs: site.ShowBreadcrumbs, ShowSearch: site.ShowSearch,
-			ShowBranding: site.ShowBranding, NavigationPageIDs: navigation, Published: site.Published,
-			PreviewImageFileID: preview.PreviewImageFileID, FaviconFileID: preview.FaviconFileID,
-			GoogleAnalyticsID: preview.GoogleAnalyticsID, AllowIndexing: preview.AllowIndexing, AllowDuplicate: preview.AllowDuplicate,
-			ShowShare: preview.ShowShare,
 		}
 		// "검색 엔진 인덱싱" shows the words the site's head gives its first
 		// page while the site keeps no description of its own

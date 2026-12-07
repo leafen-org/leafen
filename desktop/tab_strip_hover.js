@@ -40,6 +40,19 @@
       const tab = state && state.tabs.find((each) => String(each.id) === String(id));
       return tab && !tab.active && !tab.hidden && !strip.dragged() ? tab : null;
     }
+    // Where the pointer last moved on the strip: the web view takes a redraw
+    // under a resting pointer for a move there — after a drag too, where
+    // the pointer last moved before it (a Mac's WebKit, seen 2026-12-06:
+    // the tab drawn where the drag started got its card though the pointer
+    // rested at the drop, past the tabs).
+    let moved = null;
+    // A tab that came under a resting pointer — the strip drawn anew, a drag
+    // let go — shows its card only once the pointer moves on it, as
+    // Notion's tab bar shows none for a tab that moved under it (seen
+    // 2026-12-06 on a Mac: after a reorder, the card of a tab slid past the
+    // pointer stood till the pointer moved).
+    let waiting = null;
+    const resting = (event) => Boolean(moved) && moved.x === event.clientX && moved.y === event.clientY;
     function point(event) {
       pointer = { x: event.clientX, y: event.clientY };
       if (still && (still.x !== pointer.x || still.y !== pointer.y)) still = null;
@@ -74,12 +87,27 @@
 
     // The pointer comes on a tab's room, or leaves it.
     function enter(tab, slot, event) {
+      const came = resting(event);
       point(event);
+      waiting = came ? { tab, slot } : null;
       if (still && strip.menuOpen()) return;
-      if (carded(tab.id)) show(tab, slot);
+      if (!came && carded(tab.id)) show(tab, slot);
     }
     function leave(tab) {
+      if (waiting && waiting.tab.id === tab.id) waiting = null;
       if (hovering === tab.id) off();
+    }
+    // The pointer moved on the strip, or only seemed to (a redraw).
+    function move(event) {
+      const went = !resting(event);
+      moved = { x: event.clientX, y: event.clientY };
+      point(event);
+      if (!went || !waiting) return;
+      const { tab, slot } = waiting;
+      waiting = null;
+      const box = slot.getBoundingClientRect();
+      const on = slot.isConnected && event.clientX >= box.left && event.clientX < box.right && event.clientY >= box.top && event.clientY < box.bottom;
+      if (on && !(still && strip.menuOpen()) && carded(tab.id)) show(tab, slot);
     }
 
     // A redraw (a drop, a tab closed or opened) moves the tabs under a
@@ -124,6 +152,6 @@
       });
     }
 
-    return { off, enter, leave, moved: point, stays, opened, closed };
+    return { off, enter, leave, moved: move, stays, opened, closed };
   };
 })();

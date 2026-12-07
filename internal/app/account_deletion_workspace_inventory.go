@@ -40,6 +40,7 @@ var accountDeletionWorkspaceInventory = []accountDeletionPersonTable{
 	{Table: "leafen_access_requests", Key: "principal_id", Disposition: accountDeletionKeptRecord},
 	{Table: "leafen_access_requests", Key: "requester_id", Disposition: accountDeletionCleared},
 	{Table: "leafen_account_joins", Key: "user_id", Disposition: accountDeletionCleared},
+	{Table: "leafen_workspace_trusted_account_emails", Key: "user_id", Disposition: accountDeletionCleared},
 	// The areas' tables, there only on a server that held areas
 	// (schema_area_retirement.go), read while they are there.
 	{Table: "leafen_area_joins", Key: "user_id", Disposition: accountDeletionMembershipKept},
@@ -83,6 +84,7 @@ var accountDeletionWorkspaceInventory = []accountDeletionPersonTable{
 	{Table: "leafen_database_row_trash", Key: "owner", Disposition: accountDeletionContentKey},
 	{Table: "leafen_database_row_values", Key: "owner", Disposition: accountDeletionContentKey},
 	{Table: "leafen_database_rows", Key: "owner", Disposition: accountDeletionContentKey},
+	{Table: "leafen_database_shares", Key: "principal_id", Disposition: accountDeletionCleared},
 	{Table: "leafen_database_sprints", Key: "owner", Disposition: accountDeletionContentKey},
 	{Table: "leafen_database_sql_query_jobs", Key: "principal_id", Disposition: accountDeletionExpiring},
 	{Table: "leafen_database_task_features", Key: "owner", Disposition: accountDeletionContentKey},

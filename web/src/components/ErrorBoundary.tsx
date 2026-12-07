@@ -3,7 +3,7 @@ import { Component, type ReactNode } from "react";
 import { logProductError } from "@/lib/safeErrorLog";
 import { createErrorReference, errorReportUrl } from "@/lib/errorReport";
 import { i18next } from "@/i18n";
-import { screenCodeStillComing, withLoadDeadline } from "@/lib/screenLoad";
+import { LATE_CODE_GRACE_MS, screenCodeStillComing, withLoadDeadline } from "@/lib/screenLoad";
 import { reloadWhenAtRest } from "@/lib/reloadAtRest";
 import { buildAssetGone, failedBuildAsset } from "@/lib/staleBuild";
 import { loadScreenCodeAgain } from "@/lib/appFileAgain";
@@ -55,8 +55,6 @@ const ASSET_RECOVERY_HISTORY_LIMIT = 16;
 // apart each time, before the screen says it couldn't be shown.
 const ASSET_RECOVERY_WAITS_MS = [0, 2_000, 5_000];
 const ASSET_QUESTION_WAIT_MS = 10_000;
-// How much longer than its load's own wait a screen's late code is waited for.
-const LATE_CODE_GIVE_UP_MS = 120_000;
 const inFlightAssetRecoveries = new Map<string, Promise<boolean>>();
 
 /** How long to wait before this file's next try, or null when its tries are used up. */
@@ -113,7 +111,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     // itself once it arrives").
     let settled = false;
     window.clearTimeout(this.lateCodeGiveUp);
-    this.lateCodeGiveUp = window.setTimeout(() => { if (!settled) this.stopWaitingForLateCode(); }, LATE_CODE_GIVE_UP_MS);
+    this.lateCodeGiveUp = window.setTimeout(() => { if (!settled) this.stopWaitingForLateCode(); }, LATE_CODE_GRACE_MS);
     void coming.then(() => {
       settled = true;
       window.clearTimeout(this.lateCodeGiveUp);

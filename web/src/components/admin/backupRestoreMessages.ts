@@ -45,5 +45,7 @@ function restoreCodeMessage(code: string, target: string, t: Translate): string 
   if (code === administratorErrorCodes.scheduledBackupRestorePending) return t("restore.alreadyWaiting");
   if (code === administratorErrorCodes.scheduledBackupBusy) return t("restore.busy");
   if (code === administratorErrorCodes.scheduledBackupUndoUnavailable) return t("restore.undoUnavailable");
+  // A replica whose server still sends to it, which a restore takes over only when asked again.
+  if (code === administratorErrorCodes.replicaPrimarySending) return t("restore.replicaPrimarySending");
   return null;
 }

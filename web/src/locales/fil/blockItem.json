@@ -366,6 +366,8 @@
     "inlinePlacement": "inline",
     "label": "Database",
     "unavailable": "Hindi available ang database",
+    "noAccess": "Walang access",
+    "noAccessBody": "Tanging ang mga taong makakabukas ng database na ipinapakita ng view na ito ang makakakita ng nilalaman nito.",
     "duplicating": "Dine-duplicate…",
     "duplicateFailed": "Hindi ma-duplicate ang mga block",
     "turnFailed": "Hindi ma-convert ang database",

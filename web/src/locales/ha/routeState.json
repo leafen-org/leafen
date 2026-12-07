@@ -16,6 +16,7 @@
   "noAccessAccount": "An shiga a matsayin <name>{{account}}</name>",
   "noAccessAddAccount": "Ƙara asusu",
   "requestAccess": "Nemi izini",
+  "noAccessInviteHint": "Kun zo daga hanyar haɗi ta gayyata ta baƙo? Ana buɗe ta cikakke kawai: buɗe ta gaba ɗaya, har da ɓangaren daga “#invitation=” zuwa ƙarshe, ko ku nemi a sake ba ku ita.",
   "accessRequestSentTitle": "An aika buƙatarka!",
   "accessRequestSentBody": "Za a sanar da kai da zarar an amince da buƙatar samun damarka.",
   "noAccessBackToContent": "Koma zuwa abun cikina",

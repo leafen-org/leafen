@@ -24,3 +24,10 @@ export function keyboardPropsEvent(event: LayerKey, root: HTMLElement, virtualTa
     getModifierState: (key: string) => native.getModifierState?.(key) ?? false, persist() {},
   } as ReactKeyboardEvent<HTMLElement>;
 }
+
+// The Tab a layer keeps, read field by field: a DOM event's key and
+// defaultPrevented are its prototype's getters, which spreading it drops
+// (2026-10-28: no modal kept Tab from a window listener, so it left them).
+export function tabKey(event: LayerKey) {
+  return { key: event.key, shiftKey: Boolean(event.shiftKey), defaultPrevented: event.defaultPrevented, preventDefault: () => event.preventDefault() };
+}

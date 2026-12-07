@@ -42,7 +42,7 @@ func noteRestoredBackup(database string, source scheduledBackupSnapshotSource, n
 	}
 	_, err = db.Exec(`UPDATE leafen_scheduled_backups SET last_snapshot = ?, last_snapshot_sha256 = ?,
 		last_success_at = ?, last_finished_at = ?, last_added_bytes = 0, last_error_code = '',
-		snapshot_count = CASE WHEN ? > 0 THEN ? ELSE snapshot_count END WHERE id = 'default'`,
+		snapshot_count = CASE WHEN ? >= 0 THEN ? ELSE snapshot_count END WHERE id = 'default'`,
 		name, source.manifestSHA256, made.UnixMilli(), made.UnixMilli(), kept, kept)
 	if err == nil {
 		// A database from before the last run was kept with the schedule
@@ -55,16 +55,21 @@ func noteRestoredBackup(database string, source scheduledBackupSnapshotSource, n
 	return errors.Join(err, db.Close())
 }
 
-// restoredBackupPlaceKeeps is how many snapshots the place keeps, 0 where
-// it can't be told.
+// restoredBackupPlaceKeeps is how many snapshots the place keeps of the
+// server the restored data comes in to, -1 where it can't be told: those
+// naming it, or a server it took over from, as their writer
+// (scheduled_backup_writer.go), none for a data
+// folder restored on the command line or at first setup, whose server
+// wrote none there yet.
 func restoredBackupPlaceKeeps(source scheduledBackupSnapshotSource) int {
 	entries, err := source.store.List(gopath.Dir(source.snapshot))
 	if err != nil {
-		return 0
+		return -1
 	}
 	kept := 0
 	for _, entry := range entries {
-		if entry.Dir && restoreSnapshotNameValid(entry.Name) {
+		if entry.Dir && restoreSnapshotNameValid(entry.Name) &&
+			source.writers.has(readScheduledBackupWriter(source.store, gopath.Join(gopath.Dir(source.snapshot), entry.Name))) {
 			kept++
 		}
 	}

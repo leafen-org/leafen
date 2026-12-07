@@ -20,6 +20,7 @@ import { usePageLinkCopyNotice } from "@/lib/usePageLinkCopyNotice";
 import { usePageReach } from "@/lib/usePageOnlyReader";
 import type { Session } from "@/types";
 import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
+import { Backdrop } from "@/lib/overlayLayer";
 
 /**
  * A profile's bar is its person's page's, as Notion's person page is a
@@ -125,8 +126,7 @@ function ProfileMenu({ anchor, title, onCopyLink, onClose }: {
     [anchor], undefined, { kind: "menu", onEscape: onClose, onOutsidePress: onClose });
   return createPortal(
     <>
-      <button type="button" className={rowMenuStyles.backdrop} style={popoverBackdropStyle(place)} tabIndex={-1}
-        aria-label={t("rowMenu:aria.closePageActions")} onClick={onClose} />
+      <Backdrop under="menu" className={rowMenuStyles.backdrop} style={popoverBackdropStyle(place)} onClick={onClose} />
       <div ref={ref} className={`${rowMenuStyles.menu} ${rowMenuStyles.hangingMenu}`} data-person-profile-actions-menu
         style={{ width: 256, ...(place ? popoverPlacementStyle(place) : { visibility: "hidden" }) } as CSSProperties}>
         <NativeActionMenu aria-label={t("topBar:moreActions", { pageTitle: title })} autoFocus>

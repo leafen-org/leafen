@@ -366,6 +366,8 @@
     "inlinePlacement": "inline",
     "label": "Database",
     "unavailable": "Utilgængelig database",
+    "noAccess": "Ingen adgang",
+    "noAccessBody": "Kun personer, der kan åbne den database, som denne visning viser, kan se, hvad den indeholder.",
     "duplicating": "Duplikerer...",
     "duplicateFailed": "Kunne ikke duplikere blokkene",
     "turnFailed": "Kunne ikke konvertere databasen",

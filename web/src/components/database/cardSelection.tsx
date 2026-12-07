@@ -42,19 +42,24 @@ import { useViewChoicePaste } from "./viewChoicePaste";
  * its page's blocks, Shift+↓ joining them (viewChoiceJoin.ts, the page
  * taking the keys while they are); with none chosen they start as
  * useViewChoiceStart says, ↓ after a box from the view's empty room choosing
- * its first item (Notion's
- * board, seen 2026-11-12). Enter opens the
+ * its first item (Notion's board, seen 2026-11-12). Within the view they move
+ * the choice alone: the focus stays where it was, on the item or "⋯" a menu
+ * gave it back to (chosenItemFocus.ts) or a view's control (Notion's, seen
+ * 2026-12-07 in a front Edge window in every view). Enter opens the
  * item and leaves it chosen; ⌘D copies the chosen ones and chooses the copies;
  * ⌘A chooses every item the view shows, or hands the key to the page around
  * an inline view (chooseAllInView).
  * ← → do nothing (Notion's board, gallery and list, seen 2026-11-05). A card's
  * "⋯" or a list row's handle opens its menu with the item chosen, and it stays
  * chosen once the menu closes (seen 2026-11-05) — the views call `choose`. A
- * right press on a list's row or a gallery's card does the same, alone unless
- * it was among those chosen (menuChoose): Notion's list wears the chosen blue
- * on all its lines while its menu is open (seen 2026-11-24 in two tabs), and
- * its list, gallery and table leave it chosen after Escape; its board's card
- * and timeline's bar are not chosen by it (seen 2026-11-24).
+ * right press on a list's row, a gallery's or a board's card or a timeline's
+ * bar does the same, alone unless it was among those chosen (menuChoose):
+ * Notion's list wears the chosen blue on all its lines while its menu is open
+ * (seen 2026-11-24 in two tabs), and its list, gallery, table, board,
+ * timeline and calendar leave it chosen after Escape (its board's, timeline's
+ * and calendar's seen 2026-12-07 with its window in front, Edge on Windows, ↓
+ * then choosing the next card or bar; a Chrome tab whose window was not in
+ * front drew a board's card and a timeline's bar unchosen).
  * ⌘C copies the chosen ones as Notion's does (rowPagesClipboard.ts): the first
  * as a heading, "# 제목", each other as a link to its page, a paragraph apart,
  * and pasted on a page in Leafen, copies of their pages as its sub-pages.
@@ -156,11 +161,19 @@ export function useCardSelection({ onTrash, onMenu, onOpen, onDuplicate, room, m
     ends.current = { anchor: rowId, head: rowId };
     setChosen(new Set([rowId]));
   };
-  // An item a key reaches is shown and takes the keys that follow.
+  // An item a key reaches from outside the view (a view's start, the page's
+  // blocks) is shown and takes the keys that follow, marked so until its focus
+  // goes: it draws its choice on its own ground, not the pointer's a gallery
+  // card's focus draws otherwise, as a card ↓ reached does (Notion's gallery,
+  // seen 2026-12-07 in a front Edge window: ↓ chose the next card on its ground).
   const reach = (rowId: string) => {
     const item = itemOf(rowId);
     item?.scrollIntoView({ block: "nearest", inline: "nearest" });
     item?.focus({ preventScroll: true });
+    if (item && document.activeElement === item && item.dataset.keyReached === undefined) {
+      item.dataset.keyReached = "";
+      item.addEventListener("blur", () => { delete item.dataset.keyReached; }, { once: true });
+    }
   };
   const ownPage = useDatabaseOwnPage();
   // Every item it shows: a long list's undrawn too (useWindowedRows `lines`), and a timeline's rows of no date.
@@ -232,6 +245,9 @@ export function useCardSelection({ onTrash, onMenu, onOpen, onDuplicate, room, m
     // On a chosen item, or on the handle beside a chosen list row, where its menu gives focus back.
     const rows = chosenRowsOf(chosen), onChosen = (target: HTMLElement) => rows.has(lineRowId(target.closest<HTMLElement>("[data-card-choice]")?.dataset.cardChoice
       ?? target.closest<HTMLElement>("[data-card-handle-for]")?.dataset.cardHandleFor ?? ""));
+    // Or on any of this view's items or their controls, not a field in one, where ↑ ↓ left it as they moved the choice on.
+    const inView = (target: HTMLElement) => !target.isContentEditable && !target.closest("input, textarea, select") && (onChosen(target)
+      || Boolean(target.closest("[data-card-choice], [data-card-handle-for]") && root.current?.contains(target)));
     // What copying them gives: each row once, though a calendar draws a card going on into the next week twice, a grouped view a row under each of its groups.
     const chosenPages = (cut = false) => {
       const rowOf = (item: HTMLElement) => lineRowId(item.dataset.cardChoice ?? "");
@@ -245,7 +261,7 @@ export function useCardSelection({ onTrash, onMenu, onOpen, onDuplicate, room, m
       // Only with focus on the page, a chosen item or a control of the view's that keeps them
       // chosen (choiceKeyFromControl, as a table's rows): a field, a menu or a peek keeps its keys.
       const typing = Boolean(target?.isContentEditable || target?.closest("input, textarea, select"));
-      const onPage = !target || target === document.body || target === document.documentElement || (!typing && onChosen(target))
+      const onPage = !target || target === document.body || target === document.documentElement || (!typing && inView(target))
         || choiceKeyFromControl(target, event.key, root.current);
       if (!onPage || join.joinedNow() || event.defaultPrevented || imeComposing(event) || event.altKey) return;
       if (chooseAllKey(event)) {
@@ -293,7 +309,13 @@ export function useCardSelection({ onTrash, onMenu, onOpen, onDuplicate, room, m
         if (!step) return;
         ends.current = step.ends;
         setChosen(new Set(step.ids));
-        reach(step.ends.head);
+        itemOf(step.ends.head)?.scrollIntoView({ block: "nearest", inline: "nearest" });
+        // An item the choice moved off while holding the focus is marked so until the focus goes (a board's card draws no ground for it).
+        const held = target?.closest<HTMLElement>("[data-card-choice]");
+        if (held && held === target && held.dataset.choiceMovedOn === undefined) {
+          held.dataset.choiceMovedOn = "";
+          held.addEventListener("blur", () => { delete held.dataset.choiceMovedOn; }, { once: true });
+        }
         return;
       }
       if (fieldEnter(event) && onOpen) {
@@ -324,7 +346,7 @@ export function useCardSelection({ onTrash, onMenu, onOpen, onDuplicate, room, m
     // ⌘C on the page while they're chosen: the browser's own copy, written here.
     const copy = (event: ClipboardEvent) => {
       const target = document.activeElement as HTMLElement | null;
-      const onPage = !target || target === document.body || onChosen(target) || choiceKeyFromControl(target, "c", root.current);
+      const onPage = !target || target === document.body || inView(target) || choiceKeyFromControl(target, "c", root.current);
       const copied = chosenPages();
       if (!onPage || !event.clipboardData || !copied || window.getSelection()?.toString()) return;
       // Before the page editor around an inline view writes its own selection.
@@ -442,12 +464,15 @@ export function CardSelectionProvider({ value, children }: { value: CardSelectio
  * The halo a chosen card or list row wears; its item is positioned and marked
  * `data-card-choice`. A timeline's bar wears it 2px in, its row in the table
  * beside it 2px in over a 32px line, and a calendar's card 1px in, rounded
- * 6px (Notion's, seen 2026-11-12). Not drawn while a drag carries the item,
+ * 6px (Notion's, seen 2026-11-12); a board's or gallery's card 2px in,
+ * rounded 8px, its own ground and edge showing round it (Notion's, seen
+ * 2026-12-07 in a front Edge window at 1280, dark, chosen by a right press's
+ * menu closed with Escape and by ↓). Not drawn while a drag carries the item,
  * which stays chosen (carriedChoice.ts).
  */
-export function CardChoiceHalo({ itemId, inset }: { itemId: string; inset?: number | string }) {
+export function CardChoiceHalo({ itemId, inset, radius = 6 }: { itemId: string; inset?: number | string; radius?: number }) {
   const chosen = useContext(CardSelectionContext)?.chosenRows.has(lineRowId(itemId));
   const carried = useCarried(lineRowId(itemId));
   return chosen ? <span className={styles.chosen} data-card-chosen aria-hidden="true" hidden={carried || undefined}
-    style={inset === undefined ? undefined : { inset, borderRadius: 6 }} /> : null;
+    style={inset === undefined ? undefined : { inset, borderRadius: radius }} /> : null;
 }

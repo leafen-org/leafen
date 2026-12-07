@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { CalendarDate, getLocalTimeZone, today } from "@internationalized/date";
 import { CheckIcon, ChevronDown, ChevronRight } from "@/icons/leafen";
-import { activeDateLocale } from "@/lib/i18n";
+import { activeDateLocale, shortTimeFields } from "@/lib/i18n";
 import { useWeekStartDay } from "@/lib/displayPreferences";
 import { usePendingChoice } from "@/lib/pendingChoice";
 import { NativeDateCalendar } from "@/lib/nativeDateCalendar";
@@ -27,7 +27,7 @@ const WEB_ROLES: WebLinkRole[] = ["edit", "comment", "view"];
 type T = ReturnType<typeof useTranslation>["t"];
 
 const sameDay = (a: Date, b: Date) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
-const timeOf = (at: Date) => at.toLocaleTimeString(activeDateLocale(), { hour: "numeric", minute: "2-digit" });
+const timeOf = (at: Date) => at.toLocaleTimeString(activeDateLocale(), shortTimeFields());
 
 /** When the link stops, in the role menu's row, as Notion's (seen 2026-11-05):
  * "오늘 오후 4:00" today, else the whole date, "2026년 11월 20일 오전 12:00". */
@@ -35,7 +35,7 @@ export function expiryValue(expiresAt: string, t: T) {
   const at = expiresAt ? new Date(expiresAt) : null;
   if (!at || !Number.isFinite(at.getTime())) return t("topBar:never");
   if (sameDay(at, new Date())) return t("topBar:expiresToday", { time: timeOf(at) });
-  return at.toLocaleString(activeDateLocale(), { year: "numeric", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" });
+  return at.toLocaleString(activeDateLocale(), { year: "numeric", month: "long", day: "numeric", ...shortTimeFields() });
 }
 
 /** A choice's own words and, under them, when it would end: the time today, else the day and time. */
@@ -47,7 +47,7 @@ export function choiceWhen(choice: ExpiryChoice) {
   if (!at) return "";
   const date = new Date(at);
   return sameDay(date, new Date()) ? timeOf(date)
-    : date.toLocaleString(activeDateLocale(), { month: "long", day: "numeric", hour: "numeric", minute: "2-digit" });
+    : date.toLocaleString(activeDateLocale(), { month: "long", day: "numeric", ...shortTimeFields() });
 }
 
 /**

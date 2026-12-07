@@ -7,8 +7,9 @@ import { isPackagedClient } from "@/lib/packagedClient";
 import { mayStartOwnSpace, openOwnSpaceHere } from "@/lib/ownSpaceHere";
 import { activeProfileId, LOCAL_PROFILE_ID } from "@/lib/profileRegistry";
 import { returnToFirstScreenSignIn, returnToLocalProfile } from "@/lib/profileSwitch";
+import { reloadWhenAtRest } from "@/lib/reloadAtRest";
 import { reloadKeepingPlace } from "@/lib/reloadKeepingPlace";
-import { answerWaitMs, serverHealthOrSilence, type ServerHealth } from "@/lib/serverAnswers";
+import { answerWaitMs, serverHealthForPress, serverHealthOrSilence, type ServerHealth } from "@/lib/serverAnswers";
 import { serverOrigin } from "@/lib/serverOrigin";
 import { retryWhenServerMayAnswer } from "@/lib/serverReach";
 import styles from "../AuthGate.module.css";
@@ -64,26 +65,45 @@ function ServerAwayCard({ inWindow, tryAgain }: { inWindow: boolean; tryAgain: (
     let timer = 0;
     let wait = FIRST_LOOK_MS;
     let busy = false;
+    let turn = 0;
+    let stopReload: (() => void) | null = null;
     // Asks the server; once it answers, the sign-in's start goes again (it
     // replaces this screen, or leaves it as the server still isn't there). A
     // start that takes long says the server is slow, and the server is asked
     // again past a while, its start then tried anew (the newest try counts).
+    // A press goes at once, even while the card's own look is still out
+    // (that look then counts no more): such a press was dropped, the button
+    // showing nothing, and the page waited on (2026-12-04).
     const look = async (pressed: boolean) => {
-      if (busy) return;
+      if (busy && !pressed) return;
+      const mine = ++turn;
       busy = true;
       window.clearTimeout(timer);
       if (pressed) setTrying(true);
       const pressedAt = performance.now();
       let slow = 0;
       try {
-        const heard = await serverHealthOrSilence();
-        if (!live) return;
+        // A press in a browser's page hears the server within a press's wait,
+        // as the screen's other "다시 시도" do (serverHealthForPress); the app's
+        // window waits for its server to the end — a reload there asks the
+        // same server again, and a far one would be taken for silent.
+        const heard = pressed && !isPackagedClient() ? await serverHealthForPress() : await serverHealthOrSilence();
+        if (!live || mine !== turn) return;
         // Nothing heard at all says nothing of the server in a browser's page:
         // its own requests may be what is stuck, which only a new load asks
         // anew (serverHealthOrSilence) — the card says the server is slow, and
         // "다시 시도" loads the page again as a reload does. The app's window
         // asks another server, which it takes for away.
         const silentHere = heard === "silent" && !isPackagedClient();
+        // Asked again from this page it may hear nothing for good, though the
+        // card says the sign-in goes on by itself: the page loads again once
+        // that takes nothing from the person and a new load reaches the
+        // server (reloadAtRest.ts), unless something is heard meanwhile.
+        if (silentHere) stopReload ??= reloadWhenAtRest({ shown: true, why: "sign-in-stuck" });
+        else {
+          stopReload?.();
+          stopReload = null;
+        }
         if (silentHere && pressed) {
           reloadKeepingPlace();
           return;
@@ -97,8 +117,8 @@ function ServerAwayCard({ inWindow, tryAgain }: { inWindow: boolean; tryAgain: (
         await Promise.race([tryAgain(), new Promise((done) => { window.setTimeout(done, answerWaitMs(START_WAIT_MS)); })]);
       } finally {
         window.clearTimeout(slow);
-        busy = false;
-        if (live) {
+        if (live && mine === turn) {
+          busy = false;
           // A refused try answers at once: the press shows it tried for a moment, not a flicker.
           const shown = performance.now() - pressedAt;
           if (pressed && shown < PRESS_SHOWN_MS) window.setTimeout(() => { if (live) setTrying(false); }, PRESS_SHOWN_MS - shown);
@@ -119,6 +139,7 @@ function ServerAwayCard({ inWindow, tryAgain }: { inWindow: boolean; tryAgain: (
       window.clearTimeout(timer);
       window.clearTimeout(word);
       stop();
+      stopReload?.();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, as the card shows
   }, []);

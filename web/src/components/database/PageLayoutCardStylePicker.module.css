@@ -1,0 +1,114 @@
+/* A files or number card's "스타일" in its settings, as Notion's (seen 2026-12-06 at
+   1440 dpr 2: a block 10 from the rows round it, its name 12px/18
+   medium in the secondary grey, 8 in and 6 over the choices; the choices
+   8 in, spread with 8 between, each 70 high — a 50 high box rounded 6 on the
+   element ground with a half-pixel ring, its name 12px/14 6 under it in the
+   grey the automation modes' names take; the chosen one's ring 0.75 blue in
+   and out, its name bold in the text colour; on the A90's Chrome at 411 the
+   same, the block across the sheet). */
+.picker {
+  margin: 10px 0;
+}
+
+.head {
+  margin: 0 8px 6px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+}
+
+.choices {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 8px;
+}
+
+.choice {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--automation-mode-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 100%;
+  height: 50px;
+  border: 0.5px solid var(--border-default);
+  border-radius: 6px;
+  background: var(--bg-element);
+  box-shadow: inset 0 0 0 0.5px var(--border-default);
+}
+
+.choice[aria-checked="true"] .box {
+  border-color: var(--accent-blue);
+  box-shadow: 0 0 0 0.75px var(--accent-blue), inset 0 0 0 0.75px var(--accent-blue);
+}
+
+.choice:focus-visible {
+  outline: none;
+}
+
+.choice:focus-visible .box {
+  box-shadow: var(--keyboard-focus-ring);
+}
+
+/* Leafen's own drawing of the tile: a rounded block in the tile's
+   proportions. */
+.shape {
+  display: block;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--icon-tertiary) 55%, transparent);
+}
+
+.shape[data-shape="landscape"] { width: 42px; height: 28px; }
+.shape[data-shape="portrait"] { width: 28px; height: 38px; }
+.shape[data-shape="square"] { width: 30px; height: 30px; }
+
+/* And of a number's: digits at the two sizes, as Notion's choices draw them
+   (seen 2026-12-06 at 1440 and at 411: about 40 wide for "크게", half that
+   for "작게"), blue in the chosen box, grey in the other. */
+.digits {
+  color: var(--icon-secondary);
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.digits[data-size="large"] { font-size: 24px; }
+.digits[data-size="small"] { font-size: 12px; }
+
+.choice[aria-checked="true"] .digits { color: var(--accent-blue); }
+
+.name {
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 14px;
+  white-space: nowrap;
+}
+
+.choice[aria-checked="true"] .name {
+  color: var(--text-default);
+  font-weight: 600;
+}
+
+/* On a phone, in the card's "속성 편집" sheet, as Notion's on the A90 (seen
+   2026-12-06 at 411): its name and boxes on the white groups' edges, the
+   block 9 under the group over it — inside the sheet's 16 between groups —
+   and 27 over the moves' group under it. */
+.picker[data-phone] {
+  margin: -7px -8px 10px;
+}

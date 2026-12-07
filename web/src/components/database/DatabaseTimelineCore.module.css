@@ -84,16 +84,16 @@
   font-weight: 500;
   line-height: 21px;
 }
-/* "≫" 6px before the text's edge and the month 4px after it, on the page's
-   colour from the page's edge, over the months under them. */
+/* "≫" 6px before the text's edge and the month 4px after it, on the page's colour from the page's edge to 6px past the month, then fading out over 24px, so a month's
+   name under it fades as it comes, never standing against it (Notion's, seen 2026-12-07 in a front Edge window at 1280 and narrower; its controls' start too). */
 .timelineHeading {
   display: flex;
   align-items: flex-start;
   gap: 4px;
   height: 36px;
   padding-block: 10.5px 0;
-  padding-inline: max(0px, calc(var(--timeline-offset) - 6px)) 0;
-  background: var(--bg-app);
+  padding-inline: max(0px, calc(var(--timeline-offset) - 6px)) 30px;
+  background: linear-gradient(calc(90deg * var(--inline-sign, 1)), var(--bg-app) calc(100% - 24px), transparent);
   pointer-events: auto;
 }
 .timelineTableToggle {
@@ -107,7 +107,7 @@
 }
 .timelineTableToggle:hover { background: var(--bg-hover); }
 .timelineNewRowTitle { width: 100%; min-width: 0; align-self: stretch; padding: 3px 8px; background: transparent; color: var(--text-default); outline: none; }
-/* The zoom, then ‹ 오늘 › ending where the text does: 24px each, 14px. */
+/* The zoom, then ‹ 오늘 › ending where the text does: 24px each, 14px; its start fades as the heading's end does. */
 .timelineControls {
   display: flex;
   align-items: flex-start;
@@ -115,8 +115,8 @@
   gap: 0;
   height: 36px;
   padding-block: 9.5px 0;
-  padding-inline: 0 max(0px, calc(var(--timeline-offset-end, var(--timeline-offset)) - 8px));
-  background: var(--bg-app);
+  padding-inline: 30px max(0px, calc(var(--timeline-offset-end, var(--timeline-offset)) - 8px));
+  background: linear-gradient(calc(270deg * var(--inline-sign, 1)), var(--bg-app) calc(100% - 24px), transparent);
   pointer-events: auto;
 }
 .timelineControls > button {
@@ -364,8 +364,8 @@
   cursor: grabbing;
 }
 .timelineBar:not([data-read-only="true"]):hover,
-.timelineBar:focus-within {
-  background: var(--bg-hover);
+.timelineBar:focus-within { /* in dark rgb(48, 48, 48), not the page's wash over the bar (Notion's, seen 2026-12-07 in a front Edge window) */
+  background: var(--timeline-bar-hover, var(--bg-hover));
   outline: none;
 }
 /* Its title 6px into the bar, as Notion's (seen 2026-11-02). */

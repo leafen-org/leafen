@@ -14,7 +14,8 @@ void leafenTabsSetZoom(void *window, double zoom);
 void leafenTabsContentSize(void *frame, int *width, int *height);
 void leafenTabsPlaceFrame(void *frame, bool hasFrame, double x, double y, double width, double height, bool hasPoint, int px, int py);
 bool leafenTabsFrameRect(void *frame, double *x, double *y, double *width, double *height);
-bool leafenTabsStripPoint(void *frame, int px, int py, int stripHeight, int *x);
+bool leafenTabsStripPoint(void *frame, int px, int py, int stripHeight, int margin, bool *window);
+void leafenTabsSetGrip(void *frame, double left, double top, double right, double bottom);
 void leafenTabsAddView(void *frame, void *tab, int stripHeight);
 void leafenTabsShowView(void *frame, void *tab, int stripHeight, bool focus);
 void leafenTabsFocusView(void *frame, void *tab);
@@ -31,6 +32,7 @@ import (
 	"encoding/json"
 	"math"
 	"strconv"
+	"time"
 	"unsafe"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -95,8 +97,16 @@ func tabKeyBindings() map[string]func(application.Window) {
 	return bindings
 }
 
-// stripSaidHere takes what only a Mac strip says: nothing beyond the rest.
-func (t *windowTabs) stripSaidHere(*tabFrame, stripMessage) {}
+// stripSaidHere takes what only a Mac strip says: where its tabs' row is,
+// which takes a press at once while the window is behind (tab_strip_grips.js).
+func (t *windowTabs) stripSaidHere(frame *tabFrame, said stripMessage) {
+	if said.Do != "grip" {
+		return
+	}
+	if native := frame.window.NativeWindow(); native != nil {
+		C.leafenTabsSetGrip(native, C.double(said.X), C.double(said.Y), C.double(said.Right), C.double(said.Bottom))
+	}
+}
 
 // paintFrameChrome: a Mac frame's traffic lights are the system's own.
 func paintFrameChrome(*application.WebviewWindow) {}
@@ -104,10 +114,21 @@ func paintFrameChrome(*application.WebviewWindow) {}
 // fadeCaptionLine: no line runs under a Mac frame's traffic lights but the strip's own.
 func fadeCaptionLine(*application.WebviewWindow, bool) {}
 
+// watchTabRenderer: WebKit leaves a page that stops answering for a while to
+// finish, and a page whose content process ends is loaded again where its
+// tab is now by Wails' own navigation delegate (v3.1.0
+// webViewWebContentProcessDidTerminate: its web view's reload, of the page's
+// current address), as Notion's app loads a crashed page again — a tab's
+// page whose process was ended twice came back at once on its own page,
+// a peek open over it too (2026-12-06). Windows needs the app's own
+// taking (window_tabs_renderer_windows.go).
+func watchTabRenderer(*appTab, *application.WebviewWindow) {}
+
 // adoptFrameView sets the strip along the frame's top and its traffic lights
 // in the strip, as Notion's; it says how wide their room is.
 func adoptFrameView(frame *application.WebviewWindow) int {
 	if native := frame.NativeWindow(); native != nil {
+		watchWindowed(native)
 		// Notion's lights' room in the tab bar keeps its points below a zoom
 		// of 1 and grows with it above (its getTrafficLightBlankAreaWidth).
 		room := float64(C.leafenTabsAdoptFrame(native, C.int(stripHeight()), C.double(desktopTabs.zoomFactor())))
@@ -134,6 +155,20 @@ func placeFrame(frame *application.WebviewWindow, kept *savedFrame) {
 	C.leafenTabsPlaceFrame(native, C.bool(kept.Frame != nil), x, y, width, height, C.bool(kept.At != nil), px, py)
 }
 
+// maximizeFrameOnShow: a Mac window is kept by its frame, as its windows
+// brought back are (placeFrame); one opened beside a zoomed window takes
+// the room that window's frame leaves it (cascadeFrame).
+func maximizeFrameOnShow(*application.WebviewWindow) {}
+
+// fullScreenOnShow: macOS has a window shown while the app's window in
+// front is in full screen enter a full screen of its own, in a Space of its
+// own (the Mac test app, twice, 2026-12-06); asking again while it enters
+// could turn it back out.
+func fullScreenOnShow(*application.WebviewWindow) {}
+
+// uncoverFrame: a Mac frame shows as it is shown (window_tabs_strip_drawn.go).
+func uncoverFrame(*tabFrame) {}
+
 // frameRect is where a frame is on the screen, to keep.
 func frameRect(frame *application.WebviewWindow) *[4]float64 {
 	native := frame.NativeWindow()
@@ -148,18 +183,16 @@ func frameRect(frame *application.WebviewWindow) *[4]float64 {
 }
 
 // stripPointIn says whether a screen point a strip gave (from the top left
-// of the main screen) is over a frame's strip, and where along it.
-func stripPointIn(frame *application.WebviewWindow, px, py int) (int, bool) {
+// of the main screen) is over a frame's strip or within so many points
+// around it, and whether it is over the frame at all.
+func stripPointIn(frame *application.WebviewWindow, px, py, margin int) (onStrip, onWindow bool) {
 	native := frame.NativeWindow()
 	if native == nil {
-		return 0, false
+		return false, false
 	}
-	var x C.int
-	if !bool(C.leafenTabsStripPoint(native, C.int(px), C.int(py), C.int(stripHeight()), &x)) {
-		return 0, false
-	}
-	// Points along the window, as the zoomed strip's CSS pixels.
-	return int(math.Round(float64(x) / desktopTabs.zoomFactor())), true
+	var window C.bool
+	onStrip = bool(C.leafenTabsStripPoint(native, C.int(px), C.int(py), C.int(stripHeight()), C.int(margin), &window))
+	return onStrip, bool(window)
 }
 
 // frameMaximized: a Mac window's zoom isn't kept.
@@ -171,6 +204,16 @@ func stripEdge(*application.WebviewWindow) float64 { return 0 }
 // keysLeftOnStrip: a Mac window's shown page takes the keys as it comes
 // forward (Notion's Mac app not measured).
 func keysLeftOnStrip(*tabFrame) bool { return false }
+
+// noteKeysAtStart: a Mac page's web view made behind the shown one leaves
+// the keys where they are (window_tabs_keys_windows.go).
+func noteKeysAtStart(*tabFrame, *appTab) {}
+
+// spareInputRest, inputRested: a Mac page started ahead is made at once: a
+// WebKit view made takes no keys (window_tabs_keys_windows.go).
+const spareInputRest = 0
+
+func inputRested(time.Duration) bool { return true }
 
 // addTabView puts a tab's web view in its frame, behind the shown one.
 func addTabView(frame *tabFrame, tab *appTab) {
@@ -199,6 +242,15 @@ func focusTabView(frame *tabFrame, tab *appTab) {
 		C.leafenTabsFocusView(outer, inner)
 	}
 }
+
+// takeKeysTabView gives the keyboard to the chosen tab's page starting in
+// view under the shown one (showChosen): what is typed meanwhile goes to it,
+// not into the page about to go.
+func takeKeysTabView(frame *tabFrame, tab *appTab) { focusTabView(frame, tab) }
+
+// tabPagePainted: a Mac frame shows a tab's page over the one before it at
+// once, which keeps its drawing (window_tabs_windows_behind.go has Windows').
+func tabPagePainted(application.Window) {}
 
 // releaseTabView takes a tab's web view out of its frame, back into the
 // tab's own window, before that window closes or the tab moves.

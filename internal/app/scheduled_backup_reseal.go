@@ -12,10 +12,11 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// Snapshots a place holds unsealed though the backups there now have a key:
-// ones made before a recovery code or a password was first given, and the
-// first snapshot a server before 0.7.0 often wrote unsealed although the save
-// that turned backups on gave a password. Each sealed backup seals the ones
+// This server's snapshots a place holds unsealed though the backups there
+// now have a key: ones made before a recovery code or a password was first
+// given, and the first snapshot a server before 0.7.0 often wrote unsealed
+// although the save that turned backups on gave a password. Each sealed
+// backup seals the ones
 // it keeps in place, with the key it sealed its own snapshot with, before its
 // prune, and its last run says how many. It seals rather than removes them:
 // no sealed snapshot of the same moment exists, so removing one would lose
@@ -26,12 +27,15 @@ import (
 // keep, and answers how many it sealed. One it can't seal stays as it was,
 // readable as before, and the next backup tries it again.
 func sealEarlierScheduledBackups(ctx context.Context, app core.App, store scheduledBackupStore, root string, keep int,
-	key *scheduledBackupKey, now time.Time) int {
-	names, err := wholeScheduledBackupSnapshots(store, root, now)
+	key *scheduledBackupKey, ownership scheduledBackupOwnership, now time.Time) int {
+	all, err := wholeScheduledBackupSnapshots(store, root, now)
 	if err != nil {
 		app.Logger().Warn("scheduled backup: earlier unencrypted backups are encrypted with the next backup", "error", err)
 		return 0
 	}
+	// Only this server's: another server's stay as it wrote them, readable
+	// by it (scheduled_backup_writer.go).
+	names, _ := scheduledBackupSnapshotsOf(store, root, all, ownership, false)
 	sealed := 0
 	for _, name := range names[max(len(names)-keep, 0):] {
 		if ctx.Err() != nil {

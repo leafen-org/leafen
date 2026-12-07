@@ -8,7 +8,7 @@ import { RowPeekViewOptions } from "@/components/database/RowPageTopBarItems";
 import { storedRowPeekWidth } from "@/components/database/sidePeekWidth";
 import { SuggestingModeContext, type SuggestingMode } from "@/components/editor/suggestingMode";
 import { DoubleChevronRight, OpenAsPage } from "@/icons/leafen";
-import { useOverlayLayer } from "@/lib/overlayLayer";
+import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { pagePeekHref } from "@/lib/pagePeek";
 import { peoplePeekHref } from "@/lib/peopleDatabasePage";
 import { usePeopleDatabaseName } from "@/lib/peopleDatabaseName";
@@ -71,8 +71,7 @@ export function PeoplePeek({ session, workspace, pageId, mode = "side", onClose:
   const peopleName = usePeopleDatabaseName(workspace.id);
   return createPortal(
     <>
-      {side ? null : <button type="button" className={sheet.rowPeekBackdrop} data-mode="center" data-motion-state={motion}
-        tabIndex={-1} aria-label={t("pagePeek:close")} onClick={onClose} />}
+      {side ? null : <Backdrop className={sheet.rowPeekBackdrop} data-mode="center" data-motion-state={motion} onClick={onClose} />}
       <aside ref={panelRef} className={sheet.rowPeek} data-mode={mode} data-motion-state={motion} data-people-peek={pageId}
         style={side ? { "--row-peek-width": `${width}px` } as CSSProperties : undefined}
         role="dialog" aria-modal={side ? undefined : true} tabIndex={-1} aria-label={peopleName}>

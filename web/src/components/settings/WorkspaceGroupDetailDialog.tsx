@@ -12,7 +12,7 @@ import { Copy, DotsHorizontal, Pencil, PersonCircleFillIcon, Search, Trash, X } 
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { PageIconPicker } from "@/components/page/PageIconPicker";
 import { useCopyNotice } from "@/lib/copyNotice";
-import { useOverlayLayer } from "@/lib/overlayLayer";
+import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { settingsErrorMessage } from "@/lib/settingsErrors";
 import { ReadFailed } from "@/components/ReadFailed";
 import type { Session, Workspace } from "@/types";
@@ -29,6 +29,7 @@ import { KeptIconGlyph, keptIconPicture, keptIconUploadTarget } from "@/componen
 import { HoverTip } from "@/components/IconTipButton";
 import { useKeptTeamspaces } from "@/lib/workspaceTeamspaces";
 import { nameInitial } from "@/lib/nameInitial";
+import { ownWords } from "@/lib/textDirection";
 
 type GroupTab = "general" | "members" | "teamspaces";
 
@@ -171,7 +172,7 @@ export function WorkspaceGroupDetailDialog({ session, workspace, members, groupI
 
   const dialog = (
     <div ref={overlayRef} className={styles.overlay} style={{ zIndex }}>
-      <button type="button" className={styles.backdrop} tabIndex={-1} aria-label={t("common:actions.close")} onClick={leave} />
+      <Backdrop className={styles.backdrop} onClick={leave} />
       <section ref={dialogRef} className={styles.window} role="dialog" aria-modal="true" aria-labelledby={titleId}
         aria-busy={busy || undefined} tabIndex={-1} data-group-detail-dialog={groupId}>
         <button type="button" className={styles.close} aria-label={t("common:actions.close")} onClick={leave}><X size="small" aria-hidden="true" /></button>
@@ -293,7 +294,7 @@ export function WorkspaceGroupDetailDialog({ session, workspace, members, groupI
                 {shownTeamspaces.map((teamspace) => (
                   <li key={teamspace.id} className={styles.teamspace}>
                     <span className={styles.teamspaceMark} aria-hidden="true"><KeptIconGlyph icon={teamspace.icon} fallback={nameInitial(teamspace.name)} /></span>
-                    <span>{teamspace.name}</span>
+                    <span {...ownWords()}>{teamspace.name}</span>
                   </li>
                 ))}
               </ul>
@@ -308,7 +309,7 @@ export function WorkspaceGroupDetailDialog({ session, workspace, members, groupI
           label={t("groupMemberActions", { name: menuMember?.displayName || menuFor })} close={() => setMenuFor(null)}
           rows={memberMenuRows(menuFor, true)} />
       ) : menuFor ? (
-        <SidebarActionMenu button={menuButton} backdropLabel={t("common:actions.close")} width={248} gap={0} pastWindow
+        <SidebarActionMenu button={menuButton} width={248} gap={0} pastWindow
           label={t("groupMemberActions", { name: menuMember?.displayName || menuFor })} close={() => setMenuFor(null)}
           rows={memberMenuRows(menuFor, false)} />
       ) : null}

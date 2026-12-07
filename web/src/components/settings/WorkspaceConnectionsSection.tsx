@@ -35,6 +35,7 @@ import services from "./MCPServices.module.css";
 import menu from "./SidebarPresetsSection.module.css";
 import { ListNotice, RowNotice, TableRowNotice } from "./SettingsRowNotice";
 import { nameInitial } from "@/lib/nameInitial";
+import { ownWords } from "@/lib/textDirection";
 
 type View = "installed" | "manage" | "all-connections" | "all-tokens" | "all-agent-keys";
 
@@ -227,7 +228,7 @@ export function WorkspaceConnectionsSection({
               <div className={styles.row} data-workspace-connection={connection.id}>
                 <span className={styles.icon} aria-hidden="true">{nameInitial(connection.name)}</span>
                 <span className={styles.text}>
-                  <strong>{connection.name}</strong>
+                  <strong {...ownWords()}>{connection.name}</strong>
                   <span>{t("connectionAddedBy", { name: connection.installedBy.name || t("connectionUnknownPerson"), date: date(connection.createdAt) })} · {reach(connection)}</span>
                 </span>
                 <span className={styles.actions}>
@@ -293,7 +294,7 @@ export function WorkspaceConnectionsSection({
                 {state.items.map((connection) => (
                   <Fragment key={connection.id}>
                     <tr data-workspace-connection={connection.id}>
-                      <td className={table.name}>{connection.name}</td>
+                      <td className={table.name} {...ownWords()}>{connection.name}</td>
                       <td>{connection.installedBy.name || t("connectionUnknownPerson")}</td>
                       <td>{reach(connection)}</td>
                       <td>{date(connection.createdAt)}</td>
@@ -329,7 +330,7 @@ export function WorkspaceConnectionsSection({
                 {tokens.map((token) => (
                   <Fragment key={token.id}>
                     <tr data-personal-access-token={token.id} data-status={token.status}>
-                      <td className={table.name}>{token.name}</td>
+                      <td className={table.name} {...ownWords()}>{token.name}</td>
                       <td>{token.creator?.name || t("connectionUnknownPerson")}</td>
                       <td>{t(TOKEN_STATUS_KEYS[token.status])}</td>
                       <td>{date(token.createdAt)}</td>

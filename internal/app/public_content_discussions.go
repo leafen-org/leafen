@@ -29,7 +29,8 @@ func readPublicContentDiscussions(app core.App, input publicContentDiscussionsRe
 		Action: publicContentActionSnapshot, SourceKind: input.SourceKind,
 		Token: input.Token, SiteSlug: input.SiteSlug, PageID: input.PageID,
 	}
-	authorization, _, page, err := authorizePublicContentPage(app, &snapshot, viewSecret, time.Now().UTC())
+	now := time.Now().UTC()
+	authorization, _, page, err := authorizePublicContentPage(app, &snapshot, viewSecret, now)
 	if err != nil {
 		return publicContentDiscussionsResponse{}, err
 	}
@@ -61,12 +62,26 @@ func readPublicContentDiscussions(app core.App, input publicContentDiscussionsRe
 		rows = rows[:maxPublicDiscussionComments]
 		response.NextCursor = encodeTextIDCursor(rows[len(rows)-1].CreatedAt, rows[len(rows)-1].ID)
 	}
-	authors := make([]string, 0, len(rows))
+	records := make([]commentRecord, 0, len(rows))
 	for _, row := range rows {
 		record, err := renderComment(row)
 		if err != nil {
 			return publicContentDiscussionsResponse{}, err
 		}
+		records = append(records, record)
+	}
+	// A quote reads to the visitor as the page's mentions do: one they may
+	// not open without its page's name (comment_quote_readers.go).
+	originals, err := commentListOriginals(app, rows, records)
+	if err != nil {
+		return publicContentDiscussionsResponse{}, err
+	}
+	closer := publicVisitorCloser(app, authorization, now, page.Id)
+	if err := originals.quotesAsReadBy(app, records, func([]mentionTarget) searchMentionCloser { return closer() }, ""); err != nil {
+		return publicContentDiscussionsResponse{}, err
+	}
+	authors := make([]string, 0, len(rows))
+	for _, record := range records {
 		response.Items = append(response.Items, publicDiscussionComment{
 			ID: record.ID, BlockID: record.BlockID, ParentID: record.ParentID, AuthorID: record.AuthorID,
 			Body: record.Body, Resolved: record.Resolved, CreatedAt: record.CreatedAt, EditedAt: record.EditedAt,

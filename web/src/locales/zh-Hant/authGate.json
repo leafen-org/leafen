@@ -3,6 +3,7 @@
   "pageWallTitle": "快完成了！",
   "pageWall": "請先登入，以在 <name>{{workspace}}</name> 中查看此頁面",
   "pageWallShareHint": "如果有人將此頁面分享到網路上，請向對方索取他們在分享視窗中透過「複製連結」取得的連結。",
+  "pageWallInviteHint": "訪客邀請連結必須連同「#invitation=」之後的部分完整開啟，才能生效。",
   "providerNotReady": "無法使用該社交登入供應商",
   "signupRestricted": "此伺服器已依管理員政策關閉註冊。如需邀請，請洽詢管理員或告知你此伺服器的人。",
   "signupClosedWhoMay": "此伺服器已關閉註冊：只有受邀的地址或允許的公司地址可以建立帳號。如需邀請，請洽詢管理員。",
@@ -26,7 +27,8 @@
   "nameInvitationExpired": "此邀請已超過 7 天期限。請向邀請你的人索取新的邀請。",
   "nameInvitationUnknown": "找不到此邀請。請確認已複製完整連結，或向邀請你的人索取新的邀請。",
   "inviteLinkOff": "此邀請連結已停用。請向寄送連結的人索取新的連結。",
-  "inviteLinkUnknown": "找不到此邀請連結。它可能已被新的連結取代：請向寄送連結的人索取目前的連結。",
+  "inviteLinkUnknown": "找不到此邀請連結。請確認已複製完整的連結。此連結也可能已被新連結取代：請向寄送者索取目前的連結。",
+  "inviteLinkCut": "此網址是缺少「#」之後部分的邀請連結。邀請連結必須完整才能開啟：請開啟你收到的完整連結，或請寄送者重新寄送。",
   "invitationWorkspaceDeleted": "此邀請所屬的工作空間已刪除。",
   "invitationMemberAddsStopped": "此伺服器目前不允許工作空間新增成員，因此無法使用此邀請。請洽詢伺服器管理員。",
   "sessionEnded": "你的登入已過期或已結束。請再次登入，即可回到原來的位置。",
@@ -142,7 +144,7 @@
     "agentIntro": "<client>{{client}}</client> 要求以你的身分連接 Leafen",
     "access": "在所選的工作空間中，它能以你的身分執行你能做的所有操作：讀取、編輯，如果你是管理員，還能進行管理。你未選擇的工作空間會保持隱藏。",
     "agentAccess": "它會以你的身分運作，在你的所有工作空間中，你在 Leafen 能做的一切——讀取、編輯，若你是管理員還能管理——變更時都會標示你的名字。你可以隨時在 Leafen 的設定中解除連接。",
-    "agentAccessGuest": "它會以你的身分運作：你在這裡是訪客，因此只會在你獲共用的頁面上，依你獲准的範圍讀取和編輯，變更的內容也會記在你名下。如要中斷連接，請要求它中斷。",
+    "agentAccessGuest": "它會以你的身分運作，而你在這裡是訪客：只能在你獲分享的頁面上，依你可用的權限讀取和編輯，它變更的內容會顯示你的名字。你隨時可以在 Leafen 的設定中中斷連接。",
     "agentRefusedGuest": "你在這裡是訪客，而與你共用頁面的組織已關閉訪客的代理程式，因此你的代理程式無法連接。該組織的管理員可以重新開啟。",
     "workspacesLegend": "要連接的工作空間",
     "moreWorkspaces": "顯示更多工作空間",
@@ -403,6 +405,8 @@
   "setupRestorePlaceUnreadable": "無法讀取該位置。請檢查其位址或路徑，以及登入詳細資訊。",
   "setupRestorePlaceInvalid": "請指定備份所在的位置。資料夾請填寫完整路徑。",
   "setupRestoreUnavailable": "無法打開該備份，或其中內容與清單不符。",
+  "setupRestorePrimarySending": "寫入此複本的舊伺服器仍在傳送變更，因此未進行接管。一旦接管，該伺服器就不再儲存任何變更。請先停止該伺服器再試一次，或選擇「仍要接管」。",
+  "setupRestoreTakeOverAnyway": "仍要接管",
   "setupRestoreEarlierLeafen": "該備份來自較早版本的 Leafen，此版本無法開啟。請在這裡重新開始，再將其工作空間逐一移轉過來：在這裡建立新的工作空間，並以「從其他伺服器移轉」方式啟動，然後將取得的代碼貼到較早版本 Leafen 的工作空間設定中「移轉此工作空間」之下。",
   "setupRestoreNewerLeafen": "該備份來自比此版本更新的 Leafen。請安裝該版本或更新版本，然後再還原。",
   "setupRestoreAgentOpen": "交給代理程式處理",
@@ -492,5 +496,15 @@
   "twoStepConfirmCta": "確認並繼續",
   "twoStepRecoveryTitle": "請保留這些復原代碼",
   "twoStepRecoveryBody": "如果遺失驗證器應用程式，每個代碼可代替應用程式的代碼登入一次。請將它們保存在這台裝置以外的地方。",
-  "twoStepContinue": "繼續"
+  "twoStepContinue": "繼續",
+  "providerChoice": {
+    "title": "已有帳號使用此地址",
+    "body": "此伺服器上有一個帳號使用 {{email}}，但尚未確認該地址屬於此帳號。",
+    "account": "登入該帳號",
+    "accountHelp": "如果這是你的帳號，請用它的代碼、密碼或通行金鑰登入一次。你剛剛使用的方式會與該帳號連結，該帳號在其他裝置上的登入狀態則維持不變。",
+    "newAccount": "建立新帳號",
+    "newAccountHelp": "另一個帳號維持不變，只有此地址會移到新帳號。",
+    "signInNotice": "請登入 {{email}} 所屬的帳號。登入後，你剛剛使用的方式就會與該帳號連結。",
+    "otherAccount": "你登入的是不同的帳號。請登入 {{email}} 所屬的帳號，或建立新帳號。"
+  }
 }

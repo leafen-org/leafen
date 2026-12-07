@@ -33,10 +33,17 @@ type workspaceCSVMergeColumn struct {
 	// related is where a relation cell's titles its database doesn't have
 	// go, when the importer may add to it.
 	related *workspaceCSVMergeRelated
-	// tooLong marks a cell naming a new option longer than an option's name
-	// may be.
+	// newDatabase is a column of the database a CSV's import makes, not of
+	// one a merge adds to (option).
+	newDatabase bool
+	// tooLong marks a merge's cell naming a new option longer than a merge
+	// takes (workspaceCSVMergeNewOptionNameRunes).
 	tooLong bool
 }
+
+// workspaceCSVMergeNewOptionNameRunes is the longest name a merge's new
+// option takes: Notion's merge fails whole past it (seen 2026-10-14).
+const workspaceCSVMergeNewOptionNameRunes = 100
 
 // workspaceCSVMergeRelated is a related database a merge adds rows to: a
 // relation cell's title its database doesn't have becomes a new row of it
@@ -298,7 +305,15 @@ func workspaceCSVMergeRelationName(part string) string {
 // multi-select's and a status's all default, though its preview draws them
 // in colors), not the color no option has yet that one typed into a cell
 // takes (databaseNewOptionColor), however many the property has already
-// (100 is the Notion API's limit for one request, not a property's).
+// (100 is the Notion API's limit for one request, not a property's). A new
+// database's option keeps its name whole however long, as Notion's CSV
+// import keeps one (seen 2026-12-05 in two tabs: names of 154, 300, 2,000,
+// 3,000 and 10,000 characters); only its settings' bound holds it. It takes
+// a color no option of its property has yet, then any of the ten, as one a
+// value names through the API does (databaseNewOptionColor) — Notion's CSV
+// import colors a new database's options so (seen 2026-12-05 in two tabs:
+// nine, six and twelve new names in the CSV's order, the first ten each a
+// color of its own, default among them, in no fixed order).
 func (column *workspaceCSVMergeColumn) option(name string) (string, bool) {
 	if name == "" {
 		return "", false
@@ -313,11 +328,19 @@ func (column *workspaceCSVMergeColumn) option(name string) (string, bool) {
 			return option.ID, true
 		}
 	}
-	if utf8.RuneCountInString(name) > maxDatabaseRowPageNewOptionNameRune {
+	if !column.newDatabase && utf8.RuneCountInString(name) > workspaceCSVMergeNewOptionNameRunes {
 		column.tooLong = true
 		return "", false
 	}
-	option := notionDatabaseRowPageOption{ID: security.RandomString(15), Name: name, Color: "default"}
+	color := "default"
+	if column.newDatabase {
+		taken := make([]string, 0, len(column.options))
+		for _, option := range column.options {
+			taken = append(taken, option.Color)
+		}
+		color = databaseNewOptionColor(taken)
+	}
+	option := notionDatabaseRowPageOption{ID: security.RandomString(15), Name: name, Color: color}
 	column.options = append(column.options, option)
 	column.added = append(column.added, option)
 	return option.ID, true

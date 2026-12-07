@@ -1,6 +1,7 @@
 {
   "canComment": "Poate comenta",
   "canEdit": "Poate edita",
+  "canEditContent": "Poate edita conținutul",
   "canView": "Poate vedea",
   "closePageMenu": "Închide meniul paginii",
   "closeSidebar": "Închide bara laterală",
@@ -22,6 +23,9 @@
   "crumbMenuRest_one": "încă {{count}}",
   "crumbMenuRest_few": "încă {{count}}",
   "crumbMenuRest_other": "încă {{count}}",
+  "crumbMenuViews": "Vizualizări",
+  "crumbMenuDatabasePages": "Alte pagini în {{name}}",
+  "crumbMenuMorePages": "Mai multe pagini",
   "verified": "Verificată",
   "availableOffline": "Disponibil offline",
   "updatesAndAnalytics": "Actualizări și analize",
@@ -138,6 +142,7 @@
   "emailNoLink": "E-mailul nu conține un link",
   "fullAccessDescription": "Editează, sugerează, comentează și partajează",
   "canEditDescription": "Editează, sugerează și comentează",
+  "canEditContentDescription": "Modifică rândurile și valorile lor, nu vizualizările sau proprietățile",
   "canCommentDescription": "Sugerează și comentează",
   "youMark": "(Tu)",
   "generalAccess": "Acces general",
@@ -370,6 +375,7 @@
     "listHead": "Poți acorda acces de citire la",
     "allow": "Acordă acces de citire",
     "ok": "OK",
+    "allowed": "Toți cei pe care i-ai invitat pot citi acum elementele conectate.",
     "refused": "Unele elemente nu au putut fi deschise pentru ei."
   },
   "shareOffline": {

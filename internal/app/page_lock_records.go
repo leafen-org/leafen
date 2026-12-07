@@ -120,8 +120,16 @@ func listPageLockRecords(event *core.RequestEvent) error {
 	}
 	response := pageLockRecordListResponse{PageID: pageID, BlockID: blockID, Records: []pageLockRecordWire{}}
 	err = runReadSnapshot(event.Request.Context(), event.App, func(txApp core.App) error {
-		if _, err := authorizePage(txApp, user.Id, pageID, permissionWorkspaceRead); err != nil {
-			return err
+		// An inline database's are read by whoever reads it: the page's readers, or
+		// someone it is shared with alone (authorizeInlineDatabase), as its updates list them.
+		var readErr error
+		if blockID != "" {
+			_, readErr = authorizeInlineDatabase(txApp, user.Id, pageID, blockID, pageAccessRoleView)
+		} else {
+			_, readErr = authorizePage(txApp, user.Id, pageID, permissionWorkspaceRead)
+		}
+		if readErr != nil {
+			return readErr
 		}
 		rows := []struct {
 			ID             string `db:"id"`

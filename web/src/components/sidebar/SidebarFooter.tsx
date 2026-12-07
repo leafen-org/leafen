@@ -111,7 +111,7 @@ export function SidebarFooter({ switcher, places, guest = false, workspace = nul
         </button>
       ) : null}
       {open && rows.length ? createPortal(<SidebarActionMenu button={button} label={t("moreMenu")} width={240}
-        backdropLabel={t("closeMoreMenu")} close={close} rows={rows} shift={8} gap={6} highlightFirst />, document.body) : null}
+        close={close} rows={rows} shift={8} gap={6} highlightFirst />, document.body) : null}
     </div>
   </>);
 }

@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { WebhookIcon } from "@/icons/leafen/automationIcons";
 import { activeDateLocale } from "@/lib/i18n";
 import type { InternalConnectionWebhook } from "@/lib/internalConnections";
-import { useOverlayLayer } from "@/lib/overlayLayer";
+import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import shared from "./InternalConnectionWebhooks.module.css";
 import own from "./InternalConnectionWebhookFailures.module.css";
 
@@ -32,7 +32,7 @@ export function InternalConnectionWebhookFailures({ webhook, onClose }: {
   const label = (key: string) => t(`developerTools.internal.webhooks.${key}`);
   return createPortal(
     <div ref={overlayRef} className={shared.overlay} style={{ zIndex }} data-connection-webhook-failures-dialog>
-      <button type="button" className={shared.backdrop} tabIndex={-1} aria-label={t("common:actions.close")} onClick={onClose} />
+      <Backdrop className={shared.backdrop} onClick={onClose} />
       <section ref={dialogRef} className={own.dialog} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}>
         <WebhookIcon size="card" aria-hidden="true" className={own.mark} />
         <h2 id={titleId} className={own.title}>{label("failedEvents")}</h2>

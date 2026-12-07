@@ -43,7 +43,7 @@
 .sidebar[data-phone="true"] .treeRow:not(.treeRowActive) { color: var(--text-secondary); }
 .sidebar[data-phone="true"] .teamspaceEntry .treeRow { min-height: 42px; height: 42px; }
 .sidebar[data-phone="true"] .treeTitle,
-.sidebar[data-phone="true"] .treeRow[aria-current="page"] .treeTitle { padding-inline-end: 70px; font-size: 16px; font-weight: 400; }
+.sidebar[data-phone="true"] .treeRow[aria-current="page"] .treeTitle { --own-words-end-room: 70px; font-size: 16px; font-weight: 400; }
 /* The 24px chevron 2px in, the 22px icon ending 51px in and the name 10px on (Notion's 2026-10-27). */
 .sidebar[data-phone="true"] .treeLeading { width: 51px; flex-basis: 51px; margin-inline-end: 10px; }
 .sidebar[data-phone="true"] .disclosure { inset-inline-start: 2px; width: 24px; height: 24px; }
@@ -90,9 +90,13 @@
    same 33px place. */
 /* A phone drawer's bottom bar:
    home, the inbox and search, each an icon over its
-   name, and a round "+" at the end, above the safe area. */
+   name, and a round "+" at the end, above the safe area. On the page's
+   ground, not the drawer's, as the Notion Android app's home keeps its tab
+   bar white over its soft list (#191919 in dark; seen 2026-12-06 on a
+   Galaxy A90, two cold starts each) — so the navigation bar under it takes
+   that colour too (screenEdgeColours.ts). */
 .phoneTabBar { display: flex; flex: 0 0 auto; align-items: center; gap: 4px; padding: 6px 12px calc(6px + env(safe-area-inset-bottom));
-  border-top: 1px solid var(--border-subtle); }
+  border-top: 1px solid var(--border-subtle); background: var(--bg-app); }
 .phoneTabBar > button { position: relative; display: flex; flex: 1 1 0; flex-direction: column; align-items: center; justify-content: center;
   gap: 2px; min-width: 0; height: 48px; padding: 0; border-radius: 8px; color: var(--text-secondary); font-size: 11px; }
 .phoneTabBar > button svg { width: 24px; height: 24px; color: var(--icon-secondary); }

@@ -3,6 +3,7 @@ package app
 import (
 	"encoding/json"
 	"errors"
+	"slices"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -81,6 +82,28 @@ func agentGuestWorkspaces(app core.App, personID string) ([]storedBootstrapWorks
 		}
 	}
 	return reached, nil
+}
+
+// agentConnectGuestOnly is whether a person is a guest in every workspace a
+// connection of theirs would reach: what allowing it gives is then said as a
+// guest's — the pages shared with them, as far as they may there — not as
+// everything in all their workspaces, on every way it is asked (the screen's
+// confirm of a code, the agent's question, `leafen connect`) and in the text
+// an agent connects by. One a member somewhere reaches that workspace whole.
+func agentConnectGuestOnly(app core.App, ownerID string, workspaceIDs []string) (bool, error) {
+	if len(workspaceIDs) == 0 {
+		return false, nil
+	}
+	guest, err := agentGuestWorkspaceIDs(app, ownerID)
+	if err != nil {
+		return false, err
+	}
+	for _, workspaceID := range workspaceIDs {
+		if !slices.Contains(guest, workspaceID) {
+			return false, nil
+		}
+	}
+	return true, nil
 }
 
 // agentGuestWorkspaceIDs are agentGuestWorkspaces' identifiers.

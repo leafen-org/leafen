@@ -2,6 +2,7 @@
 
 #import <AppKit/AppKit.h>
 #import <Carbon/Carbon.h>
+#import <WebKit/WebKit.h>
 #include <stdbool.h>
 
 // ---- Command search ----
@@ -80,4 +81,26 @@ void leafenCenterOnPointerScreen(void *window) {
 	frame.origin.x = round(NSMidX(area) - frame.size.width / 2);
 	frame.origin.y = round(NSMidY(area) - frame.size.height / 2);
 	[nsWindow setFrame:frame display:NO];
+}
+
+static WKWebView *leafenWebViewIn(NSView *view) {
+	if ([view isKindOfClass:[WKWebView class]]) return (WKWebView *)view;
+	for (NSView *child in view.subviews) {
+		WKWebView *found = leafenWebViewIn(child);
+		if (found) return found;
+	}
+	return nil;
+}
+
+// leafenKeepPageRunning has the window's page go on as a shown window's does
+// while the window is hidden, as Notion's command search window
+// (backgroundThrottling off): WebKit slows a page out of sight, and the
+// window made hidden as the app starts took from 1 to over 15 seconds to
+// open its search, its first press waiting for it (2026-12-07).
+void leafenKeepPageRunning(void *window) {
+	if (@available(macOS 14.0, *)) {
+		NSWindow *nsWindow = (__bridge NSWindow *)window;
+		WKWebView *webView = leafenWebViewIn(nsWindow.contentView);
+		webView.configuration.preferences.inactiveSchedulingPolicy = WKInactiveSchedulingPolicyNone;
+	}
 }

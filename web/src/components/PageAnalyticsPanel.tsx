@@ -6,7 +6,7 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { NativeTab, useNativeTabs } from "@/lib/nativeTabs";
 
-import { useOverlayLayer } from "@/lib/overlayLayer";
+import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { useSidebarLayout } from "@/components/shell/AppShell";
 import { useProductPagesSelect } from "@/components/product/productPagesStore";
 import type { PageAnalyticsPanelService } from "@/lib/pageAnalyticsView";
@@ -100,12 +100,9 @@ export function PageAnalyticsPanel({
   const panel = (
     <>
       {docked ? null : (
-        <button
-          type="button"
+        <Backdrop
           className={styles.backdrop}
           style={zIndex === undefined ? undefined : { zIndex: zIndex - 1 }}
-          aria-hidden="true"
-          tabIndex={-1}
           onClick={onClose}
         />
       )}

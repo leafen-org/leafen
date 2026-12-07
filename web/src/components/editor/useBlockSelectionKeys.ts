@@ -13,7 +13,7 @@ import { spaceShowsFullScreen } from "./blockFileMenuModel";
 import { duplicateChosenBlocks } from "./editorBlockDuplicate";
 import { editorDescendantIds } from "./editorGraphModel";
 import { printableTextKey, shortcutBlockType, shortcutTextMark } from "./editorInputModel";
-import { dropTextRangeIn, editorOwnsKeyboard, notePointedEditor, windowOpenOver } from "./editorScope";
+import { dropTextRangeIn, editorOwnsKeyboard, focusedControlPresses, notePointedEditor, windowOpenOver } from "./editorScope";
 import type { EditorSelection, NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 import { focusEditable } from "./focus";
 import { dispatchPastedBlocksMenu } from "./textBlockClipboardModel";
@@ -145,12 +145,12 @@ export function useBlockSelectionKeys({ adapter, rootRef, nested, rootBlockId, s
           walk.current = null;
           // ⌘↑ and ⌘↓ go to the page's edge as from chosen blocks, below, and ⌘A chooses them all.
           if (started.edge === "last" && pageViewEdgeHandoff(adapter.graph, rootRef.current, started.blocks)) return;
-          setSelection(started.blocks);
-          if (started.edge) showChosen(rootRef.current, [...started.blocks][0]);
+          if (started.blocks.size) setSelection(started.blocks);
+          showChosen(rootRef.current, started.shown);
           return;
         }
       }
-      if (!current || current.size === 0 || textFocused()) return;
+      if (!current || current.size === 0 || textFocused() || focusedControlPresses(event, rootRef.current)) return;
       // A syllable started over chosen blocks has nowhere to go.
       if (imeComposing(event)) { dropTextRangeIn(rootRef.current); return; }
       if (joinedViewKey(event, join, current, { adapter, root: rootRef.current, rootId: rootBlockId, walk, setSelection, selectable, selected: () => selectionRef.current })) return;

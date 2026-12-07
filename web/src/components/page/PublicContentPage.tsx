@@ -5,6 +5,7 @@ import { lazyScreen } from "@/lib/lazyScreen";
 import { materializeContentGraph, type ContentGraph, type GraphBlock, type GraphDataSource, type GraphView } from "@/contentGraph";
 import { PublicFileUrlContext, publicFileUrlsFor } from "@/lib/publicFileUrls";
 import { writeDatabaseViewChoice } from "@/lib/databaseViewChoice";
+import { inlineDatabaseFullPage, inlineDatabasePageView } from "@/lib/inlineDatabaseFullPage";
 import { StructuredEditor } from "@/StructuredEditor";
 import type { PublicContentPageDocument } from "@/lib/publicContentDocument";
 import type { PublicContentPageSummary } from "@/publicContentWire.generated";
@@ -27,16 +28,27 @@ const ignoreDatabaseTitle = (_source: GraphDataSource, _title: string) => {};
 // A visitor switches a database's views, as on Notion's published pages; the
 // choice lasts the visit and changes nothing of the page.
 const chooseView = (block: GraphBlock, view: GraphView) => writeDatabaseViewChoice(undefined, block.id, view.id);
+// A database published alone draws its name, icon and cover as its owner's opened alone does, none of them changed here.
+const keepDatabase = { changeTitle: ignoreAdd, changeIcon: ignoreAdd, changeCover: ignoreAdd, setLinkedPresentation: ignoreAdd, setPageNameSpans: ignoreAdd };
+
+/** The database a published page is read as alone — a database published on its own — with what names it, or null. */
+function publishedDatabaseAlone(document: PublicContentPageDocument, graph: ContentGraph) {
+  const opened = inlineDatabaseFullPage(graph, document.page.databasesAlone?.[0] ?? null);
+  return opened ? { opened, page: inlineDatabasePageView(opened, document.page, keepDatabase) } : null;
+}
 
 /** A published page's body, read-only. */
 export function PublicPageBody({
   document,
   graph,
   staticReadOnlySemantics,
+  onlyBlockId,
 }: {
   document: PublicContentPageDocument;
   graph: ContentGraph;
   staticReadOnlySemantics: boolean;
+  /** A database published alone: its block alone, as the page's body. */
+  onlyBlockId?: string;
 }) {
   return (
     <StructuredEditor
@@ -48,7 +60,8 @@ export function PublicPageBody({
       graph={graph}
       loading={false}
       readOnly
-      fixedBody={document.page.kind === "database"}
+      fixedBody={document.page.kind === "database" || Boolean(onlyBlockId)}
+      onlyBlockId={onlyBlockId ?? null}
       staticReadOnlySemantics={staticReadOnlySemantics}
       onAddParagraph={ignoreAdd}
       onAddDatabase={ignoreAdd}
@@ -95,7 +108,10 @@ export function PublicContentPage({
   // its name with its formatting and its description, read in one place
   // (databasePageSource), without its writes.
   const fullPageDatabase = document.page.kind === "database";
-  const database = fullPageDatabase ? databasePageSource(graph, "database", null) : undefined;
+  // A database published alone is drawn as its owner's opened alone is: its name heading its views, nothing of its page.
+  const alone = useMemo(() => publishedDatabaseAlone(document, graph), [document, graph]);
+  const database = fullPageDatabase ? databasePageSource(graph, "database", null)
+    : alone ? databasePageSource(graph, document.page.kind, alone.opened) : undefined;
   // Files are read through the site when one is shown, else the share or view link.
   const publicFileUrl = useMemo(() => {
     const source = publicSiteSlug
@@ -109,7 +125,8 @@ export function PublicContentPage({
     <PageView
       page={document.page}
       onTitleChange={ignoreTitle}
-      databasePage={fullPageDatabase}
+      databasePage={fullPageDatabase || Boolean(alone)}
+      inlineDatabasePage={alone?.page}
       databaseDescription={database}
       onPresentationChange={ignorePresentation}
       onFocusBody={ignoreFocus}
@@ -124,7 +141,7 @@ export function PublicContentPage({
     >
       {graph.rows.some((row) => row.id === document.page.id)
         ? <Suspense fallback={null}><PublicRowPageProperties page={document.page} graph={graph} layout={document.pageLayout} /></Suspense> : null}
-      <PublicPageBody document={document} graph={graph} staticReadOnlySemantics={Boolean(publicSiteSlug)} />
+      <PublicPageBody document={document} graph={graph} staticReadOnlySemantics={Boolean(publicSiteSlug)} onlyBlockId={alone?.opened.block.id} />
     </PageView>
     {pages ? (
       <>

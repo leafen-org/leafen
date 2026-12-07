@@ -2,6 +2,7 @@ package app
 
 import (
 	"bytes"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"io"
@@ -69,6 +70,9 @@ func resolveNotionCompletedFileUpload(
 	if storageFailure(err) {
 		return graphFileBlockContent{}, err
 	}
+	if errors.Is(err, sql.ErrNoRows) && notionIdentityWritesMarkdown(identity) {
+		return notionMCPNamedFile(app, identity, publicID, resolved.InternalID)
+	}
 	if err != nil || upload.WorkspaceID != identity.WorkspaceID {
 		return graphFileBlockContent{}, notionFileUploadMissing(publicID)
 	}
@@ -88,6 +92,27 @@ func resolveNotionCompletedFileUpload(
 		if err := markNotionFileUploadAttached(app, upload.FileID, time.Now().UTC().UnixMilli()); err != nil {
 			return graphFileBlockContent{}, err
 		}
+	}
+	return canonicalGraphFileContent(record), nil
+}
+
+// notionMCPNamedFile is the file an MCP tool's files value names that is no
+// upload of its person's own: a public form's answer, another member's
+// upload, an imported or copied file. The tool took it by the one rule for
+// files named by ID (mcp_file_attach.go) — a whole file its person may read,
+// however it was uploaded —, as a page's body and a comment take the same
+// file, and it is read here again where the write works.
+func notionMCPNamedFile(
+	app core.App,
+	identity notionOAuthBearerIdentity,
+	publicID, fileID string,
+) (graphFileBlockContent, error) {
+	record, workspace, err := authorizeWorkspaceFile(app, identity.PrincipalID, fileID, permissionWorkspaceRead)
+	if storageFailure(err) {
+		return graphFileBlockContent{}, err
+	}
+	if err != nil || workspace.WorkspaceID != identity.WorkspaceID {
+		return graphFileBlockContent{}, notionFileUploadMissing(publicID)
 	}
 	return canonicalGraphFileContent(record), nil
 }

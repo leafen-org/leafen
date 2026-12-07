@@ -16,6 +16,7 @@ import { inlineSign } from "@/lib/readingDirection";
 import { columnWidthAfterKey } from "./columnWidthKeys";
 import { tableColumnWidth } from "./tableViewModel";
 import { ownWords } from "@/lib/textDirection";
+import { useSidebarLayout } from "@/components/shell/AppShell";
 
 type TablePropertyHeaderProps = {
   property: GraphProperty;
@@ -36,9 +37,10 @@ type TablePropertyHeaderProps = {
  * and tips took a tenth of each character's work (2026-11-12, 40 columns).
  */
 export function TablePropertyHeader(props: TablePropertyHeaderProps) {
-  // A locked database's properties and columns stay as they are.
-  const structureLocked = useDatabaseStructureLocked();
-  const readOnly = props.readOnly || structureLocked;
+  // A locked database's properties and columns stay as they are; its header still opens its filter and sort
+  // (useLockedColumnHead) where a pointer presses it — a touch screen's column sheet stays shut as it was.
+  const structureLocked = useDatabaseStructureLocked(), { phone, touch } = useSidebarLayout(true);
+  const readOnly = props.readOnly || structureLocked, menuOff = props.readOnly || (structureLocked && (phone || touch));
   const latest = useRef(props);
   latest.current = props;
   const handlers = useMemo(() => ({
@@ -46,12 +48,14 @@ export function TablePropertyHeader(props: TablePropertyHeaderProps) {
     onResize: (propertyId: string, width: number) => latest.current.onResize(propertyId, width),
   }), []);
   const drag = props.reorder.row(props.property.id, () => true, !readOnly);
-  return <KeptPropertyHeader property={props.property} width={props.width} readOnly={readOnly} stickyLeft={props.stickyLeft}
+  return <KeptPropertyHeader property={props.property} width={props.width} readOnly={readOnly} menuOff={menuOff} stickyLeft={props.stickyLeft}
     frozenEdge={props.frozenEdge} dragRef={drag.ref} dragging={drag["data-dragging"]} dropSide={drag["data-drop-side"]}
     dragSource={drag["data-native-drag-source"]} {...handlers} />;
 }
 
 type KeptPropertyHeaderProps = Omit<TablePropertyHeaderProps, "reorder"> & {
+  /** Its press opens no menu. */
+  menuOff: boolean;
   dragRef: Ref<HTMLDivElement>;
   dragging?: string;
   dropSide?: string;
@@ -62,6 +66,7 @@ const KeptPropertyHeader = memo(function KeptPropertyHeader({
   property,
   width,
   readOnly,
+  menuOff,
   onOpenMenu,
   onResize,
   stickyLeft,
@@ -143,7 +148,7 @@ const KeptPropertyHeader = memo(function KeptPropertyHeader({
       <button
         type="button"
         className={styles.headCellBtn}
-        disabled={readOnly}
+        disabled={menuOff}
         aria-label={t("propertyOptionsFor", { name: property.name })}
         aria-description={description || undefined}
         onClick={(event) => onOpenMenu(property, event.currentTarget)}

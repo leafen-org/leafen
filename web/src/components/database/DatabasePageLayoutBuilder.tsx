@@ -4,22 +4,22 @@ import { useTranslation } from "react-i18next";
 import type { GraphProperty } from "@/contentGraph";
 import { confirmAction, confirmChoice } from "@/components/ConfirmActionDialog";
 import { SidebarActionMenu, type SidebarMenuRow } from "@/components/sidebar/SidebarActionMenu";
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, CheckIcon, ChevronDown, DatabaseCylinderIcon, EyeSlashIcon, LayoutIcon, RectangleWidePlusIcon, SplitChevronDown, Trash, XMarkIcon } from "@/icons/leafen";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, CheckIcon, ChevronDown, DatabaseCylinderIcon, EyeSlashIcon, RectangleWidePlusIcon, SplitChevronDown, Trash, XMarkIcon } from "@/icons/leafen";
 import {
-  applyDatabasePageLayout, defaultDatabasePageLayout, pageLayoutFailure, pageLayoutPlacedProperties, resetDatabasePageLayout, useDatabasePageLayout,
+  applyDatabasePageLayout, defaultDatabasePageLayout, pageLayoutFailure, resetDatabasePageLayout, useDatabasePageLayout,
   type DatabasePageLayout, type PageLayoutModule, type PageLayoutTab,
 } from "@/lib/databasePageLayout";
 import { useSidebarLayout } from "@/components/shell/AppShell";
 import { useOverlayLayer } from "@/lib/overlayLayer";
 import { useProductToast } from "@/lib/productToast";
-import type { Page, PropertyType } from "@/lib/types";
+import type { Page } from "@/lib/types";
 import type { Session } from "@/types";
-import { DatabasePropertyEditPanel, type DatabasePropertyEditing } from "./DatabasePropertyEditPanel";
+import type { DatabasePropertyEditing } from "./DatabasePropertyEditPanel";
 import { CONTENT_TAB_SELECTION, PageLayoutCanvas, TAB_SELECTION, type PageLayoutSelection } from "./PageLayoutCanvas";
 import { PageLayoutSidebar } from "./PageLayoutSidebar";
 import { PageLayoutCardPopover } from "./PageLayoutCardPopover";
 import { PageLayoutContentTabFields } from "./PageLayoutContentTabFields";
-import { RowPagePropertyMenu } from "./RowPagePropertyMenu";
+import { usePageLayoutMadeProperty } from "./usePageLayoutMadeProperty";
 import popoverStyles from "./PageLayoutCardPopover.module.css";
 import type { PropertyValueReadContext } from "./PropValue";
 import { PageLayoutAddMenu } from "./PageLayoutAddMenu";
@@ -36,10 +36,12 @@ import type { PageLayoutTabNames } from "./PageLayoutTabOptions";
 import { relationIsTwoWay } from "@/lib/relationPairConfig";
 import { shownDatabasePageTab, showDatabasePageTab } from "@/lib/databasePageTab";
 import {
-  addPropertyModule, canMoveModule, dropModule, moduleLocation, moveModule, moveModuleTo, pageLayoutAddCandidates, pageLayoutId, pinProperty, removeModule,
-  dropGroupRelation, relationIntoGroup, removeGroupRelation, setRelationDisplay, takeRelationOut, type PageLayoutPlace,
+  addPropertyModule, canMoveModule, dropModule, moduleLocation, moveModule, moveModuleTo, pageLayoutAddCandidates, pageLayoutCardedProperties, pageLayoutId, pinProperty, removeModule,
+  dropGroupRelation, placeInSection, relationIntoGroup, removeGroupRelation, setModuleStyle, setRelationDisplay, takeRelationOut, type PageLayoutPlace,
 } from "./pageLayoutModel";
+import { PageLayoutPropertyCardSettings } from "./PageLayoutPropertyCardSettings";
 import { PageLayoutCardAdvanced } from "./PageLayoutCardAdvanced";
+import { revealMovedCard } from "./pageLayoutReveal";
 import { PageLayoutRelationsCard } from "./PageLayoutRelationsCard";
 import { propertyTypeLabel } from "./propertyTypes";
 import { newRowPageProperty } from "./rowPagePropertyAdd";
@@ -103,10 +105,7 @@ export function DatabasePageLayoutBuilder({ session, pageId, dataSourceId, title
   const propertyDraft = usePageLayoutPropertyDraft(editing, properties, dataSourceId);
   const { shownProperties, draftEditing, relationCreation, draftRelationCreation, addProperty } = propertyDraft;
   // A relations group's relation whose own settings its card shows.
-  const [newProperty, setNewProperty] = useState<{ pin: boolean } | null>(null);
-  // A property just made opens its settings under its row, as Notion's (seen 2026-11-01).
-  const [madeProperty, setMadeProperty] = useState<{ id: string; anchor: DOMRect } | null>(null);
-  const madeId = useRef<string | null>(null);
+  const [newProperty, setNewProperty] = useState<{ pin: boolean; section?: string | null } | null>(null);
   const newPropertyButton = useRef<HTMLElement | null>(null);
   const menuButton = useRef<HTMLButtonElement | null>(null);
   const tabButton = useRef<HTMLButtonElement | null>(null);
@@ -132,7 +131,7 @@ export function DatabasePageLayoutBuilder({ session, pageId, dataSourceId, title
   const listed = useMemo(() => shownProperties.filter((property) => property.type !== "title"), [shownProperties]);
 
   async function leave() {
-    if (dirty && !await confirmAction({ message: t("discardConfirm"), confirmLabel: t("discard"), danger: true })) return;
+    if (dirty && !await confirmAction({ message: t("discardConfirm"), confirmLabel: t("discard"), danger: "filled" })) return;
     onClose();
   }
   // A tab view's settings or menus close first, and on a phone an open sheet.
@@ -185,16 +184,16 @@ export function DatabasePageLayoutBuilder({ session, pageId, dataSourceId, title
     }
   }
 
-  // The title's or the property group's "속성 추가": Notion's name and type first, the title's pinned.
-  const onNewProperty = addProperty ? (button: HTMLElement, pin: boolean) => { newPropertyButton.current = button; setNewProperty({ pin }); } : undefined;
+  // The title's or the property group's "속성 추가": Notion's name and type first, the title's pinned, a section's last in it.
+  const onNewProperty = addProperty ? (button: HTMLElement, pin: boolean, section?: string | null) => { newPropertyButton.current = button; setNewProperty({ pin, section }); } : undefined;
   const newPropertyMenu = (phoneSheet: boolean) => newProperty && addProperty ? (
     <PageLayoutAddMenu createOnly phone={phoneSheet} button={newPropertyButton} label={t("newPropertyTitle")} candidates={[]} canCreate
       source={{ dataSourceId, properties: shownProperties }} onPick={() => undefined} onClose={() => setNewProperty(null)}
       onCreate={(type, name, icon) => {
         const id = addProperty(type, name, icon);
-        if (newProperty.pin) setDraft((current) => current && pinProperty(current, id));
+        if (newProperty.pin || newProperty.section !== undefined) setDraft((current) => current && (newProperty.pin ? pinProperty(current, id) : placeInSection(current, id, newProperty.section ?? null)));
         setNewProperty(null);
-        madeId.current = id;
+        madeProperty.expect(id);
       }} />
   ) : null;
 
@@ -217,9 +216,9 @@ export function DatabasePageLayoutBuilder({ session, pageId, dataSourceId, title
     }
     return [];
   };
-  // A card without settings of its own lists what it can do, as Notion's and the phone's sheet (seen 2026-11-01): the moves it can
-  // make, a property's own card to the panel and back or into the property group, the page's discussion hidden. A property's card
-  // leaves the layout after asking whether it leaves the database too.
+  // A card's menu lists what it can do, as Notion's and the phone's sheet (seen 2026-11-01): its moves, a property's card to the panel
+  // and back or into the property group, the page's discussion hidden; a property's card leaves the layout after asking whether it
+  // leaves the database too. A choice closes the menu, no card chosen after (seen 2026-12-06 at 1440 in two tabs, each move).
   async function removeProperty(moduleId: string, propertyId: string) {
     const deletable = Boolean(editing?.writable && editing.onDeleteProperty);
     const choice = await confirmChoice({
@@ -237,38 +236,38 @@ export function DatabasePageLayoutBuilder({ session, pageId, dataSourceId, title
   const moduleActions = (module: PageLayoutModule) => {
     const at = draft && moduleLocation(draft, module.id);
     if (!draft || !at) return [];
-    const change = (next: DatabasePageLayout, keep = true) => { setDraft(next); if (!keep) setSelected(null); };
+    const change = (next: DatabasePageLayout) => { setDraft(next); setSelected(null); };
     return [
-      ...(canMoveModule(draft, module.id, -1)
-        ? [{ key: "up", label: t("moveUp"), icon: <ArrowUp size="regular" />, run: () => change(moveModule(draft, module.id, -1)) }] : []),
-      ...(canMoveModule(draft, module.id, 1)
-        ? [{ key: "down", label: t("moveDown"), icon: <ArrowDown size="regular" />, run: () => change(moveModule(draft, module.id, 1)) }] : []),
+      ...([-1, 1] as const).flatMap((step) => canMoveModule(draft, module.id, step) ? [{ key: step < 0 ? "up" : "down", label: t(step < 0 ? "moveUp" : "moveDown"),
+        icon: step < 0 ? <ArrowUp size="regular" /> : <ArrowDown size="regular" />, run: () => { change(moveModule(draft, module.id, step)); revealMovedCard(module.id); } }] : []),
       ...(module.kind === "property" ? [{
         key: "place", label: t(at.place === "page" ? "moveToPanel" : "moveToPage"),
         icon: at.place === "page" ? <ArrowRight size="regular" /> : <ArrowLeft size="regular" />,
         run: () => change(moveModuleTo(draft, module.id, at.place === "page" ? "panel" : "page")),
       }] : []),
       ...(module.kind === "property" ? [{
-        key: "group", label: t("addToPropertyGroup"), icon: <RectangleWidePlusIcon size="regular" />, run: () => change(removeModule(draft, module.id), false),
+        key: "group", label: t("addToPropertyGroup"), icon: <RectangleWidePlusIcon size="regular" />, run: () => change(removeModule(draft, module.id)),
       },
       // A relation's "고급 ›": its card into a relations group, nothing chosen after (PageLayoutCardAdvanced).
       ...(shownProperties.find((property) => property.id === module.propertyId)?.type === "relation"
-        ? [{ key: "advanced", label: t("advanced"), icon: null, run: () => change(relationIntoGroup(draft, module.id), false) }] : []), {
+        ? [{ key: "advanced", label: t("advanced"), icon: null, run: () => change(relationIntoGroup(draft, module.id)) }] : []), {
         key: "remove", label: t("removeFromLayout"), icon: <Trash size="regular" />, run: () => void removeProperty(module.id, module.propertyId),
       }] : module.kind === "relations" ? [{
         // A relations group as Notion's (seen 2026-11-06): its relations back into the property group, or off the layout.
-        key: "group", label: t("addToPropertyGroup"), icon: <RectangleWidePlusIcon size="regular" />, run: () => change(removeModule(draft, module.id), false),
+        key: "group", label: t("addToPropertyGroup"), icon: <RectangleWidePlusIcon size="regular" />, run: () => change(removeModule(draft, module.id)),
       }, {
-        key: "remove", label: t("removeFromLayout"), icon: <Trash size="regular" />, run: () => change(removeModule(draft, module.id), false),
+        key: "remove", label: t("removeFromLayout"), icon: <Trash size="regular" />, run: () => change(removeModule(draft, module.id)),
       }] : module.kind === "comments" ? [{
         // Notion's outlined eye (seen 2026-11-12), the phone sheet's.
         key: "hide", label: t("hidePageComments"), icon: <EyeSlashIcon size="regular" weight="regular" />,
-        run: () => change({ ...draft, options: { ...draft.options, pageComments: false } }, false),
+        run: () => change({ ...draft, options: { ...draft.options, pageComments: false } }),
       }] : []),
     ];
   };
-  const placed = draft ? pageLayoutPlacedProperties(draft) : null;
+  const carded = draft ? pageLayoutCardedProperties(draft) : null;
   const addCandidates = draft ? pageLayoutAddCandidates(draft, listed) : listed;
+  // A property a settings' "속성 추가" just made opens its own settings (usePageLayoutMadeProperty).
+  const madeProperty = usePageLayoutMadeProperty({ properties: shownProperties, editing: draftEditing, carded, onAddToLayout: addToLayout });
   // A tab joins the end of the tabs and opens.
   // A source not yet read with the database shows from its own page until the layout is applied.
   const [previewPages, setPreviewPages] = useState<Record<string, string>>({});
@@ -306,14 +305,6 @@ export function DatabasePageLayoutBuilder({ session, pageId, dataSourceId, title
     setCard(selected && !tabSelected && !phone ? root.current?.querySelector<HTMLElement>(selected === CONTENT_TAB_SELECTION
       ? '[data-layout-tab="content"]' : `[data-layout-module-id="${CSS.escape(selected)}"]`) ?? null : null);
   }, [selected, tabSelected, phone, draft]);
-  // A property just made, once its row is drawn in the card's settings.
-  useLayoutEffect(() => {
-    const id = madeId.current;
-    const row = id ? document.querySelector<HTMLElement>(`[data-layout-card-popover] [data-layout-list-property="${CSS.escape(id)}"]`) : null;
-    if (!id || !row) return;
-    madeId.current = null;
-    setMadeProperty({ id, anchor: row.getBoundingClientRect() });
-  }, [propertyDraft.pending, draft]);
   // A property's card added where it was asked for, chosen, so its settings
   // open beside it at once, as Notion's (seen 2026-11-12: "패널에 추가" and
   // "페이지에 추가", an existing property or a new one).
@@ -325,7 +316,6 @@ export function DatabasePageLayoutBuilder({ session, pageId, dataSourceId, title
   }
   // "레이아웃에 추가": the property's own card after the property group, chosen.
   function addToLayout(propertyId: string) {
-    setMadeProperty(null);
     if (!draft) return;
     const group = (["page", "panel"] as const).map((place) => ({ place, index: draft[place].findIndex((module) => module.kind === "properties") }))
       .find((spot) => spot.index >= 0);
@@ -389,17 +379,18 @@ export function DatabasePageLayoutBuilder({ session, pageId, dataSourceId, title
     return createPortal(draft ? drafted(
       <>
         <PhonePageLayoutBuilder rootRef={root} escapeRef={phoneEscape} title={title || untitledPageDisplayTitle("database")} layout={draft} onLayout={setDraft} canvas={canvas}
-          properties={shownProperties} editing={draftEditing} onAddProperty={addProperty} onNewProperty={onNewProperty} onNewRelation={onNewRelation}
+          properties={shownProperties} editing={draftEditing} onAddProperty={addProperty} onNewProperty={onNewProperty} onPropertyMenu={madeProperty.open} onNewRelation={onNewRelation}
           candidates={addCandidates} busy={busy} canReset={saved.revision !== 0}
           onApply={() => void apply()} onReset={() => void reset()} onLeave={() => void leave()}
           wide={wide ? { previewLabel: t("previewOf", { title: row?.title || untitledPageDisplayTitle(row ?? "page") }), previewRef: previewButton,
             previewDisabled: previewRows.length === 0, onPreview: () => { setPreviewQuery(""); setMenu({ kind: "preview" }); },
             previewMenu: menu?.kind === "preview" ? (
-              <SidebarActionMenu button={previewButton} label={t("moduleMenu")} width={300} backdropLabel={t("common:actions.close")}
+              <SidebarActionMenu button={previewButton} label={t("moduleMenu")} width={300}
                 close={() => setMenu(null)} rows={menuRows()} search={{ label: t("previewSearch"), query: previewQuery, onQuery: setPreviewQuery }} />
             ) : null } : undefined} />
         {tabMenus}
         {newPropertyMenu(true)}
+        {madeProperty.menu}
         {relationAddWindow}
       </>
     ) : null, document.body);
@@ -410,7 +401,6 @@ export function DatabasePageLayoutBuilder({ session, pageId, dataSourceId, title
   const chosenProperty = chosenModule?.kind === "property" ? shownProperties.find((property) => property.id === chosenModule.propertyId) : undefined;
   // A card whose menu is its moves alone, with none to make, opens nothing and stays chosen, as Notion's content card with "페이지" off (seen 2026-12-05).
   const chosenActions = chosenModule ? moduleActions(chosenModule) : [], movesOnly = chosenModule?.kind === "comments" || chosenModule?.kind === "content";
-  const made = madeProperty ? shownProperties.find((property) => property.id === madeProperty.id) : undefined;
   const builder = (
     <div ref={root} className={styles.builder} role="dialog" aria-modal="true" aria-label={t("title")} data-page-layout-builder>
       <div className={styles.bar}>
@@ -461,13 +451,12 @@ export function DatabasePageLayoutBuilder({ session, pageId, dataSourceId, title
           label={selected === "heading" ? t("modules.heading") : chosenModule?.kind === "properties" ? t("modules.properties") : t("moduleMenu")}>
           {selected === "heading" || chosenModule?.kind === "properties" ? (
             <PageLayoutSidebar popover layout={draft} properties={shownProperties} selected={selected} editing={draftEditing}
-              onLayout={setDraft} onNewProperty={onNewProperty} onSelect={setSelected} />
+              onLayout={setDraft} onNewProperty={onNewProperty} onPropertyMenu={madeProperty.open} onSelect={setSelected} />
           ) : chosenModule ? (<>
-            {chosenModule.kind === "property" && draftEditing && chosenProperty ? (<>
-              {/* Its type over its name, as Notion's (seen 2026-11-12: "숫자" over a number's). */}
-              <div className={`${popoverStyles.head} ${popoverStyles.typeHead}`}><span>{propertyTypeLabel(chosenProperty.type as PropertyType)}</span></div>
-              <DatabasePropertyEditPanel property={chosenProperty} editing={draftEditing} layoutCard onClose={() => setSelected(null)} />
-            </>) : null}
+            {chosenModule.kind === "property" && draftEditing && chosenProperty ? (
+              <PageLayoutPropertyCardSettings property={chosenProperty} module={chosenModule} editing={draftEditing}
+                onStyle={(style) => setDraft(setModuleStyle(draft, chosenModule.id, style))} onClose={() => setSelected(null)} />
+            ) : null}
             {chosenModule.kind === "relations" ? (
               <PageLayoutRelationsCard module={chosenModule} properties={shownProperties} editing={draftEditing}
                 onDisplay={(propertyId, display) => setDraft(setRelationDisplay(draft, chosenModule.id, propertyId, display))}
@@ -490,11 +479,7 @@ export function DatabasePageLayoutBuilder({ session, pageId, dataSourceId, title
           </>) : null}
         </PageLayoutCardPopover>
       ) : null}
-      {made && madeProperty && draftEditing ? (
-        <RowPagePropertyMenu property={made} anchor={madeProperty.anchor} editing={draftEditing} opened="new"
-          extraActions={placed?.has(made.id) ? [] : [{ key: "addToLayout", label: t("addToLayout"), icon: <LayoutIcon size="regular" />, run: () => addToLayout(made.id) }]}
-          onClose={() => setMadeProperty(null)} />
-      ) : null}
+      {madeProperty.menu}
       {tabMenus}
       {newPropertyMenu(false)}
       {relationAddWindow}
@@ -513,7 +498,7 @@ export function DatabasePageLayoutBuilder({ session, pageId, dataSourceId, title
         <SidebarActionMenu button={menu.kind === "preview" ? previewButton : menu.kind === "save" ? saveButton : menuButton}
           label={t("moduleMenu")}
           // The preview picker is 300 wide, as Notion's (seen 2026-11-14).
-          width={menu.kind === "save" ? 260 : menu.kind === "preview" ? 300 : 220} backdropLabel={t("common:actions.close")}
+          width={menu.kind === "save" ? 260 : menu.kind === "preview" ? 300 : 220}
           close={() => setMenu(null)} rows={menuRows()}
           search={menu.kind === "preview" ? { label: t("previewSearch"), query: previewQuery, onQuery: setPreviewQuery } : undefined} />
       ) : null}

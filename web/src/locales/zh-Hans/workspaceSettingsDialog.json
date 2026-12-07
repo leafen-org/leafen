@@ -1044,6 +1044,9 @@
   "emailMissing": "此地址已不在该帐号中。",
   "emailChanged": "你的电子邮件地址已在其他地方更改。请检查当前列表，然后再试一次。",
   "emailAdded": "电子邮件地址已添加！",
+  "emailUnverified": "未验证",
+  "emailProveDescription": "输入我们发送到此地址的验证码，以证明这是你的地址。",
+  "emailVerified": "电子邮件地址已验证",
   "emailSendFailed": "无法发送验证码。请检查服务器是否已配置电子邮件发送。",
   "emailUpdateFailed": "无法更新你的电子邮件地址。请刷新后再试一次。",
   "emailSecondaryPolicy": "允许的备用电子邮件地址",
@@ -1967,6 +1970,7 @@
       "placeHidden": "{{address}}（在 Docker 网络之外；真实地址已隐藏）",
       "placeUnknown": "未知地址",
       "effect": "它会以你的身份行事，可以在你的所有工作空间中完成你在 Leafen 里能做的所有事情。它会保持连接直到 {{date}}，除非你在此之前于 Leafen 的“{{screen}}”中断开连接。",
+      "effectGuest": "它以你的身份（访客）运行：仅限与你共享的页面，并且只能按你在那里的权限读取和编辑。它会一直保持连接，直到 {{date}}；你也可以提前在 Leafen 的“{{screen}}”中断开。",
       "own": "仅当你亲自在你的另一台计算机上开始此连接时，才允许它。"
     },
     "connectorHint": "在 Claude（自定义 → 连接器 → 添加 → 添加自定义连接器）或 ChatGPT（插件 → + → 添加自定义 MCP 服务器）中使用此地址添加连接器，然后在出现提示时登录 Leafen。",
@@ -2910,5 +2914,8 @@
   "auditSettingOthers_other": "{{count}} 个其他设置",
   "emailRemove": "移除",
   "emailRemoved": "电子邮件地址已移除",
-  "auditOutwardConnectionsUpdate": "外部连接已开启或关闭"
+  "auditOutwardConnectionsUpdate": "外部连接已开启或关闭",
+  "auditCommercialLicenseUpdate": "商业许可证文件已变更",
+  "auditCommercialLicenseRevokedUpdate": "商业许可证撤销状态已变更",
+  "auditDetailRevoked": "已撤销：{{value}}"
 }

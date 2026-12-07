@@ -133,7 +133,7 @@ export function SidebarViewSectionMenu({
         {customizing ? <SlidersIcon size="regular" aria-hidden="true" /> : <DotsHorizontal size="regular" aria-hidden="true" />}
       </button>
       {opened ? createPortal(<SidebarActionMenu button={button} label={t("sectionMenu", { name: shownName })} width={MENU_WIDTH} rows={rows}
-        backdropLabel={t("closeSectionMenu")} close={close} />, document.body) : null}
+        close={close} />, document.body) : null}
     </>
   );
 }

@@ -20,7 +20,6 @@ import { activeDateLocale } from "@/lib/i18n";
 import type { DbProperty, Page, ViewConfig } from "@/lib/types";
 import { firstViewDateSource, isDateRollup, useDateRollupReads, viewDateSources, viewDateValue } from "./viewDateSource";
 import type { DatabaseDependencyGraphEdge } from "@/databaseQueryWire.generated";
-import { timelineDependencyEdits } from "./timelineDependencyEdits";
 import type { PropertyValueReadContext } from "./PropValue";
 import type { PropertyCellEnvironment } from "./propertyCellTypes";
 import { createListOperationCoordinator, projectListHierarchy } from "./listViewModel";
@@ -32,8 +31,9 @@ import { tableRowWindow, visibleViewProperties, type QueryBounds, type ViewFilte
 import { dateKey, shownEndDate } from "./dateUtils";
 import { timelineDatedValues, timelinePlacedValues } from "./timelineDatedValues";
 import { timelineAlongColumns, timelineStretchedAlong, timelineStretchValues } from "./timelineStretchAlong";
-import { projectTimelineDependencyPairs, timelineInteractionPreview, type TimelineInteractionMode } from "./timelineInteractionModel";
+import { timelineInteractionPreview, type TimelineInteractionMode } from "./timelineInteractionModel";
 import { rememberedTimelineCenter, rememberTimelineCenter } from "./timelineRememberedCenter";
+import { useZoomKeepsMiddle } from "./timelineHeldPlace";
 import {
   projectTimelineRows, TIMELINE_ZOOMS, timelineAnchorFor, timelineGridTemplate, timelineColumn, timelineColumnStart,
   timelineDateText, timelineDayLabel, timelineDayLabelsOnTick, timelineHeadingDay, timelineHeadingLabel, timelineHourHead,
@@ -66,7 +66,7 @@ import { useTimelineFirstLanes } from "./useTimelineFirstLanes";
 import { timelineTableCover } from "./timelineShownEdge";
 import { timelineGroupAddKind, useTimelineGroupActions } from "./useTimelineGroupActions";
 import { groupMoveValues, type ViewRowsWrite } from "./viewGroupMove";
-import { timelinePresentationView, timelineRelationEdges, timelineRowLanes } from "./timelineViewValues";
+import { timelinePresentationView, timelineRowLanes } from "./timelineViewValues";
 import { carriedAlongValues, useTimelineRowReorder } from "./useTimelineRowReorder";
 import { useTimelineRowsMade } from "./useTimelineRowsMade";
 import { timelineTableCells } from "./useTimelineTableRange";
@@ -81,6 +81,7 @@ import { useTimelineNewBarChoice } from "./useTimelineNewBarChoice";
 import { copiesPlace, type CopiesPlace } from "./viewRowOrder";
 import { TableSummaryRow } from "./TableSummaryRow";
 import { tableConfigAfterCalculation } from "./tablePropertyMenuModel";
+import { useTimelineLinks, type TimelineLinkScope } from "./useTimelineLinks";
 
 export interface TimelineViewSnapshot {
   /** Whether the database has its sub-items on. */
@@ -133,8 +134,8 @@ export interface TimelineDependencyPage {
 }
 
 export interface TimelineViewOperations extends ViewRowsWrite<TimelineViewOperationContext> {
-  /** alongside: what the press changes with the row, run as it shows so both draw together. */
-  createDatedRow(dayKey: string, seeds: ViewFilterSeedValues, context: TimelineViewOperationContext, alongside?: (row: GraphRow) => void): Promise<GraphRow | null>;
+  /** alongside: what the press changes with the row, run as it shows so both draw together; `after`: the bar it is drawn linked after. */
+  createDatedRow(dayKey: string, seeds: ViewFilterSeedValues, context: TimelineViewOperationContext, alongside?: (row: GraphRow) => void, after?: string): Promise<GraphRow | null>;
   createSubitem?(parentId: string, values: Readonly<Record<string, unknown>>, context: TimelineViewOperationContext): Promise<GraphRow | null>;
   /** A row with no date beside another (a table row's "+"), made as a table's; `discardRow` takes one left unnamed away; `asking`, a sorted view asks whether its sort goes. */
   createRowBeside?(beside: { id: string; side: "before" | "after" }, seeds: ViewFilterSeedValues,
@@ -217,14 +218,6 @@ export function TimelineView({ snapshot, operations, readOnly = false }: { snaps
   const newRowMade = useRef<string | null>(null);
   const [visibleDate, setVisibleDate] = useState(() => new Date());
   useEffect(() => setNewRowId(null), [snapshot.contextIdentity]);
-  // The edges shown, from the snapshot's (`from`, with what it said of more) and those read on since.
-  const [dependencyWindow, setDependencyWindow] = useState<{ identity: string; from?: readonly DatabaseDependencyGraphEdge[]; startedMore?: boolean;
-    startedAt?: string | null; edges: DatabaseDependencyGraphEdge[]; hasMore: boolean; nextCursor: string | null }>(() => ({
-    identity: snapshot.dependencySnapshotIdentity,
-    edges: [...snapshot.dependencyEdges],
-    hasMore: snapshot.dependencyHasMore,
-    nextCursor: snapshot.dependencyNextCursor,
-  }));
   const suppressOpenRef = useRef(false);
   // In a page's text its dates keep the database's box while its table is
   // shut and run from the page's left edge to its right one with it open, as
@@ -237,14 +230,14 @@ export function TimelineView({ snapshot, operations, readOnly = false }: { snaps
   // that, not written again till its viewer moves it, so it opens there each time.
   const viewerMoved = useRef("");
   const openedWhereLeft = useRef("");
-  const dependencyVisibleIdentityRef = useRef(snapshot.dependencySnapshotIdentity);
-  const dependencySignalRef = useRef(controller.signal);
+  // What its link reads are for, which its links set as they are drawn (useTimelineLinks).
+  const linkScope = useRef<TimelineLinkScope>({ identity: snapshot.dependencySnapshotIdentity, signal: controller.signal });
 
   const baseContext = useMemo<TimelineViewOperationContext>(() => ({
     contextIdentity: snapshot.contextIdentity,
     dataSourceId: snapshot.dataSource.id,
     dependencySnapshotIdentity: snapshot.dependencySnapshotIdentity,
-    dependencyVisibleIdentity: dependencyVisibleIdentityRef.current,
+    dependencyVisibleIdentity: linkScope.current.identity,
     requestGeneration: snapshot.requestGeneration,
     requestKey: "timeline",
     signal: controller.signal,
@@ -252,13 +245,13 @@ export function TimelineView({ snapshot, operations, readOnly = false }: { snaps
     viewId: snapshot.view.id,
   }), [controller, snapshot]);
   const contextFor = (requestKey: string): TimelineViewOperationContext =>
-    ({ ...baseContext, dependencyVisibleIdentity: dependencyVisibleIdentityRef.current, requestKey,
-      signal: requestKey.startsWith("dependency:") ? dependencySignalRef.current : baseContext.signal });
+    ({ ...baseContext, dependencyVisibleIdentity: linkScope.current.identity, requestKey,
+      signal: requestKey.startsWith("dependency:") ? linkScope.current.signal : baseContext.signal });
   // A read or a press that makes something runs once; a write (`write`) is never refused for another of its key still saving (listViewModel.ts).
   async function runOperation<Result>(requestKey: string, perform: (context: TimelineViewOperationContext) => Promise<Result>,
     publish: (result: Result, context: TimelineViewOperationContext) => void = () => {}, write = false) {
     const handlers = { perform, publish, onError: (error: unknown, context: TimelineViewOperationContext) => operations.onError(error, context),
-      isCurrent: (owner: TimelineViewOperationContext) => operations.isCurrent(owner) && (!owner.requestKey.startsWith("dependency:") || owner.dependencyVisibleIdentity === dependencyVisibleIdentityRef.current) };
+      isCurrent: (owner: TimelineViewOperationContext) => operations.isCurrent(owner) && (!owner.requestKey.startsWith("dependency:") || owner.dependencyVisibleIdentity === linkScope.current.identity) };
     await (write ? coordinator.write(contextFor(requestKey), handlers) : coordinator.run(contextFor(requestKey), handlers));
   }
 
@@ -443,13 +436,9 @@ export function TimelineView({ snapshot, operations, readOnly = false }: { snaps
     setFocusDate((shown) => opening && today && timelineColumn(shown, nextAnchor, columnStep) === timelineColumn(nextFocus, nextAnchor, columnStep) ? shown : nextFocus);
     setAnchor((shown) => shown.getTime() === nextAnchor.getTime() ? shown : nextAnchor);
   }, [anchorIdentity, dateOf, earliestDate, hierarchy.items, columnStep, range.hourly, range.rangeDays, snapshot.rows.length, snapshot.view.id, startProperty, zoom]);
-  // Each zoom owns its date window, including the year and five-year ranges.
-  const shownZoom = useRef(zoom);
-  useEffect(() => {
-    if (shownZoom.current === zoom) return;
-    shownZoom.current = zoom;
-    setAnchor(timelineAnchorFor(focusDate, zoom));
-  }, [zoom]);
+  // Each zoom owns its date window, including the year and five-year ranges, drawn around the time at its middle.
+  const zoomMiddle = useZoomKeepsMiddle(zoom, () => focusDate.getTime(), (center) => {
+    const at = new Date(center); setFocusAt(center); setFocusDate(at); setAnchor(timelineAnchorFor(at, zoom)); });
 
   const navigate = (direction: 1 | -1) => { const next = timelineShiftedAnchor(focusDate, zoom, direction); setFocusDate(next); setAnchor(timelineAnchorFor(next, zoom)); };
   // Scrolled near an end of its window, it is drawn again around the time in
@@ -482,19 +471,10 @@ export function TimelineView({ snapshot, operations, readOnly = false }: { snaps
     const center = timelineTimeAt(anchor, at - cover / 2 / range.dayWidth, columnStep), date = new Date(center);
     setFocusAt(center); setFocusDate(date); setAnchor(timelineAnchorFor(date, zoom));
   };
-  // Only a relation back to this database links its rows as earlier and
-  // later work; one to another database's pages can't.
-  const relationProperties = properties.filter((property) => property.type === "relation" && property.config?.relationDatabaseId === snapshot.dataSource.id);
-  const dependencyProperty = relationProperties.find((property) => property.id === (snapshot.dependencyPropertyId ?? view.config?.dependencyProperty));
-  // A view may hide its dependencies, as Notion's "보기에서 종속성 숨기기" (seen 2026-10-11).
-  const dependenciesShown = view.config?.timelineHideDependencies !== true;
-  const canonicalDependencyGraphActive = !!dependencyProperty && snapshot.dependencyRevision > 0;
   const positionedIds = useMemo(() => items.map((item) => item.row.id), [items]);
   const newBars = useTimelineNewBarChoice({ titlePropertyId: titleProperty?.id, choose: selection.chooseMany, reopen: setNewRowId });
-  const dependencyVisibleIdentity = `${snapshot.dependencySnapshotIdentity}:${positionedIds.join("\u0000")}`;
-  const dependencyController = useCommittedOperationScope([dependencyVisibleIdentity]);
-  dependencyVisibleIdentityRef.current = dependencyVisibleIdentity;
-  dependencySignalRef.current = dependencyController.signal;
+  // Its links: read, kept, drawn and changed in one place (useTimelineLinks).
+  const links = useTimelineLinks({ snapshot, operations, run: runOperation, scope: linkScope, properties, view, items, positionedIds, readOnly });
   // A row made here opens its bar's title as the bar is first drawn, in that
   // drawing: set at the press, the timeline was drawn once without the bar
   // and again with it (2026-11-15: ~20 ms at CPU ×2 inside the press).
@@ -502,27 +482,6 @@ export function TimelineView({ snapshot, operations, readOnly = false }: { snaps
     setNewRowId(newRowMade.current);
     newRowMade.current = null;
   }
-  // Its dependencies start again from the snapshot's as the bars or the
-  // snapshot change, set as it is drawn: set after, it drew the whole
-  // timeline a second time — twice inside a new row's press (2026-11-15:
-  // ~20 ms each at CPU ×2).
-  const dependencyStart = { identity: dependencyVisibleIdentity, from: snapshot.dependencyEdges,
-    hasMore: snapshot.dependencyHasMore && positionedIds.length > 0, nextCursor: snapshot.dependencyNextCursor };
-  if (dependencyWindow.identity !== dependencyStart.identity || dependencyWindow.from !== dependencyStart.from
-    || dependencyWindow.startedMore !== dependencyStart.hasMore || dependencyWindow.startedAt !== dependencyStart.nextCursor) {
-    setDependencyWindow({ identity: dependencyStart.identity, from: dependencyStart.from, startedMore: dependencyStart.hasMore,
-      startedAt: dependencyStart.nextCursor, edges: [...dependencyStart.from], hasMore: dependencyStart.hasMore, nextCursor: dependencyStart.nextCursor });
-  }
-  useEffect(() => {
-    if (!dependencyWindow.hasMore || dependencyWindow.identity !== dependencyVisibleIdentity) return;
-    void runOperation("dependency:continuation", (context) => operations.loadMoreDependencies(dependencyWindow.nextCursor, positionedIds, context), (page) => {
-      if (page.dependencySnapshotIdentity !== dependencyVisibleIdentity) return;
-      setDependencyWindow((current) => ({ ...current, edges: [...current.edges, ...page.edges], hasMore: page.hasMore, nextCursor: page.nextCursor }));
-    });
-  }, [dependencyVisibleIdentity, dependencyWindow.hasMore, dependencyWindow.identity, dependencyWindow.nextCursor, operations, positionedIds]);
-  const fallbackEdges = canonicalDependencyGraphActive || !dependencyProperty ? [] : timelineRelationEdges(items, dependencyProperty);
-  const dependencyPairs = dependenciesShown
-    ? projectTimelineDependencyPairs({ edges: canonicalDependencyGraphActive ? dependencyWindow.edges : fallbackEdges, positionedRowIds: positionedIds }) : [];
   // Its dates show beside the bars too while the view shows them, as Notion's (seen 2026-11-06).
   // A bar shows its values in the view's order, its title among them where that order puts it (TimelineCanvas).
   const barProperties = visibleViewProperties(properties, view, snapshot.queryBounds);
@@ -560,9 +519,6 @@ export function TimelineView({ snapshot, operations, readOnly = false }: { snaps
     if (readOnly || datesFixed || item.row.isLocked || !startProperty) return;
     void runOperation(`row:move:${item.row.id}`, (context) => operations.moveOrResizeRow(item.row.id, shiftedValues(item, delta), context), undefined, true);
   }
-  // Its links drawn and taken away (timelineDependencyEdits).
-  const dependencyEdits = timelineDependencyEdits({ readOnly, pairs: dependencyPairs, edges: dependencyWindow.edges, revision: snapshot.dependencyRevision,
-    setWindow: setDependencyWindow, run: runOperation, operations });
   function beginInteraction(event: ReactPointerEvent<HTMLElement>, item: TimelineRenderedRow, mode: TimelineInteractionMode) {
     // A row whose database page is locked keeps its dates.
     if (readOnly || datesFixed || item.row.isLocked || event.button !== 0) return;
@@ -609,20 +565,20 @@ export function TimelineView({ snapshot, operations, readOnly = false }: { snaps
           (context) => operations.moveOrResizeRow(active.rowId, values, context, alongside), undefined, true);
         if (active.mode === "move") chooseDragged.current([active.rowId, ...along]);
       }
-      rowReorder.barEnd(event.type === "pointerup", Boolean(item && suppressOpenRef.current && next.deltaDays));
+      rowReorder.barEnd(true, Boolean(item && suppressOpenRef.current && next.deltaDays));
       setInteraction(null);
       setPreview(null);
       window.setTimeout(() => { suppressOpenRef.current = false; }, 0);
     };
-    // Escape gives it up: its bars back, nothing written, none chosen (timelineBarDrag.ts).
-    return listenTimelineBarDrag({ moved: onPointerMove, released: onPointerUp, suppressOpen: suppressOpenRef, escaped: () => { rowReorder.barEnd(false); setInteraction(null); setPreview(null); } });
+    // Escape or the browser taking the press gives it up: its bars back, nothing written (timelineBarDrag.ts).
+    return listenTimelineBarDrag({ moved: onPointerMove, released: onPointerUp, suppressOpen: suppressOpenRef, givenUp: () => { rowReorder.barEnd(false); setInteraction(null); setPreview(null); } });
   }, [anchor, columnStep, columnsPerDay, dateOf, endProperty, interaction, items, operations, range.dayWidth, range.hourly, range.rangeDays, readOnly, startProperty]);
 
   const rowProps = { childCountByParent, expandedRows, flattenedSubtasks: subtask?.displayMode === "flattened",
     hiddenSubtasks: subtask?.displayMode === "hidden", openRow,
-    openRowContextMenu: (rowId: string,
-      event: ReactMouseEvent<HTMLElement>) =>
-      operations.openRowContextMenu(rowId, event, selection.copyHere(event.currentTarget, rowId)),
+    openRowContextMenu: (rowId: string, event: ReactMouseEvent<HTMLElement>) => {
+      selection.menuChoose(event.currentTarget); // a bar's: its table's row is no card (cardSelection.tsx)
+      operations.openRowContextMenu(rowId, event, selection.copyHere(event.currentTarget, rowId)); },
     openRowContextMenuFromElement: (rowId: string,
       element: HTMLElement) => operations.openRowContextMenuFromElement(rowId, element, selection.copyHere(element, rowId)),
     pagesById, rowTitle: rowDisplayTitle, t: translate,
@@ -740,13 +696,13 @@ export function TimelineView({ snapshot, operations, readOnly = false }: { snaps
       <TimelineCanvas onCreateSubitem={createSubitem} subitemGhostColumns={4 * columnsPerDay + 1} undatedDrag={undatedDrag.target}
         laneHeights={laneHeights} lanes={lanes} groupActions={group.actions} laneCount={lanes.laneCount} toggleGroup={toggleGroup}
         anchor={anchor} arrowMarkerId={markerId} barColor={barColor} beginInteraction={beginInteraction}
-        canonicalDependencyGraphActive={canonicalDependencyGraphActive && dependenciesShown}
-        childCountByParent={childCountByParent} createDependency={dependencyEdits.create}
-        deleteDependency={dependencyEdits.remove}
+        canonicalDependencyGraphActive={links.serverLinksShown}
+        childCountByParent={childCountByParent} createDependency={links.edits.create}
+        deleteDependency={links.edits.remove}
         dayLabel={(day) => range.hourly ? timelineHourHead(day, activeDateLocale(), range.labelMinutes) :
           timelineDayLabel(day, zoom, activeDateLocale())}
         dayLabelOnTick={timelineDayLabelsOnTick(zoom)} lineColumns={timelineLineColumns(zoom)} days={range.days}
-        dayWidth={range.dayWidth} dependencyPairs={dependencyPairs} endProperty={endProperty ?? startProperty}
+        dayWidth={range.dayWidth} dependencyPairs={links.pairs} endProperty={endProperty ?? startProperty}
         earliestDate={earliestDate} flattenedSubtasks={rowProps.flattenedSubtasks} fullDateLabel={columnLabel}
         dayTip={range.hourly || zoom === "5_years" ? undefined : (day) => timelineDateText(day, "longWeekday", activeDateLocale())}
         gridTemplate={timelineGridTemplate(range)} hiddenSubtasks={rowProps.hiddenSubtasks} items={drawn.bars}
@@ -765,7 +721,7 @@ export function TimelineView({ snapshot, operations, readOnly = false }: { snaps
         nowOffset={nowOffset} nowLabel={nowLabel}
         onViewportStart={date => setVisibleDate(current => timelineHeadingDay(current, date, zoom, activeDateLocale()))}
         focusIndex={focusColumn} focusOffset={focusOffset}
-        onViewportCenter={(time) => { if (keepsCenter()) rememberTimelineCenter(snapshot.view.id, time); }} onNearEnd={recenter}
+        onViewportCenter={(time) => { zoomMiddle.shown(time); if (keepsCenter()) rememberTimelineCenter(snapshot.view.id, time); }} onNearEnd={recenter}
         onBringAway={bringAway} viewportIdentity={`${snapshot.contextIdentity}:${zoom}:${focusDate.getTime()}`}
         onCreateRow={startProperty && !readOnly && offersNewRows ? createAt : undefined}
         newBarColumns={timelineNewBarColumns(zoom)} newRowId={newRowId} undated={undatedLanes} onDateRow={dateRow}

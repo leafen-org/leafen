@@ -1,6 +1,7 @@
 {
   "canComment": "አስተያየት መስጠት ይችላል",
   "canEdit": "ማርትዕ ይችላል",
+  "canEditContent": "ይዘትን ማረም ይችላል",
   "canView": "ማየት ይችላል",
   "closePageMenu": "የገጽ ምናሌን ዝጋ",
   "closeSidebar": "የጎን አሞሌን ዝጋ",
@@ -20,6 +21,9 @@
   "hiddenBreadcrumbPages": "የተደበቁ የወላጅ ገጾች",
   "crumbMenuRest_one": "{{count}} ተጨማሪ",
   "crumbMenuRest_other": "{{count}} ተጨማሪ",
+  "crumbMenuViews": "እይታዎች",
+  "crumbMenuDatabasePages": "በ{{name}} ውስጥ ያሉ ሌሎች ገጾች",
+  "crumbMenuMorePages": "ተጨማሪ ገጾች",
   "verified": "ተረጋግጧል",
   "availableOffline": "ከመስመር ውጭ ይገኛል",
   "updatesAndAnalytics": "ዝማኔዎች እና ትንታኔዎች",
@@ -134,6 +138,7 @@
   "emailNoLink": "ኢሜይሉ አገናኝ የለውም",
   "fullAccessDescription": "ማርትዕ፣ መጠቆም፣ አስተያየት መስጠት እና ማጋራት",
   "canEditDescription": "ማርትዕ፣ መጠቆም እና አስተያየት መስጠት",
+  "canEditContentDescription": "ረድፎችንና እሴቶቻቸውን መቀየር ይችላል፤ እይታዎችን ወይም ባህሪያትን መቀየር አይችልም።",
   "canCommentDescription": "መጠቆም እና አስተያየት መስጠት",
   "youMark": "(እርስዎ)",
   "generalAccess": "አጠቃላይ መዳረሻ",
@@ -357,6 +362,7 @@
     "listHead": "የንባብ መዳረሻ ሊሰጡባቸው የሚችሉ ንጥሎች",
     "allow": "የንባብ መዳረሻ ይስጡ",
     "ok": "እሺ",
+    "allowed": "አሁን የጋበዟቸው ሁሉም የተገናኙትን ንጥሎች ማንበብ ይችላሉ።",
     "refused": "አንዳንድ ንጥሎችን ለእነሱ መክፈት አልተቻለም።"
   },
   "shareOffline": {

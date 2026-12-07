@@ -8,6 +8,7 @@ import { PropertyCell } from "./PropertyCell";
 import { PropertyIcon } from "./PropertyIcon";
 import type { PropertyCellEnvironment } from "./propertyCellTypes";
 import styles from "./DatabaseRowPropertyPopover.module.css";
+import { ownWords } from "@/lib/textDirection";
 
 /**
  * A row's value of one property, edited by the row or card whose menu's
@@ -41,7 +42,7 @@ export function DatabaseRowPropertyPopover({ anchor, row, property, environment,
       style={place ? popoverPlacementStyle(place) : { visibility: "hidden" }}>
       <div className={styles.name}>
         <PropertyIcon property={property} size="small" />
-        <span>{property.name}</span>
+        <span {...ownWords()}>{property.name}</span>
       </div>
       <div className={styles.cell} data-row-property-popover-cell>
         <PropertyCell row={row} prop={property} presentation="rowDetail" autoFocus {...environment} />

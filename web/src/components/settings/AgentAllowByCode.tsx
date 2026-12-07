@@ -11,8 +11,10 @@ import type { Session } from "@/types";
 import { styles } from "./workspaceSettingsOverviewStyles";
 
 // The request as the server finds it: which agent, as which account, from
-// where and when; the confirm is worded here, in the screen's language.
-type Waiting = { code: string; name: string; account: string; from: string; fromCountry?: string; fromHidden?: boolean; askedAt: number };
+// where and when, and whether the account is only a guest where it would
+// reach; the confirm is worded here, in the screen's language.
+type Waiting = { code: string; name: string; account: string; from: string; fromCountry?: string; fromHidden?: boolean; askedAt: number;
+  guestOnly?: boolean };
 
 // Why the server refused a code or an answer, by the cause it named beside
 // its code (mcp_device_connection_refusal.go), in the reader's words — never
@@ -35,7 +37,9 @@ const MINUTE = 60_000;
 
 /**
  * The confirm for a request, in the reader's words: which agent and account
- * as its title, then where and when it asked, what allowing it gives and
+ * as its title, then where and when it asked, what allowing it gives — for
+ * an account that is only a guest where it would reach, the pages shared
+ * with it, as the server judges it — and
  * until when — the day its key ends, the key life chosen above, or sooner
  * where they disconnect it — and to allow only a connection they started
  * themselves — the server's own sentences are Korean or English only
@@ -53,7 +57,7 @@ function askWords(asked: Waiting, keyEnds: string, t: TFunction, now = Date.now(
     title: t("agents.allowCodeAsk.title", { name: asked.name, account: asked.account }),
     body: joinSentences([
       minutes < 1 ? t("agents.allowCodeAsk.fromJustNow", { place }) : t("agents.allowCodeAsk.fromMinutes", { place, count: minutes }),
-      t("agents.allowCodeAsk.effect", { screen, date: keyEnds }),
+      t(asked.guestOnly ? "agents.allowCodeAsk.effectGuest" : "agents.allowCodeAsk.effect", { screen, date: keyEnds }),
       t("agents.allowCodeAsk.own"),
     ]),
   };

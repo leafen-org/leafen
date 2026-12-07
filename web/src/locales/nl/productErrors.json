@@ -651,6 +651,20 @@
         "uncertainEffect": "Leafen kon niet bevestigen of de wijziging is opgeslagen.",
         "stateCheckAction": "Laad de instelling opnieuw om te zien of externe verbindingen aan staan voordat je deze opnieuw wijzigt."
       }
+    },
+    "administratorCommercialLicense": {
+      "read": {
+        "operation": "Commerciële licentie laden",
+        "deniedEffect": "De commerciële licentie is niet geladen; er is niets gewijzigd.",
+        "uncertainEffect": "Leafen kon niet bevestigen welk licentiebestand deze server bevat.",
+        "stateCheckAction": "Laad de licentie opnieuw voordat je deze wijzigt."
+      },
+      "save": {
+        "operation": "Licentiebestand toevoegen, vervangen, verwijderen of controleren",
+        "deniedEffect": "Het licentiebestand is ongewijzigd gebleven.",
+        "uncertainEffect": "Leafen kon niet bevestigen of de wijziging is opgeslagen.",
+        "stateCheckAction": "Laad de licentie opnieuw om te zien welk bestand van kracht is voordat je het opnieuw probeert."
+      }
     }
   },
   "correctable": {

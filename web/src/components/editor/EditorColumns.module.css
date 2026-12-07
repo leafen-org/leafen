@@ -84,6 +84,22 @@
 .columnResize + .column .blockRow:not(.column .blockRow .blockRow) > .gutter::after {
   display: none;
 }
+/* So does an embed's or an inline database's reach before its row
+   (EditorBlocks .blockGroup::before), and the handles' own room down a tall
+   block's height under them (EditorBlockHandles .gutter) takes none of the
+   gap's presses but on the handles: they took the gap's press beside an
+   embed, which chose that embed, where Notion's chooses the list (seen
+   2026-12-06 in Chrome 1440 in two tabs, a letter typed after going
+   nowhere). */
+.columnResize + .column .blockGroup:is([data-block-type="embed"], [data-block-type="inline_database"]):not(.column .blockGroup .blockGroup)::before {
+  display: none;
+}
+.columnResize + .column .blockRow:not(.column .blockRow .blockRow) > .gutter {
+  pointer-events: none;
+}
+.columnResize + .column .blockRow:not(.column .blockRow .blockRow) > .gutter > * {
+  pointer-events: auto;
+}
 .columnControls {
   position: absolute;
   top: -22px;

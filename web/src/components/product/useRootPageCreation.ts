@@ -11,7 +11,7 @@ import { closeAddPageWindow, openAddPageWindow } from "@/components/sidebar/addP
 import { makesPrivatePages } from "@/lib/privatePlaces";
 import { dropHeldTyping, holdTypingForNewPage, requestPageTitleFocus } from "@/lib/pageTitleFocus";
 import { authenticatedProductErrorMessage } from "@/lib/authenticatedProductErrors";
-import { inDesktopTab, openNewPageInNewDesktopTab } from "@/lib/desktopTabs";
+import { holdTypingForNewTab, inDesktopTab, letGoOfTypingForNewTab, openNewPageInNewDesktopTab } from "@/lib/desktopTabs";
 import { answerWaitMs } from "@/lib/serverAnswers";
 import { useStarterDatabaseSources } from "@/lib/starterDatabaseSources";
 
@@ -55,7 +55,7 @@ export function useRootPageCreation({ session, selectedWorkspace, setCreatingPag
       refused: () => void refreshPages().catch(() => undefined),
     });
     setData((current) => ({ ...current, pages: [...current.pages.filter(({ id }) => id !== creation.pageId), creation.page] }));
-    if (open === "tab") void ready.then((made) => { if (made && isCurrent()) openMade(creation.page, true); });
+    if (open === "tab") void ready.then((made) => { if (made && isCurrent()) openMade(creation.page, true); else letGoOfTypingForNewTab(); });
     else if (open === "here") openMade(creation.page, false);
     return { page: creation.page, ready };
   }
@@ -108,10 +108,10 @@ export function useRootPageCreation({ session, selectedWorkspace, setCreatingPag
     setCreatingPage(true);
     const asked = options.open === false || options.open === "asker";
     const newTab = Boolean(options.inNewTab) && !asked && !options.database && inDesktopTab();
-    // What is typed meanwhile goes to the title of a page opening here; one
-    // opening in a new tab takes what is typed there.
+    // What is typed meanwhile goes to the title of a page opening here, or
+    // of one opening in a new tab, which takes it from this tab (newTabTyping.ts).
     const opening = !asked && !options.database && !newTab;
-    if (opening) holdTypingForNewPage();
+    if (opening) holdTypingForNewPage(); else if (newTab) holdTypingForNewTab();
     let opened = false;
     // A server that doesn't answer doesn't keep the person waiting on it: they
     // pressed for a page and are typing its title (2026-11-05: nothing said
@@ -178,7 +178,7 @@ export function useRootPageCreation({ session, selectedWorkspace, setCreatingPag
       if (!isCurrent()) return null;
       if (!asked) {
         openMade(created, newTab);
-        opened = opening;
+        opened = opening || newTab;
       }
       return created;
     } catch (error) {
@@ -189,7 +189,7 @@ export function useRootPageCreation({ session, selectedWorkspace, setCreatingPag
     } finally {
       window.clearTimeout(giveUp);
       // A page not opened lets go of what was held for it.
-      if (opening && !opened) dropHeldTyping();
+      if ((opening || newTab) && !opened) dropHeldTyping();
       if (creating.current === context) creating.current = null;
       if (isCurrent()) setCreatingPage(false);
     }

@@ -56,6 +56,9 @@ type scheduledBackupSnapshotSource struct {
 	manifestSHA256 string
 	// What a restore asked for in the app shows of its progress, if any.
 	progress *backupProgress
+	// The server a restore in Settings brings it back to, as its
+	// snapshots name it (scheduled_backup_writer.go); none elsewhere.
+	writers scheduledBackupWriters
 }
 
 // openScheduledBackupSnapshot opens a snapshot folder on the server's own
@@ -91,7 +94,7 @@ func openScheduledBackupSnapshotWith(store scheduledBackupStore, root, snapshot,
 			return source, keysErr
 		}
 		if len(keys) == 0 {
-			return source, errScheduledBackupPassword
+			return source, scheduledBackupNotOpened(store, root, secret)
 		}
 		// Each key names the list its own way: the one whose list is there
 		// and opens sealed the snapshot.
@@ -109,7 +112,7 @@ func openScheduledBackupSnapshotWith(store scheduledBackupStore, root, snapshot,
 			}
 		}
 		if source.key == nil {
-			return source, errScheduledBackupPassword
+			return source, scheduledBackupNotOpened(store, root, secret)
 		}
 	}
 	if errors.Is(err, fs.ErrNotExist) {

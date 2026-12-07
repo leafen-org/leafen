@@ -8,7 +8,7 @@
   "keepRunningHelp": "关闭最后一个窗口时隐藏 Leafen 而不退出，以便命令搜索和对外服务继续进行。",
   "openAtLogin": "登录时打开",
   "openAtLoginHelp": "当这台计算机向其他设备提供其工作空间时，你登录后 Leafen 就会打开。",
-  "openAtLoginApproval": "在系统设置 → 通用 → 登录项中允许 Leafen。",
+  "openAtLoginApproval": "请在“系统设置”→“通用”→“登录项与扩展”中允许 Leafen。",
   "openAtLoginApprovalWindows": "在 Windows 设置 → 应用 → 启动中开启 Leafen。",
   "keepAwake": "提供服务时让这台计算机保持唤醒",
   "keepAwakeHelp": "在向其他设备提供其工作空间期间，这台计算机不会进入睡眠。显示器仍会关闭。",

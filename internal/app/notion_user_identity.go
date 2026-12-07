@@ -130,14 +130,29 @@ func notionPersonID(id string) string {
 const notionPersonSQLPrefix = "notion_user-"
 
 // notionPersonReferenceID is the ID a person reference names: one written as
-// a user:// link or as an SQL query's notion_user- value, or bare.
+// a user:// link or as an SQL query's notion_user- value, or bare; a link or
+// a bare ID with the email its reader writes after it ("user://ID/EMAIL", as
+// a comment's author and a person mention read) names the ID, so a person
+// is named back by the form the tools read them in.
 func notionPersonReferenceID(reference string) string {
 	reference = strings.TrimSpace(reference)
 	if rest, cut := strings.CutPrefix(reference, "user://"); cut {
-		return strings.TrimSpace(rest)
+		return notionPersonReferenceEmailCut(strings.TrimSpace(rest))
 	}
 	if rest, cut := strings.CutPrefix(reference, notionPersonSQLPrefix); cut {
 		return strings.TrimSpace(rest)
+	}
+	return notionPersonReferenceEmailCut(reference)
+}
+
+// notionPersonReferenceEmailCut is an ID without the email written after it,
+// "/" between — what follows the "/" holding an "@" and no other "/", as
+// Markdown's person address takes it (notionMarkdownPersonAddress); any
+// other reference as it is.
+func notionPersonReferenceEmailCut(reference string) string {
+	id, email, emailed := strings.Cut(reference, "/")
+	if emailed && strings.Contains(email, "@") && !strings.Contains(email, "/") {
+		return strings.TrimSpace(id)
 	}
 	return reference
 }

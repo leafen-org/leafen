@@ -117,7 +117,7 @@ export const ListViewRow = memo(function ListViewRow({ row, index, depth, hasChi
   const { readOnly, completion } = frame;
   const listCell = (property: DbProperty, key?: string) => (
     <CardValueTip key={key} name={property.name}><CardValuePress className={styles.listField} property={property} page={row}
-      environment={readOnly || locked ? undefined : frame.environment}>
+      environment={readOnly || locked ? undefined : frame.environment} shown={readOnly || locked}>
       {frame.ownValue?.(row.id, property.id) ?? <PropValue context={context} row={row} prop={property} interactive={false}
         onOpenPage={(pageId) => ways.openRow(pageId)} />}
     </CardValuePress></CardValueTip>

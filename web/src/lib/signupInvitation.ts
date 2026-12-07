@@ -32,6 +32,22 @@ export function readSignupInvitation(): string {
   }
 }
 
+const INVITATION_CUT = /(?:^#|&)invitation=(?:&|$)/u;
+
+/**
+ * Whether the address is an invite link that lost what follows its "#" — a
+ * workspace's or teamspace's /join with no key, or "#invitation=" with
+ * nothing after it — as a chat that keeps only the part before "#" pastes
+ * it. The key never reaches the server (it is after "#"), so only the page
+ * itself can tell. A link cut at the "#" of an email invitation leaves the
+ * server's bare address, which tells nothing.
+ */
+export function invitationLinkCut(): boolean {
+  if (typeof window === "undefined") return false;
+  const { pathname, hash } = window.location;
+  return INVITATION_CUT.test(hash) || (isJoinPath(pathname) && !readSignupInvitation());
+}
+
 /**
  * Whether an invitation opens as a page's or a person's — an email's, a
  * name's, or a guest invite link to pages — rather than as a workspace's or

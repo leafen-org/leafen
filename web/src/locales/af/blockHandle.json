@@ -42,6 +42,11 @@
     },
     "quoteSize": "Aanhalinggrootte",
     "quoteLarge": "Groot",
+    "clickEffect": "Klik-effek",
+    "clickEffects": {
+      "confetti": "Konfetti",
+      "none": "Geen"
+    },
     "turnIntoPage": "Skakel om na bladsy",
     "turnIntoInline": "Skakel om na inlyndatabasis",
     "turnIntoDatabase": "Skakel om na databasis",

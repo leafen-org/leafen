@@ -1084,6 +1084,9 @@
   "emailMissing": "Bu manzil endi ushbu hisobda mavjud emas.",
   "emailChanged": "Elektron pochta manzillaringiz boshqa joyda o‘zgargan. Ro‘yxatni hozirgi holatida tekshirib, so‘ng qayta urinib ko‘ring.",
   "emailAdded": "Elektron pochta manzili qo‘shildi!",
+  "emailUnverified": "Tasdiqlanmagan",
+  "emailProveDescription": "Bu manzil sizga tegishli ekanini tasdiqlash uchun yuborgan kodimizni kiriting.",
+  "emailVerified": "Elektron pochta manzili tasdiqlandi",
   "emailSendFailed": "Kodni yuborib bo‘lmadi. Serverda elektron pochta yuborish sozlanganligini tekshiring.",
   "emailUpdateFailed": "Elektron pochta manzillaringizni yangilab bo‘lmadi. Sahifani yangilang va qayta urinib ko‘ring.",
   "emailSecondaryPolicy": "Ruxsat etilgan ikkilamchi e-pochtalar",
@@ -2026,6 +2029,7 @@
       "placeHidden": "{{address}} (Docker tarmog‘idan tashqarida; haqiqiy manzil yashirilgan)",
       "placeUnknown": "noma’lum manzil",
       "effect": "U siz sifatida ishlaydi va Leafenda qila oladigan barcha ishlarni barcha ish maydonlaringizda bajarishi mumkin. Agar Leafenning “{{screen}}” bo‘limida undan oldin uzmasangiz, u {{date}}gacha ulangan holda qoladi.",
+      "effectGuest": "U sizning nomingizdan, mehmon sifatida ishlaydi: faqat sizga ulashilgan sahifalarda, u yerda qanchalik ruxsat bo‘lsa, shunchalik o‘qiydi va tahrirlaydi. {{date}} gacha ulanib turadi, agar avvalroq Leafenning “{{screen}}” bo‘limida uzmasangiz.",
       "own": "Faqat boshqa kompyuteringizda bu ulanishni o‘zingiz boshlagan bo‘lsangizgina ruxsat bering."
     },
     "connectorHint": "Claude (Moslashtirish → Konnektorlar → Qo‘shish → Maxsus konnektor qo‘shish) yoki ChatGPT (Plaginlar → + → Maxsus MCP server qo‘shish) dasturida shu manzil bilan konnektor qo‘shing, so‘ng Leafen so‘raganda tizimga kiring.",
@@ -2995,5 +2999,8 @@
   "auditSettingOthers_other": "{{count}} ta boshqa sozlama",
   "emailRemove": "Olib tashlash",
   "emailRemoved": "Email manzili olib tashlandi",
-  "auditOutwardConnectionsUpdate": "Tashqi ulanishlar yoqildi yoki o‘chirildi"
+  "auditOutwardConnectionsUpdate": "Tashqi ulanishlar yoqildi yoki o‘chirildi",
+  "auditCommercialLicenseUpdate": "Tijoriy litsenziya fayli o‘zgartirildi",
+  "auditCommercialLicenseRevokedUpdate": "Tijoriy litsenziya bekor qilinishi o‘zgartirildi",
+  "auditDetailRevoked": "Bekor qilingan: {{value}}"
 }

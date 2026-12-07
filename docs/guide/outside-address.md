@@ -151,7 +151,8 @@ router's admin page shows with your public IP (the one a "what is my IP" page
 shows): if they differ, a modem or another router is in front (double NAT) or
 your carrier shares one IP among its customers (CGNAT), and a port forward on
 your router alone isn't reached from outside — forward on the modem too or put
-it in bridge mode, and with CGNAT use Tailscale or your own Cloudflare tunnel.
+it in bridge mode, and with CGNAT use Tailscale or your own Cloudflare tunnel
+(where Tailscale can't be used, the tunnel or a small VPS with frp).
 
 For the server to take HTTPS itself with a certificate you have, run
 `leafen address --address https://wiki.example.com --cert chain.pem --key key.pem --port 443`.

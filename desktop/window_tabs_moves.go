@@ -2,8 +2,6 @@
 
 package main
 
-import "encoding/json"
-
 // What the person does to tabs beyond opening, showing and closing them
 // (window_tabs.go): open again what was closed, reorder, pin, duplicate,
 // and take a tab to another window or a new one.
@@ -139,6 +137,13 @@ func (t *windowTabs) pin(frame *tabFrame, tab *appTab, pinned bool) {
 func (t *windowTabs) duplicate(frame *tabFrame, tab *appTab) {
 	copied := t.newTab(tab.path)
 	copied.title, copied.icon, copied.pinned, copied.signIn = tab.title, tab.icon, tab.pinned, tab.signIn
+	// The strip draws the copy with its page's sidebar from the start, as
+	// Notion's tab bar, not the window's last told while the copy's page
+	// starts.
+	if tab.sidebar != nil {
+		told := *tab.sidebar
+		copied.sidebar = &told
+	}
 	frame.insertAt(copied, frame.index(tab)+1)
 	if tab.group != nil && !copied.pinned {
 		t.setTabsGroup(frame, []*appTab{copied}, tab.group)
@@ -169,6 +174,7 @@ func (t *windowTabs) moveTab(from *tabFrame, tab *appTab, to *tabFrame, at int, 
 	if tab.window != nil {
 		releaseTabView(tab.window)
 		tab.host = nil
+		t.viewLeft(from, tab)
 	}
 	if to == nil {
 		t.openFrame([]*appTab{tab}, tab, &savedFrame{At: point, From: from.window}, true)
@@ -180,20 +186,12 @@ func (t *windowTabs) moveTab(from *tabFrame, tab *appTab, to *tabFrame, at int, 
 	t.focusFrame(to)
 }
 
-// dropOutside takes a tab let go out of its window's strip: into another
-// window's strip under the pointer, at the place that strip finds there
-// (tab_strip.js's take, which says "insert"), or else into a new window of
-// its own there — a window's only tab only into another's strip.
+// dropOutside takes a tab the system dropped nowhere: it stays where it
+// was (stays), or else leaves its window for a new one of its own there — a
+// window's only tab stays.
 func (t *windowTabs) dropOutside(from *tabFrame, tab *appTab, x, y int) {
-	for _, to := range t.frames {
-		if to == from || to.window == nil || !to.adopted {
-			continue
-		}
-		if at, ok := stripPointIn(to.window, x, y); ok {
-			carried, _ := json.Marshal(map[string]any{"id": tab.id, "from": from.window.Name(), "x": at})
-			to.window.ExecJS("window.leafenStrip&&leafenStrip.take(" + string(carried) + ")")
-			return
-		}
+	if t.stays(from, x, y) {
+		return
 	}
 	t.moveTab(from, tab, nil, from.index(tab), &[2]int{x, y})
 }
@@ -247,6 +245,7 @@ func (t *windowTabs) moveGroupTo(from *tabFrame, group *tabGroup, to *tabFrame, 
 		if tab.window != nil {
 			releaseTabView(tab.window)
 			tab.host = nil
+			t.viewLeft(from, tab)
 		}
 	}
 	t.dropEmptyGroups(from)
@@ -270,20 +269,43 @@ func (t *windowTabs) moveGroupTo(from *tabFrame, group *tabGroup, to *tabFrame, 
 	t.focusFrame(to)
 }
 
-// dropGroupOutside takes a group let go out of its window's strip: into
-// another window's strip under the pointer, at the place that strip finds
-// there (tab_strip.js's takeGroup, which says "insert-group"), or else into
-// a new window of its own there.
+// dropGroupOutside takes a group the system dropped nowhere: it stays
+// where it was (stays), or else leaves its window for a new one of its own
+// there.
 func (t *windowTabs) dropGroupOutside(from *tabFrame, group *tabGroup, x, y int) {
-	for _, to := range t.frames {
-		if to == from || to.window == nil || !to.adopted {
-			continue
-		}
-		if at, ok := stripPointIn(to.window, x, y); ok {
-			carried, _ := json.Marshal(map[string]any{"id": group.id, "from": from.window.Name(), "x": at})
-			to.window.ExecJS("window.leafenStrip&&leafenStrip.takeGroup(" + string(carried) + ")")
-			return
-		}
+	if t.stays(from, x, y) {
+		return
 	}
 	t.moveGroupTo(from, group, nil, 0, &[2]int{x, y})
+}
+
+// ownStripMargin is how far around its own window's strip a tab or a group
+// the system dropped nowhere still stays, as Notion's app's 10.
+const ownStripMargin = 10
+
+// stays says a tab or a group the system dropped nowhere stays where it
+// was, as Notion's app keeps a tab (its shouldAbortCreatingNewWindowFromTab):
+// let go over a window's strip — its own also within 10 points around it —
+// where a strip takes whatever is let go on it itself, so only a drag
+// called off (Escape) ends there with nothing dropped. The windows are seen
+// front first and the first one the point is on decides: over its page the
+// tab leaves for a new window there.
+func (t *windowTabs) stays(from *tabFrame, x, y int) bool {
+	for _, frame := range t.frames {
+		if frame.window == nil || !frame.adopted {
+			continue
+		}
+		margin := 0
+		if frame == from {
+			margin = ownStripMargin
+		}
+		onStrip, onWindow := stripPointIn(frame.window, x, y, margin)
+		if onStrip {
+			return true
+		}
+		if onWindow {
+			return false
+		}
+	}
+	return false
 }

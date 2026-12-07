@@ -48,7 +48,7 @@ export function FloatingPageOutline({ adapter }: { adapter:NativeEditorGraphAdap
   const skipFocusOpen = useRef(false);
   const [open,setOpen] = useState(false);
   const [position,setPosition] = useState({right:24,top:160,visible:false});
-  const {headings,activeId,jump} = usePageOutlineNavigation(adapter,host);
+  const {headings,activeId,jump} = usePageOutlineNavigation(adapter,host,2);
   // Fewer than two headings show none: there is nothing to place. Where it
   // stands doesn't change with how many there are: a heading made or pasted
   // laid out the page it had just changed to place it again, inside the

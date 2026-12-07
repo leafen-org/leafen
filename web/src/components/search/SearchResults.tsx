@@ -27,6 +27,7 @@ import { searchRowTitled } from "./searchRowTitle";
 import type { ListState } from "react-stately";
 import controls from "./SearchControls.module.css";
 import styles from "./SearchDialog.module.css";
+import { ownWords } from "@/lib/textDirection";
 
 // How near the list's end, in pixels, its scrolling reads the next results.
 const READ_ON_DISTANCE = 240;
@@ -243,8 +244,8 @@ export function SearchResults({
               const editor = searchEditorName(hit.page, actors, reader);
               const edited = searchEditedTime(hit.page.updatedAt, now, (key, options) => String(t(key, options)), activeDateLocale());
               // A page leading the results shows no line, its title marking the words it answered by (searchLead.ts);
-              // another's marks the letters the last of several words typed starts a word with (searchTitleTypedStart).
-              const titleMarks: SearchMarkStarts = hit.lead ? { lead: true } : { typedStart: searchTitleTypedStart(query) };
+              // another's marks the letters the last of several words typed starts a word with, beside another held whole (searchTitleTypedStart).
+              const titleMarks = (text: string): SearchMarkStarts => hit.lead ? { lead: true } : { typedStart: searchTitleTypedStart(query, text) };
               const line = hit.lead ? "" : searchPreviewLine(hit.preview, query);
               const lineMarks = line ? searchLineQuery(query, line, hit.page.title, placeText(place)) : null;
               // A page found by a file block's name shows the name as its line,
@@ -259,7 +260,7 @@ export function SearchResults({
                   <span className={styles.resultText}>
                     <span {...labelProps} className={styles.resultTitle}>
                       {hit.source ? <SearchSourceTitle hit={hit} source={hit.source} /> : <span className={styles.resultTitleText}>
-                        <PageTitleText page={searchRowTitled(hit.page)} drawText={(text) => <HighlightedText text={text} query={query} strong starts={titleMarks} />} /></span>}
+                        <PageTitleText page={searchRowTitled(hit.page)} drawText={(text) => <HighlightedText text={text} query={query} strong starts={titleMarks(text)} />} /></span>}
                       {archivedTeamspaceIds?.size && archivedTeamspaceIds.has(teamspaceIdAt(hit.page, (id) => pagesById[id]))
                         ? <SearchArchivedMark /> : null}
                       {/* A favorite has no mark of its own here, as Notion's rows (seen 2026-11-11, 2026-11-14). */}
@@ -288,12 +289,12 @@ export function SearchResults({
                     {/* A line found in a document's words names its file (2026-10-16). */}
                     {inFile && hit.file ? (
                       <span className={styles.resultFile} data-search-file>
-                        <FileText size="small" aria-hidden="true" /><span>{hit.file.name}</span>
+                        <FileText size="small" aria-hidden="true" /><span {...ownWords()}>{hit.file.name}</span>
                       </span>
                     ) : null}
                     {line && lineMarks ? (
                       <span className={styles.resultPreview}>
-                        <HighlightedText text={line} query={lineMarks.query} starts={{ typedStart: lineMarks.typedStart }} />
+                        <HighlightedText text={line} query={lineMarks.query} starts={{ typedStart: lineMarks.typedStart, typedAfter: lineMarks.typedAfter }} />
                       </span>
                     ) : null}
                     {/* A page whose documents search reads only in part says so. */}

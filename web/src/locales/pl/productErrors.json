@@ -651,6 +651,20 @@
         "uncertainEffect": "Leafen nie może potwierdzić, czy zmiana została zapisana.",
         "stateCheckAction": "Przed ponowną zmianą wczytaj ustawienie, aby sprawdzić, czy połączenia zewnętrzne są włączone."
       }
+    },
+    "administratorCommercialLicense": {
+      "read": {
+        "operation": "Wczytaj licencję komercyjną",
+        "deniedEffect": "Licencja komercyjna nie została wczytana; niczego nie zmieniono.",
+        "uncertainEffect": "Leafen nie może potwierdzić, który plik licencji znajduje się na tym serwerze.",
+        "stateCheckAction": "Wczytaj licencję ponownie przed jej zmianą."
+      },
+      "save": {
+        "operation": "Dodaj, zamień, usuń lub sprawdź plik licencji",
+        "deniedEffect": "Plik licencji pozostał bez zmian.",
+        "uncertainEffect": "Leafen nie może potwierdzić, czy zmiana została zapisana.",
+        "stateCheckAction": "Wczytaj licencję ponownie, aby zobaczyć obecnie obowiązujący plik, zanim spróbujesz jeszcze raz."
+      }
     }
   },
   "correctable": {

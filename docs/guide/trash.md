@@ -84,9 +84,12 @@ is released.
   would move); `notion-delete-databases` does the same for databases.
 - `notion-restore-pages` brings pages or databases back to where they were,
   as the trash's **Restore** does.
-- The native API lists and restores a workspace's deleted pages:
-  `GET /api/leafen/v1/workspaces/{workspaceId}/deleted-pages` and
-  `POST /api/leafen/v1/workspaces/{workspaceId}/deleted-pages/{pageId}/recover`.
+- The native API lists a workspace's deleted pages with
+  `GET /api/leafen/v1/workspaces/{workspaceId}/deleted-pages`. Bringing one
+  back takes two steps, as **Restore** in Settings does both:
+  `POST /api/leafen/v1/workspaces/{workspaceId}/deleted-pages/{pageId}/recover`
+  only puts it back in the trash, for 30 days there again, and
+  `notion-restore-pages` then brings it out of the trash to where it was.
 - See the [MCP reference](../../MCP.md).
 
 ## Differences from Notion

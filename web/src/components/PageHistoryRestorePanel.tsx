@@ -8,10 +8,11 @@ import type { PageHistoryDatabase } from "@/pageHistoryWire.generated";
 import type { Page } from "@/types";
 import { PageHistoryRestoreCards } from "./PageHistoryRestoreCards";
 import styles from "./PageHistoryRestorePanel.module.css";
-import { useOverlayLayer } from "@/lib/overlayLayer";
+import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { untitledPageDisplayTitle } from "../lib/pageTitle";
 import { plainTitleOf } from "@/lib/closedMentions";
 import { dataSourceDisplayTitle } from "./editor/databaseTitles";
+import { ownWords } from "@/lib/textDirection";
 
 // Notion lists its comments and reactions as restored, and its restore
 // removes those added after the version; Leafen's keeps every comment and
@@ -139,7 +140,7 @@ export function PageHistoryRestorePanel({
 
   return (
     <div className={styles.historyRestoreLayer} style={{ zIndex }}>
-      <div className={styles.historyRestoreBackdrop} onClick={onClose} aria-hidden="true" />
+      <Backdrop className={styles.historyRestoreBackdrop} onClick={onClose} />
       <div
         ref={panelRef}
         className={styles.historyRestorePanel}
@@ -225,7 +226,7 @@ export function PageHistoryRestorePanel({
                       {listed.map((entry) => (
                         <li key={entry.key}>
                           <DatabaseCylinderIcon size="regular" aria-hidden="true" />
-                          <span>{entry.title}</span>
+                          <span {...ownWords()}>{entry.title}</span>
                         </li>
                       ))}
                     </ul> : null}

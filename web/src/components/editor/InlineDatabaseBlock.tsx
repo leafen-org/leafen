@@ -1,4 +1,5 @@
 import { Suspense, useContext, useEffect, useState } from "react";
+import { databaseEditableAlone, databaseEditsContentOnly } from "@/lib/databaseEditableAlone";
 import { useSidebarLayout } from "@/components/shell/AppShell";
 import { lazyScreen, withLoadDeadline } from "@/lib/lazyScreen";
 import { DatabaseCommentAccessContext } from "@/components/database/cellCommentsContext";
@@ -17,6 +18,7 @@ import { usePageBusy } from "@/lib/pageBusy";
 import { databaseBlockMembers, databaseNamingSourceIds, databaseViewBlock } from "@/lib/nativeDataSourceManagement";
 import type { BlockItemProps } from "./editorRuntimeTypes";
 import { blockItemText } from "./blockItemLabels";
+import { LinkedSourceNoAccess } from "./LinkedSourceNoAccess";
 import { useShareInlineDatabaseAlone } from "./inlineDatabaseAlone";
 import { SuggestingModeContext } from "./suggestingMode";
 
@@ -122,7 +124,12 @@ export function InlineDatabaseBlock({ block, props }: { block: GraphBlock; props
   // cells and menus take edits at once, as Notion's (seen 2026-11-13: a cell
   // typed in while suggesting changed for all, ⌘/ and "⋯" on a row opened
   // their full menus).
-  const readOnly = adapter.readOnly && !adapter.database.writableWhileSuggesting;
+  // One shared with a reader of the page on its own to edit takes their edits, the page around it read only for them.
+  const sharedToEdit = adapter.database.sharedWritable === true && databaseEditableAlone(adapter.graph, { blockId: block.id });
+  // Shared to edit its content alone, its structure stays as it is: a locked database's.
+  const contentOnly = sharedToEdit && databaseEditsContentOnly(adapter.graph, block.id);
+  const readOnly = adapter.readOnly && !adapter.database.writableWhileSuggesting && !sharedToEdit;
+  const commentable = (adapter.database.canComment ?? !readOnly) || sharedToEdit;
   const { memberIds, views, dashboardWidgets } = inlineDatabaseViews(adapter.graph, block);
   // A copy's top shows its body before its own databases are copied into it
   // (page_duplication_top_first.go): one still to come says it is coming, as
@@ -170,7 +177,8 @@ export function InlineDatabaseBlock({ block, props }: { block: GraphBlock; props
   const rows = ofDataSource(adapter.graph.rows, dataSourceId);
   const titleProperty = properties.find((candidate) => candidate.type === "title");
   // Opened alone, its page's "⋯" menu works on it, not on the page holding it.
-  useShareInlineDatabaseAlone(adapter, block, { alone, views: databaseViewBlock(block, adapter.graph.views), dataSourceId: dataSourceId ?? "", title: titleSource?.title ?? "" });
+  useShareInlineDatabaseAlone(adapter, block, { alone, views: databaseViewBlock(block, adapter.graph.views), dataSourceId: dataSourceId ?? "",
+    title: titleSource?.title ?? "", sharedToEdit, contentOnly });
   // A linked view whose source left everyone's sight, in its 30 days after a
   // permanent deletion or gone for good, is an empty link: its views wait for
   // a source as a linked view not yet linked does, and it moves, goes and
@@ -187,6 +195,14 @@ export function InlineDatabaseBlock({ block, props }: { block: GraphBlock; props
         onSelect={(view) => viewAdapter.selectView(block, view)}
         onDeleteView={(view) => void viewAdapter.deleteView(view, () => true)}
         onConnect={() => requestDatabaseStartPanel(block.id, { link: true })} /></Suspense></>;
+  }
+  // A linked view whose source the read left out — one the reader may not
+  // see — shows its tabs and says they have no access to it, asking for the
+  // source when someone signed in reads, as Notion's (LinkedSourceNoAccess).
+  if (!source && !copying && block.content.linkedDatabaseSource === true) {
+    const sourceAddress = databaseBlockMembers(block).linked.find((member) => member.dataSourceId === dataSourceId)?.sourceContainerId ?? "";
+    return <LinkedSourceNoAccess view={activeView} views={views} session={adapter.session} sourceAddress={sourceAddress}
+      onSelect={adapter.database.databaseViewAdapter ? (view) => adapter.database.databaseViewAdapter?.selectView(block, view) : undefined} />;
   }
   if (!source || !titleSource || !activeView || !titleProperty || !adapter.database.databaseViewAdapter) {
     return <div data-inline-database-missing role={copying ? "status" : undefined}>{blockItemText(copying ? "database.copying" : "database.unavailable")}</div>;
@@ -247,7 +263,7 @@ export function InlineDatabaseBlock({ block, props }: { block: GraphBlock; props
           onTitleChange: (title) => viewAdapter.changeTitle(source, title),
           onIconChange: (icon, iconType) => viewAdapter.changeIcon(source, { icon, iconType }) }} /></Suspense></>;
   }
-  return <>{start}<DatabaseCommentAccessContext.Provider value={adapter.database.canComment ?? !readOnly}><Suspense fallback={<div data-inline-database-loading aria-busy="true" contentEditable={false}
+  return <>{start}<DatabaseCommentAccessContext.Provider value={commentable}><Suspense fallback={<div data-inline-database-loading aria-busy="true" contentEditable={false}
     style={{ minHeight: 120 }} />}><InlineDatabase block={block} source={source} titleSource={titleSource} dataSources={adapter.graph.dataSources}
     filterGraph={graphReadBy(adapter.graph,
       [...memberIds, ...views.map((view) => view.dataSourceId), ...dashboardWidgets.map((view) => view.dataSourceId)])}
@@ -257,7 +273,7 @@ export function InlineDatabaseBlock({ block, props }: { block: GraphBlock; props
     pageId={adapter.pageId} workspaceId={adapter.workspaceId} session={adapter.session}
     formService={adapter.database.formService} onAddProperty={adapter.database.onAddProperty}
     onConfiguredView={adapter.database.onConfiguredView} readOnly={readOnly} lockableUnderPageLock={readOnly && adapter.database.lockableUnderPageLock === true}
-    structureLocked={adapter.database.structureLocked} staticReadOnlySemantics={staticReadOnlySemantics}
+    structureLocked={adapter.database.structureLocked || contentOnly} staticReadOnlySemantics={staticReadOnlySemantics}
     configurationReady={!adapter.database.pendingToolbarDataSourceIds.has(source.id)}
     fullPageHref={adapter.fixedBody || staticReadOnlySemantics || !adapter.session
       ? undefined : inlineDatabaseFullPageHref(adapter.pageId, block.id, activeView.id)}

@@ -30,7 +30,7 @@ export type TimelineGroupActions = {
 
 /** A new bar's lane where rows may be made (TimelineCreateLane), a group's made in it. */
 export type TimelineNewBarLane = { dayWidth: number; rangeDays: number; columns: number; cover: number; label: string;
-  onCreate(first: number, columns: number, groupKey?: string): void; onPoint?(first: number | null, last: number): void };
+  onCreate(first: number, columns: number, groupKey?: string, after?: string): void; onPoint?(first: number | null, last: number): void };
 
 /**
  * A grouped timeline's lanes without its table, as Notion's (seen 2026-11-01
@@ -51,8 +51,8 @@ export function TimelineGroupLanes({ groups, addLanes, newGroupLane, onToggle, a
   return <>
     {table ? null : groups.map(group => <TimelineGroupLaneHeader key={group.key} group={group} onToggle={onToggle} actions={actions} />)}
     {addLanes.map(add => add.more ? table ? null : <TimelineGroupMoreLane key={`more:${add.key}`} add={add} actions={actions} />
-      : newBar ? <TimelineCreateLane key={add.key} {...newBar} lane={add.lane} labelled={!table}
-      onCreate={(first, columns) => newBar.onCreate(first, columns, add.key)} />
+      : newBar ? <TimelineCreateLane key={add.key} {...newBar} lane={add.lane} labelled={!table} linked
+      onCreate={(first, columns, after) => newBar.onCreate(first, columns, add.key, after)} />
       : table ? null : <TimelineGroupAddLane key={add.key} add={add} actions={actions} />)}
     {newGroupLane !== undefined && !table ? <TimelineNewGroupLane lane={newGroupLane} actions={actions} /> : null}
   </>;

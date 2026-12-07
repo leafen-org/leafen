@@ -9,7 +9,9 @@ import { placeAround, popoverPlacementStyle, popoverRectOf, type PopoverRect, us
 import type { FormAudience } from "@/lib/types";
 import { loadSession } from "@/lib/authSessionStore";
 import { LocalAddressHint } from "@/components/product/LocalAddressHint";
+import { phoneScreen } from "@/lib/screenKind";
 import { useFormPublishing } from "./useFormPublishing";
+import { FormSharePhoneSheet } from "./FormSharePhoneSheet";
 import styles from "./FormView.module.css";
 import own from "./FormShareMenu.module.css";
 
@@ -25,18 +27,9 @@ export const submitterAccessLabels: Record<FormSubmitterAccess, string> = {
 
 const AUDIENCES: FormAudience[] = ["workspace", "web", "none"];
 
-type Choice<T extends string> = { value: T; label: string; tag?: { text: string; tone: "public" | "private" }; disabled?: boolean };
+export type Choice<T extends string> = { value: T; label: string; tag?: { text: string; tone: "public" | "private" }; disabled?: boolean };
 
-/**
- * "양식 공유", as the builder's bar and its "변경" open it, Notion's (seen
- * 2026-11-03): 480 wide under the button, "작성 가능한 사용자 ›" and
- * "제출물 사용 권한 ›" rows naming their choice in grey, each opening its
- * list under it, then the form's link beside "폼 링크 복사하기".
- */
-export function FormShareMenu({
-  anchor, pageId, audience, anonymous, submitterAccess, webDisabled, canCopy, saving, link, workspaceName, status, error,
-  onAudience, onAnonymous, onSubmitterAccess, onCopy, onClose,
-}: {
+export type FormShareMenuProps = {
   anchor: RefObject<HTMLElement | null>;
   /** The form's page, whose share window says whether it may go on the web. */
   pageId: string;
@@ -57,16 +50,26 @@ export function FormShareMenu({
   onSubmitterAccess: (access: FormSubmitterAccess) => void;
   onCopy: () => void;
   onClose: () => void;
-}) {
+};
+
+/**
+ * "양식 공유", as the builder's bar and its "변경" open it: on a phone Notion's
+ * bottom sheet (FormSharePhoneSheet), elsewhere — a tablet's touch screen too —
+ * the window under the button (FormSharePopover).
+ */
+export function FormShareMenu(props: FormShareMenuProps) {
+  const choices = useFormShareChoices(props);
+  return phoneScreen() ? <FormSharePhoneSheet {...props} choices={choices} /> : <FormSharePopover {...props} choices={choices} />;
+}
+
+export type FormShareChoices = ReturnType<typeof useFormShareChoices>;
+
+/** Who may fill the form and what its respondents may do, as both shapes of "양식 공유" name and offer them. */
+function useFormShareChoices({ pageId, workspaceName, webDisabled }: Pick<FormShareMenuProps, "pageId" | "workspaceName" | "webDisabled">) {
   const { t } = useTranslation("formView");
   // The account signed in here, whose being the server's administrator offers outside access.
   const [session] = useState(loadSession);
   const publishing = useFormPublishing(session, pageId);
-  const menu = useRef<HTMLDivElement>(null);
-  const [open, setOpen] = useState<{ list: "audience" | "access"; anchor: PopoverRect } | null>(null);
-  const place = usePopoverPlacement(menu, (size, viewport) => placeAround(
-    popoverRectOf(anchor.current) ?? { top: 0, bottom: 0, left: 0, right: 0 }, size, viewport, { gap: 8 }),
-  [anchor], undefined, { kind: "menu", onEscape: onClose, onOutsidePress: onClose, inside: () => [anchor.current] });
   const audienceLabel = (value: FormAudience) => value === "workspace"
     ? workspaceName ? t("audienceWorkspaceNamed", { workspace: workspaceName }) : t("audienceWorkspace")
     : t(value === "web" ? "audienceWeb" : "audienceNone");
@@ -76,6 +79,26 @@ export function FormShareMenu({
   }));
   const accesses: Choice<FormSubmitterAccess>[] = Object.values(formSubmitterAccesses)
     .map((value) => ({ value, label: t(submitterAccessLabels[value].replace("formView:", "")) }));
+  return { session, publishing, audienceLabel, audiences, accesses };
+}
+
+/**
+ * "양식 공유" as a window, Notion's (seen 2026-11-03): 480 wide under the
+ * button, "작성 가능한 사용자 ›" and "제출물 사용 권한 ›" rows naming their
+ * choice in grey, each opening its list under it, then the form's link beside
+ * "폼 링크 복사하기".
+ */
+function FormSharePopover({
+  anchor, audience, anonymous, submitterAccess, webDisabled, canCopy, saving, link, status, error,
+  onAudience, onAnonymous, onSubmitterAccess, onCopy, onClose, choices,
+}: FormShareMenuProps & { choices: FormShareChoices }) {
+  const { t } = useTranslation("formView");
+  const { session, publishing, audienceLabel, audiences, accesses } = choices;
+  const menu = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState<{ list: "audience" | "access"; anchor: PopoverRect } | null>(null);
+  const place = usePopoverPlacement(menu, (size, viewport) => placeAround(
+    popoverRectOf(anchor.current) ?? { top: 0, bottom: 0, left: 0, right: 0 }, size, viewport, { gap: 8 }),
+  [anchor], undefined, { kind: "menu", onEscape: onClose, onOutsidePress: onClose, inside: () => [anchor.current] });
   // A held row reads as the others but opens nothing, as Notion's while answers are anonymous.
   const row = (list: "audience" | "access", icon: React.ReactNode, label: string, value: string, disabled = false, held = false) => (
     <button type="button" className={styles.shareRow} aria-haspopup="menu" aria-expanded={open?.list === list} disabled={disabled}

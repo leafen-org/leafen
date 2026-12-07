@@ -77,8 +77,11 @@
   },
   "update": {
     "noConnection": "Kon de updateserver niet bereiken. Controleer je internetverbinding en probeer het even later opnieuw.",
+    "checkFailed": "Kon niet controleren of er een nieuwe versie is. De updateserver heeft geen antwoord gestuurd dat deze app kan gebruiken. Probeer het iets later opnieuw.",
     "latest": "Deze versie van Leafen is de nieuwste.",
     "downloading": "Er wordt op de achtergrond een nieuwere versie van Leafen gedownload. Zodra deze klaar is, kun je via het app-menu opnieuw starten om deze te gebruiken.",
+    "moveToApplications": "Leafen dat je opent vanuit de schijfkopie of vanaf de downloadlocatie kan zichzelf niet bijwerken. Verplaats het naar de map Programma's en open het opnieuw.",
+    "folderLocked": "Deze gebruiker kan de map waarin Leafen staat niet wijzigen, dus de app kan zichzelf niet bijwerken. Download de nieuwe versie en vervang Leafen in Programma's daarmee.",
     "available": "Er is een nieuwe versie van Leafen beschikbaar. Werk deze bij via de Microsoft Store of download de nieuwe zip.",
     "openDownloadPage": "De downloadpagina openen?"
   },
@@ -96,6 +99,7 @@
   },
   "tabs": {
     "newTab": "Nieuw tabblad",
+    "newTabTip": "Nieuw tabblad",
     "back": "Terug",
     "forward": "Vooruit",
     "openSidebar": "Zijbalk openen",

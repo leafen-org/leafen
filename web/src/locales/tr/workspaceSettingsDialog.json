@@ -1084,6 +1084,9 @@
   "emailMissing": "Bu adres artık bu hesapta değil.",
   "emailChanged": "E-posta adresleriniz başka bir yerden değiştirildi. Listenin şu anki hâlini kontrol edip tekrar deneyin.",
   "emailAdded": "E-posta adresi eklendi!",
+  "emailUnverified": "Doğrulanmadı",
+  "emailProveDescription": "Adresin size ait olduğunu doğrulamak için gönderdiğimiz kodu girin.",
+  "emailVerified": "E-posta adresi doğrulandı.",
   "emailSendFailed": "Kod gönderilemedi. Sunucuda e-posta gönderiminin yapılandırıldığından emin olun.",
   "emailUpdateFailed": "E-posta adresleriniz güncellenemedi. Sayfayı yenileyip tekrar deneyin.",
   "emailSecondaryPolicy": "İzin verilen ikincil e-postalar",
@@ -2026,6 +2029,7 @@
       "placeHidden": "{{address}} (Docker ağının ötesinde; gerçek adres gizli)",
       "placeUnknown": "bilinmeyen bir adres",
       "effect": "Sizin olarak çalışır ve tüm çalışma alanlarınızda Leafen'de yapabildiğiniz her şeyi yapabilir. Leafen'in “{{screen}}” bölümünde daha erken bağlantısını kesmediğiniz sürece {{date}} tarihine kadar bağlı kalır.",
+      "effectGuest": "Sizin adınıza, bir konuk olarak çalışır: yalnızca sizinle paylaşılan sayfalarda, orada izin verdiğiniz ölçüde okur ve düzenler. {{date}} tarihine kadar ya da daha erken Leafen’in “{{screen}}” bölümünden bağlantıyı kesene kadar bağlı kalır.",
       "own": "Bu bağlantıyı diğer bilgisayarınızda kendiniz başlattıysanız izin verin."
     },
     "connectorHint": "Claude'da (Özelleştir → Bağlayıcılar → Ekle → Özel bağlayıcı ekle) veya ChatGPT'de (Eklentiler → + → Özel MCP sunucusu ekle) bu adresle bir bağlayıcı ekleyin, ardından Leafen sizden istediğinde giriş yapın.",
@@ -2995,5 +2999,8 @@
   "auditSettingOthers_other": "{{count}} diğer ayar",
   "emailRemove": "Kaldır",
   "emailRemoved": "E-posta adresi kaldırıldı",
-  "auditOutwardConnectionsUpdate": "Dış bağlantılar açıldı veya kapatıldı"
+  "auditOutwardConnectionsUpdate": "Dış bağlantılar açıldı veya kapatıldı",
+  "auditCommercialLicenseUpdate": "Ticari lisans dosyası değişti",
+  "auditCommercialLicenseRevokedUpdate": "Ticari lisans iptal durumu değişti",
+  "auditDetailRevoked": "İptal: {{value}}"
 }

@@ -66,6 +66,9 @@ var mcpToolScopes = map[string]userKeyScope{
 	"leafen_server_version": userKeyScopeRead, "leafen_catalog": userKeyScopeRead,
 	// Drafting a bug report changes nothing; the agent posts it on GitHub.
 	"leafen_bug_report": userKeyScopeRead,
+	// The license's facts and this server's file are any connection's to read;
+	// putting a file in is the administration's own operation.
+	"leafen_commercial_license": userKeyScopeRead,
 	// Another agent's connection is the person's own, as its key's making is.
 	"leafen_connection_requests": userKeyScopeAdmin,
 	// A browser signed in as the person is the person's own, as a device code is.

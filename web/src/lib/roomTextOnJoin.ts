@@ -1,6 +1,7 @@
 import * as Y from "yjs";
 import type { WebsocketProvider } from "y-websocket";
 import { announcedGraphCursor } from "./graphCursorWord";
+import { applyHeardText } from "./heardTextApply";
 import { holdWordsBehindBlocks } from "./roomWordsBehindBlocks";
 
 // The longest the room's text waits, as a connection opens, for the page's blocks.
@@ -61,7 +62,7 @@ export function holdRoomTextOnJoin(provider: WebsocketProvider, document: Y.Doc,
     // What is of the words held goes in with them.
     const updates = held.filter((update) => !words.take(update));
     held = [];
-    if (updates.length) Y.applyUpdate(document, updates.length === 1 ? updates[0] : Y.mergeUpdates(updates), provider);
+    if (updates.length) applyHeardText(document, updates.length === 1 ? updates[0] : Y.mergeUpdates(updates), provider);
   };
   const shown = () => {
     if (joining && joinedAt !== null && shownAt() >= joinedAt) release();
@@ -69,20 +70,23 @@ export function holdRoomTextOnJoin(provider: WebsocketProvider, document: Y.Doc,
   };
   handlers[MESSAGE_SYNC] = (encoder, decoder, room, emitSynced, messageType) => {
     const start = decoder.pos;
-    const kind = joining || words.holding() ? readVarUint(decoder) : -1;
+    const kind = readVarUint(decoder);
     if (kind !== SYNC_STEP_2 && kind !== SYNC_UPDATE) {
       decoder.pos = start;
       handle(encoder, decoder, room, emitSynced, messageType);
       return;
     }
-    if (!joining) {
-      // An update of the words held waits with them; any other goes in.
-      if (kind === SYNC_UPDATE && words.take(readVarUint8Array(decoder))) return;
-      decoder.pos = start;
-      handle(encoder, decoder, room, emitSynced, messageType);
-      return;
+    const update = readVarUint8Array(decoder);
+    if (joining) held.push(update);
+    // An update of the words held waits with them; any other goes in as it came (lib/heardTextApply.ts), as
+    // y-protocols' own reading would put it in, an error in it or its listeners written down and let pass.
+    else if (kind === SYNC_STEP_2 || !words.take(update)) {
+      try {
+        applyHeardText(document, update, room);
+      } catch (error) {
+        console.error("Caught error while handling a Yjs update", error);
+      }
     }
-    held.push(readVarUint8Array(decoder));
     // Synced all the same: what follows the sync goes on (a return reads the page again).
     if (emitSynced && kind === SYNC_STEP_2 && !room.synced) room.synced = true;
   };

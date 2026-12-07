@@ -18,6 +18,8 @@
     "storeSecurity": "Ya está disponible una actualización de seguridad, Leafen {{version}}. Cuando llegue a {{store}}, la tienda actualizará esta app.",
     "openStore": "Abrir {{store}}",
     "rolledBack": "Leafen {{version}} no se inició, así que la app volvió a la versión anterior y a los datos de antes de la actualización.",
+    "moveToApplications": "Leafen {{version}} ya está disponible. Leafen abierto desde su imagen de disco o desde la descarga no puede actualizarse solo: muévelo a la carpeta Aplicaciones y vuelve a abrirlo.",
+    "folderLocked": "Leafen {{version}} ya está disponible. Este usuario no puede cambiar la carpeta en la que está Leafen, así que descarga la nueva versión y reemplázala.",
     "dismiss": "Descartar"
   },
   "serverKeyChanged": {
@@ -103,6 +105,8 @@
     "damagedBody": "Su base de datos no se abre.",
     "diskFullTitle": "El disco está lleno",
     "diskFullBody": "Leafen necesita espacio en el disco donde están sus datos. Libera algo de espacio y vuelve a intentarlo.",
+    "newerTitle": "Una versión más reciente de Leafen actualizó estos datos",
+    "newerBody": "Esta versión de Leafen no puede abrirlo, así que los datos se dejaron como están. Vuelve a abrir esa versión más reciente de Leafen o actualiza Leafen a la última versión.",
     "failedTitle": "No se pudo iniciar Leafen",
     "failedBody": "Vuelve a intentarlo. Si sigue sucediendo, guarda el registro y envíalo a quien te ayude con Leafen.",
     "backup": "La última copia de seguridad se hizo {{when}}. Al restaurarla, los datos actuales se guardan aparte hasta la próxima copia de seguridad, por un máximo de 7 días, para que la restauración se pueda deshacer.",

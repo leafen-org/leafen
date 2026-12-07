@@ -263,7 +263,7 @@ function BoardCard({
         onContextMenu={(event) => { if (fromWithinCard(event)) onOpenRowContextMenu(row.id, event); }}
       >
         <PeekHalo itemId={row.id} />
-        <CardChoiceHalo itemId={row.id} />
+        <CardChoiceHalo itemId={row.id} inset={2} radius={8} />
         {showPreview && (
           <CardPreviewMedia
             row={page}
@@ -292,12 +292,12 @@ function BoardCard({
         : <div className={styles.cardMeta}>
           {rowCardProperties(page, cardProps, presentation).map((property) => fullLine.has(property.id) ? (
             <CardValueTip key={property.id} name={property.name}><CardValuePress className={styles.cardFullLine} data-card-full-line="true" line
-              property={property} page={page} environment={readOnly ? undefined : cellEnvironment}>
+              property={property} page={page} environment={readOnly ? undefined : cellEnvironment} shown={surfaceReadOnly}>
               <PropValue context={context} row={page} prop={property} interactive={false} linksOpen checkboxName onOpenPage={openPage} />
             </CardValuePress></CardValueTip>
           ) : (
             <CardValueTip key={property.id} name={property.name}><CardValuePress className={styles.cardLine} line property={property} page={page}
-              environment={readOnly ? undefined : cellEnvironment}>
+              environment={readOnly ? undefined : cellEnvironment} shown={surfaceReadOnly}>
             <PropValue context={context} row={page} prop={property} interactive={false} linksOpen checkboxName
               onOpenPage={openPage} />
             </CardValuePress>
@@ -342,7 +342,7 @@ function BoardDraftCard({ draft, cardSize, slots }: { draft: BoardDraft; cardSiz
         <span className={titleStyles.cardTools} data-row-card-tools onMouseDown={(event) => event.preventDefault()}>
           <button type="button" aria-label={t("tableView:openInSidePeek")} title={t("tableView:openInSidePeek")}
             onClick={() => hand(draft.onOpen)}><LayoutIcon size="tiny" aria-hidden="true" /></button>
-          <button type="button" aria-label={t("tableView:rowActions")} title={t("tableView:rowActions")}
+          <button type="button" aria-label={t("tableView:rowActions")} title={t("tableView:cardMenuTip")} data-tip-side="top"
             onClick={(event) => { const element = event.currentTarget; hand((title) => draft.onMenu(title, element)); }}>
             <DotsHorizontal size="small" aria-hidden="true" /></button>
         </span>
@@ -507,7 +507,7 @@ export function BoardColumn(props: BoardColumnProps) {
             <span className={styles.cardCheckbox} data-checked={column.checked ? "true" : undefined}
               role="checkbox" aria-checked={column.checked} aria-disabled="true">
             </span>
-            <span className={styles.boardColName}>{column.label}</span>
+            <GroupWords className={styles.boardColName}>{column.label}</GroupWords>
           </span>
         ) : (
           <span className={styles.boardNoGroup}>{column.label}</span>
@@ -521,7 +521,7 @@ export function BoardColumn(props: BoardColumnProps) {
           <DotsHorizontal size="small" aria-hidden="true" />
           </button>
         )}
-        {!readOnly && offersNewRows && <button type="button" className={styles.boardGroupMore} aria-label={newPageLabel} disabled={rowBusy}
+        {!readOnly && offersNewRows && <button type="button" className={styles.boardGroupMore} data-edit-control aria-label={newPageLabel} disabled={rowBusy}
           onClick={() => props.onAddOpenRow(column.key)}><Plus size="small" aria-hidden="true" /></button>}
       </header>}
       {part !== "head" && <div className={styles.boardCards}>
@@ -532,7 +532,7 @@ export function BoardColumn(props: BoardColumnProps) {
         {draft && draftBefore === null && !readOnly ? <BoardDraftCard key={draft.serial} draft={draft} cardSize={props.cardSize} slots={draftSlots} /> : null}
         {over === "end" ? <div className={styles.boardDropEnd} aria-hidden="true"><div className={styles.boardDropLine} data-side="after" /></div> : null}
         {!readOnly && offersNewRows && (
-          <button type="button" className={styles.boardAdd} disabled={rowBusy} onClick={() => onAddRow(column.key, laneKey)}>
+          <button type="button" className={styles.boardAdd} data-edit-control disabled={rowBusy} onClick={() => onAddRow(column.key, laneKey)}>
             <Plus size="small" aria-hidden="true" /> {newPageLabel}
           </button>
         )}

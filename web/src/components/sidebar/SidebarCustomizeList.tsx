@@ -2,7 +2,7 @@ import { placeBeside, popoverPlacementStyle, popoverRectOf, usePopoverPlacement,
 import { NativeMenuItem, useNativeMenu } from "@/lib/nativeMenu";
 import { menuTakesFocus } from "@/lib/menuTakesFocus";
 import { useDragReorder } from "@/lib/useDragReorder";
-import { useOverlayLayer } from "@/lib/overlayLayer";
+import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
@@ -94,7 +94,7 @@ export function SidebarCustomizeList({
   const [query, setQuery] = useState("");
   const [teamspaceQuery, setTeamspaceQuery] = useState("");
   const addRef = useRef<HTMLButtonElement>(null);
-  const addMenuRef = useRef<HTMLDivElement>(null), shadeRef = useRef<HTMLButtonElement>(null);
+  const addMenuRef = useRef<HTMLDivElement>(null), shadeRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   type AddChoice = { key: string; label: string; data: Record<string, string>; icon?: ReactNode; run(): void; submenu?: SidebarMenuSubmenu };
   const close = () => {
@@ -211,7 +211,7 @@ export function SidebarCustomizeList({
         </button>
         {adding ? (
           <>
-            <button ref={shadeRef} type="button" className={styles.moreMenuBackdrop} tabIndex={-1} aria-label={t("addSection")}
+            <Backdrop under="menu" ref={shadeRef} className={styles.moreMenuBackdrop}
               onClick={close} />
             {createPortal(
               <div {...addMenu.menuProps} ref={addMenuRef} className={`${styles.customizeMenu} ${styles.sectionAddMenu}`} data-ringless="true"

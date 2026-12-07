@@ -129,8 +129,12 @@
     "repliesAndMentions": "Válaszok és @említések",
     "allUpdates": "Minden frissítés",
     "shortAll": "Megjegyzések",
+    "shortAllUpdates": "Mind",
     "shortMentions": "Említések",
     "allUpdatesHint": "Minden megjegyzés és tulajdonságmódosítás",
+    "importantUpdates": "Fontos frissítések",
+    "shortImportant": "Fontos",
+    "importantUpdatesHint": "Minden hozzászólás, valamint az állapot, a felelős és a határidő változásai",
     "loadFailed": "Nem sikerült betölteni"
   },
   "moveConfirm": {

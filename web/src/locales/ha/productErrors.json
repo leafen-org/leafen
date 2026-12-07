@@ -651,6 +651,20 @@
         "uncertainEffect": "Leafen ya kasa tabbatar ko an ajiye canjin.",
         "stateCheckAction": "Sake loda saitin don ganin ko haɗin waje a kunne yake kafin a sake canza shi."
       }
+    },
+    "administratorCommercialLicense": {
+      "read": {
+        "operation": "Loda lasisin kasuwanci",
+        "deniedEffect": "Ba a loda lasisin kasuwanci ba; ba a canza komai ba.",
+        "uncertainEffect": "Leafen ba ta iya tabbatar da wane fayil ɗin lasisi wannan uwar garken ke riƙe ba.",
+        "stateCheckAction": "Sake loda lasisin kafin canza shi."
+      },
+      "save": {
+        "operation": "Ƙara, maye gurbin, cire ko duba fayil ɗin lasisi",
+        "deniedEffect": "Fayil ɗin lasisi ya kasance kamar yadda yake.",
+        "uncertainEffect": "Leafen ba ta iya tabbatar ko an adana canjin ba.",
+        "stateCheckAction": "Sake loda lasisin don ganin fayil ɗin da ke aiki kafin sake gwadawa."
+      }
     }
   },
   "correctable": {

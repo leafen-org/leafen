@@ -167,7 +167,12 @@ folder for the app from the Microsoft Store, which work on the app's own data; f
 Docker, `docker compose exec leafen leafen` (a container started with
 `docker run` instead: `docker exec <container> leafen`); from source,
 `./dist/leafen --dir=<its data folder>` (`.\dist\leafen.exe` on Windows).
-They work while Leafen runs.
+They work while Leafen runs. The commands they print for you to run next,
+and those the app's own Leafen gives you over MCP, name the program as it is
+typed here (the desktop app's full path or, on Windows, its path as
+PowerShell runs it, not `leafen`), and a command run with `--dir` gives its
+next ones with the same `--dir`, as the folder's full path, so run them as
+they are given.
 `leafen setup status` says, at any time, what is done and the one thing next.
 
 1. **Language and name.** Ask which language Leafen should use (`ko`, `en`,
@@ -194,9 +199,13 @@ They work while Leafen runs.
 3. **Public address.** Explain why it matters: phones, the people they work
    with and AI chat apps on the internet (Claude, ChatGPT) reach Leafen by an
    address of its own; for this computer alone it can wait. Ask whether and
-   how:
-   - **Tailscale** (recommended; a free account for personal use, a paid plan
-     for a company): `leafen tailscale`. It
+   how, by the way `leafen setup status` names at this step: Leafen checks
+   this computer's network and offers what its window would — its own address
+   first for a company's server, a company address on a network that doesn't
+   reach the internet, an address of their own where Tailscale can't be used,
+   and Tailscale elsewhere:
+   - **Tailscale** (recommended where it can be used; a free account for
+     personal use, a paid plan for a company): `leafen tailscale`. It
      prints an address to log in to Tailscale, then one to allow the public
      address. With a browser tool that works in their own browser, open them
      in a tab of your own: after one yes from them to add this server to
@@ -208,7 +217,10 @@ They work while Leafen runs.
      and goes on, so don't wait to be told. It ends with the address;
      Leafen's window shows it with a QR code for their phone.
    - **Their own domain**, with their own certificate or proxy:
-     `leafen address --address https://…` (see `leafen address --help`).
+     `leafen address --address https://…` (see `leafen address --help`) —
+     a company's domain and certificate, worked out with its IT; or, where
+     Tailscale can't be used, their own Cloudflare tunnel, a small VPS with
+     frp, or the router's port forward.
    - **Later**: `leafen setup skip address`.
 4. **Connect yourself, asking first.** Before you run anything to connect,
    ask the person the one question Leafen asks about it: `leafen setup status`

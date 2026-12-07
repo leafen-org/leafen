@@ -1,0 +1,42 @@
+/* A page layout's section over its properties on a database page, as
+   Notion's (seen 2026-12-06 at 1440 dpr 1 in two tabs and on the A90's
+   Chrome at 411 in two tabs): its head a 34px line as wide as the list,
+   folding the section wherever it is pressed, its name 13px/500 grey 6px in
+   and its 14px chevron 6px after; the section's lines right under it. The
+   parts — the lines over the first section, then each section — stand 20px
+   apart, a folded section's head right over the next. Where a part shows
+   three lines or more, on a phone and in the page's details panel, its lines
+   start 8px further down, as the list's first line does on a phone
+   (DatabaseRowPage.module.css). The list's 4px between lines is taken back
+   where a head touches what follows. */
+.head { margin-block-end: -4px; }
+.head:not(:first-child) { margin-block-start: 16px; }
+.head + .head { margin-block-start: 0; }
+/* A phone's "페이지 정보" whose group starts with a section has its head right under the bar, no label over it (the
+   Notion app's, seen 2026-12-06 on the A90: the bar's foot at 73.1dp, S1's words 84.2 to 93.7). */
+:global([data-row-details-sheet="true"]) dl:has(> .head:first-child) { margin-block-start: 0; }
+:global(:is([data-phone="true"], [data-row-layout-panel])) .head[data-many-lines] { margin-block-end: 4px; }
+/* A peek's panel, whose names stand over their values 16 apart, starts a section's lines 8 further still (Notion's,
+   seen 2026-12-06 at 1440 dpr 1 in a side peek: S1's head 60 to 94, its first name's line at 110). */
+:global([data-row-layout-panel][data-place="peek"]) .head + :global([data-row-property-id]) { margin-block-start: 8px; }
+.head > button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  height: 34px;
+  padding: 0 6px;
+  border-radius: 6px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+}
+.head > button:hover,
+.head > button:focus-visible {
+  background: var(--bg-hover);
+  outline: none;
+}
+
+/* "Add a property" and "속성 N개 숨기기" ending a part touch, with or without
+   sections (Notion's, seen 2026-12-06 at 1440 dpr 1: 326 to 360, then 360). */
+:global([data-row-add-property-line] + [data-row-properties-more-line]) { margin-block-start: -4px; }

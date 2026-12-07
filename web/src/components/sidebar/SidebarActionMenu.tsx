@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { CheckIcon, ChevronRight, Search } from "@/icons/leafen";
 import { focusWhenFree } from "@/lib/focusThroughWaits";
 import { besideRowOffset } from "@/lib/besideRowOffset";
+import { windowHeight } from "@/lib/windowHeight";
 import { NativeMenuItem, useNativeMenu, useNativeSubmenu } from "@/lib/nativeMenu";
 import { menuTakesFocus } from "@/lib/menuTakesFocus";
 import { placeAround, placeAtPoint, placeBeside, popoverRectOf, popoverPlacementStyle, usePopoverPlacement } from "@/lib/popoverPlacement";
@@ -11,6 +12,7 @@ import { SwitchMark } from "@/components/Switch";
 import { useMenuEscape } from "./sidebarMenuEscape";
 import { sidebarPickerSearchFirst, useSidebarPickerOpened, type SidebarPickerSearch } from "./sidebarPickerSearch";
 import { styles } from "./sidebarStyles";
+import { Backdrop } from "@/lib/overlayLayer";
 
 export type SidebarMenuChoice = {
   key: string; label: string; icon?: ReactNode; checked?: boolean; disabled?: boolean;
@@ -64,7 +66,7 @@ function menuWidth(width: number | undefined, search: boolean, fit?: number, con
   return width === undefined || search ? { width } : { minWidth: width, width: "max-content", maxWidth: width + FONT_SLACK };
 }
 
-export function SidebarActionMenu({ button, label, width, fit, contentWidth = false, rows, backdropLabel, close, search,
+export function SidebarActionMenu({ button, label, width, fit, contentWidth = false, rows, close, search,
   shift = 0, gap = 4, heading, highlightFirst = false, current, pastWindow = false, data, at: pressedAt }: {
   button: RefObject<HTMLButtonElement | null>; label: string; width?: number; rows: SidebarMenuRow[];
   /** As wide as its rows, up to this (Notion's person's teamspaces, 350px — its code, 2026-11-09). */
@@ -73,7 +75,7 @@ export function SidebarActionMenu({ button, label, width, fit, contentWidth = fa
    *  200px, its icon 8px from the words, a row's note at least 230px wide
    *  (Notion's teamspace "…", seen 2026-11-11). */
   contentWidth?: boolean;
-  backdropLabel: string; close(restoreFocus?: boolean): void;
+  close(restoreFocus?: boolean): void;
   /** A question over the rows, not a row (Notion's asks where to make the task, seen 2026-11-08). */
   heading?: string;
   /** Its first row lit as it opens, however it was opened (Notion's "내 작업" "새 작업", seen 2026-11-08). */
@@ -92,7 +94,7 @@ export function SidebarActionMenu({ button, label, width, fit, contentWidth = fa
   /** Opens at this point, a row's right press, rather than by its button. */
   at?: { x: number; y: number; pressed?: boolean } | null;
 }) {
-  const menu = useRef<HTMLDivElement>(null), shade = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLDivElement>(null), shade = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   // Its shade is its own: a press outside a picker beside it closes it too (sidebarPickerBesideRow).
   const position = usePopoverPlacement(menu, (size, viewport) => {
@@ -142,9 +144,9 @@ export function SidebarActionMenu({ button, label, width, fit, contentWidth = fa
   });
   return (
     <>
-      <button ref={shade} type="button" className={styles.moreMenuBackdrop} tabIndex={-1} aria-label={backdropLabel} onClick={() => close()} />
+      <Backdrop under="menu" ref={shade} className={styles.moreMenuBackdrop} onClick={() => close()} />
       <div {...picker.menuProps} ref={menu} className={styles.sectionMenu} {...data} data-content-width={contentWidth ? "" : undefined}
-        style={{ ...popoverPlacementStyle(position), ...menuWidth(width, Boolean(search), fit, contentWidth), ...(search ? { maxHeight: "min(420px, 70dvh)", overflowY: "auto" } : {}) }}>
+        style={{ ...popoverPlacementStyle(position), ...menuWidth(width, Boolean(search), fit, contentWidth), ...(search ? { maxHeight: `min(420px, ${windowHeight(70)})`, overflowY: "auto" } : {}) }}>
         {search ? (
           <label className={styles.viewChoiceSearch} style={{ position: "sticky", top: 0, zIndex: 1, background: "var(--bg-elevated)" }}>
             <Search size="small" aria-hidden="true" />

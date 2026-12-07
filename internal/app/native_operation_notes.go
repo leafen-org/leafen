@@ -1,6 +1,9 @@
 package app
 
-import "fmt"
+import (
+	"fmt"
+	"strings"
+)
 
 // The operations an agent does another way, each with that way: one whose
 // answer is in a form only Leafen's app reads, with where an agent reads the
@@ -39,4 +42,20 @@ func init() {
 	} {
 		nativeOperationNotes[nativeOperationShape(id)] = note
 	}
+}
+
+// nativeOperationNoteMakers make an operation's note as the list is read,
+// ahead of its note above: one that gives a command of this program names it
+// as it is typed (leafenJSONCommandWords), which the desktop app's program
+// knows only once it runs, after these notes are kept.
+var nativeOperationNoteMakers = map[string]func() string{}
+
+// nativeOperationNoteOf is the note the operations list gives beside an
+// operation of that shape.
+func nativeOperationNoteOf(shape string) string {
+	note := nativeOperationNotes[shape]
+	if maker := nativeOperationNoteMakers[shape]; maker != nil {
+		note = strings.TrimSpace(maker() + " " + note)
+	}
+	return note
 }

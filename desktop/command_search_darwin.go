@@ -4,13 +4,14 @@ package main
 
 /*
 #cgo CFLAGS: -x objective-c -fobjc-arc
-#cgo LDFLAGS: -framework AppKit -framework Carbon
+#cgo LDFLAGS: -framework AppKit -framework Carbon -framework WebKit
 
 #include <stdbool.h>
 
 bool leafenCommandSearchKey(bool on, int code, int modifiers);
 void leafenBringAppForward(void);
 void leafenCenterOnPointerScreen(void *window);
+void leafenKeepPageRunning(void *window);
 */
 import "C"
 
@@ -87,5 +88,13 @@ func bringAppForward() { C.leafenBringAppForward() }
 func centerOnPointerScreen(native unsafe.Pointer) {
 	if native != nil {
 		C.leafenCenterOnPointerScreen(native)
+	}
+}
+
+// keepPageRunning has a window's page go on while the window is hidden
+// (command_search_darwin.m).
+func keepPageRunning(native unsafe.Pointer) {
+	if native != nil {
+		C.leafenKeepPageRunning(native)
 	}
 }

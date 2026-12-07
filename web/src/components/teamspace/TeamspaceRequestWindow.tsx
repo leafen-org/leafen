@@ -1,7 +1,7 @@
 import { useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Trans, useTranslation } from "react-i18next";
-import { useOverlayLayer } from "@/lib/overlayLayer";
+import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { teamspaceBounds } from "@/teamspaceWire.generated";
 import { teamspaceGlyph } from "./KeptIconGlyph";
 import styles from "./TeamspaceRequestWindow.module.css";
@@ -43,7 +43,7 @@ export function TeamspaceRequestWindow({ teamspace, onRequest, onClose }: {
 
   return createPortal(
     <div className={styles.overlay} style={{ zIndex }}>
-      <button type="button" className={styles.backdrop} tabIndex={-1} aria-label={t("common:actions.close")}
+      <Backdrop className={styles.backdrop}
         onClick={() => { if (!busy) onClose(); }} />
       <div ref={dialogRef} className={styles.window} role="dialog" aria-modal="true" aria-labelledby={titleId} data-teamspace-request-window>
         <p id={titleId} className={styles.title}>

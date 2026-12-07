@@ -1,6 +1,7 @@
 {
   "canComment": "แสดงความคิดเห็นได้",
   "canEdit": "แก้ไขได้",
+  "canEditContent": "แก้ไขเนื้อหาได้",
   "canView": "ดูได้",
   "closePageMenu": "ปิดเมนูหน้า",
   "closeSidebar": "ปิดแถบด้านข้าง",
@@ -18,6 +19,9 @@
   "hiddenBreadcrumbCount_other": "อีก {{count}} รายการ…",
   "hiddenBreadcrumbPages": "หน้าเบรดครัมบ์ที่ซ่อนอยู่",
   "crumbMenuRest_other": "อีก {{count}} รายการ",
+  "crumbMenuViews": "มุมมอง",
+  "crumbMenuDatabasePages": "หน้าอื่นๆ ใน {{name}}",
+  "crumbMenuMorePages": "หน้าอื่นๆ",
   "verified": "ยืนยันแล้ว",
   "availableOffline": "ใช้งานแบบออฟไลน์ได้",
   "updatesAndAnalytics": "การอัพเดทและการวิเคราะห์",
@@ -130,6 +134,7 @@
   "emailNoLink": "อีเมลไม่มีลิงค์",
   "fullAccessDescription": "แก้ไข แนะนำ แสดงความคิดเห็น และแชร์",
   "canEditDescription": "แก้ไข แนะนำ และแสดงความคิดเห็น",
+  "canEditContentDescription": "เปลี่ยนแถวและค่าของแถวได้ แต่เปลี่ยนมุมมองหรือพร็อพเพอร์ตี้ไม่ได้",
   "canCommentDescription": "แนะนำและแสดงความคิดเห็น",
   "youMark": "(คุณ)",
   "generalAccess": "สิทธิเข้าถึงทั่วไป",
@@ -344,6 +349,7 @@
     "listHead": "คุณให้สิทธิอ่านได้กับ",
     "allow": "ให้สิทธิอ่าน",
     "ok": "ตกลง",
+    "allowed": "ทุกคนที่คุณเชิญสามารถอ่านรายการที่เชื่อมโยงได้แล้ว",
     "refused": "ให้สิทธิอ่านบางรายการไม่ได้"
   },
   "shareOffline": {

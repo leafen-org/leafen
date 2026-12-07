@@ -5,6 +5,7 @@ import { afterPageShown } from "@/lib/pageSideWork";
 import { noteVisitHere } from "@/lib/pageVisitsHere";
 import { saveLastOpenedPage } from "@/lib/startPage";
 import type { Session } from "@/types";
+import { pageReadAlone } from "@/lib/pageReadAlone";
 
 /** The same page's visit is kept at most this often. */
 const PAGE_VISIT_INTERVAL = 60_000;
@@ -24,7 +25,8 @@ const recorded = new Map<string, number>();
  */
 export function usePageVisitRecorder(session: Session | null | undefined, pageId: string | null, workspaceId?: string) {
   useEffect(() => {
-    if (!pageId || !session) return;
+    // A page read for its databases alone isn't its reader's to visit (pageReadAlone.ts).
+    if (!pageId || !session || pageReadAlone(pageId)) return;
     if (workspaceId) saveLastOpenedPage(session.user.id, workspaceId, pageId);
     const now = Date.now(), key = `${session.user.id}:${pageId}`;
     if (now - (recorded.get(key) ?? 0) < PAGE_VISIT_INTERVAL) return;

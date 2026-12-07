@@ -25,7 +25,7 @@ import { activePersistentGeneratedLabels } from "@/lib/persistentGeneratedLabels
 import { productErrorMessage } from "@/lib/productErrorPresentation";
 import { activeDateLocale } from "@/lib/i18n";
 import { newId } from "@/lib/ids";
-import { finishImportBatch, importBatchKey, keepImportBatch, keepImportBatchJob } from "@/lib/importBatchMemory";
+import { finishImportBatch, keepImportBatch, keepImportBatchJob, pickedImportBatch } from "@/lib/importBatchMemory";
 import { isServerUnreachable } from "@/lib/serverReach";
 import type { Session } from "@/types";
 import {
@@ -38,10 +38,12 @@ import {
   type WorkspaceImportBatchItem,
   type WorkspaceImportJob,
 } from "@/workspaceImportWire.generated";
+import { workspaceImportIsTerminal } from "./directLeafenArchiveImportModel";
 import { fileImportFailure, fileImportNotes } from "./fileImportNotes";
 import { ImportBatchProgress } from "./ImportBatchProgress";
 import { ImportFailedWindow, ImportProgressWindow } from "./ImportFinishedWindow";
 import styles from "./ImportDialog.module.css";
+import { ownWords } from "@/lib/textDirection";
 
 type RowStatus = "pending" | "converting" | "waiting" | "uploaded" | "failed" | "skipped" | "cancelled";
 
@@ -352,9 +354,7 @@ export function DirectFileBatchImport({
     setStarted(true);
     setError("");
     try {
-      const picked = await sha256Hex(encoder.encode(JSON.stringify([workspaceId, destination, teamspaceId, ...(dataSourceId ? [dataSourceId] : []),
-        files.map((file) => [file.name, file.size, file.lastModified])])));
-      const batch = importBatchKey(picked);
+      const { key: batch, picked } = await pickedImportBatch([workspaceId, destination, teamspaceId, ...(dataSourceId ? [dataSourceId] : [])], files);
       batchRef.current = batch;
       const open = async () => {
         const kept = keepImportBatch(batch, {
@@ -379,8 +379,11 @@ export function DirectFileBatchImport({
         }
       };
       let opened = await open();
-      // All in before: chosen again, they are imported again, as in Notion.
-      if (opened.status === workspaceImportStatuses.completed && opened.processedItems >= opened.totalItems) {
+      // The server takes a batch cut short up again; one it answers as it
+      // ended doesn't go on — all in before, or the pages the rest goes into
+      // in the trash or deleted for good (resumable) — and chosen again, its
+      // files are imported again, as in Notion.
+      if (workspaceImportIsTerminal(opened.status)) {
         finishImportBatch(batch);
         opened = await open();
       }
@@ -404,11 +407,14 @@ export function DirectFileBatchImport({
     }
   }
 
-  // Stops the files not yet sent; what the server has goes when it is told to stop.
+  // Stops the files not yet sent; what the server has goes when it is told to
+  // stop, and its card follows it to the end, saying how far it got.
   function cancel() {
     abortRef.current?.abort();
     const id = jobRef.current;
-    if (id) void api.cancelWorkspaceImport(session, workspaceId, id).catch(() => undefined);
+    if (id) {
+      void api.cancelWorkspaceImport(session, workspaceId, id).then(setJob, () => undefined);
+    }
     changes.current.clear();
     setRows((current) => current.map((row) => ["pending", "converting", "waiting", "uploaded"].includes(row.status)
       ? { ...row, status: "cancelled", message: undefined } : row));
@@ -456,7 +462,7 @@ export function DirectFileBatchImport({
       <ul className={styles.batchList}>
         {rows.map((row) => (
           <li key={row.key} data-batch-status={row.status} title={row.details}>
-            <span>{row.name}</span>
+            <span {...ownWords()}>{row.name}</span>
             <span>
               {t(`importDialog:batch.${row.status}`)}
               {row.message ? ` · ${row.message}` : ""}

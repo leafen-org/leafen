@@ -366,6 +366,8 @@
     "inlinePlacement": "ichki",
     "label": "Ma’lumotlar bazasi",
     "unavailable": "Ma’lumotlar bazasi yo‘q",
+    "noAccess": "Ruxsat yo‘q",
+    "noAccessBody": "Bu ko‘rinish ko‘rsatayotgan ma’lumotlar bazasini ocha oladigan odamlargina uning mazmunini ko‘ra oladi.",
     "duplicating": "Nusxalanmoqda…",
     "duplicateFailed": "Bloklarni nusxalab bo‘lmadi",
     "turnFailed": "Ma’lumotlar bazasini o‘zgartirib bo‘lmadi",

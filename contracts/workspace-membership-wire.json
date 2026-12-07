@@ -420,7 +420,8 @@
         { "goName": "DatabaseRow", "jsonName": "databaseRow", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "AuthorityRevision", "jsonName": "authorityRevision", "goType": "int", "tsType": "number", "optional": true },
         { "goName": "SourceTitles", "jsonName": "sourceTitles", "goType": "[]databaseSourceTitle", "tsType": "Array<string | { title: string; linked: true }>", "optional": true },
-        { "goName": "CopyNaming", "jsonName": "copyNaming", "goType": "string", "tsType": "\"kept\" | \"sources\"", "optional": true }
+        { "goName": "CopyNaming", "jsonName": "copyNaming", "goType": "string", "tsType": "\"kept\" | \"sources\"", "optional": true },
+        { "goName": "DatabasesAlone", "jsonName": "databasesAlone", "goType": "[]string", "tsType": "string[]", "optional": true }
       ]
     },
     {
@@ -522,7 +523,8 @@
         { "goName": "IconType", "jsonName": "iconType", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "Favorite", "jsonName": "favorite", "goType": "bool", "tsType": "boolean" },
         { "goName": "Revision", "jsonName": "revision", "goType": "int", "tsType": "number" },
-        { "goName": "ViewBlock", "jsonName": "viewBlock", "goType": "bool", "tsType": "boolean", "optional": true }
+        { "goName": "ViewBlock", "jsonName": "viewBlock", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "SharedAlone", "jsonName": "sharedAlone", "goType": "bool", "tsType": "boolean", "optional": true }
       ]
     },
     {

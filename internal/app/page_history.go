@@ -96,6 +96,7 @@ func listPageHistoryVersions(event *core.RequestEvent) error {
 	}
 	response := pageHistoryListResponse{}
 	err = runReadSnapshot(event.Request.Context(), event.App, func(txApp core.App) error {
+		// Who changed it and when reads as the page does; its past's contents take more (page_history_contents_access.go).
 		if _, err := authorizePage(txApp, user.Id, pageID, permissionWorkspaceRead); err != nil {
 			return err
 		}
@@ -246,7 +247,7 @@ func readPageHistorySnapshot(event *core.RequestEvent) error {
 	cursor := pageHistoryCursor{}
 	afterSequence := 0
 	err = runReadSnapshot(event.Request.Context(), event.App, func(txApp core.App) error {
-		if _, err := authorizePage(txApp, user.Id, pageID, permissionWorkspaceRead); err != nil {
+		if _, err := authorizePageHistoryContents(txApp, user.Id, pageID); err != nil {
 			return err
 		}
 		var err error
@@ -295,7 +296,7 @@ func readPageHistorySnapshot(event *core.RequestEvent) error {
 		return writePageHistoryResult(event, response, err, "snapshot")
 	}
 	err = runReadSnapshot(event.Request.Context(), event.App, func(txApp core.App) error {
-		if _, err := authorizePage(txApp, user.Id, pageID, permissionWorkspaceRead); err != nil {
+		if _, err := authorizePageHistoryContents(txApp, user.Id, pageID); err != nil {
 			return err
 		}
 		state, err := readPageHistorySnapshotPageState(txApp, pageID, version.VersionCursor)
@@ -462,6 +463,8 @@ func writePageHistoryResult(event *core.RequestEvent, response any, err error, s
 	switch {
 	case err == nil:
 		return event.JSON(http.StatusOK, response)
+	case errors.Is(err, errPageHistoryReadOnly):
+		return writePageHistoryReadOnly(event)
 	case isPermissionDenied(err):
 		return apiError(event, http.StatusNotFound, errorCodePageNotFound, "Page not found.")
 	case errors.Is(err, errPageHistoryCursorInvalid):

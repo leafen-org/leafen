@@ -354,7 +354,7 @@ func queryMCPDataSourceRows(
 	if err != nil {
 		return nil, notionMCPQueryDataSourcesOutput{}, mcpDataSourceQueryError(err)
 	}
-	page, err := authorizePage(app, authority.PrincipalID, location.PageID, permissionWorkspaceRead)
+	page, err := authorizeSourceReader(app, authority.PrincipalID, location.PageID, dataSourceID)
 	if err != nil || page.Workspace.WorkspaceID != location.WorkspaceID || page.Workspace.OwnerID != location.OwnerID ||
 		!mcpAuthorityReachesPageID(app, authority, location.PageID) {
 		return nil, notionMCPQueryDataSourcesOutput{}, mcpRefusedUnlessStorage(notionImportFillingRefusal(ctx, app, mcpSourceReadRefusal(app, authority, location.PageID, err), dataSourceID), err)
@@ -647,7 +647,7 @@ func loadMCPDataSourceLocationWhere(app core.App, dataSourceID, shown string) (m
 		WHERE [[source]].[[id]] = {:id} AND ` + shown + ` AND NOT ` + dataSourceHeldSQL("[[source]].[[id]]") + `
 	`).Bind(dbx.Params{"id": dataSourceID}).One(&location)
 	if errors.Is(err, sql.ErrNoRows) {
-		return mcpDataSourceLocation{}, mcpDenied("that data source is gone, or isn't one this connection reaches")
+		return mcpDataSourceLocation{}, mcpFoundNone(errorCodePageNotFound, "that data source is gone, or isn't one this connection reaches")
 	}
 	return location, err
 }
@@ -676,7 +676,7 @@ func mcpDataSourceQueryError(err error) error {
 	}
 	switch err.Error() {
 	case errorCodePageNotFound, errorCodeDatabaseQueryNotFound:
-		return mcpDenied("that page or query is gone, or isn't one this connection reaches")
+		return mcpFoundNone(errorCodePageNotFound, "that page or query is gone, or isn't one this connection reaches")
 	case errorCodeDatabaseQueryInvalid, errorCodeDatabaseQueryCursorInvalid,
 		errorCodeDatabaseQueryDependencyLimit:
 		return mcpInvalid("the query didn't read: check its filter and sorts against the data source's properties (notion-fetch), or start_cursor against the one it gave")

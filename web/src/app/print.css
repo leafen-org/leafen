@@ -139,6 +139,53 @@
     content: none !important;
   }
 
+  /* Nor any control the screen draws to work on a block or a database, most
+     of them there while the pointer rests on it — 2026-12-05: a quote
+     printed to a PDF with the pointer on its table held the table's "+ ⋮⋮",
+     its line handles and its "+" bar. The rules above named the layers the
+     printed pages had shown, and these, drawn only under the pointer, were
+     never among them; so each such control is named here by its family:
+     the toolbars over a page, a code block or a database (role toolbar); a
+     simple table's handles, "+" bars and chosen cells (all its canvas holds
+     beside its rows); a block's own controls ([data-edit-control]: "+ ⋮⋮",
+     "💬+", a picture's or embed's edge and corner handles, a task's adds,
+     the views' "+ 새 페이지" and card tools); a file's buttons, an empty
+     toggle's hint, a synced block's tools; and a database's own: its view
+     tools, its rows' handles and "열기", its head's "+" and "⋯", its column
+     edges, its "+ 새 페이지" and new-group rows, an empty "계산" cell. What
+     holds a grid's place keeps it, unseen. */
+  [role="toolbar"],
+  [data-edit-control],
+  [data-simple-table-scroller] > * > [contenteditable="false"],
+  [data-editor-file-action],
+  [data-empty-hint],
+  [data-chosen-toolbar],
+  [data-view-title-tools],
+  [data-row-card-tools],
+  [data-table-row-open],
+  [data-table-new-row-rail],
+  [data-table-new-row],
+  [data-table-group-new-row],
+  [data-table-new-group],
+  [data-table-new-subitem],
+  [data-gallery-group-add],
+  [data-list-group-add],
+  [data-list-subitem-add],
+  [data-timeline-row-add],
+  [data-timeline-group-add],
+  [data-timeline-subitem-add],
+  [data-board-group-actions],
+  [data-board-more-groups],
+  [data-lane-action] {
+    display: none !important;
+  }
+  [data-table-row-gutter-cell] > *,
+  [data-table-add-property] > *,
+  [role="grid"] [role="separator"],
+  [data-table-summary-row] [data-empty="true"] {
+    visibility: hidden !important;
+  }
+
   /* Paper doesn't scroll sideways: a code block's long lines wrap, and a
      simple table wider than the page's column runs on past it, as the PDF
      export lays them out, rather than being cut at the column's edge. */

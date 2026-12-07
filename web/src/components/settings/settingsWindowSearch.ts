@@ -225,7 +225,9 @@ const SETTINGS_SEARCH_ROWS: Record<SettingsSection, readonly SearchRow[]> = {
     ...drawnBy(["serverConsole:placeSearch.enabled"], "serverConsole:placeSearch.provider", "serverConsole:placeSearch.endpoint", "serverConsole:placeSearch.apiKey", "serverConsole:placeSearch.apiKeyId")],
   "server-general": [["serverConsole:identity.name", "serverConsole:identity.nameMeta"], ["serverConsole:identity.title", "serverConsole:identity.meta"],
     // Its usage, by its group's title: the counts in it are read out, not settings.
-    ["serverConsole:report.usageTitle"], ["serverConsole:report.storage"], ["serverConsole:report.authActivity"]],
+    ["serverConsole:report.usageTitle"], ["serverConsole:report.storage"], ["serverConsole:report.authActivity"],
+    // The commercial license, by its title and the check a held file offers; its other rows read the file out.
+    ["serverConsole:license.title", "serverConsole:license.noneMeta"], ["serverConsole:license.revocation"]],
   "server-updates": [["serverConsole:nav.updates"], ["serverConsole:updates.dailyCheck"], ["serverConsole:updates.currentTitle"],
     ["serverConsole:updates.sponsor", "serverConsole:updates.sponsorHelp"],
     ["serverConsole:updates.appAutoUpdate", undefined, desktopUpdateSwitchShown],

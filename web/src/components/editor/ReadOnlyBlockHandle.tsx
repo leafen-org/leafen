@@ -11,7 +11,7 @@ import { canPresentPage, requestPresentation } from "@/lib/pageSlides";
 import { useOptionalProductToast } from "@/lib/productToast";
 import { BlockActionMenu } from "./BlockActionMenu";
 import { BlockMenuFooter } from "./BlockMenuFooter";
-import { blockMenuCountedTexts, blockMenuOwnTexts } from "./blockHandleModel";
+import { blockMenuCountedTexts, blockMenuOwnTextReads } from "./blockHandleModel";
 import { blockAnchor } from "@/lib/blockAddress";
 import { childPageBlockPageId } from "./useBlockPageMenu";
 import { useHandlesDrawn } from "./drawnHandles";
@@ -111,7 +111,7 @@ export function ReadOnlyBlockHandle({ adapter, block, row, onSelect }: {
   if (!drawn && !open) return <>{imageMenu.overlays}{fileMenu.overlays}</>;
   return (<>
     {imageMenu.overlays}{fileMenu.overlays}
-    <div className={styles.gutter} contentEditable={false} data-menu-open={open ? "true" : undefined} data-read-only-handle data-resting={open ? undefined : ""}
+    <div className={styles.gutter} contentEditable={false} data-edit-control data-menu-open={open ? "true" : undefined} data-read-only-handle data-resting={open ? undefined : ""}
       data-adds={addable ? "" : undefined}>
       {addable ? <IconTipButton tabIndex={-1} className={styles.gutterBtn} label={t("buttons.addBlockBelow", { key: optionKeyName() })}
         tip={<AddHereTip />} placement="bottom" wait="handle" onClick={() => controller?.suggestLineBelow(block.id)}><Plus size="regular" aria-hidden="true" /></IconTipButton> : null}
@@ -128,8 +128,8 @@ export function ReadOnlyBlockHandle({ adapter, block, row, onSelect }: {
       {open ? (
         <BlockActionMenu readOnly pressed searchable={editor && suggesting.active} anchor={anchor} returnFocusRef={button} activeColor="" activeType={block.type} selectionCount={1}
           footer={editor ? <BlockMenuFooter session={adapter.session ?? null} pageId={adapter.pageId} blockIds={[block.id]}
-            texts={blockMenuCountedTexts(adapter.graph, [block.id], (item) => blockMenuOwnTexts(adapter, item,
-              (page) => adapter.moveContext?.pages.find((entry) => entry.id === childPageBlockPageId(page))))} /> : undefined}
+            texts={blockMenuCountedTexts(adapter.graph, [block.id], (item) => blockMenuOwnTextReads(adapter, item,
+              (page) => adapter.moveContext?.pages.find((entry) => entry.id === childPageBlockPageId(page))))} textsOf={adapter.graph} /> : undefined}
           image={imageMenu.image} file={fileMenu.file}
           onClose={() => setOpen(false)}
           onCopyLink={() => void copyBlockLink()}

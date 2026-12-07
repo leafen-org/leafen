@@ -16,6 +16,7 @@
   "noAccessAccount": "Umeingia kama <name>{{account}}</name>",
   "noAccessAddAccount": "Ongeza akaunti",
   "requestAccess": "Omba ufikiaji",
+  "noAccessInviteHint": "Umekuja kutoka kiungo cha mwaliko wa mgeni? Kinafunguka kikamilifu tu: kifungue chote, pamoja na sehemu inayoanzia “#invitation=”, au kiombe tena.",
   "accessRequestSentTitle": "Ombi limetumwa!",
   "accessRequestSentBody": "Ombi lako la ufikiaji likikubaliwa, utapata arifa.",
   "noAccessBackToContent": "Rudi kwenye maudhui yangu",

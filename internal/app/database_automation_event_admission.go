@@ -50,15 +50,17 @@ type databaseAutomationSnapshotValue struct {
 // database automation's own write sets off none — "Database automations
 // can't be triggered by other automations", Notion's help says, and a page
 // an automation added to another database ran none of that database's (seen
-// 2026-11-14) — while a person's, a button's or a form's does.
+// 2026-11-14) — while a person's, a button's or a form's does. So does a
+// CSV merge, unless it adds more rows than Notion's sets off automations
+// for (contentGraphMutationHooks.SetsOffNoAutomations).
 func prepareDatabaseAutomationEvents(
 	app core.App,
 	authorization pageAuthorization,
 	mutationID string,
 	operations []graphOperation,
-	automationWrite bool,
+	setsOffNone bool,
 ) (databaseAutomationMutationFacts, error) {
-	if automationWrite {
+	if setsOffNone {
 		return databaseAutomationMutationFacts{}, nil
 	}
 	rows := map[string]*graphDatabaseRow{}

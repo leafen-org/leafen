@@ -85,7 +85,7 @@ func admitWorkspaceMember(app core.App, request workspaceMemberAdmissionRequest)
 			if policy != administratorMemberAddPolicyEnabled {
 				return errWorkspaceMemberAddDisabled
 			}
-			member, err := findWorkspaceMemberByEmail(txApp, request.Email)
+			member, err := findWorkspaceMemberByEmail(txApp, request.WorkspaceID, request.Email)
 			if errors.Is(err, sql.ErrNoRows) {
 				return invite(txApp, authorization)
 			}
@@ -286,8 +286,8 @@ func insertWorkspaceMembership(app core.App, workspaceID, userID string, now int
 // account_email_proof.go) or hasn't confirmed yet is invited instead, as
 // anyone's address would be (2026-11-06: an address added without proof
 // joined the workspace its invitation was for).
-func findWorkspaceMemberByEmail(app core.App, email string) (*core.Record, error) {
-	account, err := pageShareEmailAccount(app, email)
+func findWorkspaceMemberByEmail(app core.App, workspaceID, email string) (*core.Record, error) {
+	account, err := pageShareEmailAccount(app, workspaceID, email)
 	if err != nil {
 		return nil, err
 	}

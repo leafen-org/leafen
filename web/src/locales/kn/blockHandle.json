@@ -42,6 +42,11 @@
     },
     "quoteSize": "ಉಲ್ಲೇಖ ಗಾತ್ರ",
     "quoteLarge": "ದೊಡ್ಡದು",
+    "clickEffect": "ಕ್ಲಿಕ್ ಪರಿಣಾಮ",
+    "clickEffects": {
+      "confetti": "ಕಾನ್ಫೆಟ್ಟಿ",
+      "none": "ಯಾವುದೂ ಇಲ್ಲ"
+    },
     "turnIntoPage": "ಪುಟವಾಗಿ ಪರಿವರ್ತಿಸಿ",
     "turnIntoInline": "ಇನ್ಲೈನ್ ಡೇಟಾಬೇಸ್ ಆಗಿ ಪರಿವರ್ತಿಸಿ",
     "turnIntoDatabase": "ಡೇಟಾಬೇಸ್ ಆಗಿ ಪರಿವರ್ತಿಸಿ",

@@ -13,6 +13,7 @@
     { "goName": "authPasswordResetTokenTTLSeconds", "tsName": "passwordResetTokenTTLSeconds", "value": 3600 },
     { "goName": "authProviderStateTTLSeconds", "tsName": "providerStateTTLSeconds", "value": 600 },
     { "goName": "authProviderExchangeTTLSeconds", "tsName": "providerExchangeTTLSeconds", "value": 120 },
+    { "goName": "authProviderChoiceTTLSeconds", "tsName": "providerChoiceTTLSeconds", "value": 900 },
     { "goName": "maxAuthProviderResponseBytes", "tsName": "providerResponseBytes", "value": 1048576 },
     { "goName": "switcherKeyLimit", "tsName": "switcherKeyLimit", "value": 32 },
     { "goName": "maxSwitcherHolderRunes", "tsName": "switcherHolderRunes", "value": 200 },
@@ -118,6 +119,7 @@
     { "goName": "errorCodeAuthProviderExchangeInvalid", "tsName": "providerExchangeInvalid", "value": "LEAFEN_AUTH_PROVIDER_EXCHANGE_INVALID" },
     { "goName": "errorCodeAuthProviderExchangeConsumed", "tsName": "providerExchangeConsumed", "value": "LEAFEN_AUTH_PROVIDER_EXCHANGE_CONSUMED" },
     { "goName": "errorCodeAuthProviderAccountFailed", "tsName": "providerAccountFailed", "value": "LEAFEN_AUTH_PROVIDER_ACCOUNT_FAILED" },
+    { "goName": "errorCodeAuthProviderChoiceOtherAccount", "tsName": "providerChoiceOtherAccount", "value": "LEAFEN_AUTH_PROVIDER_CHOICE_OTHER_ACCOUNT" },
     { "goName": "errorCodeAccountLanguageInvalid", "tsName": "accountLanguageInvalid", "value": "LEAFEN_ACCOUNT_LANGUAGE_INVALID" },
     { "goName": "errorCodeAccountLanguageReadFailed", "tsName": "accountLanguageReadFailed", "value": "LEAFEN_ACCOUNT_LANGUAGE_READ_FAILED" },
     { "goName": "errorCodeAccountLanguageSaveFailed", "tsName": "accountLanguageSaveFailed", "value": "LEAFEN_ACCOUNT_LANGUAGE_SAVE_FAILED" },
@@ -235,6 +237,14 @@
       ]
     },
     {
+      "tsName": "AuthProviderChoiceWay",
+      "tsValuesName": "authProviderChoiceWays",
+      "values": [
+        { "goName": "authProviderChoiceAccount", "tsName": "account", "value": "account" },
+        { "goName": "authProviderChoiceNewAccount", "tsName": "newAccount", "value": "new" }
+      ]
+    },
+    {
       "tsName": "AccountLanguagePreference",
       "tsValuesName": "accountLanguagePreferences",
       "goValuesName": "accountLanguagePreferenceValues",
@@ -334,6 +344,12 @@
         {
           "goName": "Verified",
           "jsonName": "verified",
+          "goType": "bool",
+          "tsType": "boolean"
+        },
+        {
+          "goName": "Proven",
+          "jsonName": "proven",
           "goType": "bool",
           "tsType": "boolean"
         }
@@ -816,6 +832,25 @@
       "fields": [
         { "goName": "Code", "jsonName": "code", "goType": "string", "tsType": "string" },
         { "goName": "Verifier", "jsonName": "verifier", "goType": "string", "tsType": "string", "optional": true }
+      ]
+    },
+    {
+      "goName": "authProviderSignInExchangeInput",
+      "tsName": "AuthProviderSignInExchangeInput",
+      "fields": [
+        { "goName": "Code", "jsonName": "code", "goType": "string", "tsType": "string" },
+        { "goName": "Verifier", "jsonName": "verifier", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Choice", "jsonName": "choice", "goType": "string", "tsType": "AuthProviderChoiceWay", "optional": true }
+      ]
+    },
+    {
+      "goName": "authProviderChoiceResponse",
+      "tsName": "AuthProviderChoice",
+      "fields": [
+        { "goName": "ChoiceRequired", "jsonName": "choiceRequired", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Email", "jsonName": "email", "goType": "string", "tsType": "string" },
+        { "goName": "Account", "jsonName": "account", "goType": "bool", "tsType": "boolean" },
+        { "goName": "NewAccount", "jsonName": "newAccount", "goType": "bool", "tsType": "boolean" }
       ]
     },
     {

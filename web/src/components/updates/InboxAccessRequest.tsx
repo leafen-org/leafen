@@ -61,7 +61,7 @@ export function InboxAccessRequest({ requestId, requests, readerId, unread, onMa
   const chosen = role ?? accessRequestApprovalRole(request);
   const busy = Boolean(requests.busy);
   const approve = async () => {
-    if (!await requests.decide(requestId, true, chosen)) return;
+    if (!await requests.decide(requestId, true, chosen as Exclude<PublicMutationRole, "content_edit">)) return;
     if (unread) onMarkRead();
   };
   const ignore = onArchive ? () => {

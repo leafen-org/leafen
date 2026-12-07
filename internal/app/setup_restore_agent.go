@@ -248,7 +248,7 @@ func (keeper *setupRestoreAgentKeeper) statusFor(ctx context.Context, app core.A
 	} else if configured {
 		keeper.end(app, setupRestoreAgentEndedSetUp)
 		return setupRestoreAgentStatus{State: "set-up", Next: "Leafen is set up now, so the restore code has ended. If the restore " +
-			"was run, the server started on it. " + setupRestoreAgentCheck}, nil
+			"was run, the server started on it. " + setupRestoreAgentCheck()}, nil
 	}
 	session, err := keeper.admit(ctx, app, code, true)
 	if err != nil {
@@ -270,14 +270,17 @@ func (keeper *setupRestoreAgentKeeper) statusFor(ctx context.Context, app core.A
 // Its connection to the old Leafen comes back with
 // the backup; without one it connects again, the person's hand only
 // allowing that connection's code (mcp_device_connections.go). The screen
-// signs the person in by itself (setup_restore_sign_in.go).
-const setupRestoreAgentCheck = "Check it yourself rather than asking the person: once the server answers at its own address " +
-	"(GET /api/leafen/v1/health), call leafen_list_workspaces through your connection to it — the one you had to the old Leafen, " +
-	"which comes back with the backup. Left to do then: which workspaces are back, to them. Without such a connection (made after this backup, or never), " +
-	"connect again: `leafen connect --name \"<your name>\"` on the server's computer, else POST /api/leafen/v1/mcp/device-connections " +
-	"{\"name\": \"<your name>\"} at its address and follow its answer — allowing its code is the one step that is theirs: left to do, " +
-	"just that, marked, to them. The setup screen logs them in by itself; only if it shows Leafen's login instead do they log in there with " +
-	"the old server's account."
+// signs the person in by itself (setup_restore_sign_in.go). The command
+// names this program as it is typed on the server's computer (leafenCommand).
+func setupRestoreAgentCheck() string {
+	return "Check it yourself rather than asking the person: once the server answers at its own address " +
+		"(GET /api/leafen/v1/health), call leafen_list_workspaces through your connection to it — the one you had to the old Leafen, " +
+		"which comes back with the backup. Left to do then: which workspaces are back, to them. Without such a connection (made after this backup, or never), " +
+		"connect again: `" + leafenCommand("connect --name \"<your name>\"") + "` on the server's computer, else POST /api/leafen/v1/mcp/device-connections " +
+		"{\"name\": \"<your name>\"} at its address and follow its answer — allowing its code is the one step that is theirs: left to do, " +
+		"just that, marked, to them. The setup screen logs them in by itself; only if it shows Leafen's login instead do they log in there with " +
+		"the old server's account."
+}
 
 // setupRestoreAgentStatus is what an agent is told of the restore.
 type setupRestoreAgentStatus struct {
@@ -314,7 +317,7 @@ func (session *setupRestoreAgentSession) status() setupRestoreAgentStatus {
 		status.Next = "The restore is done. Leafen starts again on the restored data (with the desktop app or on Windows, when the person " +
 			"opens it again) and the setup screen logs the person in as the restored server's owner. The restore code has ended, " +
 			"and so has any outside way opened for it; the restored server's own address and agent connections come back from the backup. " +
-			setupRestoreAgentCheck
+			setupRestoreAgentCheck()
 	case session.running:
 		status.State = "restoring"
 		status.Next = "The backup is being put together: progress says its step and the bytes and files done of all it has. " +
@@ -407,7 +410,7 @@ func (keeper *setupRestoreAgentKeeper) find(ctx context.Context, app core.App, s
 
 // run restores the choice in the background, so that a long one outlasts no
 // agent's call: leafen_restore_status follows it.
-func (keeper *setupRestoreAgentKeeper) run(app core.App, session *setupRestoreAgentSession, choice string) (setupRestoreAgentStatus, error) {
+func (keeper *setupRestoreAgentKeeper) run(app core.App, session *setupRestoreAgentSession, choice string, takeOver bool) (setupRestoreAgentStatus, error) {
 	choice = strings.TrimSpace(choice)
 	if choice != setupRestoreChoiceReplica && !restoreSnapshotNameValid(choice) {
 		return setupRestoreAgentStatus{}, refuseSetupRestore(http.StatusBadRequest, errorCodeScheduledBackupInputInvalid,
@@ -425,6 +428,7 @@ func (keeper *setupRestoreAgentKeeper) run(app core.App, session *setupRestoreAg
 	}
 	session.running, session.failure = true, ""
 	input := session.input(choice)
+	input.TakeOver = takeOver
 	status := session.status()
 	keeper.mu.Unlock()
 	go keeper.restore(app, session, input)

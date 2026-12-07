@@ -10,6 +10,7 @@ import { PhoneSettingsListContext } from "./PropertySettingRow";
 import styles from "./ChartPanelMenus.module.css";
 import phoneStyles from "./ChartPhoneMenu.module.css";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
+import { Backdrop } from "@/lib/overlayLayer";
 
 /**
  * The pieces a chart's settings are made of, as Notion's chart panel (seen
@@ -189,7 +190,7 @@ function ChartDesktopPopover({ anchor, beside, under, centered, tall, label, wid
   [anchor, beside, under, centered, tall], undefined, { kind: "picker", onEscape: onClose, onOutsidePress: onClose });
   const style: CSSProperties = { width: width === "content" ? "max-content" : width, ...popoverPlacementStyle(place) };
   const box = <ChartMenuInside.Provider value={true}>
-    <button type="button" className={styles.backdrop} style={popoverBackdropStyle(place)} tabIndex={-1} aria-label={label} onClick={onClose} />
+    <Backdrop under="menu" className={styles.backdrop} style={popoverBackdropStyle(place)} onClick={onClose} />
     <div ref={ref} role="dialog" aria-label={label} className={`${styles.popover} ${className ?? ""}`} style={style}
       data-chart-menu={marker}>
       <ChartMenuClose.Provider value={onClose}>{children}</ChartMenuClose.Provider>

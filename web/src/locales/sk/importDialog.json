@@ -145,6 +145,10 @@
     "filesRetry": "Odoslať znova",
     "filesRetrying": "Odosiela sa znova…",
     "filesAllIn": "Súbory, ktoré predtým neprišli, sú už na svojich miestach.",
+    "someFailed_one": "{{failed}} z {{total}} sa nepodarilo naimportovať.",
+    "someFailed_few": "{{failed}} z {{total}} sa nepodarilo naimportovať.",
+    "someFailed_many": "{{failed}} z {{total}} sa nepodarilo naimportovať.",
+    "someFailed_other": "{{failed}} z {{total}} sa nepodarilo naimportovať.",
     "unfinished": "Import „{{names}}“ sa nedokončil – importovalo sa {{imported}} z {{total}}. Ak tie isté súbory znova vyberiete na to isté miesto, importujú sa zostávajúce súbory ({{remaining}}).",
     "unfinishedSending": "Import „{{names}}“ sa nedokončil – odosielanie sa zastavilo na {{imported}} z {{total}}, takže zatiaľ nebolo importované nič. Ak tie isté súbory znova vyberiete na to isté miesto, odošlú sa zostávajúce súbory ({{remaining}}) a importujú sa.",
     "endedShort": "Importovalo sa {{imported}} z {{total}}. Ak tie isté súbory znova vyberiete na to isté miesto, importujú sa zostávajúce súbory ({{remaining}}).",
@@ -561,7 +565,11 @@
     "numbersUnread_one": "{{count}} bunka v stĺpci „{{column}}“ sa nedá prečítať ako číslo, preto zostane prázdna.",
     "numbersUnread_few": "{{count}} bunky v stĺpci „{{column}}“ sa nedajú prečítať ako čísla, preto zostanú prázdne.",
     "numbersUnread_many": "{{count}} bunky v stĺpci „{{column}}“ sa nedá prečítať ako číslo, preto zostane prázdna.",
-    "numbersUnread_other": "{{count}} buniek v stĺpci „{{column}}“ sa nedá prečítať ako čísla, preto zostanú prázdne."
+    "numbersUnread_other": "{{count}} buniek v stĺpci „{{column}}“ sa nedá prečítať ako čísla, preto zostanú prázdne.",
+    "automationsNotRun_one": "Tento súbor CSV má viac ako {{count}} riadok, preto sa automatizácie databázy nespustia pre riadky, ktoré pridá.",
+    "automationsNotRun_few": "Tento súbor CSV má viac ako {{count}} riadky, preto sa automatizácie databázy nespustia pre riadky, ktoré pridá.",
+    "automationsNotRun_many": "Tento súbor CSV má viac ako {{count}} riadka, preto sa automatizácie databázy nespustia pre riadky, ktoré pridá.",
+    "automationsNotRun_other": "Tento súbor CSV má viac ako {{count}} riadkov, preto sa automatizácie databázy nespustia pre riadky, ktoré pridá."
   },
   "tabs": {
     "browse": "Objaviť",

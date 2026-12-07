@@ -16,6 +16,7 @@
   "noAccessAccount": "បានចូលជា <name>{{account}}</name>",
   "noAccessAddAccount": "បន្ថែមគណនី",
   "requestAccess": "ស្នើសុំការចូលប្រើ",
+  "noAccessInviteHint": "មកពីតំណអញ្ជើញជាភ្ញៀវមែនទេ? តំណនេះបើកបានតែពេលបើកទាំងមូលប៉ុណ្ណោះ៖ សូមបើកវាទាំងអស់ ដោយរួមបញ្ចូលផ្នែកចាប់ពី “#invitation=” តទៅ ឬសុំវាម្តងទៀត។",
   "accessRequestSentTitle": "បានផ្ញើសំណើហើយ!",
   "accessRequestSentBody": "នៅពេលសំណើចូលប្រើរបស់អ្នកត្រូវបានអនុម័ត អ្នកនឹងទទួលបានការជូនដំណឹង។",
   "noAccessBackToContent": "ត្រឡប់ទៅមាតិការបស់ខ្ញុំ",

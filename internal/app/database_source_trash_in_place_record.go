@@ -1,7 +1,9 @@
 package app
 
 import (
+	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"slices"
 	"time"
@@ -98,6 +100,13 @@ func reconcileDatabaseSourceTrashInPlace(
 			return nil, nil, err
 		}
 	}
+	// A block back on its page brings its records back as they were: one
+	// whose time ended meanwhile goes now.
+	if len(after) > 0 {
+		if err := wakeTrashRetentionForReturnedSources(app, containerID); err != nil {
+			return nil, nil, err
+		}
+	}
 	return before, after, nil
 }
 
@@ -135,6 +144,89 @@ func deleteDatabaseSourceTrashedInPlaceForever(app core.App, dataSourceID string
 	}
 	notifyRecoverableBlockTrashRetentionAfterCommit(app)
 	return nil
+}
+
+// wakeTrashRetentionForReturnedSources wakes the trash's runner once the
+// write commits while a source kept in the trash where it stands is past its
+// time — of the database containerID names, or, with none, of any whose block
+// is on its page (one whose block is in the trash keeps its record till the
+// block comes back, which calls this then). One whose page or whose
+// database's block was in the trash when its 30 days ended, or when a person
+// deleted it for good, waits for it to come back
+// (retireDatabaseSourceTrashedInPlace), and what brings it back calls this: a
+// page out of the trash or moved out from under one in it
+// (commitPageMetadata), a database's block back on its page
+// (reconcileDatabaseSourceTrashInPlace). Unwoken, the runner came only at its
+// next due time or after its longest wait, up to 15 minutes, the database
+// back meanwhile as if kept. Its reckoning of the next time leaves such a
+// past time out: counted as now, it would wake the runner again and again
+// for as long as the page stays in the trash.
+func wakeTrashRetentionForReturnedSources(app core.App, containerID string) error {
+	var waiting int
+	if err := app.DB().NewQuery(`
+		SELECT EXISTS (
+			SELECT 1 FROM {{leafen_data_source_trash_in_place}} AS [[kept]]
+			WHERE [[kept]].[[expires_at]] <= {:now} AND ([[kept]].[[container_id]] = {:containerId}
+				OR {:containerId} = '' AND EXISTS (
+					SELECT 1 FROM {{leafen_blocks}} AS [[block]]
+					WHERE [[block]].[[id]] = [[kept]].[[container_id]] AND [[block]].[[page_id]] = [[kept]].[[page_id]]))
+		)
+	`).Bind(dbx.Params{"now": time.Now().UTC().UnixMilli(), "containerId": containerID}).Row(&waiting); err != nil {
+		return err
+	}
+	if waiting == 1 {
+		notifyRecoverableBlockTrashRetentionAfterCommit(app)
+	}
+	return nil
+}
+
+// restartDatabaseSourcesTrashedInPlace gives every source kept in the trash
+// where it stands inside what the hold heldID brings back 30 days there from
+// now, as the page, database, item or template itself takes them: an inline
+// database's block's own sources, and those of each database on a page under
+// it — the page itself, its sub-pages, a full-page database's page among
+// them, and the pages of a held database's or row's items and their pages
+// below. They are sources a person sent there before what holds them went to
+// the trash, which its restore leaves there, as Notion's restore of a
+// database leaves its data source a person trashed (seen 2026-12-06, through
+// its API and its page's banner): their time in the trash ran out meanwhile,
+// and kept, the trash's next cleanup took them, restored, back to the trash
+// and a hold — an inline database's block gone from its page again, a
+// full-page database's page held again. One a person deleted for good
+// keeps its own hold, which its database takes once it lets it go; one
+// whose own 30 days ended held its database comes back with it out of the
+// trash (retireDatabaseSourceTrashedInPlace). Each kept source's page walks
+// up its pages (pageAncestryParentSQL), few as they are, rather than every
+// page below what comes back.
+func restartDatabaseSourcesTrashedInPlace(app core.App, workspaceID, heldID string, now time.Time) error {
+	sources := "[]"
+	if database, err := loadHeldDatabase(app, heldID); err == nil {
+		sources = database.Sources
+	} else if !errors.Is(err, sql.ErrNoRows) {
+		return err
+	}
+	_, err := app.DB().NewQuery(`
+		WITH RECURSIVE [[above]] ([[data_source_id]], [[page_id]]) AS (
+			SELECT [[kept]].[[data_source_id]], [[kept]].[[page_id]] FROM {{leafen_data_source_trash_in_place}} AS [[kept]]
+			WHERE [[kept]].[[workspace_id]] = {:workspaceId}
+			UNION
+			SELECT [[above]].[[data_source_id]], ` + pageAncestryParentSQL("[[step]]") + `
+			FROM [[above]] JOIN {{leafen_pages}} AS [[step]] ON [[step]].[[id]] = [[above]].[[page_id]]
+		), [[back]] ([[id]]) AS (
+			SELECT {:heldId}
+			UNION ALL SELECT [[row_id]] FROM {{leafen_database_row_trash}} WHERE [[root_row_id]] = {:heldId}
+			UNION ALL ` + heldDatabasePagesSQL + `
+		)
+		UPDATE {{leafen_data_source_trash_in_place}} SET [[expires_at]] = MAX({:expires}, [[deleted_at]] + 1)
+		WHERE [[workspace_id]] = {:workspaceId}
+			AND ([[container_id]] = {:heldId} OR [[data_source_id]] IN (
+				SELECT [[above]].[[data_source_id]] FROM [[above]] WHERE [[above]].[[page_id]] IN (SELECT [[id]] FROM [[back]])))
+			AND NOT ` + deletionHeldSQL("{{leafen_data_source_trash_in_place}}.[[data_source_id]]") + `
+	`).Bind(dbx.Params{
+		"expires": now.Add(recoverableBlockTrashRetention).UnixMilli(), "workspaceId": workspaceID,
+		"heldId": heldID, "sources": sources,
+	}).Execute()
+	return err
 }
 
 // databaseKeepsOnlySourcesTrashedInPlace reports whether a database's own

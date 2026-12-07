@@ -9,13 +9,13 @@ const SLOP = 10;
  * Where a long press is the browser's or the part's own: the block's text (the
  * system's selection), a caption, a field, a link, a player or a frame (the
  * system's own menu or controls), and an inline database's cells and views.
- * A file's row keeps its link's press (its name, data-file-row-link), and a
- * picture is its block's, as Notion's iPhone opens an image's "작업" sheet
- * from it (seen 2026-11-14).
+ * A file's row, a button over its name, is its block's (its press opens the
+ * file, its long press the block's menu), and a picture is its block's, as
+ * Notion's iPhone opens an image's "작업" sheet from it (seen 2026-11-14).
  */
 const NOT_THE_BLOCKS = [
   "[data-rt-editable]", "[data-native-caption]", "[data-native-table-cell]", "pre", "input", "textarea", "select",
-  "a[href]:not([data-file-row-link])", "video", "audio", "iframe", "[data-inline-database-wrapper]",
+  "a[href]", "video", "audio", "iframe", "[data-inline-database-wrapper]",
 ].join(", ");
 
 /**

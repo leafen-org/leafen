@@ -128,8 +128,12 @@
     "repliesAndMentions": "回覆和 @提及",
     "allUpdates": "所有更新",
     "shortAll": "留言",
+    "shortAllUpdates": "全部",
     "shortMentions": "提及",
     "allUpdatesHint": "所有留言和屬性變更",
+    "importantUpdates": "重要動態",
+    "shortImportant": "重要",
+    "importantUpdatesHint": "所有留言，以及狀態、負責人或截止日期的變更",
     "loadFailed": "無法載入"
   },
   "moveConfirm": {

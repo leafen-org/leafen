@@ -2,7 +2,7 @@ import { SwitchMark } from "@/components/Switch";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { useOverlayLayer } from "@/lib/overlayLayer";
+import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { settingsErrorMessage } from "@/lib/settingsErrors";
 import {
   listMCPServiceTools, setMCPServiceAlwaysAllow, setMCPServiceTool,
@@ -84,7 +84,7 @@ export function MCPServiceToolsDialog({ session, service, onChanged, onClose }: 
 
   return createPortal(
     <div ref={overlayRef} className={admin.overlay} style={{ zIndex }} data-mcp-service-tools={service.id}>
-      <button type="button" className={admin.backdrop} tabIndex={-1} aria-label={t("mcpService.close")} onClick={onClose} />
+      <Backdrop className={admin.backdrop} onClick={onClose} />
       <section ref={dialogRef} className={admin.dialog} role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <div>
           <h2 id={titleId} className={admin.dialogTitle}>{serviceName(service)}</h2>

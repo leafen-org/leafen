@@ -16,6 +16,7 @@
   "noAccessAccount": "Ești conectat ca <name>{{account}}</name>",
   "noAccessAddAccount": "Adaugă cont",
   "requestAccess": "Solicită acces",
+  "noAccessInviteHint": "Ați ajuns aici printr-un link de invitație pentru oaspeți? Linkul se deschide doar întreg: deschideți-l în totalitate, inclusiv partea de la „#invitation=” încolo, sau cereți-l din nou.",
   "accessRequestSentTitle": "Cerere trimisă!",
   "accessRequestSentBody": "După ce cererea de acces este aprobată, veți primi o notificare.",
   "noAccessBackToContent": "Înapoi la conținutul meu",

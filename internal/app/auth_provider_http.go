@@ -266,7 +266,7 @@ func authProviderCompletionDestination(request *http.Request, state storedAuthPr
 }
 
 func exchangeAuthProviderSession(event *core.RequestEvent) error {
-	input := authProviderExchangeInput{}
+	input := authProviderSignInExchangeInput{}
 	if err := event.BindBody(&input); err != nil {
 		return recordRejectedAuthAttempt(
 			event, "", "", authAuditMethodOAuthSignin, authAuditPhaseVerify,
@@ -276,12 +276,12 @@ func exchangeAuthProviderSession(event *core.RequestEvent) error {
 	if strings.TrimSpace(input.Code) == "" {
 		return refuseMissingInput(event, errorCodeAuthProviderExchangeInvalid, "code", "the completion code the login page sent back.")
 	}
-	response, challenge, ownerID, err := consumeAuthProviderExchange(
-		event.App,
-		strings.TrimSpace(input.Code),
-		strings.TrimSpace(input.Verifier),
-		browserSessionMetadataFromEvent(event),
-	)
+	ask, answered, err := authProviderExchangeAskOf(event, input)
+	if answered {
+		return err
+	}
+	outcome, err := consumeAuthProviderExchange(event.App, ask, browserSessionMetadataFromEvent(event))
+	ownerID := outcome.OwnerID
 	if errors.Is(err, errAuthProviderExchangeUsed) {
 		return recordRejectedAuthAttempt(
 			event, ownerID, "", authAuditMethodOAuthSignin, authAuditPhaseVerify,
@@ -294,10 +294,24 @@ func exchangeAuthProviderSession(event *core.RequestEvent) error {
 			http.StatusBadRequest, errorCodeAuthProviderExchangeInvalid, "The login completion code expired or is invalid.",
 		)
 	}
+	if errors.Is(err, errAuthProviderChoiceOtherAccount) {
+		return recordRejectedAuthAttempt(
+			event, ownerID, "", authAuditMethodOAuthSignin, authAuditPhaseVerify,
+			http.StatusConflict, errorCodeAuthProviderChoiceOtherAccount, "Log in to the account that holds this address.",
+		)
+	}
 	if errors.Is(err, errSAMLRequired) {
 		return recordRejectedAuthAttempt(
 			event, ownerID, "", authAuditMethodOAuthSignin, authAuditPhaseVerify,
 			http.StatusForbidden, errorCodeSAMLRequired, "This organization requires SAML login.",
+		)
+	}
+	if errors.Is(err, errSignupRestricted) || errors.Is(err, errSignupPolicyUnavailable) {
+		failure := signupPolicyFailure(event, err)
+		return recordRejectedAuthAttemptWithCause(
+			event, ownerID, "", authAuditMethodOAuthSignin, authAuditPhaseVerify,
+			failure.Status, failure.Code, failure.Message, "auth_provider.exchange",
+			failure.Stage, failure.CauseCode, err,
 		)
 	}
 	if err != nil {
@@ -308,10 +322,15 @@ func exchangeAuthProviderSession(event *core.RequestEvent) error {
 			failure.Stage, failure.CauseCode, err,
 		)
 	}
-	if challenge.MFARequired {
-		return event.JSON(http.StatusAccepted, challenge)
+	switch {
+	case outcome.Choice != nil:
+		return event.JSON(http.StatusAccepted, outcome.Choice)
+	case outcome.Joined:
+		return event.NoContent(http.StatusNoContent)
+	case outcome.Challenge.MFARequired:
+		return event.JSON(http.StatusAccepted, outcome.Challenge)
 	}
-	return event.JSON(http.StatusOK, response)
+	return event.JSON(http.StatusOK, outcome.Session)
 }
 
 // returnAuthProviderFailures brings a refused provider step, which the

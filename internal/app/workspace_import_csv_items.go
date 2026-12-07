@@ -41,7 +41,7 @@ func buildWorkspaceImportCSVItems(
 		propertyIDs[index] = security.RandomString(15)
 		columns[index] = &workspaceCSVMergeColumn{property: workspaceCSVMergeProperty{
 			ID: propertyIDs[index], Type: types[index], Config: "{}",
-		}, clock: reading.importerClock(), decimalComma: reading.decimalCommas()}
+		}, clock: reading.importerClock(), decimalComma: reading.decimalCommas(), newDatabase: true}
 		// A date column reads its days of two numbers in one order
 		// (workspace_import_csv_day_order.go).
 		if types[index] == graphValueTypeDate {

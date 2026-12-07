@@ -398,6 +398,8 @@
     "inlinePlacement": "v vrstici",
     "label": "Zbirka podatkov",
     "unavailable": "Podatkovna zbirka ni na voljo",
+    "noAccess": "Ni dostopa",
+    "noAccessBody": "Vsebino lahko vidijo samo tisti, ki lahko odprejo zbirko podatkov, ki jo prikazuje ta pogled.",
     "duplicating": "Podvajanje …",
     "duplicateFailed": "Blokov ni bilo mogoče podvojiti",
     "turnFailed": "Podatkovne zbirke ni bilo mogoče pretvoriti",

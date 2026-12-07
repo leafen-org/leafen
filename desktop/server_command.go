@@ -4,6 +4,7 @@ package main
 
 import (
 	"slices"
+	"strings"
 
 	"ganigeorgiev.com/pocketbase/pocketbase"
 
@@ -17,31 +18,64 @@ import (
 // and Linux, carry the same server without the window (cmd/leafen).
 
 // runServerCommand runs a server's command line, without a window, and
-// says how it ended; false when the line isn't one. Every command works on
-// the data folder --dir names, else on the app's own data
+// says how it ended; false when the line opens the app (opensApp). Every
+// command works on the data folder --dir names, else on the app's own data
 // (account_command.go): one rule for all of them (2026-11-19: `connect` and
 // `backup` looked for ./data in the folder they were typed in, while
 // `setup` and `account` found the app's).
 func runServerCommand(args []string) (int, bool) {
-	if !app.IsCommand(args) || slices.Contains(args, "--background") {
+	if opensApp(args) {
+		// The app's own server names this program too in what it tells an
+		// agent to run (the MCP instructions, setup status's next step), as
+		// a terminal in any folder of this computer types it.
+		app.UseDesktopProgram(typedProgramAnywhere())
 		return 0, false
 	}
 	// Typed in a terminal, it writes there, as the server's program does
 	// (internal/commandline).
 	finish := commandline.Prepare(args)
 	defer finish()
+	// What the commands print names this program as it is typed (`connect`'s
+	// `mcp call` too, the app commands' next steps), on whichever data they
+	// work; a server it serves names it as a terminal in any folder types
+	// it, as the app's own server does.
+	if args[0] == "serve" {
+		app.UseDesktopProgram(typedProgramAnywhere())
+	} else {
+		app.UseDesktopProgram(typedProgram())
+	}
 	if args[0] == "app" {
-		return app.RunAppCommand(args[1:]), true
+		return app.RunAppCommand(desktopProgram, args[1:]), true
 	}
 	if !dirGiven(args) {
 		return runOwnDataCommand(args), true
 	}
-	product := app.New()
+	// Its folder without --dir is the app's own data, as for a command
+	// without one: a command naming another folder prints its next ones with
+	// that --dir (one leaving it out works on the app's data), and one naming
+	// the app's own, without.
+	own, err := localDataPath()
+	if err != nil {
+		own = "data"
+	}
+	product := app.NewWithDataDir(own)
 	describeProgram(product)
 	if err := app.Execute(product); err != nil {
 		return commandline.Failed(err), true
 	}
 	return 0, true
+}
+
+// opensApp says whether a line the program starts with opens the app: none
+// at all; a start behind the window, at login or after an update
+// (--background); the updater's helper (apply-update, main.go); or a link the
+// system hands the app to open, as Windows starts it for a leafen: link
+// (links_desktop.go). Any other line is the command line's, a word it doesn't
+// know included, which it says and ends, opening no window and no data
+// (2026-12-06: a mistyped `restor --dir …` started the app, whose own server
+// read the line's --dir and made a new data folder there).
+func opensApp(args []string) bool {
+	return len(args) == 0 || args[0] == "apply-update" || strings.Contains(args[0], "://") || slices.Contains(args, "--background")
 }
 
 // describeProgram says in the program's help (`leafen-desktop help`) what it

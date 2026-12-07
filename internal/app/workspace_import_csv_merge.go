@@ -92,7 +92,8 @@ func loadWorkspaceCSVMergeDestination(event *core.RequestEvent, userID string) (
 
 // workspaceCSVMergeDestinationOf is a workspace's database, when it takes
 // added rows (database_added_rows.go) and the user may add rows to the page
-// that holds it, as its own rows join it.
+// that holds it, as its own rows join it, or edits the database alone by its
+// own shares (authorizeImportedDatabaseAlone) — named then by none of the page's.
 func workspaceCSVMergeDestinationOf(app core.App, userID, workspaceID, dataSourceID string) (workspaceCSVMergeDestination, error) {
 	destination := workspaceCSVMergeDestination{WorkspaceID: workspaceID, DataSourceID: dataSourceID}
 	err := app.DB().NewQuery(`
@@ -110,11 +111,11 @@ func workspaceCSVMergeDestinationOf(app core.App, userID, workspaceID, dataSourc
 	}
 	// Its rows go in while the database's page takes changes
 	// (workspace_import_target_gone.go).
-	authorization, err := admitWorkspaceImportTarget(app, userID, destination.WorkspaceID, destination.PageID)
+	authorization, err := admitWorkspaceImportTarget(app, userID, destination.WorkspaceID, destination.PageID, destination.DataSourceID)
 	if err != nil {
 		return destination, err
 	}
-	if strings.TrimSpace(destination.Title) == "" {
+	if strings.TrimSpace(destination.Title) == "" && authorization.DatabaseOnly == "" {
 		destination.Title = authorization.Page.GetString("title")
 	}
 	return destination, nil

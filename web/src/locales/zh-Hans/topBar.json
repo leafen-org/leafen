@@ -1,6 +1,7 @@
 {
   "canComment": "可以评论",
   "canEdit": "可以编辑",
+  "canEditContent": "可以编辑内容",
   "canView": "可以查看",
   "closePageMenu": "关闭页面菜单",
   "closeSidebar": "关闭侧边栏",
@@ -18,6 +19,9 @@
   "hiddenBreadcrumbCount_other": "另外 {{count}} 个",
   "hiddenBreadcrumbPages": "隐藏的路径栏页面",
   "crumbMenuRest_other": "另外 {{count}} 个",
+  "crumbMenuViews": "视图",
+  "crumbMenuDatabasePages": "{{name}}中的其他页面",
+  "crumbMenuMorePages": "更多页面",
   "verified": "已验证",
   "availableOffline": "支持离线查看",
   "updatesAndAnalytics": "所有更新和数据分析",
@@ -130,6 +134,7 @@
   "emailNoLink": "邮件中没有链接",
   "fullAccessDescription": "编辑、建议、评论和共享",
   "canEditDescription": "编辑、建议和评论",
+  "canEditContentDescription": "可更改行及其值，但不能更改视图或属性",
   "canCommentDescription": "建议和评论",
   "youMark": "（你）",
   "generalAccess": "通用访问权限",
@@ -344,6 +349,7 @@
     "listHead": "你可以授予阅读权限的项目",
     "allow": "授予阅读权限",
     "ok": "OK",
+    "allowed": "你邀请的所有人现在都能读取已链接的项目。",
     "refused": "无法向他们开放部分项目。"
   },
   "shareOffline": {

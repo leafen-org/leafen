@@ -18,6 +18,8 @@
     "storeSecurity": "Ein Sicherheitsupdate, Leafen {{version}}, ist verfügbar. Sobald es im {{store}} verfügbar ist, aktualisiert der Store diese App.",
     "openStore": "{{store}} öffnen",
     "rolledBack": "Leafen {{version}} ist nicht gestartet, daher wurde die App auf die vorherige Version und die Daten von vor dem Update zurückgesetzt.",
+    "moveToApplications": "Leafen {{version}} ist verfügbar. Leafen, das aus seinem Disk-Image oder aus dem Download geöffnet wurde, kann sich nicht selbst aktualisieren: Verschiebe es in den Ordner „Programme“ und öffne es erneut.",
+    "folderLocked": "Leafen {{version}} ist verfügbar. Diese/-r Benutzer/-in kann den Ordner, in dem Leafen liegt, nicht ändern. Lade daher die neue Version herunter und ersetze die alte.",
     "dismiss": "Verwerfen"
   },
   "serverKeyChanged": {
@@ -103,6 +105,8 @@
     "damagedBody": "Die Datenbank öffnet nicht.",
     "diskFullTitle": "Die Festplatte ist voll",
     "diskFullBody": "Leafen braucht Platz auf der Festplatte, auf der die Daten liegen. Gib Speicherplatz frei und versuche es erneut.",
+    "newerTitle": "Eine neuere Version von Leafen hat diese Daten aktualisiert",
+    "newerBody": "Diese Version von Leafen kann die Daten nicht öffnen, deshalb bleiben sie unverändert. Öffne die neuere Leafen-Version erneut oder aktualisiere Leafen auf die neueste Version.",
     "failedTitle": "Leafen konnte nicht starten",
     "failedBody": "Versuche es erneut. Wenn es weiterhin passiert, speichere das Log und schicke es an deine Leafen-Ansprechperson.",
     "backup": "Das letzte Backup wurde {{when}} erstellt. Beim Wiederherstellen werden die aktuellen Daten bis zum nächsten Backup (höchstens 7 Tage) beiseitegelegt, sodass sich die Wiederherstellung rückgängig machen lässt.",

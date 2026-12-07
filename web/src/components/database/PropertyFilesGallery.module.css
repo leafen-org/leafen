@@ -1,0 +1,173 @@
+/* A files card's tiles, as Notion's (seen 2026-12-06 at 1440 dpr 2 and on the
+   A90's Chrome at 411): columns as wide as a tile and no narrower than the
+   style's least, as many as fit, 8 apart; on the page 6 under the card's name,
+   6 in from its edges (the value's own inset) and 6 over its foot. A tile is
+   its style's size or the column's width where that is less, framed in the
+   secondary border, rounded 8. */
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(var(--file-tile-min), max-content));
+  gap: 8px;
+  margin-top: 6px;
+  padding: 0 0 6px;
+}
+
+.tile {
+  position: relative;
+  box-sizing: border-box;
+  width: var(--file-tile-width);
+  max-width: 100%;
+  height: var(--file-tile-height);
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--border-secondary);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.open {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  color: inherit;
+  text-decoration: none;
+}
+
+.picture {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: var(--bg-hover);
+}
+
+/* Another file: its 22px page and its name, 8 apart, in the tile's middle,
+   12 in from its sides, in 14px words. */
+.file {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  padding: 0 12px;
+  font-size: 14px;
+  line-height: 21px;
+}
+
+.file > svg {
+  flex: 0 0 auto;
+}
+
+.name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Its "⋯": 22 square, 4 in from the top corner inside the frame, its 14px
+   dots white on a 30% black veil rounded 4 (Notion's, seen 2026-12-06 on the
+   A90), shown on a hover or while its actions are open; a touch screen's always. */
+.more {
+  position: absolute;
+  inset-block-start: 4px;
+  inset-inline-end: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.3);
+  color: #ffffff;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.tile:hover > .more,
+.more:focus-visible,
+.more[aria-expanded="true"] {
+  opacity: 1;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .more { opacity: 1; }
+}
+
+/* "+": a tile of the same size, its 23px plus in the middle in the
+   tertiary icon colour. */
+.add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--icon-tertiary);
+  cursor: pointer;
+}
+
+.add:hover,
+.add[aria-expanded="true"] {
+  background: var(--bg-hover);
+}
+
+.add:focus-visible {
+  outline: none;
+  box-shadow: var(--keyboard-focus-ring);
+}
+
+/* The value's box gives them the line's whole width. */
+:global([data-row-property-typed-value]:has(> [data-files-gallery])) {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* The builder's card shows them flush in its body. */
+:global([data-layout-preview-value]) .gallery {
+  margin-top: 0;
+  padding: 0;
+}
+
+/* A tile's new name: a menu's surface 180 wide round a name field, from the "⋯"'s foot at its start; its field 164 wide
+   and 28 high, 4 in from the top and 8 from the start, the words 10 inside it (Notion's, seen 2026-12-06 at 1440). */
+.rename {
+  position: fixed;
+  display: flex;
+  width: 180px;
+  padding: 4px 8px;
+  border-radius: var(--radius-menu);
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-menu);
+}
+
+.renameField {
+  flex: none;
+  width: 164px;
+  height: var(--name-field-height);
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--name-field-bg);
+  box-shadow: var(--name-field-ring-focus);
+  outline: none;
+  color: var(--text-default);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* A touch screen's: a white strip at the screen's foot, over the keyboard, 36 high, its field as the desktop's (Notion's,
+   seen 2026-12-06 on the A90's Chrome at 411). */
+.renameStripField {
+  display: flex;
+  padding: 4px 8px;
+}
+
+/* A tile's "⋯" menu has Notion's standard rows there: each mark 20px and its words 8 after it (seen 2026-12-06 at 1440;
+   the sidebar's icon rows keep their 6, SidebarViews.module.css). */
+:global([data-file-tile-menu][role="menu"] > [role="menuitem"]:has(> svg:first-child)) {
+  gap: 8px;
+}

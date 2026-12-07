@@ -3,8 +3,12 @@
 package main
 
 import (
+	"encoding/json"
 	"net/url"
+	"os"
+	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -19,9 +23,14 @@ import (
 // middle of the screen under the pointer, and goes away when it loses the
 // keys, when Esc closes its search or when a result opens — in a tab of the
 // app's window in front, the one already showing that page if there is one,
-// the app brought forward. It is made the first time it is asked for and
-// kept; until its page has opened its search it waits, at most 1.5 seconds,
-// as Notion's.
+// the app brought forward. As Notion's (shouldDeferInitialization, 7.44.1)
+// it is made as the app starts, hidden, when it came up in the last ten days,
+// so the first press after a start shows it at once as every later one does
+// (Notion's app: about 0.13 s, against 1.1 s for a window made at the press,
+// measured 2026-12-07); never used, or not for ten days, it is made the
+// first time it is asked for. It is kept while command search is on and ends
+// when it is turned off. Until its page has opened its search it waits, at
+// most 1.5 seconds, as Notion's.
 
 const (
 	quickSearchName           = "quick-search"
@@ -30,12 +39,14 @@ const (
 	quickSearchPath           = "/?leafen-quick-search=1"
 	quickSearchHiddenEvent    = "leafen:quick-search-hidden"
 	quickSearchShowFallback   = 1500 * time.Millisecond
+	quickSearchMadeAheadFor   = 10 * 24 * time.Hour
 	commandSearchSettingsPart = "computer"
 )
 
 // quickSearchWindow is the window and where it stands; the main thread's.
 type quickSearchWindow struct {
 	window  *application.WebviewWindow
+	closing *atomic.Bool
 	shown   bool
 	ready   bool
 	waiting bool
@@ -66,17 +77,85 @@ func quickSearchOptions() application.WebviewWindowOptions {
 // make makes the window, hidden, its page loading.
 func (q *quickSearchWindow) make() {
 	window := application.Get().Window.NewWithOptions(quickSearchOptions())
-	q.window, q.ready = window, false
+	closing := &atomic.Bool{}
+	q.window, q.closing, q.ready = window, closing, false
+	// Hidden until asked for, its page still opens its search meanwhile.
+	keepPageRunning(window.NativeWindow())
 	routeNewWindows(window)
 	window.OnWindowEvent(events.Common.WindowLostFocus, func(*application.WindowEvent) {
 		onMain(q.hide)
 	})
 	window.RegisterHook(events.Common.WindowClosing, func(event *application.WindowEvent) {
-		if !tabsQuitting.Load() {
+		if !tabsQuitting.Load() && !closing.Load() {
 			event.Cancel()
 			onMain(q.hide)
 		}
 	})
+}
+
+// follow makes the window ahead, hidden, when command search is on and the
+// window came up in the last ten days, and ends it when command search is
+// turned off (Notion's updateAppState); shownAt is when it last came up.
+func (q *quickSearchWindow) follow(on bool, shownAt time.Time) {
+	switch {
+	case on && q.window == nil && !shownAt.IsZero() && time.Since(shownAt) <= quickSearchMadeAheadFor:
+		q.make()
+	case !on && q.window != nil:
+		q.hide()
+		window, closing := q.window, q.closing
+		q.window, q.closing, q.ready, q.waiting = nil, nil, false, false
+		q.asked++
+		closing.Store(true)
+		window.Close()
+	}
+}
+
+// followCommandSearch has the window follow command search turned on or
+// off, as the app starts and as the setting changes.
+func followCommandSearch(on bool) {
+	shownAt := quickSearchShownAt()
+	onMain(func() { quickSearch.follow(on, shownAt) })
+}
+
+// quickSearchFile keeps when the window last came up, beside the app's
+// settings (Notion's quickSearchLastOpenedTimestamp).
+func quickSearchFile() (string, error) {
+	local, err := localDataDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(filepath.Dir(local), "quick-search.json"), nil
+}
+
+type quickSearchKept struct {
+	ShownAt time.Time `json:"shownAt"`
+}
+
+// quickSearchShownAt is when the window last came up; zero if never.
+func quickSearchShownAt() time.Time {
+	var kept quickSearchKept
+	if path, err := quickSearchFile(); err == nil {
+		if data, err := os.ReadFile(path); err == nil {
+			_ = json.Unmarshal(data, &kept)
+		}
+	}
+	return kept.ShownAt
+}
+
+// noteQuickSearchShown keeps that the window came up now.
+func noteQuickSearchShown(at time.Time) {
+	path, err := quickSearchFile()
+	if err != nil {
+		return
+	}
+	data, err := json.Marshal(quickSearchKept{ShownAt: at})
+	if err != nil {
+		return
+	}
+	temporary := path + ".tmp"
+	if os.WriteFile(temporary, data, 0o600) == nil {
+		_ = os.Rename(temporary, path)
+	}
 }
 
 // toggle brings the window up, or takes it away when it is up.
@@ -116,6 +195,7 @@ func (q *quickSearchWindow) reveal() {
 	q.window.Show()
 	q.window.Focus()
 	application.Get().Event.Emit(openSearchEvent, q.window.Name())
+	go noteQuickSearchShown(time.Now())
 }
 
 func (q *quickSearchWindow) hide() {
@@ -171,12 +251,20 @@ func tabShowing(frame *tabFrame, path string) *appTab {
 type QuickSearch struct{}
 
 // Ready says its page has opened its search: a window waiting for it shows.
+// A window made ahead closes that search again, so it opens anew when the
+// window comes up, as it does each later time.
 func (*QuickSearch) Ready() {
 	onMain(func() {
 		q := quickSearch
+		if q.window == nil {
+			return
+		}
 		q.ready = true
-		if q.waiting {
+		switch {
+		case q.waiting:
 			q.reveal()
+		case !q.shown:
+			application.Get().Event.Emit(quickSearchHiddenEvent, q.window.Name())
 		}
 	})
 }

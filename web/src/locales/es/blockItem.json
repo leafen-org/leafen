@@ -382,6 +382,8 @@
     "inlinePlacement": "integrada",
     "label": "Base de datos",
     "unavailable": "Base de datos no disponible",
+    "noAccess": "Sin acceso",
+    "noAccessBody": "Solo las personas que pueden abrir la base de datos que muestra esta vista pueden ver su contenido.",
     "duplicating": "Duplicando...",
     "duplicateFailed": "No se pudieron duplicar los bloques",
     "turnFailed": "No se pudo convertir la base de datos",

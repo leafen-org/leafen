@@ -18,6 +18,8 @@
     "storeSecurity": "Jest dostępna aktualizacja zabezpieczeń Leafen {{version}}. Gdy pojawi się w {{store}}, sklep zaktualizuje tę aplikację.",
     "openStore": "Otwórz {{store}}",
     "rolledBack": "Leafen {{version}} nie uruchomił się, więc aplikacja wróciła do poprzedniej wersji i danych sprzed aktualizacji.",
+    "moveToApplications": "Leafen {{version}} jest już dostępny. Leafen uruchomiony z obrazu dysku lub z miejsca pobrania nie może się zaktualizować: przenieś go do folderu Aplikacje i otwórz ponownie.",
+    "folderLocked": "Leafen {{version}} jest już dostępny. Ten użytkownik nie może zmienić folderu, w którym znajduje się Leafen, więc pobierz nową wersję i zastąp nią obecną.",
     "dismiss": "Zamknij"
   },
   "serverKeyChanged": {
@@ -103,6 +105,8 @@
     "damagedBody": "Baza danych się nie otwiera.",
     "diskFullTitle": "Dysk jest pełny",
     "diskFullBody": "Leafen potrzebuje miejsca na dysku, na którym są jego dane. Zwolnij trochę i spróbuj ponownie.",
+    "newerTitle": "Nowsza wersja Leafen zaktualizowała te dane",
+    "newerBody": "Ta wersja Leafen nie może tego otworzyć, więc dane pozostawiono bez zmian. Otwórz ponownie nowszą wersję Leafen lub zaktualizuj Leafen do najnowszej wersji.",
     "failedTitle": "Nie udało się uruchomić Leafen",
     "failedBody": "Spróbuj ponownie. Jeśli to się powtarza, zapisz log i wyślij go osobie, która pomaga ci w Leafen.",
     "backup": "Ostatnia kopia zapasowa została utworzona {{when}}. Przywrócenie odkłada bieżące dane na bok do następnej kopii zapasowej, maksymalnie na 7 dni, więc można je cofnąć.",

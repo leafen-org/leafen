@@ -185,11 +185,10 @@ func alertReplicationFailing(app core.App, code string, now time.Time) error {
 		var subject, body string
 		if language == accountLanguageKo {
 			subject = "리펜 연속 복제가 멈췄습니다"
-			body = "리펜의 변경이 1분 넘게 복제본에 반영되지 않고 있습니다(" + scheduledBackupAlertReason(code, true) + ").\r\n" +
-				"설정 → 서버 → 백업에서 백업 위치를 확인해 주세요. 복제가 다시 되면 이 알림은 멈춥니다.\r\n"
+			body = replicationAlertLead(code, true) + "설정 → 서버 → 백업에서 백업 위치를 확인해 주세요. 복제가 다시 되면 이 알림은 멈춥니다.\r\n"
 		} else {
 			subject = "Leafen’s continuous replication stopped"
-			body = "Leafen’s changes haven’t reached the replica for over a minute (" + scheduledBackupAlertReason(code, false) + ").\r\n" +
+			body = replicationAlertLead(code, false) +
 				"Check the backup location in Settings → Server → Backups. These mails stop once replication works again.\r\n"
 		}
 		if origin := configuredPublicOrigin(); origin != "" {

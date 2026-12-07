@@ -92,3 +92,12 @@ export function splitViewChange(saved: GraphView, seen: GraphView, next: GraphVi
   const rest = (view: GraphView) => stable({ ...view, config: withoutQuery(view.config) });
   return { own, save: rest(next) === rest(seen) ? null : viewAsSaved(next, saved) };
 }
+
+/**
+ * Whether a change to a view's settings changes its filters and sorts alone,
+ * which stay the viewer's own: a database whose structure isn't theirs (its
+ * lock, a share to edit its content alone) still takes those, as Notion's.
+ */
+export function changesQueryAlone(before: ViewConfig, after: ViewConfig): boolean {
+  return stable(withoutQuery(before)) === stable(withoutQuery(after));
+}

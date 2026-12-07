@@ -8,7 +8,7 @@
   "keepRunningHelp": "Blende Leafen aus, anstatt es zu beenden, wenn du das letzte Fenster schließt, damit Direktsuche und Bereitstellung weiterlaufen.",
   "openAtLogin": "Beim Anmelden öffnen",
   "openAtLoginHelp": "Solange dieser Computer seinen Workspace anderen Geräten bereitstellt, öffnet sich Leafen bei deiner Anmeldung.",
-  "openAtLoginApproval": "Erlaube Leafen in den Systemeinstellungen → Allgemein → Anmeldeobjekte.",
+  "openAtLoginApproval": "Erlaube Leafen in den Systemeinstellungen → Allgemein → Anmeldeobjekte & Erweiterungen.",
   "openAtLoginApprovalWindows": "Aktiviere Leafen in den Windows-Einstellungen → Apps → Start.",
   "keepAwake": "Diesen Computer beim Bereitstellen wach halten",
   "keepAwakeHelp": "Der Computer schläft nicht ein, während er seinen Workspace anderen Geräten bereitstellt. Der Bildschirm wird trotzdem ausgeschaltet.",

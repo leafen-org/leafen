@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { useOverlayLayer } from "@/lib/overlayLayer";
+import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { settingsErrorMessage } from "@/lib/settingsErrors";
 import { usePendingChoice } from "@/lib/pendingChoice";
 import { PendingCheckbox } from "@/components/PendingCheckbox";
@@ -81,7 +81,7 @@ export function ConnectionServicesDialog({ session, connectionId, name, onClose 
 
   return createPortal(
     <div ref={overlayRef} className={styles.overlay} style={{ zIndex }} data-connection-services>
-      <button type="button" className={styles.backdrop} tabIndex={-1} aria-label={t("connectionApps.close")} disabled={busy} onClick={onClose} />
+      <Backdrop className={styles.backdrop} disabled={busy} onClick={onClose} />
       <section ref={dialogRef} className={styles.dialog} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-busy={busy || undefined}>
         <h2 id={titleId} className={styles.dialogTitle}>{t("connectionServices.title", { name })}</h2>
         {choice ? (

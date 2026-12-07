@@ -14,7 +14,7 @@ import { tableConfigAfterDuplicate } from "./tablePropertyMenuModel";
 import { confirmPropertyDeletion } from "./confirmPropertyDeletion";
 import { inlineDatabasePlaceholderTitle } from "../editor/databaseTitles";
 import { plainTitleOf } from "@/lib/closedMentions";
-import { dataSourcePage } from "@/lib/dataSourcePage";
+import { dataSourcePage, databasePagesIn } from "@/lib/dataSourcePage";
 
 /** What changing a database's properties needs, where they can be changed. */
 export type DatabasePropertyEditing = {
@@ -66,13 +66,22 @@ function graphProperty(property: DbProperty, current: GraphProperty): GraphPrope
  * One property's settings, as Notion's "속성 편집" (seen 2026-09-30): the view
  * settings' property list and a database page's property menu open it.
  */
-export function DatabasePropertyEditPanel({ property, editing, focusName = false, layoutCard = false, rowPage = false, rollupForm = false, onClose }: {
+export function DatabasePropertyEditPanel({ property, editing, focusName = false, layoutCard = false, layoutBuilder = false, rowPage = false, rollupForm = false, onClose }: {
   property: GraphProperty;
   editing: DatabasePropertyEditing;
   /** A rollup's small form alone, as its value opens it ("관계형", "속성", "계산"). */
   rollupForm?: boolean;
-  /** A page layout's property card: its moves follow in place of copying and deleting, as Notion's (seen 2026-11-01). */
+  /**
+   * A page layout builder's property: no copying or deleting, as Notion's — its card's moves follow in their place
+   * (seen 2026-11-01), or its menu holds them (seen 2026-12-05, RowPagePropertyMenu inLayoutBuilder).
+   */
   layoutCard?: boolean;
+  /**
+   * In the page layout builder, a card's settings or a listed property's: no note under a number's display that every
+   * view follows, as Notion's there (seen 2026-12-06 at 1440, two databases at two times), where a view's column
+   * and a page's property menu keep it.
+   */
+  layoutBuilder?: boolean;
   /** From a database page's property menu, which shows no view's column settings, as Notion's (seen 2026-11-06). */
   rowPage?: boolean;
   /** Puts the caret in the name, as the page's "이름 바꾸기" does, or "select" all of a new one's. */
@@ -91,7 +100,7 @@ export function DatabasePropertyEditPanel({ property, editing, focusName = false
   // A relation's settings name the database it reaches, on this page or another.
   const pages = useMemo(() => [
     ...dataSources.map((source) => dataSourcePage(source, "", 0, { parentId: null })),
-    ...Object.values(pagesById ?? {}).filter((page) => page.kind === "database" && !dataSources.some(({ id }) => id === page.id)),
+    ...databasePagesIn(pagesById).filter((page) => !dataSources.some(({ id }) => id === page.id)),
   ], [dataSources, pagesById]);
 
   function updateDbProperty(propertyId: string, patch: Partial<DbProperty>) {
@@ -106,12 +115,13 @@ export function DatabasePropertyEditPanel({ property, editing, focusName = false
 
   const projected = dbProperty(property, properties.indexOf(property));
   // A button's actions, kept as the document the server runs, edit here as
-  // from its column's menu, saved onto the property as it is by then.
+  // from its column's menu, saved onto the property as it is by then; on a
+  // phone in its "자동화 편집" step, "새 작업" as the window's while it has none.
   const live = useRef(properties);
   live.current = properties;
   const typeSettings = property.type === "button" ? (
     <DatabaseButtonActionsEditor key={property.id} property={property} properties={dbProperties} pages={[dataSourcePage(dataSource, "", 0, { parentId: null })]}
-      current={() => live.current.find(({ id }) => id === property.id)}
+      current={() => live.current.find(({ id }) => id === property.id)} newWhenEmpty={phone}
       onSave={(next) => onCommitProperties([next])} />
   ) : (
     <PropertyTypeConfig
@@ -139,6 +149,7 @@ export function DatabasePropertyEditPanel({ property, editing, focusName = false
       }}
       onClose={onClose}
       cellForm={rollupForm}
+      viewsNote={!layoutBuilder}
     />
   );
   if (rollupForm) return typeSettings;

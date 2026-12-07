@@ -90,6 +90,14 @@ func moveDatabaseDataSource(event *core.RequestEvent, ygo *pocketBaseYgoPersiste
 	if !spec.MoveViews {
 		response.ViewID = spec.ViewID
 	}
+	// An agent's move of a database's rows to a page opening them to more people asks its person (agent_page_opening_ask.go).
+	if target.PageID != authorization.Container.PageID {
+		if asked, err := askBeforeOpening(event, func() (pageOpening, error) {
+			return pagesMoveOpening(event.App, authorization.Identity.WorkspaceID, target.PageID, authorization.Container.PageID)
+		}); asked {
+			return err
+		}
+	}
 	if target.PageID == authorization.Container.PageID {
 		err := applyNotionDataSourceMutation(
 			event.Request.Context(), ygo, authorization, "database-data-source-move:"+newDiagnosticReference(),

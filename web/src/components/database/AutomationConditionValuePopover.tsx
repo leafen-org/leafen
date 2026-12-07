@@ -18,6 +18,7 @@ import styles from "./AutomationConditionValuePopover.module.css";
 import pickStyles from "./AutomationConditionPicks.module.css";
 import { POPOVER_MARGIN } from "@/lib/popoverPlacement";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
+import { ownWords } from "@/lib/textDirection";
 
 const WIDTH = 266;
 // "모든 옵션"'s place among an option list's rows for the keys.
@@ -131,7 +132,7 @@ export function AutomationConditionValuePopover({ property, condition, trigger, 
         ) : null}
         {status || checkbox ? <span className={styles.headWords}>{t(status ? "databaseView:automationTriggerStatusHead"
           : "databaseView:automationTriggerCheckbox.head", { name: property.name })}</span>
-          : <span className={styles.name}>{property.name}</span>}
+          : <span className={styles.name} {...ownWords()}>{property.name}</span>}
         {checkbox || status ? null : (
           <button ref={operatorRef} type="button" className={styles.operator} aria-haspopup="menu" aria-expanded={operators}
             aria-label={t("databaseView:automationTriggerOperatorFor", { name: property.name })} data-automation-condition-operator={operator}
@@ -177,7 +178,7 @@ export function AutomationConditionValuePopover({ property, condition, trigger, 
                 <input type="checkbox" checked={all || (chosen ?? []).includes(item.id)} onChange={() => choices.toggle(item.id)} />
                 {item.color !== undefined || choices.pills
                   ? <span className={styles.pill} style={chipStyle(item.color)} data-status-pill={property.type === "status" ? "" : undefined}>{item.name}</span>
-                  : <span>{item.name}</span>}
+                  : <span {...ownWords()}>{item.name}</span>}
               </label>
             ))}
           </div>

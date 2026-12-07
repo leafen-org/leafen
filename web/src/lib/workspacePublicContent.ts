@@ -5,6 +5,8 @@ import type { Session } from "@/types";
 /** A page the web can open: a published site, a public form or a link anyone can follow. */
 export type PublicContentItem = {
   pageId: string;
+  /** A database's site: the database of the page published alone, which its title names. */
+  databaseId?: string;
   title: string;
   /** The title's spans as its reader reads them, while it holds a mention (page_title_spans.go). */
   titleSpans?: TextSpan[];

@@ -7,6 +7,7 @@ import { chipStyle } from "./colors";
 import type { TriggerConditionChoices } from "./PhoneAutomationCondition";
 import phonePills from "./DatabasePhonePickers.module.css";
 import styles from "./AutomationConditionPicks.module.css";
+import { ownWords } from "@/lib/textDirection";
 
 /**
  * An option list's or people's search in a property condition's desktop
@@ -50,13 +51,13 @@ export function ConditionPicksField({ choices, query, onQuery, inputRef, label, 
           return personList ? (
             <span key={item.id} className={styles.person} data-automation-condition-pick={item.id}>
               <PersonAvatar userId={item.id} name={item.name} size={phone ? 20 : 16} />
-              <span className={styles.personName}>{item.name}</span>
+              <span className={styles.personName} {...ownWords()}>{item.name}</span>
               {press}
             </span>
           ) : (
             <span key={item.id} className={phone ? styles.phoneOption : styles.option} style={chipStyle(item.color)}
               data-automation-condition-pick={item.id}>
-              <span className={phone ? phonePills.pillName : styles.optionName}>{item.name}</span>
+              <span className={phone ? phonePills.pillName : styles.optionName} {...ownWords()}>{item.name}</span>
               {press}
             </span>
           );
@@ -83,7 +84,7 @@ export function ConditionSentencePeople({ people }: { people: ReadonlyArray<{ id
       {people.map((person, index) => (
         <span key={`${person.id}-${index}`} className={styles.sentencePerson} data-automation-condition-person={person.id}>
           <PersonAvatar userId={person.id} name={person.name} size={20} />
-          <span className={styles.sentencePersonName}>{person.name}</span>
+          <span className={styles.sentencePersonName} {...ownWords()}>{person.name}</span>
         </span>
       ))}
     </span>

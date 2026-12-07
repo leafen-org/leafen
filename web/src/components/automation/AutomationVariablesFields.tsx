@@ -24,6 +24,7 @@ import fieldStyles from "./AutomationWebhookVariables.module.css";
 import styles from "./AutomationVariableRow.module.css";
 import lineStyles from "./AutomationAddPage.module.css";
 import { pagesByIdOf } from "@/lib/pageIndex";
+import { ownWords } from "@/lib/textDirection";
 
 type VariablesAction = Extract<AutomationAction, { type: "define_variables" }>;
 type Variable = VariablesAction["variables"][number];
@@ -146,7 +147,7 @@ export function AutomationVariablesFields({ action, number, surface, properties,
                 aria-haspopup="dialog" aria-expanded={menu === index} data-warn={problem ? "" : undefined}
                 aria-label={t("variableMenuFor", { name: variable.name })} onClick={() => { setConverted(null); setMenu(menu === index ? null : index); }}>
                 <AutomationVariableMark kind={held} warn={Boolean(problem)} />
-                <span>{variable.name}</span>
+                <span {...ownWords()}>{variable.name}</span>
                 <ChevronDown size="small" aria-hidden="true" />
               </button>
               {menu === index ? (

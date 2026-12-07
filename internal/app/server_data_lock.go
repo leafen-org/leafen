@@ -83,3 +83,15 @@ func holdServerDataLock(dataDir string) error {
 	dropServerSpools(dataDir)
 	return nil
 }
+
+// releaseServerDataLock lets the folder's lock go before the process ends:
+// on Windows the server's program started anew takes it, beside this one
+// (server_restart_windows.go).
+func releaseServerDataLock() {
+	serverDataLock.mu.Lock()
+	defer serverDataLock.mu.Unlock()
+	if serverDataLock.file != nil {
+		_ = serverDataLock.file.Close()
+	}
+	serverDataLock.dir, serverDataLock.file = "", nil
+}

@@ -16,6 +16,7 @@
   "noAccessAccount": "Пријављени сте као <name>{{account}}</name>",
   "noAccessAddAccount": "Додај налог",
   "requestAccess": "Затражи приступ",
+  "noAccessInviteHint": "Дошли сте преко линка за позивницу госта? Он се отвара само у целини: отворите га целог, са делом од „#invitation=” надаље, или затражите га поново.",
   "accessRequestSentTitle": "Захтев је послат!",
   "accessRequestSentBody": "Када ваш захтев за приступ буде одобрен, добићете обавештење.",
   "noAccessBackToContent": "Назад на мој садржај",

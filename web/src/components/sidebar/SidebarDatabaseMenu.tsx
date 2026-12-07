@@ -8,7 +8,7 @@ import { RowMenuBesideSubmenu, RowMenuSubmenuRow } from "@/components/RowMenuSub
 import { useSubmenuHover } from "@/components/PageMenu";
 import { type MovePopoverAnchor, movePopoverAnchorOf } from "@/components/movePopoverPlacement";
 import { ArchiveIcon, ComposeIcon, Copy, LinkIcon, MoveIcon, OpenInNew, SidePeekIcon, Star, StarFilled, Trash } from "@/icons/leafen";
-import { keepLayerKeys } from "@/lib/overlayLayer";
+import { Backdrop, keepLayerKeys } from "@/lib/overlayLayer";
 import { NativeActionMenu, NativeActionMenuItem } from "@/lib/nativeActionMenu";
 import { accessHeldStyle } from "@/lib/pageActionAccessContext";
 import { placeAtPoint, popoverBackdropStyle, popoverPlacementStyle, usePopoverPlacement } from "@/lib/popoverPlacement";
@@ -57,7 +57,7 @@ export function FavoriteDatabaseMenu({ anchor, held = false, title, editable, ar
   );
   return createPortal(
     <>
-      <button type="button" className={styles.backdrop} style={popoverBackdropStyle(place)} tabIndex={-1} aria-label={t("rowMenu:aria.closePageActions")} onClick={onClose} />
+      <Backdrop under="menu" className={styles.backdrop} style={popoverBackdropStyle(place)} onClick={onClose} />
       <div ref={menuRef} className={`${styles.menu} ${styles.contextMenu}`} data-row-menu-variant="sidebar" data-favorite-database-menu
         style={{ "--menu-x": `${anchor.x}px`, "--menu-y": `${anchor.y}px`, ...(place ? popoverPlacementStyle(place) : {}), ...(held ? accessHeldStyle : {}) } as CSSProperties}
         onClick={(event) => event.stopPropagation()}>

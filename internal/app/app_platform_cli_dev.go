@@ -56,7 +56,7 @@ type appDevServer struct {
 
 func runAppDev(ctx context.Context, out io.Writer, folder string, port int, keep bool) error {
 	if _, err := os.Stat(filepath.Join(folder, appManifestFile)); err != nil {
-		return fmt.Errorf("%s has no %s: run `leafen app init` first", folder, appManifestFile)
+		return fmt.Errorf("%s has no %s: run `%s` first", folder, appManifestFile, leafenCommand("app init"))
 	}
 	if port == 0 {
 		listener, err := net.Listen("tcp", "127.0.0.1:0")

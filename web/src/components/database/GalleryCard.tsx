@@ -127,7 +127,7 @@ export const GalleryCard = memo(function GalleryCard({ row, title, tint, childCo
       onContextMenu={(event) => { if (fromWithinCard(event)) ways.contextMenu(row.id, event); }}
     >
       <PeekHalo itemId={row.id} />
-      <CardChoiceHalo itemId={line ?? row.id} />
+      <CardChoiceHalo itemId={line ?? row.id} inset={2} radius={8} />
       {frame.showPreview && (
         <CardPreviewMedia
           row={row}
@@ -156,12 +156,12 @@ export const GalleryCard = memo(function GalleryCard({ row, title, tint, childCo
             <div className={styles.galleryMeta}>
               {shown.map((prop) => fullLine.has(prop.id) ? (
                 <CardValueTip key={prop.id} name={prop.name}><CardValuePress className={styles.cardFullLine} data-card-full-line="true" line
-                  property={prop} page={row} environment={readOnly ? undefined : cellEnvironment}>
+                  property={prop} page={row} environment={readOnly ? undefined : cellEnvironment} shown={readOnly}>
                   <PropValue context={context} row={row} prop={prop} interactive={false} linksOpen checkboxName onOpenPage={onOpenPage} />
                 </CardValuePress></CardValueTip>
               ) : (
                 <CardValueTip key={prop.id} name={prop.name}><CardValuePress className={styles.cardLine} line property={prop} page={row}
-                  environment={readOnly ? undefined : cellEnvironment}>
+                  environment={readOnly ? undefined : cellEnvironment} shown={readOnly}>
                 <PropValue context={context} row={row} prop={prop} interactive={false} linksOpen checkboxName
                   onOpenPage={onOpenPage} />
                 </CardValuePress>

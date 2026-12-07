@@ -651,6 +651,20 @@
         "uncertainEffect": "Leafen kon nie bevestig of die verandering gestoor is nie.",
         "stateCheckAction": "Laai die instelling weer om te sien of buiteverbindings aan is voordat jy dit weer verander."
       }
+    },
+    "administratorCommercialLicense": {
+      "read": {
+        "operation": "Laai die kommersiële lisensie",
+        "deniedEffect": "Die kommersiële lisensie is nie gelaai nie; niks is verander nie.",
+        "uncertainEffect": "Leafen kon nie bevestig watter lisensielêer hierdie bediener bevat nie.",
+        "stateCheckAction": "Laai die lisensie weer voordat jy dit verander."
+      },
+      "save": {
+        "operation": "Voeg by, vervang, verwyder of kontroleer die lisensielêer",
+        "deniedEffect": "Die lisensielêer het onveranderd gebly.",
+        "uncertainEffect": "Leafen kon nie bevestig of die verandering gestoor is nie.",
+        "stateCheckAction": "Laai die lisensie weer om te sien watter lêer tans van krag is voordat jy weer probeer."
+      }
     }
   },
   "correctable": {

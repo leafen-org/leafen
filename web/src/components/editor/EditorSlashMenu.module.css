@@ -213,6 +213,22 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* A row's name stays whole and its "· 데이터베이스" gives way first, cut
+   with "…" on the same line, its "New" kept, as Notion's (read 2026-12-05:
+   its name keeps its width, its "·" and group shrink with an ellipsis, its
+   "New" holds) — a long translated name ("Gösterge paneli görünümü · Ve…")
+   is read whole; a name wider than the row itself is cut at the row's end. */
+.slashItem .slashNameText {
+  flex: 0 0 auto;
+  max-width: 100%;
+}
+.slashItem .slashGroupSuffix {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .slashShortcut {
   margin-inline-start: auto;
   flex: 0 0 auto;

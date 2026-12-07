@@ -16,6 +16,7 @@
   "noAccessAccount": "تم تسجيل الدخول باسم <name>{{account}}</name>",
   "noAccessAddAccount": "إضافة حساب",
   "requestAccess": "طلب الوصول",
+  "noAccessInviteHint": "هل وصلت من رابط دعوة ضيف؟ لا يُفتح الرابط إلا كاملاً: افتحه بالكامل، مع الجزء الذي يبدأ بـ \"#invitation=\"، أو اطلب إرساله مرة أخرى.",
   "accessRequestSentTitle": "تم إرسال الطلب.",
   "accessRequestSentBody": "بعد الموافقة على طلب الوصول الخاص بك، ستتلقى إشعاراً.",
   "noAccessBackToContent": "العودة إلى المحتوى الخاص بي",

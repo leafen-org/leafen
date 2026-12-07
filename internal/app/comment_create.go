@@ -48,6 +48,7 @@ func createCommentRecordAs(
 ) (commentMutationResponse, error) {
 	input.ID, input.RequestID = strings.TrimSpace(input.ID), strings.TrimSpace(input.RequestID)
 	input.BlockID, input.ParentID = strings.TrimSpace(input.BlockID), strings.TrimSpace(input.ParentID)
+	input.Body = withoutCommentQuoteMentions(input.Body)
 	if !validCommentIdentifier(target.ID) || !validCommentIdentifier(target.StoragePageID) ||
 		(target.Kind != commentTargetPage && target.Kind != commentTargetDatabaseRow) {
 		return commentMutationResponse{}, errCommentInvalid

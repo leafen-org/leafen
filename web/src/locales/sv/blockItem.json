@@ -366,6 +366,8 @@
     "inlinePlacement": "Inbyggd",
     "label": "Databas",
     "unavailable": "Otillgänglig databas",
+    "noAccess": "Ingen åtkomst",
+    "noAccessBody": "Bara personer som kan öppna databasen som den här vyn visar kan se vad den innehåller.",
     "duplicating": "Duplicerar ...",
     "duplicateFailed": "Det gick inte att duplicera blocken",
     "turnFailed": "Det gick inte att omvandla databasen",

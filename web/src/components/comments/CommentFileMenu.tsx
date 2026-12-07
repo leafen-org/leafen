@@ -8,6 +8,7 @@ import { placeAtPoint, popoverBackdropStyle, popoverPlacementStyle, usePopoverPl
 import { inlineStartX } from "@/lib/readingDirection";
 import { RowMenuEditedFoot } from "../RowMenuEditedFoot";
 import styles from "./CommentAttachments.module.css";
+import { Backdrop } from "@/lib/overlayLayer";
 
 /** Who wrote a comment's file in; `bot` for a connection, named alone on its face, as an integration's edit is. */
 export type CommentFileEditor = { id: string; name: string; at?: string | null; bot?: boolean };
@@ -64,8 +65,7 @@ export function useCommentFileMenu({ head, url, name, canRemove, editor, onRemov
 
   const menu = menuOpen && typeof document !== "undefined" ? createPortal(
     <>
-      <button type="button" className={styles.menuBackdrop} style={popoverBackdropStyle(place)} tabIndex={-1}
-        aria-label={t("actions.closeMenu")} onClick={close} />
+      <Backdrop under="menu" className={styles.menuBackdrop} style={popoverBackdropStyle(place)} onClick={close} />
       <div {...picker.menuProps} ref={menuRef} className={styles.menu} style={popoverPlacementStyle(place)}
         onKeyDown={(event) => {
           // "Del" deletes it from the comment, as the menu says.

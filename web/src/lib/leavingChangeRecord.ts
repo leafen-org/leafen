@@ -49,6 +49,6 @@ export function openLeavingChange<Change>(
   return box.open<Change>(stored, context);
 }
 
-export function leavingMutationId(record: SealedLeavingChange | { input: { mutationId: string } }): string {
+export function leavingMutationId(record: { mutationId: string } | { input: { mutationId: string } }): string {
   return "input" in record ? record.input.mutationId : record.mutationId;
 }

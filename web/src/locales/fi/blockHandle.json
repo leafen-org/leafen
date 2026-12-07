@@ -42,6 +42,11 @@
     },
     "quoteSize": "Lainauksen koko",
     "quoteLarge": "Suuri",
+    "clickEffect": "Napsautuksen vaikutus",
+    "clickEffects": {
+      "confetti": "Konfetti",
+      "none": "Ei mitään"
+    },
     "turnIntoPage": "Muuta sivuksi",
     "turnIntoInline": "Muuta tekstiin sidotuksi tietokannaksi",
     "turnIntoDatabase": "Muuta tietokannaksi",

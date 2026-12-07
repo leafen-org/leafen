@@ -54,7 +54,7 @@ func tailscaleCommand(pb *pocketbase.PocketBase) *cobra.Command {
 				if status.At < started {
 					if !hinted && time.Since(time.UnixMilli(started)) > 30*time.Second {
 						hinted = true
-						fmt.Fprintln(out, "No running server has answered yet. Start it (leafen serve, or start the container); it carries on from here.")
+						fmt.Fprintln(out, "No running server has answered yet. Start it ("+serverStartWords()+"); it carries on from here.")
 					}
 					continue
 				}

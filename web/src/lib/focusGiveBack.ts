@@ -1,5 +1,6 @@
 import { layersOpened } from "./overlayLayer";
 import { focusMovedSince, giveBackAsked } from "./focusMovedByPerson";
+import { focusAsByKeys } from "./lastPress";
 
 /**
  * The focus given back as a window, menu or question closes, by the fifteen
@@ -42,7 +43,8 @@ export type FocusGiveBack = {
   when?: () => boolean;
   /** The page stays where it is (focus's preventScroll). */
   keepScroll?: boolean;
-  /** The keyboard's ring on it, read once the frame comes (focus's focusVisible); unsaid, the browser judges. */
+  /** The keyboard's ring on it, read once the frame comes: given as by the keys (lastPress's focusAsByKeys), a press though
+   *  it came last, or not (focus's focusVisible); unsaid, the browser judges. */
   ring?: () => boolean;
   /** Not given if a window or menu opened meanwhile: that one has the focus now. */
   unlessOpened?: boolean;
@@ -60,7 +62,9 @@ export function giveFocusBack(back: FocusGiveBack): () => void {
     if (!place?.isConnected) return;
     const options: FocusOptions & { focusVisible?: boolean } = {};
     if (back.keepScroll) options.preventScroll = true;
-    if (back.ring) options.focusVisible = back.ring();
+    const ring = back.ring?.();
+    if (ring) { focusAsByKeys(place, options); return; }
+    if (ring === false) options.focusVisible = false;
     place.focus(options);
   });
   return () => window.cancelAnimationFrame(frame);

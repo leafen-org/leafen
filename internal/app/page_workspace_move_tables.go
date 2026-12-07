@@ -152,6 +152,7 @@ var pageWorkspaceMoveTables = []pageWorkspaceMoveTable{
 	movedTable("leafen_database_row_trash", "row_id", pageWorkspaceMoveItemRow, "owner"),
 	movedTable("leafen_database_row_values", "page_id", pageWorkspaceMoveItemPage, "owner"),
 	movedTable("leafen_database_rows", "page_id", pageWorkspaceMoveItemPage, "owner"),
+	cutTable("leafen_database_shares", "page_id", pageWorkspaceMoveItemPage, "the old workspace's shares of its databases, which the move ends"),
 	movedTable("leafen_database_sprints", "page_id", pageWorkspaceMoveItemPage, "owner"),
 	keptTable("leafen_database_sql_query_jobs", keptExpiring),
 	movedTable("leafen_database_task_features", "page_id", pageWorkspaceMoveItemPage, "owner"),
@@ -333,6 +334,7 @@ var pageWorkspaceMoveTables = []pageWorkspaceMoveTable{
 	keptTable("leafen_workspace_settings_receipts", keptReceipt),
 	keptTable("leafen_workspace_settings_state", keptWorkspaceOwn),
 	keptTable("leafen_workspace_sidebar_presets", keptWorkspaceOwn),
+	keptTable("leafen_workspace_trusted_account_emails", keptWorkspaceOwn),
 }
 
 // pageWorkspaceMoveOwnerTables keep a page's changes by its page and its

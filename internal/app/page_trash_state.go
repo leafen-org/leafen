@@ -33,6 +33,16 @@ func applyPageTrashState(page *core.Record, inTrash bool, transitionAt string) {
 	page.Set("trashed_at", transitionAt)
 }
 
+// returnPageToTrash puts a page brought back from its 30 days after a
+// deletion for good in the trash for 30 days from transitionAt, as a row, a
+// template and a database brought back are: the time it went in starts
+// again. Kept, a page held at the end of its 30 days there was due again at
+// once and the trash's next cleanup held it again.
+func returnPageToTrash(page *core.Record, transitionAt string) {
+	applyPageTrashState(page, false, "")
+	applyPageTrashState(page, true, transitionAt)
+}
+
 func pageTrashTimestamp(page *core.Record) *string {
 	return optionalPageTrashTimestamp(page.GetString("trashed_at"))
 }

@@ -44,6 +44,9 @@ const screens = {
   serverStandby: ['serverConsole', 'nav.standby'],
   serverRemoteAccess: ['serverConsole', 'nav.tunnel'],
   serverRestore: ['serverConsole', 'nav.restore'],
+  serverGeneral: ['serverConsole', 'nav.general'],
+  // Server › General's section for the commercial license file.
+  commercialLicense: ['serverConsole', 'license.title'],
   serverMove: ['serverConsole', 'serverMove.title'],
   serverMoveIn: ['serverConsole', 'serverMove.inOpen'],
   standbyAdd: ['serverConsole', 'standby.add'],

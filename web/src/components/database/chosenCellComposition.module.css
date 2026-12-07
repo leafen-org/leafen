@@ -1,3 +1,8 @@
+/* A chosen cell taking an input method's text holds the page's selection at its start, which the browser would draw as a
+   blinking caret there; a chosen cell shows its ring alone (chosenCellComposition.ts), its typing its own caret below. */
+[data-cell-takes-text] {
+  caret-color: transparent;
+}
 /* What an input method composes on a chosen cell, drawn on its value's place (data-cell-editor) until it goes into the
    cell's editor (chosenCellComposition.ts): a title's or a text's in its editor's box, drawn open (data-field-held), the
    letters still being composed underlined as a field draws them, and the caret after them. */

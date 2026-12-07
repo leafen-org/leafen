@@ -1,5 +1,6 @@
 import type { PageHistoryVersion } from "@/pageHistoryWire.generated";
 import { personName } from "@/lib/peopleDirectory";
+import { shortTimeFields } from "@/lib/i18n";
 
 // A page's versions as its history lists them, as Notion's "Group by" does
 // (seen 2026-09-30): the changes of one clock minute, quarter hour or hour,
@@ -171,7 +172,7 @@ export function pageHistoryTimeLabel(
   year: "always" | "otherYear" = "otherYear",
 ) {
   const date = new Date(createdAt);
-  const time = date.toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit", ...(seconds ? { second: "2-digit" } : {}) });
+  const time = date.toLocaleTimeString(locale, { ...shortTimeFields(locale), ...(seconds ? { second: "2-digit" } : {}) });
   const today = new Date(now);
   const recent = pageHistoryRecentDay(createdAt, now);
   if (recent) return words[recent](time);
@@ -184,8 +185,7 @@ export function pageHistoryTimeLabel(
     year: year === "always" || date.getFullYear() !== today.getFullYear() ? "numeric" : undefined,
     month: "short",
     day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
+    ...shortTimeFields(locale),
     ...(seconds ? { second: "2-digit" } : {}),
   });
 }
@@ -203,7 +203,7 @@ export function menuFootTimeLabel(editedAt: number, locale: string, words: Pick<
 /** A version's whole date and time, as the bookmark dialog names it ("2026년 10월 1일 오전 3:32:24"). */
 export function pageHistoryFullTimeLabel(createdAt: number, locale: string, seconds = true) {
   return new Date(createdAt).toLocaleString(locale, {
-    year: "numeric", month: "long", day: "numeric", hour: "numeric", minute: "2-digit", ...(seconds ? { second: "2-digit" } : {}),
+    year: "numeric", month: "long", day: "numeric", ...shortTimeFields(locale), ...(seconds ? { second: "2-digit" } : {}),
   });
 }
 
@@ -232,7 +232,7 @@ export function pageHistoryDayAndTime(
   const day = recent ? words[recent] : date.toLocaleDateString(locale, {
     year: date.getFullYear() === new Date(now).getFullYear() ? undefined : "numeric", month: "short", day: "numeric",
   });
-  return { day, time: date.toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" }) };
+  return { day, time: date.toLocaleTimeString(locale, shortTimeFields(locale)) };
 }
 
 /**

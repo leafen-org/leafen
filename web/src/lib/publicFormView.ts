@@ -77,6 +77,16 @@ export function publicFormErrorStatus(error: unknown) {
   }
 }
 
+/**
+ * A link no form has: the server names its token as the field to check
+ * (cut short or mistyped, or its form deleted for good). It reads as a form
+ * closed or deleted, never as one not open to the public that asks to log in.
+ */
+export function publicFormLinkUnknown(error: unknown) {
+  const fields = errorField(error, "fields");
+  return publicFormErrorStatus(error) === 404 && Array.isArray(fields) && fields.includes("token");
+}
+
 export function publicFormFailureReference(
   error: unknown,
   stage: PublicFormFailureStage,

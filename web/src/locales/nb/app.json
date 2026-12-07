@@ -18,6 +18,8 @@
     "storeSecurity": "En sikkerhetsoppdatering, Leafen {{version}}, er tilgjengelig. Når den kommer til {{store}}, oppdaterer butikken denne appen.",
     "openStore": "Åpne {{store}}",
     "rolledBack": "Leafen {{version}} startet ikke, så appen gikk tilbake til forrige versjon og dataene fra før oppdateringen.",
+    "moveToApplications": "Leafen {{version}} er ute. Leafen som er åpnet fra diskbildet eller nedlastingen, kan ikke oppdatere seg selv: flytt den til Programmer og åpne den igjen.",
+    "folderLocked": "Leafen {{version}} er ute. Denne brukeren kan ikke endre mappen Leafen ligger i, så last ned den nye versjonen og erstatt den.",
     "dismiss": "Avvis"
   },
   "serverKeyChanged": {
@@ -103,6 +105,8 @@
     "damagedBody": "Databasen åpnes ikke.",
     "diskFullTitle": "Disken er full",
     "diskFullBody": "Leafen trenger plass på disken der dataene ligger. Frigjør plass, og prøv på nytt.",
+    "newerTitle": "En nyere Leafen oppdaterte disse dataene",
+    "newerBody": "Denne versjonen av Leafen kan ikke åpne dem, så dataene er latt urørt. Åpne den nyere Leafen igjen, eller oppdater Leafen til den nyeste versjonen.",
     "failedTitle": "Leafen kunne ikke starte",
     "failedBody": "Prøv på nytt. Hvis det fortsetter, lagrer du loggen og sender den til den som hjelper deg med Leafen.",
     "backup": "Den siste sikkerhetskopien ble laget {{when}}. Når du gjenoppretter den, holdes gjeldende data til side til neste sikkerhetskopi, i opptil 7 dager, slik at gjenopprettingen kan angres.",

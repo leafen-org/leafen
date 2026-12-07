@@ -14,6 +14,7 @@ import { PageIconGlyph } from "./page/PageIcon";
 import styles from "./PageHistoryCellValue.module.css";
 import { HistoryValue, PAGE_HISTORY_PEOPLE_TYPES, pageHistoryPeople, type HistoryVersion, type PageHistoryProperty } from "./PageHistoryProperties";
 import { PageHistoryRelationRows } from "./pageHistoryRelationRows";
+import { ownWords } from "@/lib/textDirection";
 
 /**
  * A version's value as the database's own cell draws it, read only, as
@@ -124,7 +125,7 @@ function HistoryFiles({ value }: { value: unknown }) {
         <span key={file.id} className={sheet.fileChip}>
           <span className={sheet.fileChipLink}>
             <span className={sheet.fileThumb}><FileText size="regular" aria-hidden="true" /></span>
-            <span className={sheet.fileName}>{file.name}</span>
+            <span className={sheet.fileName} {...ownWords()}>{file.name}</span>
           </span>
         </span>
       ))}

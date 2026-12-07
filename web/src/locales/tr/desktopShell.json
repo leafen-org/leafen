@@ -77,8 +77,11 @@
   },
   "update": {
     "noConnection": "Güncelleme sunucusuna ulaşılamadı. İnternet bağlantınızı denetleyip biraz sonra yeniden deneyin.",
+    "checkFailed": "Yeni sürüm kontrol edilemedi. Güncelleme sunucusu bu uygulamanın kullanabileceği bir yanıt göndermedi. Biraz sonra tekrar deneyin.",
     "latest": "Kullandığınız Leafen en yeni sürüm.",
     "downloading": "Arka planda daha yeni bir Leafen sürümü indiriliyor. Hazır olduğunda uygulama menüsü yeni sürümle yeniden başlatmayı önerir.",
+    "moveToApplications": "Disk görüntüsünden veya indirildiği yerden açılan Leafen kendini güncelleyemez. Uygulamayı Uygulamalar klasörüne taşıyıp yeniden açın.",
+    "folderLocked": "Bu kullanıcı Leafen'in bulunduğu klasörü değiştiremediği için uygulama kendini güncelleyemiyor. Yeni sürümü indirin ve Uygulamalar klasöründeki Leafen'i onunla değiştirin.",
     "available": "Yeni bir Leafen sürümü kullanılabilir. Microsoft Store'dan güncelleyin veya yeni zip dosyasını indirin.",
     "openDownloadPage": "İndirme sayfası açılsın mı?"
   },
@@ -96,6 +99,7 @@
   },
   "tabs": {
     "newTab": "Yeni Sekme",
+    "newTabTip": "Yeni sekme",
     "back": "Geri",
     "forward": "İleri",
     "openSidebar": "Kenar Çubuğunu Aç",

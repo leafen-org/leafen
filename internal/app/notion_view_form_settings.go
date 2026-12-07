@@ -9,10 +9,17 @@ import (
 )
 
 // A form view's response settings live on its form link, as the web form
-// editor keeps them: whether it accepts responses, whether people outside
-// the workspace may answer it, and what a signed-in respondent may do on the
-// page their response creates. The official view API reads them as
-// is_form_closed, anonymous_submissions and submission_permissions.
+// editor keeps them: whether it accepts responses, and what a signed-in
+// respondent may do on the page their response creates; whether it takes its
+// answers anonymously is its form's own, the share menu's "익명 응답" switch.
+// The official view API reads them as is_form_closed, anonymous_submissions
+// and submission_permissions, and so do the view language's FORM CLOSE, FORM
+// ANONYMOUS and FORM PERMISSIONS: anonymous_submissions is that switch, as
+// Notion's is (seen 2026-12-05: a form its API made with it true shows
+// "익명의 응답" on, answered by the workspace's people with the link, and one
+// made with it alone reads it back while it says nothing of being closed).
+// Who answers — the workspace's people or anyone on the web — is the share
+// menu's own, kept as it is.
 
 type notionViewFormSettingsInput struct {
 	closed    *bool
@@ -80,8 +87,7 @@ func splitNotionViewFormSettings(viewType string, raw json.RawMessage) (json.Raw
 }
 
 // withNotionAPIFormStart marks a form the API makes to open on its builder
-// with its title's question alone, as Notion's does (seen 2026-11-12), where
-// one made on the screen first asks whether its properties become questions.
+// with its title's question alone (markFormStartTitleAlone).
 func withNotionAPIFormStart(viewType string, config json.RawMessage) (json.RawMessage, error) {
 	if viewType != graphViewTypeForm {
 		return config, nil
@@ -90,10 +96,7 @@ func withNotionAPIFormStart(viewType string, config json.RawMessage) (json.RawMe
 	if err := json.Unmarshal(config, &values); err != nil {
 		return nil, err
 	}
-	if _, configured := values["leafenForm"]; configured {
-		return config, nil
-	}
-	values["leafenFormStart"] = "title"
+	markFormStartTitleAlone(viewType, values)
 	return json.Marshal(values)
 }
 
@@ -108,31 +111,33 @@ func nextNotionViewFormAudience(link storedFormLink, found bool, settings notion
 	if settings.closed != nil {
 		open = !*settings.closed
 	}
-	anonymous := current == formAudienceWeb
-	if settings.anonymous != nil {
-		anonymous = *settings.anonymous
-	}
 	switch {
 	case !open:
 		return formAudienceNone
-	case anonymous:
+	case current == formAudienceWeb:
 		return formAudienceWeb
 	default:
 		return formAudienceWorkspace
 	}
 }
 
-// withNotionViewFormAudience records a form's audience, and the access a
-// request gives its respondents, in its view config, where the web form
-// editor reads them.
-func withNotionViewFormAudience(config json.RawMessage, audience string, access *string) (json.RawMessage, error) {
+// withNotionViewFormAudience records a form's audience, the access a request
+// gives its respondents and whether it takes its answers anonymously, in its
+// view config, where the web form editor reads them
+// (notion_view_form_anonymous.go).
+func withNotionViewFormAudience(
+	app core.App, dataSourceID string, config json.RawMessage, audience string, settings notionViewFormSettingsInput,
+) (json.RawMessage, error) {
 	values := map[string]any{}
 	if err := json.Unmarshal(config, &values); err != nil {
 		return nil, err
 	}
 	values["leafenFormAudience"] = audience
-	if access != nil {
-		values["leafenFormSubmitterAccess"] = *access
+	if settings.access != nil {
+		values["leafenFormSubmitterAccess"] = *settings.access
+	}
+	if err := withNotionViewFormAnonymous(app, dataSourceID, values, settings.anonymous); err != nil {
+		return nil, err
 	}
 	return json.Marshal(values)
 }
@@ -212,7 +217,9 @@ func saveNotionViewFormAudience(
 	if err != nil {
 		return err
 	}
-	err = saveFormLink(app, link, formTokenDigest(token), audience)
+	// Opened or closed, through the view API or an agent's view settings: the
+	// organization's audit log keeps it as the share menu's (setFormAudience).
+	err = setFormAudience(app, link, formTokenDigest(token), audience, principalID)
 	if errors.Is(err, errFormConflict) {
 		return errDatabaseRowPageConflict
 	}
@@ -233,7 +240,7 @@ func notionViewFormConfiguration(app core.App, location notionViewLocation, conf
 		} `json:"leafenForm"`
 	}{}
 	_ = json.Unmarshal([]byte(location.Config), &config)
-	configuration["anonymous_submissions"] = found && link.Enabled && (link.Audience == formAudienceWeb || config.Form.Anonymous)
+	configuration["anonymous_submissions"] = config.Form.Anonymous
 	configuration["submission_permissions"] = formSubmitterAccessNone
 	if found {
 		configuration["submission_permissions"] = formSubmitterAccessOrNone(link.SubmitterAccess)

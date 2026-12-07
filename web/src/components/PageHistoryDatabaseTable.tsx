@@ -10,6 +10,7 @@ import { PageIconGlyph } from "./page/PageIcon";
 import { PageHistoryCellValue } from "./PageHistoryCellValue";
 import type { PageHistoryMarks } from "./usePageHistoryMarks";
 import styles from "./PageHistoryDatabaseTable.module.css";
+import { ownWords } from "@/lib/textDirection";
 
 /**
  * A database's table in a version's preview, as Notion's (seen 2026-10-01,
@@ -55,7 +56,7 @@ export function PageHistoryDatabaseTable({ database, marks, renamed, colorOf, wo
                 style={renamed?.has(property.id) ? colorVar(colorOf?.({ head: property.id })) : undefined}>
                 <span className={styles.head}>
                   <span className={styles.headIcon} aria-hidden="true"><PropertyIcon property={property} size="small" /></span>
-                  <span className={styles.headName}>{property.name}</span>
+                  <span className={styles.headName} {...ownWords()}>{property.name}</span>
                 </span>
               </th>
             ))}

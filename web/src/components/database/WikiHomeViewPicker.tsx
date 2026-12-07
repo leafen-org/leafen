@@ -14,6 +14,7 @@ import { databaseViewLabels } from "./databaseViewLabels";
 import { viewDisplayName } from "./databaseViewShared";
 import { WIKI_ADD_VIEW_TYPES, type WikiViewsRequest } from "./wikiViewsContext";
 import styles from "./databaseSheet";
+import { Backdrop } from "@/lib/overlayLayer";
 
 type Menu = { kind: "overflow" | "view" | "add"; viewId?: string };
 
@@ -75,7 +76,7 @@ export function WikiHomeViewPicker({ label, homeLabel, homeIndex, views, readOnl
       onOpen={(kind, viewId) => setMenu((current) => current && (kind === "overflow" || kind === "view" || kind === "add")
         ? { kind, viewId, anchor: current.anchor } : current)} />
   ) : menu && typeof document !== "undefined" ? createPortal(<>
-    <button type="button" className={styles.menuBackdrop} style={popoverBackdropStyle(place)} aria-label={labels.close} tabIndex={-1} />
+    <Backdrop under="menu" className={styles.menuBackdrop} style={popoverBackdropStyle(place)} />
     <div ref={menuRef} className={`${styles.viewMenu} ${styles.viewTabMenu}`} data-view-overflow-menu="true"
       style={{ position: "fixed", ...popoverPlacementStyle(place) }}>
       <DatabaseViewList views={[...views]} activeId="" lead={lead} label={label} open={Boolean(place)} readOnly={readOnly}

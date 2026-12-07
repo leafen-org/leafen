@@ -79,17 +79,23 @@ func tabWords() map[string]string {
 	return said
 }
 
+// shownSidebar is the sidebar a frame's strip draws: its shown tab's, as its
+// page last told, wherever it was told — a tab dragged into a new window
+// keeps its sidebar's head on the strip — or, till that page tells, the
+// window's.
+func shownSidebar(frame *tabFrame) stripSidebar {
+	if tab := frame.active; tab != nil && tab.sidebar != nil {
+		return *tab.sidebar
+	}
+	return frame.sidebar
+}
+
 // drawStrip tells the frame's strip what to show.
 func (t *windowTabs) drawStrip(frame *tabFrame) {
 	if !frame.adopted || frame.window == nil {
 		return
 	}
-	// The shown tab's sidebar, as its page last told, wherever it was told:
-	// a tab dragged into a new window keeps its sidebar's head on the strip.
-	sidebar := frame.sidebar
-	if tab := frame.active; tab != nil && tab.sidebar != nil {
-		sidebar = *tab.sidebar
-	}
+	sidebar := shownSidebar(frame)
 	state := map[string]any{
 		"window": frame.window.Name(), "dark": t.look.Dark, "rtl": t.look.RTL, "colors": t.look.Colors, "groupLooks": t.look.Groups,
 		"sidebar": sidebar, "lights": frame.lights, "fullscreen": frame.fullscreen,
@@ -163,20 +169,30 @@ type stripMessage struct {
 	Press stripKeyPress `json:"press"`
 	// Tip is a button's tip, which the shown page draws under it (tab_strip_tips.js).
 	Tip stripTip `json:"tip"`
+	// Early says a drag the system dropped nowhere ended as it started, not
+	// let go (tab_strip_drag.js, window_tabs_drag_end_windows.go).
+	Early bool `json:"early"`
 }
 
-// windowMessage takes a frame's strip's messages; other pages say nothing
-// this way.
+// windowMessage takes a frame's strip's messages, in the order the strip
+// sent them (window_tabs_strip_order.go); other pages say nothing this way.
 func windowMessage(window application.Window, message string, _ *application.OriginInfo) {
 	text, ok := strings.CutPrefix(message, "leafen-tabs:")
 	if !ok {
 		return
 	}
-	var said stripMessage
-	if json.Unmarshal([]byte(text), &said) != nil {
-		return
+	var place struct {
+		Page string `json:"page"`
+		N    int    `json:"n"`
 	}
-	onMain(func() { desktopTabs.stripSaid(window, said) })
+	_ = json.Unmarshal([]byte(text), &place)
+	var said stripMessage
+	understood := json.Unmarshal([]byte(text), &said) == nil
+	inStripOrder(window.ID(), place.Page, place.N, func() {
+		if understood {
+			onMain(func() { desktopTabs.stripSaid(window, said) })
+		}
+	})
 }
 
 func (t *windowTabs) stripSaid(window application.Window, said stripMessage) {
@@ -190,19 +206,28 @@ func (t *windowTabs) stripSaid(window application.Window, said stripMessage) {
 		return
 	}
 	tab := frame.tabByID(said.ID)
+	// A tab pressed, by the pointer or the keys, that is shown already does
+	// nothing. The strip asks on every press, as the tab it drew last may not
+	// be the one shown by then (A, B and A again before B is drawn: the third
+	// shows A), and the app, taking its messages in order, says.
+	if said.Do == "select" && tab != nil && tab == frame.active {
+		return
+	}
 	// Anything else done on the strip closes its menu, the keys staying, but
 	// what a press on its drag places asks for — the window's move, size,
 	// zoom or its own menu (Windows) — as Notion's tab's and group's menus
 	// stay open over them (its Windows app 2026-12-03).
 	switch said.Do {
-	case "ready", "focus", "hover", "unhover", "tip", "untip", "pointed", "menu", "group-menu", "menu-room", "group-say", "group-icon", "group-show",
-		"picker-close", "menu-pick", "menu-closed", "press", "maximize", "resize", "systemmenu":
+	case "ready", "drawn", "focus", "hover", "unhover", "tip", "untip", "pointed", "menu", "group-menu", "menu-room", "group-say", "group-icon", "group-show",
+		"picker-close", "menu-pick", "menu-closed", "press", "maximize", "resize", "systemmenu", "grip":
 	default:
 		t.closeStripMenu(frame, keysStay)
 	}
 	switch said.Do {
 	case "ready":
 		t.drawStrip(frame)
+	case "drawn":
+		t.stripDrawn(frame)
 	case "press":
 		t.stripPressed(frame, said.From)
 	case "focus":
@@ -246,8 +271,12 @@ func (t *windowTabs) stripSaid(window application.Window, said stripMessage) {
 			t.openGroupMenu(frame, group, stripRect{Left: said.X, Right: said.Right, Top: said.Y, Bottom: said.Bottom}, frame.tabByID(said.From))
 		}
 	case "sidebar":
-		if tab := frame.active; tab != nil && tab.window != nil {
-			tab.window.EmitEvent(toggleSidebarEvent, tab.window.Name())
+		if tab := frame.active; tab != nil && (tab.window != nil || tabViewTyped(tab)) {
+			forPage(tab, func() {
+				if tab.window != nil {
+					tab.window.EmitEvent(toggleSidebarEvent, tab.window.Name())
+				}
+			})
 		}
 	case "head":
 		// The shown page opens its inbox, or its "새로" menu under the
@@ -255,11 +284,16 @@ func (t *windowTabs) stripSaid(window application.Window, said stripMessage) {
 		// the keys with it: Escape closes what opened, as Notion's app's
 		// inbox, rather than going to the strip pressed (2026-11-15, a
 		// press the strip's mouseup did not hand back).
-		if tab := frame.active; tab != nil && tab.window != nil {
-			focusTabView(frame, tab)
-			tab.window.EmitEvent(sidebarHeadEvent, map[string]any{
-				"window": tab.window.Name(), "action": said.ID,
-				"x": said.X, "right": said.Right, "y": said.Y, "bottom": said.Bottom,
+		if tab := frame.active; tab != nil && (tab.window != nil || tabViewTyped(tab)) {
+			forPage(tab, func() {
+				if tab.host != frame || frame.active != tab || tab.window == nil {
+					return
+				}
+				focusTabView(frame, tab)
+				tab.window.EmitEvent(sidebarHeadEvent, map[string]any{
+					"window": tab.window.Name(), "action": said.ID,
+					"x": said.X, "right": said.Right, "y": said.Y, "bottom": said.Bottom,
+				})
 			})
 		}
 	case "back", "forward":
@@ -316,11 +350,19 @@ func (t *windowTabs) stripSaid(window application.Window, said stripMessage) {
 		t.insertGroupFrom(frame, said)
 	case "out":
 		if tab != nil {
-			t.dropOutside(frame, tab, said.X, said.Y)
+			t.whenLetGo(frame, said.X, said.Y, said.Early, func(x, y int) {
+				if tab := frame.tabByID(said.ID); tab != nil {
+					t.dropOutside(frame, tab, x, y)
+				}
+			})
 		}
 	case "group-out":
 		if group := frame.groupByID(said.ID); group != nil {
-			t.dropGroupOutside(frame, group, said.X, said.Y)
+			t.whenLetGo(frame, said.X, said.Y, said.Early, func(x, y int) {
+				if group := frame.groupByID(said.ID); group != nil {
+					t.dropGroupOutside(frame, group, x, y)
+				}
+			})
 		}
 	default:
 		t.stripSaidHere(frame, said)
@@ -363,13 +405,39 @@ func (t *windowTabs) insertGroupFrom(to *tabFrame, said stripMessage) {
 // page. The page takes the keys with its search, as with the strip's head's
 // buttons: given ⌘T while a tab of the strip held them, its search showed a
 // caret and the letters typed went to the tab (the Windows VM 2026-11-24).
+// A chosen tab's page still starting or yet to be made — the page a search
+// just opened, not yet drawn — can't say yet whether it searches: its
+// search opens as soon as it can (Report), as Notion's ⌘T always opens its
+// search. Taken for a page without search, ⌘T pressed a moment after
+// picking a page opened that page again in another tab (seen 2026-12-06 on
+// a Mac, within 1–3 s).
 func (t *windowTabs) newTabSearch(frame *tabFrame) {
-	if tab := frame.active; tab != nil && tab.window != nil && tab.searchReady {
+	frame.searchAsked = nil
+	tab := frame.active
+	if tab != nil && tab.window != nil && tab.searchReady {
 		focusTabView(frame, tab)
 		tab.window.EmitEvent(newTabSearchEvent, tab.window.Name())
 		return
 	}
+	if tab != nil && (tab.window != nil && tab.starting == tab.window && !tab.startDrawn || tabViewTyped(tab)) {
+		frame.searchAsked = tab
+		return
+	}
 	t.openTab(frame, "/", frame.active, true, true)
+}
+
+// searchAskedOf asks a tab's page again for the search for a new tab asked
+// while it started, once it says it searches or has drawn without (Report);
+// another tab chosen meanwhile drops it.
+func (t *windowTabs) searchAskedOf(frame *tabFrame, tab *appTab) {
+	if frame.searchAsked != tab || !(tab.searchReady || tab.startDrawn) {
+		return
+	}
+	if frame.active != tab {
+		frame.searchAsked = nil
+		return
+	}
+	t.newTabSearch(frame)
 }
 
 // newTabSearchEvent asks a page to open search for a new tab.

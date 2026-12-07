@@ -1084,6 +1084,9 @@
   "emailMissing": "Ez a cím már nem tartozik ehhez a fiókhoz.",
   "emailChanged": "Az e-mail-címei máshol megváltoztak. Ellenőrizze a jelenlegi listát, majd próbálja újra.",
   "emailAdded": "E-mail-cím hozzáadva!",
+  "emailUnverified": "Nincs ellenőrizve",
+  "emailProveDescription": "Írd be az erre a címre küldött kódot, hogy igazold, hogy a tiéd.",
+  "emailVerified": "E-mail-cím ellenőrizve",
   "emailSendFailed": "Nem sikerült elküldeni a kódot. Ellenőrizze, hogy a szerveren be van-e állítva az e-mail-kézbesítés.",
   "emailUpdateFailed": "Nem sikerült frissíteni az e-mail-címeit. Töltse újra az oldalt, majd próbálja ismét.",
   "emailSecondaryPolicy": "Engedélyezett másodlagos e-mail-címek",
@@ -2026,6 +2029,7 @@
       "placeHidden": "{{address}} (a Docker-hálózaton túl; a valódi cím rejtve van)",
       "placeUnknown": "ismeretlen cím",
       "effect": "A te nevedben működik, és az összes munkaterületeden mindent megtehet, amit te a Leafenben. {{date}}-ig marad kapcsolódva, hacsak előbb le nem választod a Leafen „{{screen}}” részén.",
+      "effectGuest": "A te nevedben, vendégként működik: csak a veled megosztott oldalakon, ott annyit olvas és szerkeszt, amennyit tehetsz. {{date}}-ig marad kapcsolódva, hacsak előbb nem bontod a kapcsolatot a Leafen „{{screen}}” részén.",
       "own": "Csak akkor engedélyezd, ha ezt a kapcsolatot te magad indítottad a másik számítógépeden."
     },
     "connectorHint": "Adjon hozzá egy összekötőt ezzel a címmel a Claude-ban (Testreszabás → Összekötők → Hozzáadás → Egyéni összekötő hozzáadása) vagy a ChatGPT-ben (Bővítmények → + → Egyéni MCP-kiszolgáló hozzáadása), majd jelentkezzen be a Leafenbe, amikor arra kéri.",
@@ -2995,5 +2999,8 @@
   "auditSettingOthers_other": "{{count}} további beállítás",
   "emailRemove": "Eltávolítás",
   "emailRemoved": "E-mail-cím eltávolítva",
-  "auditOutwardConnectionsUpdate": "Külső kapcsolatok be- vagy kikapcsolása"
+  "auditOutwardConnectionsUpdate": "Külső kapcsolatok be- vagy kikapcsolása",
+  "auditCommercialLicenseUpdate": "Kereskedelmi licencfájl megváltozott",
+  "auditCommercialLicenseRevokedUpdate": "Kereskedelmi licenc visszavonása megváltozott",
+  "auditDetailRevoked": "Visszavonva: {{value}}"
 }

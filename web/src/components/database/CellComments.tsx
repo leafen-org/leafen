@@ -14,6 +14,7 @@ import { CellCommentsContext, cellCommentsShownStore, type CellComments, type Ce
 import { CellCommentMarks } from "./CellCommentMarks";
 import { useCellThreadReadAhead } from "./cellThreadReadAhead";
 import { RowPropertyCommentsPopover } from "./RowPropertyComments";
+import { pageReadAlone } from "@/lib/pageReadAlone";
 
 type CellProperty = { id: string; name: string; type?: string; config?: unknown };
 
@@ -116,7 +117,7 @@ export function CellCommentsProvider({ session, containerPageId, workspaceId, ca
   const [marksRead, setMarksRead] = useState(false);
   const own = useRowDiscussionMarks(session, rowId);
   useEffect(() => {
-    if (!session || !containerPageId || rowId) return;
+    if (!session || !containerPageId || rowId || pageReadAlone(containerPageId)) return; // none asked of a page read for its databases alone
     const controller = new AbortController();
     void api.listPropertyDiscussions(session, containerPageId, controller.signal).then((result) => {
       setMarks(new Map(result.marks.map((mark) => [`${mark.rowId}:${mark.propertyId}`, { count: mark.count, commentId: mark.commentId }])));

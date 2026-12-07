@@ -49,7 +49,9 @@ import { useKeepNewGroup } from "./useKeepNewGroup";
 import { ViewGroupAdd } from "./ViewGroupAdd";
 import { useViewAddsGroups, viewGroupAddedKey, viewGroupAddKind } from "./viewGroupAddKind";
 import { propertiesAfterDuplicate } from "./rowPropertiesModel";
-import { groupedLinesAsNow, projectGroupedTableRows, projectUngroupedTableRows, projectVisibleProperties, rowsUnderParents, tableColumnWidth, tableProjectedRows, tableViewFiltered } from "./tableViewModel";
+import {
+  groupedLinesAsNow, projectGroupedTableRows, projectUngroupedTableRows, projectVisibleProperties, rowsUnderParents, tableColumnWidth, tableConfigChangesQueryAlone,
+  tableProjectedRows, tableViewFiltered } from "./tableViewModel";
 import { useDeferredPlacing } from "./viewRowProjection";
 import {
   tableColumnSettings, tableConfigAfterAdd, tableConfigAfterCalculation, tableConfigAfterDuplicate, tableConfigAfterInsert, tableConfigAfterReorder, tableConfigAfterResize,
@@ -443,16 +445,14 @@ function NativeTableView({ snapshot, operations, readOnly = false, staticReadOnl
     void mutate(`property:${groupProperty.id}`, (context) => operations.commitProperties([next], context))
       .then(() => keepGroup(option.id));
   }
-  // A locked database keeps its rows editable but not its view and properties.
-  function updateViewConfig(patch: Record<string, unknown>, requestKey: string,
-    step = true) {
+  // A locked database keeps its rows editable, and the reader's own filters and sorts, but not its view and properties.
+  function updateViewConfig(patch: Record<string, unknown>, requestKey: string, step = true) {
       if (structureLocked) return;
       void mutate(requestKey,
         (context) => operations.updateView({ ...snapshot.view, config: { ...snapshot.view.config, ...patch } }, context, step));
     }
-  function replaceViewConfig(config: Record<string, unknown>, requestKey: string,
-    step = true) {
-      if (structureLocked) return;
+  function replaceViewConfig(config: Record<string, unknown>, requestKey: string, step = true) {
+      if (structureLocked && !tableConfigChangesQueryAlone(snapshot.view.config, config)) return; // its filters and sorts stay the reader's own
       void mutate(requestKey, (context) => operations.updateView({ ...snapshot.view, config }, context, step));
     }
   function updateCell(row: GraphRow, property: GraphProperty,

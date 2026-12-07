@@ -105,7 +105,8 @@ func authorizePublicContentLink(app core.App, source, key string, now time.Time)
 // servePublicProductFile serves a workspace file to a visitor: never for a
 // workspace being deleted, a file being uploaded or deleted, a disallowed
 // content type, or an organization whose policy blocks the actions. It goes
-// out as every stored file does (product_file_served_type.go).
+// out as every stored file does (product_file_served_type.go), a text file
+// shown as in the app.
 func servePublicProductFile(
 	event *core.RequestEvent,
 	workspace *core.Record,
@@ -159,5 +160,8 @@ func servePublicProductFile(
 	case outcome == productFilePreviewRefused:
 		return refuseProductFilePreview(event)
 	}
+	// A text or Markdown file shows its text to a visitor as to a member
+	// who opens its address (showProductTextFileInline).
+	showProductTextFileInline(event.Request, event.Response.Header())
 	return serveStoredFile(fsys, event.Response, event.Request, fileKey, productFileResponseName(event.Request, record.GetString("original_name")), serving)
 }

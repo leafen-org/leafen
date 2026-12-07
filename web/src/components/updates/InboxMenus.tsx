@@ -9,7 +9,8 @@ import {
 import { placeAround, popoverPlacementStyle, popoverRectOf, usePopoverPlacement } from "@/lib/popoverPlacement";
 import { useSidebarLayout } from "@/components/shell/AppShell";
 import { PhoneSheetMenu } from "@/components/shell/PhoneSheet";
-import type { PageNotificationLevel } from "@/notificationSettingsApi";
+import type { DatabaseRowNotificationLevel } from "@/notificationSettingsApi";
+import { notifyLevelLabelKey, PAGE_NOTIFY_LEVELS } from "@/components/comments/notifyLevelWords";
 import type { Session } from "@/types";
 import { INBOX_STATES, INBOX_TYPES, type InboxState, type InboxType } from "./updatesPanelModel";
 import styles from "../UpdatesPanelChrome.module.css";
@@ -121,11 +122,10 @@ export function InboxMoreMenu({ anchor, canMarkRead, canArchive, onMarkAllRead, 
   );
 }
 
-const PAGE_LEVELS: PageNotificationLevel[] = ["all_comments", "replies_and_mentions"];
-
 /**
  * "페이지 알림 설정 변경" on a notification: which comments on its page
- * notify the reader, as the page menu's "알림 받기".
+ * notify the reader, as the page menu's "알림 받기" — a database row's page
+ * its row's levels, as its discussions bell (PageNotifyBell).
  */
 export function InboxPageNotifyMenu({ anchor, pageId, session, onClose }: {
   anchor: HTMLElement;
@@ -134,18 +134,19 @@ export function InboxPageNotifyMenu({ anchor, pageId, session, onClose }: {
   onClose: () => void;
 }) {
   const { t } = useTranslation(["updatesPanel", "rowMenu"]);
-  const [level, setLevel] = useState<PageNotificationLevel | null>(null);
+  const [level, setLevel] = useState<DatabaseRowNotificationLevel | null>(null);
+  const [levels, setLevels] = useState<readonly DatabaseRowNotificationLevel[]>(PAGE_NOTIFY_LEVELS);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
-    api.readPageNotificationPreference(session, pageId, controller.signal)
-      .then((preference) => setLevel(preference.level))
+    api.readPageNotificationPreference<DatabaseRowNotificationLevel>(session, pageId, controller.signal)
+      .then((preference) => { setLevel(preference.level); setLevels(preference.levels ?? PAGE_NOTIFY_LEVELS); })
       .catch(() => { if (!controller.signal.aborted) setFailed(true); });
     return () => controller.abort();
   }, [pageId, session]);
 
-  function choose(next: PageNotificationLevel) {
+  function choose(next: DatabaseRowNotificationLevel) {
     const before = level;
     setLevel(next);
     api.savePageNotificationPreference(session, pageId, next).then(onClose, () => {
@@ -156,10 +157,10 @@ export function InboxPageNotifyMenu({ anchor, pageId, session, onClose }: {
 
   return (
     <InboxMenu anchor={anchor} label={t("updatesPanel:inbox.pageSettings")} width={300} onClose={onClose}>
-      {PAGE_LEVELS.map((value) => (
+      {levels.map((value) => (
         <button key={value} type="button" role="menuitemradio" aria-checked={level === value} className={styles.menuItem}
           disabled={level === null && !failed} data-inbox-page-notify={value} onClick={() => choose(value)}>
-          <span>{t(value === "all_comments" ? "rowMenu:notify.allComments" : "rowMenu:notify.repliesAndMentions")}</span>
+          <span>{t(notifyLevelLabelKey(value))}</span>
           {level === value ? <CheckIcon size="small" className={styles.menuCheck} aria-hidden="true" /> : null}
         </button>
       ))}

@@ -651,6 +651,20 @@
         "uncertainEffect": "Leafen dəyişikliyin yadda saxlanıldığını təsdiqləyə bilmədi.",
         "stateCheckAction": "Yenidən dəyişməzdən əvvəl xarici bağlantıların aktiv olub-olmadığını görmək üçün parametri yenidən yükləyin."
       }
+    },
+    "administratorCommercialLicense": {
+      "read": {
+        "operation": "Kommersiya lisenziyasını yükləmək",
+        "deniedEffect": "Kommersiya lisenziyası yüklənmədi; heç nə dəyişdirilmədi.",
+        "uncertainEffect": "Leafen bu serverdə hansı lisenziya faylının olduğunu təsdiqləyə bilmədi.",
+        "stateCheckAction": "Lisenziyanı dəyişməzdən əvvəl onu yenidən yükləyin."
+      },
+      "save": {
+        "operation": "Lisenziya faylını əlavə etmək, dəyişmək, silmək və ya yoxlamaq",
+        "deniedEffect": "Lisenziya faylı olduğu kimi qaldı.",
+        "uncertainEffect": "Leafen dəyişikliyin yadda saxlanıldığını təsdiqləyə bilmədi.",
+        "stateCheckAction": "Yenidən cəhd etməzdən əvvəl qüvvədə olan faylı görmək üçün lisenziyanı yenidən yükləyin."
+      }
     }
   },
   "correctable": {

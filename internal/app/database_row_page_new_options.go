@@ -18,14 +18,16 @@ import (
 // property menus make an option of what was typed: the property takes them
 // in the same change as the value. A status option joins its group. Only
 // options the value names are added, and a name the property already has
-// is refused.
+// is refused. A name is kept whole however long, as Notion makes an option
+// of one typed into a cell (seen 2026-12-05: 2,524 characters); only the
+// property's settings' bound holds it. The public API's names keep to its
+// own limit (maxNotionAPIOptionNameRunes).
 
 const (
 	// As many as one value names (Notion takes 100 new names in one write,
 	// seen 2026-10-13).
-	maxDatabaseRowPageNewOptions        = 100
-	maxDatabaseRowPageNewOptionIDBytes  = 64
-	maxDatabaseRowPageNewOptionNameRune = 100
+	maxDatabaseRowPageNewOptions       = 100
+	maxDatabaseRowPageNewOptionIDBytes = 64
 )
 
 // planDatabaseRowPageNewOptions is the change to the properties that the
@@ -153,8 +155,8 @@ func databaseRowPageNewOptionReason(column, id, name string, named, idHeld, name
 	switch {
 	case id == "" || len(id) > maxDatabaseRowPageNewOptionIDBytes:
 		return "", fmt.Sprintf("column %q: a new option's id is 1–%d bytes of yours", column, maxDatabaseRowPageNewOptionIDBytes)
-	case name == "" || len([]rune(name)) > maxDatabaseRowPageNewOptionNameRune:
-		return "", fmt.Sprintf("column %q: option %s's name is 1–%d characters", column, strconvQuoteJS(id), maxDatabaseRowPageNewOptionNameRune)
+	case name == "":
+		return "", fmt.Sprintf("column %q: option %s has no name", column, strconvQuoteJS(id))
 	case !named:
 		return "", fmt.Sprintf("column %q: option %s isn't one the value sets", column, strconvQuoteJS(name))
 	case idHeld || nameHeld:

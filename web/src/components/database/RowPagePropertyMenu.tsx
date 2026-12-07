@@ -2,7 +2,7 @@ import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode 
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { GraphProperty } from "@/contentGraph";
-import { ArrowLeft, CheckIcon, ChevronRight, CommentIcon, Copy, EyeIcon, EyeSlashIcon, LayoutIcon, PageLayoutIcon, Pencil, PropertiesIcon, Trash } from "@/icons/leafen";
+import { ArrowLeft, CheckIcon, ChevronRight, CommentIcon, Copy, EyeIcon, EyeSlashIcon, PageLayoutIcon, Pencil, PropertiesIcon, Trash } from "@/icons/leafen";
 import { RowMenuChoiceSubmenu } from "../RowMenuSubmenus";
 import type { DbProperty, PropertyConfig } from "@/lib/types";
 import { keyboardPropsEvent, useOverlayLayer } from "@/lib/overlayLayer";
@@ -58,8 +58,24 @@ function presentation(property: GraphProperty): DbProperty {
  * 2026-11-07): "표시 옵션 ›", its name and settings, "레이아웃에 추가" and
  * "속성 삭제", parted by lines.
  */
-export function RowPagePropertyMenu({ property, anchor, editing, opened, extraActions = [], layoutRelation, pinned = false, onCustomizeLayout, onComment, onClose }: {
+export function RowPagePropertyMenu({ property, anchor, editing, opened, extraActions = [], layoutRelation, inLayoutBuilder = false, inLayoutList = false,
+  pinned = false, onCustomizeLayout, onComment, onClose }: {
   property: GraphProperty;
+  /**
+   * A property of the page layout builder's lists: its settings hold no
+   * "속성 복제" or "속성 삭제", which its menu keeps, as Notion's builder (seen
+   * 2026-12-05 in Chrome 1440 and on the A90's Chrome at 411, a property just
+   * made and one already there); on a phone one just made opens them over the
+   * whole screen, as high as the new property's sheet that made it.
+   */
+  inLayoutBuilder?: boolean;
+  /**
+   * Opened from its row in the builder's property group list, whose eye says
+   * when the page shows it: no "속성 표시 여부" here, as Notion's (seen
+   * 2026-12-05 in Chrome 1440 and on the A90's Chrome at 411, a builder no
+   * property was made in yet).
+   */
+  inLayoutList?: boolean;
   /** Opened from its name among the page's pinned properties: no showing or copying rows (usePinnedPropertyMenu). */
   pinned?: boolean;
   /** Opens the page layout builder, the page the menu is on previewed first. */
@@ -74,7 +90,7 @@ export function RowPagePropertyMenu({ property, anchor, editing, opened, extraAc
   /** "redo": opened by a ⌘⇧Z making the property again, no row lit (Notion's, seen 2026-11-11). */
   opened?: "new" | "rollupForm" | "redo";
   /** Rows after "속성 편집" where the menu is open: the layout builder's "레이아웃에 추가". */
-  extraActions?: readonly { key: string; label: string; icon: ReactNode; run(): void }[];
+  extraActions?: readonly { key: string; label: string; icon: ReactNode; disabled?: boolean; run(): void }[];
   /** A relation in a page layout's relations group: how it shows there, and its group's own "레이아웃에 추가" and "속성 삭제". */
   layoutRelation?: {
     display: "minimized" | "section";
@@ -107,7 +123,7 @@ export function RowPagePropertyMenu({ property, anchor, editing, opened, extraAc
   const [name] = useState(() => {
     if (opened || typeof document === "undefined") return null;
     const pressed = openerOf(document.activeElement instanceof HTMLElement ? document.activeElement : null);
-    return pressed?.matches("[data-row-property-name], [data-row-pinned-name]") ? pressed : null;
+    return pressed?.matches("[data-row-property-name], [data-row-pinned-name], [data-layout-list-property-name]") ? pressed : null;
   });
   const nameRef = useRef(name);
   const shown = presentation(property);
@@ -227,8 +243,10 @@ export function RowPagePropertyMenu({ property, anchor, editing, opened, extraAc
     checked?: boolean; back?: boolean; data: Record<string, string>; run(): void };
   // Notion's groups (seen 2026-11-06, and 2026-11-16 at 1440 on a full page
   // and in a side peek): naming, settings and "댓글", then showing, copying
-  // and deleting, then the layout builder, parted by lines.
-  const GROUP_STARTS = new Set(["visibility", "duplicate", "delete", "layout"]);
+  // and deleting, then the layout builder, parted by lines; in the builder
+  // "레이아웃에 추가" a group of its own between them (seen 2026-12-05).
+  const GROUP_OF: Record<string, number> = { addToLayout: 1, visibility: 2, duplicate: 2, delete: 2, layout: 3 };
+  const groupOf = (key: string) => GROUP_OF[key] ?? 0;
   const visibility = visibilityOf(property);
   const action = (key: string, label: string, icon: ReactNode, run: () => void, extra: Partial<Row> = {}): Row =>
     ({ key, label, icon, run, data: { "data-row-property-menu-item": key }, ...extra });
@@ -237,15 +255,15 @@ export function RowPagePropertyMenu({ property, anchor, editing, opened, extraAc
     action("display", t("pageLayout:relationDisplayOptions"), <EyeIcon size="regular" />, () => setDisplayRow(rowOf("display")), { next: true }),
     ...(editing ? [action("rename", t("rowProperties:renameProperty"), <Pencil size="regular" />, () => setPanel("rename"), { disabled: !editing.writable }),
       action("edit", t("tableView:editProperty"), <PropertiesIcon size="regular" />, () => setPanel("edit"), { disabled: !editing.writable })] : []),
-    action("addToLayout", t("pageLayout:addToLayout"), <LayoutIcon size="regular" />, () => { onClose(); layoutRelation.onAddToLayout(); }),
+    action("addToLayout", t("pageLayout:addToLayout"), <PageLayoutIcon size="regular" />, () => { onClose(); layoutRelation.onAddToLayout(); }),
     ...(layoutRelation.onDelete ? [action("delete", t("rowProperties:deleteProperty"), <Trash size="regular" />, () => { onClose(); layoutRelation.onDelete?.(); },
       { danger: true })] : []),
   ] : [
     ...(editing ? [action("rename", t("rowProperties:renameProperty"), <Pencil size="regular" />, () => setPanel("rename"), { disabled: !editing.writable }),
       action("edit", t("tableView:editProperty"), <PropertiesIcon size="regular" />, () => setPanel("edit"), { disabled: !editing.writable }),
-      ...extraActions.map((extra) => action(extra.key, extra.label, extra.icon, () => { onClose(); extra.run(); }))] : []),
+      ...extraActions.map((extra) => action(extra.key, extra.label, extra.icon, () => { onClose(); extra.run(); }, { disabled: extra.disabled }))] : []),
     ...(onComment ? [action("comment", t("rowProperties:comment"), <CommentIcon size="regular" />, () => { onClose(); onComment(); })] : []),
-    ...(editing && !fixed && !pinned ? [action("visibility", t("rowProperties:propertyVisibility"), <EyeSlashIcon size="regular" weight="regular" />,
+    ...(editing && !fixed && !pinned && !inLayoutList ? [action("visibility", t("rowProperties:propertyVisibility"), <EyeSlashIcon size="regular" weight="regular" />,
       () => setVisibilityRow(rowOf("visibility")),
       { next: true, disabled: !editing.writable })] : []),
     ...(editing && !fixed && !pinned && canDuplicateProperty(shown) ? [action("duplicate", t("rowProperties:duplicateProperty"), <Copy size="regular" />, duplicate,
@@ -260,7 +278,7 @@ export function RowPagePropertyMenu({ property, anchor, editing, opened, extraAc
   ];
   // A layout's relation (Notion's, seen 2026-11-07): a line under "표시 옵션", before "레이아웃에 추가" and before "속성 삭제".
   const parted = (row: Row, index: number) => index > 0 && (layoutRelation ? ["rename", "addToLayout", "delete"].includes(row.key)
-    : row.key === "layout" || (GROUP_STARTS.has(row.key) && !GROUP_STARTS.has(rows[index - 1].key)));
+    : groupOf(row.key) !== groupOf(rows[index - 1].key));
   const menuPanel = panel === "main";
   const fromName = Boolean(name) && menuPanel && !returned && !phoneSheet;
   const menu = useNativeMenu({ items: rows, open: menuPanel && !phoneSheet, menuRef, label: t("rowProperties:propertyOptions", { name: property.name }),
@@ -299,13 +317,14 @@ export function RowPagePropertyMenu({ property, anchor, editing, opened, extraAc
   }, [fromName, name]);
 
   if (phoneSheet) {
-    // Notion's phone groups (seen 2026-11-11): naming, settings and "댓글"; showing, copying and deleting; the layout builder.
-    const starts = new Set(["visibility", "duplicate", "delete", "layout"]);
+    // Notion's phone groups (seen 2026-11-11), the menu's: naming, settings and "댓글"; the builder's "레이아웃에
+    // 추가" (seen 2026-12-05); showing, copying and deleting; the layout builder.
     const visibilityChoices = visibilityChoicesOf(shown);
     return (
       <RowPagePropertyPhoneSheet propertyId={property.id} title={property.name} settingsTitle={t("tableView:editProperty")}
+        size={inLayoutBuilder && opened === "new" ? "full" : "half"}
         rows={rows.map((row, index) => ({ ...row,
-          groupStart: layoutRelation ? parted(row, index) : index > 0 && (row.key === "layout" || (starts.has(row.key) && !starts.has(rows[index - 1].key))),
+          groupStart: parted(row, index),
           opens: row.key === "rename" || row.key === "edit" ? "settings" as const : row.key === "visibility" || row.key === "display" ? "choices" as const : undefined }))}
         choices={[
           { key: "visibility", title: t("rowProperties:propertyVisibility"), value: visibility, choices: visibilityChoices, onChoose: (next) => setVisibility(next as Visibility) },
@@ -315,7 +334,8 @@ export function RowPagePropertyMenu({ property, anchor, editing, opened, extraAc
         ]}
         settingsOpen={panel === "rename" || panel === "edit" || panel === "new"} onSettings={(open) => setPanel(open ? "edit" : "main")}
         // Its name isn't focused, so no keyboard rises over the settings (Notion's "이름 바꾸기", seen 2026-11-11); a new one's is chosen whole.
-        settings={editing ? <DatabasePropertyEditPanel property={property} editing={editing} rowPage focusName={panel === "new" ? "select" : false} onClose={onClose} /> : null}
+        settings={editing ? <DatabasePropertyEditPanel property={property} editing={editing} rowPage layoutCard={inLayoutBuilder} layoutBuilder={inLayoutBuilder}
+          focusName={panel === "new" ? "select" : false} onClose={onClose} /> : null}
         onClose={onClose} />
     );
   }
@@ -348,8 +368,8 @@ export function RowPagePropertyMenu({ property, anchor, editing, opened, extraAc
         </NativeMenuItem>
       )}</Fragment>)}
       {!menuPanel && editing ? (
-        <DatabasePropertyEditPanel property={property} editing={editing} rowPage focusName={panel === "new" || panel === "rename" ? "select" : false}
-          rollupForm={panel === "rollupForm"} onClose={onClose} />
+        <DatabasePropertyEditPanel property={property} editing={editing} rowPage layoutCard={inLayoutBuilder} layoutBuilder={inLayoutBuilder}
+          focusName={panel === "new" || panel === "rename" ? "select" : false} rollupForm={panel === "rollupForm"} onClose={onClose} />
       ) : null}
       {visibilityRow && menuPanel ? (
         <RowMenuChoiceSubmenu row={visibilityRow} width={180} label={t("rowProperties:propertyVisibility")} marker="row-property-visibility"

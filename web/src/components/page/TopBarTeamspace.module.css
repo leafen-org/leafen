@@ -102,13 +102,17 @@
   border-radius: 4px;
   color: var(--icon-secondary);
 }
-.settings:hover,
 .settings:focus {
-  background: var(--bg-hover);
   outline: none;
 }
-/* The window opens with focus on it, ringed, as Notion's. */
-.settings:focus {
+/* The window opens with focus on it, lit and ringed, as Notion's; one a
+   finger's tap opened lights and rings nothing, as a touch screen shows no
+   tip there (data-pointer-focus, lib/lastPress.ts), a key bringing both. */
+.settings:hover,
+.settings:focus:not([data-pointer-focus="finger"]) {
+  background: var(--bg-hover);
+}
+.settings:focus:not([data-pointer-focus="finger"]) {
   box-shadow: 0 0 0 2px var(--bg-elevated), 0 0 0 4px var(--accent-blue);
 }
 .members {

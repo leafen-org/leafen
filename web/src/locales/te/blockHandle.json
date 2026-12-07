@@ -42,6 +42,11 @@
     },
     "quoteSize": "కోట్ పరిమాణం",
     "quoteLarge": "పెద్దది",
+    "clickEffect": "క్లిక్ ఎఫెక్ట్",
+    "clickEffects": {
+      "confetti": "కాన్ఫెట్టి",
+      "none": "ఏదీ లేదు"
+    },
     "turnIntoPage": "పేజీగా మార్చండి",
     "turnIntoInline": "ఇన్లైన్ డేటాబేస్గా మార్చండి",
     "turnIntoDatabase": "డేటాబేస్గా మార్చండి",

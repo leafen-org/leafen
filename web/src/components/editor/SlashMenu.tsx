@@ -49,6 +49,7 @@ import { afterNextPaint } from "@/lib/afterPress";
 import { currentStripPanel } from "./stripPanelState";
 import { PhoneStripPanel } from "./PhoneStripPanel";
 import { stripAddOrder } from "./phoneStripTools";
+import { Backdrop } from "@/lib/overlayLayer";
 
 // Its size and place at the "/" are slashMenuPlace.ts's.
 // The rows a menu at its tallest (448px) shows, drawn when it opens.
@@ -100,15 +101,11 @@ function rowShortcut(def: BlockDef) {
 }
 
 function MenuBackdrop({ onClose, place }: { onClose: () => void; place: PopoverPlacement | null }) {
-  const { t } = useTranslation(["slashMenu", "common"]);
   return (
-    <button
-      type="button"
+    <Backdrop under="menu"
       className={`${styles.menuBackdrop} ${styles.slashBackdrop}`}
       style={popoverBackdropStyle(place)}
       onClick={onClose}
-      tabIndex={-1}
-      aria-label={t("slashMenu:closeBlockCommands")}
     />
   );
 }

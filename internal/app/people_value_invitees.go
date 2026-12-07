@@ -77,7 +77,7 @@ func loadPeopleValueInvitees(app core.App, workspaceID string, ids []string) (ma
 	if err := app.DB().NewQuery(`
 		SELECT [[invitee]].[[id]], [[invitee]].[[email]],
 			COALESCE((SELECT [[proof]].[[user_id]] FROM {{leafen_account_emails}} [[proof]]
-				WHERE [[proof]].[[email]] = [[invitee]].[[email]] AND ` + provenAccountEmailSQL("[[proof]].") + `
+				WHERE [[proof]].[[email]] = [[invitee]].[[email]] AND ` + provenAccountEmailInSQL("[[proof]].", "[[invitee]].[[workspace_id]]") + `
 				ORDER BY [[proof]].[[user_id]] LIMIT 1), '') AS [[account_id]],
 			(EXISTS (SELECT 1 FROM {{leafen_page_permissions}} [[share]]
 				WHERE [[share]].[[workspace_id]] = [[invitee]].[[workspace_id]] AND [[share]].[[principal_type]] = 'email'
@@ -168,7 +168,7 @@ func peopleValueInviteesToPick(app core.App, workspaceID, query string, limit in
 		) [[address]]
 		WHERE length([[address]].[[email]]) BETWEEN 3 AND 320 AND ({:query} = '' OR instr([[address]].[[email]], {:query}) > 0)
 			AND NOT EXISTS (SELECT 1 FROM {{leafen_account_emails}} [[proof]]
-				WHERE [[proof]].[[email]] = [[address]].[[email]] AND ` + provenAccountEmailSQL("[[proof]].") + `)
+				WHERE [[proof]].[[email]] = [[address]].[[email]] AND ` + provenAccountEmailInSQL("[[proof]].", "{:workspaceId}") + `)
 		ORDER BY [[address]].[[email]] LIMIT {:limit}
 	`).Bind(dbx.Params{"workspaceId": workspaceID, "query": query, "limit": limit}).All(&rows); err != nil {
 		return nil, nil, err

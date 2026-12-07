@@ -18,6 +18,8 @@
     "storeSecurity": "An fitar da sabuntawar tsaro, Leafen {{version}}. Da zarar ta isa {{store}}, shagon zai sabunta wannan manhaja.",
     "openStore": "Buɗe {{store}}",
     "rolledBack": "Leafen {{version}} bai fara ba, don haka manhajar ta koma sigar da ta gabata da bayanan da suka kasance kafin sabuntawa.",
+    "moveToApplications": "An fitar da Leafen {{version}}. Leafen da aka buɗe daga hoton diski ko inda aka zazzage shi ba zai iya sabunta kansa ba: ku matsar da shi zuwa babban fayil ɗin Aikace-aikace sannan ku sake buɗe shi.",
+    "folderLocked": "An fitar da Leafen {{version}}. Wannan mai amfani ba zai iya canza babban fayil ɗin da Leafen yake ciki ba, don haka ku zazzage sabon sigar ku maye gurbinsa.",
     "dismiss": "Watsi"
   },
   "serverKeyChanged": {
@@ -103,6 +105,8 @@
     "damagedBody": "Rumbun bayanai ba zai buɗe ba.",
     "diskFullTitle": "Faifan ya cika",
     "diskFullBody": "Leafen na buƙatar sarari a faifan da bayanansa suke. A saki ɗan sarari, sannan a sake gwadawa.",
+    "newerTitle": "Wani sabon Leafen ya sabunta wannan bayanan",
+    "newerBody": "Wannan sigar Leafen ba za ta iya buɗe su ba, don haka an bar bayanan yadda suke. Ku sake buɗe sabon Leafen, ko ku sabunta Leafen zuwa sabuwar siga.",
     "failedTitle": "Leafen ya kasa farawa",
     "failedBody": "Sake gwadawa. Idan hakan ya ci gaba, ajiye log ɗin sannan a aika wa wanda ke taimakawa da Leafen.",
     "backup": "An yi kwafin ajiya na ƙarshe {{when}}. Dawo da shi yana ajiye bayanan yanzu a gefe har zuwa kwafin ajiya na gaba, na tsawon kwanaki 7, don haka za a iya soke dawo da shi.",

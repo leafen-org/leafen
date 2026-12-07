@@ -13,10 +13,14 @@ import (
 // position for up to mcpSearchCheckBudget (mcp_tool_search.go), and its
 // results, cursors and highlights are what the search tools answer with.
 
-// runMCPSearch searches a workspace under a filter from a position.
+// runMCPSearch searches a workspace under a filter from a position; lists
+// is what of a result its answer lists, nil for every one (listedAfter).
+// Its page holds as many listed results as asked for while the search has
+// them: a match its answer doesn't list leaves its place to the next
+// (mcpSearchRun.fill).
 func runMCPSearch(
 	app core.App, authority mcpAuthority, authorization workspaceAuthorization,
-	query string, filter workspaceSearchFilter, startCursor string, limit int,
+	query string, filter workspaceSearchFilter, startCursor string, limit int, lists func(mcpSearchResult) bool,
 ) (mcpSearchOutput, error) {
 	run, err := advanceMCPSearch(app, authority, authorization, query, filter, startCursor, limit, mcpSearchCheckBudget)
 	if err != nil {
@@ -31,26 +35,29 @@ func runMCPSearch(
 			Results: []mcpSearchResult{}, HasMore: true, NextCursor: &next, Indexing: true,
 		}, nil
 	}
-	output := mcpSearchOutput{Results: []mcpSearchResult{}, HasMore: run.step.HasMore}
+	output := mcpSearchOutput{Results: []mcpSearchResult{}}
 	if workspaceSearchBacklog(app, authorization.WorkspaceID) {
 		output.Backlog = mcpSearchBacklogNotice
 	}
-	rows, err := run.shown(app, authority)
+	until := time.Now().Add(mcpSearchAheadBudget)
+	page, err := run.fill(app, authority, lists, limit, until)
 	if err != nil {
 		return mcpSearchOutput{}, err
 	}
-	found := []contentRead{}
-	if output.Results, found, err = run.results(app, authority, rows); err != nil {
-		return mcpSearchOutput{}, err
+	output.Results, output.HasMore = page.results, page.more
+	if page.full {
+		if output.HasMore, err = page.run.listedAfter(app, authority, lists, page.taken, limit, until); err != nil {
+			return mcpSearchOutput{}, err
+		}
 	}
-	if run.step.HasMore && len(run.step.Rows) > 0 {
-		next, err := run.after(run.step.Last)
+	if output.HasMore {
+		next, err := page.run.after(page.last)
 		if err != nil {
 			return mcpSearchOutput{}, err
 		}
 		output.NextCursor = &next
 	}
-	recordMCPReads(app, authority, authorization.WorkspaceID, found)
+	recordMCPReads(app, authority, authorization.WorkspaceID, page.reads)
 	return output, nil
 }
 
@@ -68,13 +75,17 @@ type mcpSearchRun struct {
 	match         workspaceSearchMatch
 	// highlight is the keywords as an agent's highlight marks them.
 	highlight mcpSearchHighlightQuery
+	// reader is who finds its matches as they read them: the person, or a
+	// token held to chosen pages, which finds only what lies under them.
+	reader wordsReader
 	// from is where the step's page of results starts.
 	from workspaceSearchCursor
 	step workspaceSearchQueryStep
 }
 
 // advanceMCPSearch checks a workspace's matches from a position (a
-// start_cursor its search gave) for a budget at most.
+// start_cursor its search gave) for a budget at most, leaving those it
+// found unread (read).
 func advanceMCPSearch(
 	app core.App, authority mcpAuthority, authorization workspaceAuthorization,
 	query string, filter workspaceSearchFilter, startCursor string, limit int, budget time.Duration,
@@ -86,6 +97,9 @@ func advanceMCPSearch(
 			return mcpSearchRun{}, mcpInvalid("an empty query browses: name a team with teamspace_id or a page with page_url, add a filter, or sort by last_edited or created — or give keywords")
 		}
 	}
+	// An agent's answer lists no template, so its search finds none: a
+	// step's has-more counts no template after its page.
+	filter.withoutTemplates = true
 	var err error
 	queryFolded := foldSearchText(query)
 	run := mcpSearchRun{
@@ -93,6 +107,15 @@ func advanceMCPSearch(
 		plainQuery: workspaceSearchPlainText(queryFolded),
 		queryHash:  workspaceSearchQueryHash(queryFolded + filter.hashKey()),
 		highlight:  newMCPSearchHighlightQuery(query),
+		reader:     personReader(authority.PrincipalID),
+	}
+	// A token held to chosen pages finds only what lies under them, as it
+	// reads them, so a page of its results fills as its person's does. It
+	// found as its person and left the others out of the page after, which
+	// came short or empty with next_cursor while matches outside its pages
+	// came first or between (2026-12-05).
+	if authority.PagesNarrowed {
+		run.reader = mcpReader(authority)
 	}
 	run.from = workspaceSearchCursor{
 		PrincipalID: authority.PrincipalID,
@@ -129,8 +152,8 @@ func advanceMCPSearch(
 	if run.match.Exact == "" && query != "" {
 		return mcpSearchRun{}, mcpInvalid("the query has no word to search for: give letters or numbers")
 	}
-	run.step, err = advanceWorkspaceSearchWithin(
-		budget, app, authorization, authority.PrincipalID, run.plainQuery, run.match,
+	run.step, err = findWorkspaceSearchWithin(
+		budget, app, authorization, run.reader, run.plainQuery, run.match,
 		run.from, indexCursor, hasIndexCursor, limit, filter,
 	)
 	if err != nil {
@@ -140,6 +163,16 @@ func advanceMCPSearch(
 		return mcpSearchRun{}, failedBecause(errMCPToolFailed, err)
 	}
 	return run, nil
+}
+
+// read reads matches the step found as rows, a page gone or changed since
+// it matched left out.
+func (run mcpSearchRun) read(found []workspaceSearchCandidate) ([]storedWorkspaceSearchResult, error) {
+	rows, err := run.step.read(found)
+	if err != nil {
+		return nil, failedBecause(errMCPToolFailed, err)
+	}
+	return rows, nil
 }
 
 // goesOn is where a step still checking goes on from.
@@ -163,24 +196,11 @@ func (run mcpSearchRun) after(last workspaceSearchCandidate) (string, error) {
 	return "r." + next, nil
 }
 
-// shown is the step's results an answer lists: a token narrowed to chosen
-// pages finds only what lies under them, as it reads them — its person found
-// them as they read them (workspace_search_reader.go); a template is found
-// in the app alone.
-func (run mcpSearchRun) shown(app core.App, authority mcpAuthority) ([]storedWorkspaceSearchResult, error) {
-	rows := run.step.Rows
-	if authority.PagesNarrowed {
-		rows = slices.DeleteFunc(slices.Clone(rows), func(row storedWorkspaceSearchResult) bool {
-			return !mcpAuthorityReachesPageID(app, authority, row.PageID)
-		})
-		reading := newWorkspaceSearchReading(mcpReader(authority), run.authorization.WorkspaceID, run.match,
-			run.plainQuery, run.filter.bestMatch())
-		var err error
-		if rows, err = reading.keepRows(app, rows); err != nil {
-			return nil, failedBecause(errMCPToolFailed, err)
-		}
-	}
-	return slices.DeleteFunc(slices.Clone(rows), func(row storedWorkspaceSearchResult) bool { return row.Template }), nil
+// shown is, of rows the step read, those an answer lists: a template is
+// found in the app alone. A token held to chosen pages found only what lies
+// under them (advanceMCPSearch).
+func (run mcpSearchRun) shown(rows []storedWorkspaceSearchResult) []storedWorkspaceSearchResult {
+	return slices.DeleteFunc(slices.Clone(rows), func(row storedWorkspaceSearchResult) bool { return row.Template })
 }
 
 // results answers rows the step found, with the found pages' passages as

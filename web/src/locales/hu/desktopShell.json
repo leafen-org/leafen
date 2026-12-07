@@ -77,8 +77,11 @@
   },
   "update": {
     "noConnection": "Az frissítési kiszolgáló nem érhető el. Ellenőrizze az internetkapcsolatot, majd próbálja újra egy kicsit később.",
+    "checkFailed": "Nem sikerült ellenőrizni, elérhető-e új verzió. A frissítési szerver nem küldött olyan választ, amelyet ez az alkalmazás fel tud használni. Próbáld újra egy kicsit később.",
     "latest": "A Leafen ezen példánya a legújabb verzió.",
     "downloading": "Egy újabb Leafen verzió töltődik le a háttérben. Ha elkészül, az alkalmazás menüje felajánlja az újraindítást az új verzióba.",
+    "moveToApplications": "A lemezképről vagy a letöltés helyéről megnyitott Leafen nem tudja magát frissíteni. Mozgasd át az Alkalmazások mappába, és nyisd meg újra.",
+    "folderLocked": "Ez a felhasználó nem módosíthatja azt a mappát, amelyben a Leafen található, ezért az alkalmazás nem tudja magát frissíteni. Töltsd le az új verziót, és cseréld ki vele a Leafent az Alkalmazások mappában.",
     "available": "Elérhető a Leafen új verziója. Frissítse a Microsoft Store-ból, vagy töltse le az új zip fájlt.",
     "openDownloadPage": "Megnyitja a letöltési oldalt?"
   },
@@ -96,6 +99,7 @@
   },
   "tabs": {
     "newTab": "Új lap",
+    "newTabTip": "Új lap",
     "back": "Vissza",
     "forward": "Előre",
     "openSidebar": "Oldalsáv megnyitása",

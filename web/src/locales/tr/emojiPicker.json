@@ -71,7 +71,18 @@
     },
     "chooseEachTime": "Her seferinde sor",
     "noColor": "renk yok",
-    "colorChoicesLabel": "{{name}} simgesinin renkleri"
+    "colorChoicesLabel": "{{name}} simgesinin renkleri",
+    "groupsLabel": "Simge grupları",
+    "groups": {
+      "people": "Kişiler",
+      "nature": "Hayvanlar ve doğa",
+      "food": "Yiyecek ve içecek",
+      "activity": "Etkinlik",
+      "travel": "Seyahat ve yerler",
+      "objects": "Nesneler",
+      "shapes": "Oklar ve şekiller",
+      "symbols": "Semboller ve kontroller"
+    }
   },
   "custom": {
     "uploadFailed": "Bu görsel karşıya yüklenemedi.",
@@ -107,5 +118,8 @@
   },
   "pageIconCard": {
     "title": "Sayfa simgesi"
+  },
+  "propertyIconCard": {
+    "title": "Simge"
   }
 }

@@ -10,7 +10,7 @@ import { completeAuthenticationOnce } from "@/lib/authCompletionService";
 import { authErrorLine, authLine, authWords, sayAuthLine, type AuthErrorContext, type AuthText } from "@/lib/authErrorPresentation";
 import { createAuthOperationLane } from "@/lib/authOperationLane";
 import { resetDocumentChrome } from "@/lib/documentChrome";
-import { authProviderService, type AuthProviderOption } from "@/lib/authProviderService";
+import type { AuthProviderOption } from "@/lib/authProviderService";
 import { instanceBootstrapService } from "@/lib/instanceBootstrapService";
 import { newId } from "@/lib/ids";
 import { useDeviceOwnerSignIn } from "./useDeviceOwnerSignIn";
@@ -20,7 +20,7 @@ import { useWayBackToDevice } from "./useWayBackToDevice";
 import { packagedAppName, signInThroughApp } from "@/lib/appSignIn";
 import { onBrowserSignInAsked, openInAppLink, takeBrowserSignIn } from "@/lib/openInApp";
 import { PackagedLinkOpener } from "@/components/sidebar/PackagedLinkOpener";
-import { leaveForSignInProvider, signInReturnPath } from "@/lib/reauthReturnPath";
+import { signInReturnPath } from "@/lib/reauthReturnPath";
 import { standaloneConsentPath } from "@/lib/standaloneConsent";
 import { signupClosedStepNotice, signupRefusal } from "@/lib/signupInvitation";
 import { takeSignupInvitationSigningIn } from "./takeSignupInvitation";
@@ -44,6 +44,8 @@ import { markFreshAccount } from "@/lib/freshAccount";
 import { claimInput, type ClaimedSession, startFirstAdministrator } from "@/lib/firstAdministratorStart";
 import { authFailureCode, deadResetLink, EMAIL_RE, isMFAChallenge, isSessionCapacity, signInThroughBrowserRound } from "./authGateRounds";
 import { passkeyUnavailableKey } from "@/lib/passkeyUnavailable";
+import { useProviderSignIn } from "./useProviderSignIn";
+import { ProviderChoiceScreen } from "./ProviderChoiceScreen";
 
 export function AuthGate({ onSession, sessionEnded = false, onReturn, signedInAs = "", addingAccount = false, inWindow = false, pageWall = false }: {
   onSession: (session: Session) => void;
@@ -114,6 +116,9 @@ export function AuthGate({ onSession, sessionEnded = false, onReturn, signedInAs
     joinWithCode: (code) => joinWithCode(code), setError, t,
   });
   const passkeys = usePasskeyAuthentication({ step, otherServer, origin: passkeyCapability?.origin ?? "", run, acceptSession, setNotice, setError, offerCapacity: offerSessionReplacement });
+  // The server's sign-in providers, and the choice their and the organization's SSO's sign-ins may ask for (useProviderSignIn.ts).
+  const provider = useProviderSignIn({ otherServer, retire: () => operationLane.current.retire(), run, acceptSession,
+    askSecondStep: finishPasswordAuthentication, switchStep, setBusy, setEmail, setError, setNotice });
   const { browserScanning, startScan, endBrowserScan, takeScanned } = useDeviceCodeScan({
     setError, onCode: (code) => { setDeviceCode(code); void joinWithCode(code); },
   });
@@ -143,7 +148,7 @@ export function AuthGate({ onSession, sessionEnded = false, onReturn, signedInAs
   useEffect(() => { if (step !== "checking") markAppInteractiveForOfflineWarm(); }, [step]);
 
   useEffect(() => startAuthGate({
-    onReturn, invitation, capacityOfferOpened, startAgain, acceptSession, finishProviderAuthentication,
+    onReturn, signedOut: !signedInAs && !addingAccount, invitation, capacityOfferOpened, startAgain, acceptSession, finishProviderAuthentication: provider.finish,
     setStep, setBusy, setError, setDeviceCode, setPassword, setPasswordConfirm, setResetLinkDead, setProviders,
     setPasskeyCapability, setEmailRecoveryAvailable, setCompanySignIn, setSignupPolicy, setSuggestedName, setEmail,
     setSessionCapacityOffered, setSetupCode, setSetupCodeNeeded,
@@ -152,6 +157,8 @@ export function AuthGate({ onSession, sessionEnded = false, onReturn, signedInAs
 
   async function acceptSession(session: Session, madeByInvitation = false) {
     spendAuthEntry();
+    // A provider's choice asked for this account: it takes the provider's proof first, another account's sign-in ends.
+    if (!await provider.joinChosenAccount(session)) return;
     const generation = operationLane.current.current();
     const keep = addingAccount || signedInAs ? addAccountSession : saveSession; // joins whoever is signed in here, as Notion
     if (!await keep(session, () => operationLane.current.isCurrent(generation))) return;
@@ -368,14 +375,6 @@ export function AuthGate({ onSession, sessionEnded = false, onReturn, signedInAs
     } else await acceptSession(result);
   }
 
-  // A sign-in provider's sign-in asks an account with 2-step verification
-  // for its code next, as a password does.
-  async function finishProviderAuthentication(result: Session | AuthMFAChallenge) {
-    if (!isMFAChallenge(result)) return acceptSession(result);
-    await finishPasswordAuthentication(result);
-    setBusy(false);
-  }
-
   function offerSessionReplacement(caught: unknown) {
     if (!isSessionCapacity(caught)) return false;
     setSessionCapacityOffered(true);
@@ -469,7 +468,7 @@ export function AuthGate({ onSession, sessionEnded = false, onReturn, signedInAs
 
   // "회사 계정으로 로그인" (CompanySignIn.tsx).
   const company = useCompanySignIn({
-    otherServer, setBusy, setError, setNotice, acceptSession, open: () => switchStep("company"),
+    otherServer, setBusy, setError, setNotice, finish: provider.finish, open: () => switchStep("company"),
     failure: (caught) => authErrorLine(caught, "auth.providerExchange"),
   });
 
@@ -486,30 +485,8 @@ export function AuthGate({ onSession, sessionEnded = false, onReturn, signedInAs
     });
   }
 
-  function startOAuth(provider: string) {
-    operationLane.current.retire();
-    setError("");
-    if (otherServer) {
-      // The app signs in in the system's browser, which brings the sign-in
-      // back to the app; the screen stays usable meanwhile.
-      setNotice(authWords("authGate:finishInBrowser"));
-      void signInThroughBrowserRound({
-        open: () => signInThroughApp(authProviderService.startURL(provider)),
-        exchange: (code, verifier) => completeAuthenticationOnce(`oauth:${code}`, () => authProviderService.exchange(code, verifier)),
-        finish: finishProviderAuthentication, setBusy, setNotice,
-        fail: (caught) => setError(authErrorLine(caught, "auth.providerExchange")),
-      });
-      return;
-    }
-    setBusy(true);
-    try {
-      leaveForSignInProvider(authProviderService.startURL(provider));
-    } catch (caught) {
-      setError(authErrorLine(caught, "auth.providerExchange"));
-      setBusy(false);
-    }
-  }
-
+  if (provider.offered) return <ProviderChoiceScreen offer={provider.offered} busy={busy} inWindow={inWindow} error={sayAuthLine(provider.offered.error || error)}
+    chooseAccount={provider.chooseAccount} chooseNewAccount={provider.chooseNewAccount} leave={provider.leave} />;
   if (step === "checking" || step === "server-away") return <SignInWaiting away={step === "server-away"} inWindow={inWindow} tryAgain={() => startAgain.current()} />;
   // A packaged desktop app has no camera to scan with; a phone app and a browser do.
   const scanAvailable = !isPackagedClient() || /Android|iPhone|iPad/u.test(navigator.userAgent);
@@ -569,7 +546,7 @@ export function AuthGate({ onSession, sessionEnded = false, onReturn, signedInAs
       submitPasswordResetRequest={(event) => void submitPasswordResetRequest(event)}
       submitPasswordReset={(event) => void submitPasswordReset(event)}
       replaceOldestSessionAndSignIn={() => void replaceOldestSessionAndSignIn()}
-      startOAuth={startOAuth}
+      startOAuth={provider.start} providerChoiceWaiting={provider.waiting}
       passkeyAvailable={Boolean(passkeyCapability?.available && (otherServer || (passkeyCapability.origin === window.location.origin && browserPasskeysAvailable())))}
       startPasskey={() => void passkeys.start()}
       passkeyRunning={passkeys.running}

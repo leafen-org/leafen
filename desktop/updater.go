@@ -165,6 +165,16 @@ func (updater *Updater) Run(ctx context.Context) {
 	}
 }
 
+// updateUnreachable is a check that got no update list at all: no answer
+// from the list's host, or one cut off on the way — the connection's doing,
+// where a list that came and didn't hold (an answer other than the list, a
+// signature or a form that doesn't hold) is the list's (checkForUpdates).
+type updateUnreachable struct{ err error }
+
+func (unreachable updateUnreachable) Error() string { return unreachable.err.Error() }
+
+func (unreachable updateUnreachable) Unwrap() error { return unreachable.err }
+
 // newerRelease reads the update list and answers its version when it is newer
 // than this one and not one that didn't come up here, or nil.
 func (updater *Updater) newerRelease(ctx context.Context, client *http.Client) (*app.DesktopRelease, error) {
@@ -181,11 +191,14 @@ func (updater *Updater) newerRelease(ctx context.Context, client *http.Client) (
 	}
 	response, err := client.Do(request)
 	if err != nil {
-		return nil, err
+		return nil, updateUnreachable{err}
 	}
 	raw, err := io.ReadAll(io.LimitReader(response.Body, 1<<20))
 	response.Body.Close()
-	if err != nil || response.StatusCode != http.StatusOK {
+	if err != nil {
+		return nil, updateUnreachable{err}
+	}
+	if response.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("the update list didn't answer (%d)", response.StatusCode)
 	}
 	// The list host's time stands in for a clock set back (app.ReleaseListNow).

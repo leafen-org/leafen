@@ -1,0 +1,9 @@
+/* A line over the CSV window's last buttons, as Notion's saying a merge of
+   more than 5,000 rows sets off no automations (seen 2026-12-05, 1440 dark):
+   12px words on 16px lines in the yellow of a notice, 8px over the button. */
+.notice {
+  margin: 0;
+  color: var(--c-notice-yellow-text);
+  font-size: 12px;
+  line-height: 16px;
+}

@@ -25,8 +25,12 @@ func accountEmailSnapshot(app core.App, user *core.Record) (accountEmailState, e
 	rows := []struct {
 		Email    string `db:"email"`
 		Verified bool   `db:"verified"`
+		Proven   bool   `db:"proven"`
 	}{}
-	if err := app.DB().NewQuery(`SELECT [[email]], [[verified]] FROM {{leafen_account_emails}}
+	// Proven: the server's mail or a sign-in provider showed the address is
+	// the account's (account_email_proof.go); one that isn't can be proven
+	// with a code here (account_email_challenges.go).
+	if err := app.DB().NewQuery(`SELECT [[email]], [[verified]], (` + provenAccountEmailSQL("") + `) AS [[proven]] FROM {{leafen_account_emails}}
 		WHERE [[user_id]] = {:userId} ORDER BY [[email]] LIMIT 7`).Bind(dbx.Params{"userId": user.Id}).All(&rows); err != nil {
 		return state, err
 	}
@@ -35,10 +39,15 @@ func accountEmailSnapshot(app core.App, user *core.Record) (accountEmailState, e
 	}
 	material := user.Id + "\x00" + user.Email() + "\x00" + user.TokenKey()
 	for _, row := range rows {
-		state.Emails = append(state.Emails, accountEmailAddress{Email: row.Email, Primary: row.Email == normalizePageShareEmail(user.Email()), Verified: row.Verified})
+		state.Emails = append(state.Emails, accountEmailAddress{Email: row.Email, Primary: row.Email == normalizePageShareEmail(user.Email()),
+			Verified: row.Verified, Proven: row.Proven})
 		material += "\x00" + row.Email
 		if row.Verified {
 			material += "\x01"
+		}
+		// Proving one moves the revision; a proven one's stays as it was.
+		if !row.Proven {
+			material += "\x02"
 		}
 	}
 	state.Revision = hashAuthMFAValue(material)
@@ -138,11 +147,14 @@ func confirmAccountEmail(event *core.RequestEvent) error {
 	if err := event.BindBody(&input); err != nil {
 		return accountEmailAPIError(event, errAccountEmailChallenge)
 	}
-	state, err := consumeAccountEmailChallenge(event.App, user.Id, input)
+	state, proved, err := consumeAccountEmailChallenge(event.App, user.Id, input)
 	if err != nil {
 		return accountEmailAPIError(event, err)
 	}
-	noticeAccountSecurityChange(event, user.Id, securityChangeEmailAdded, strings.TrimSpace(input.Email))
+	// An address the account already had was told of when it was added.
+	if !proved {
+		noticeAccountSecurityChange(event, user.Id, securityChangeEmailAdded, strings.TrimSpace(input.Email))
+	}
 	return event.JSON(http.StatusOK, state)
 }
 

@@ -28,22 +28,26 @@
     else (window.leafenStripSent = window.leafenStripSent || []).push(message);
   }
   const windows = () => Boolean(state && state.platform === "windows");
-  function send(message) { post("leafen-tabs:" + JSON.stringify(message)); }
-  const groups = window.leafenTabGroups;
-  const motion = window.leafenTabMotion;
+  const order = { page: Math.random().toString(36).slice(2), n: 0 }; // each message's place, kept by the app (window_tabs_strip_order.go)
+  function send(message) { post("leafen-tabs:" + JSON.stringify({ ...message, page: order.page, n: ++order.n })); }
+  const groups = window.leafenTabGroups, motion = window.leafenTabMotion;
   const stripMenu = window.leafenStripMenu({ send, state: () => state });
   const ring = window.leafenStripRing({ tabs, nav, bar: document.getElementById("bar") });
-  const stripPress = window.leafenStripPress({ send, state: () => state, menu: stripMenu, ring });
+  const stripPress = window.leafenStripPress({ send, state: () => state, menu: stripMenu, ring, tabs });
   const stripKeys = window.leafenStripKeys({ send, state: () => state, ring, parts: { lead, nav, tabs, add } });
   // The card of the tab the pointer rests on (tab_strip_hover.js).
   const hover = window.leafenStripHover({ tabs, send, state: () => state, dragged: () => Boolean(dragged), menuOpen: () => stripMenu.isOpen() });
   const tips = window.leafenStripTips({ send, bar: document.getElementById("bar"), dragged: () => Boolean(dragged), menuOpen: () => stripMenu.isOpen() });
   const tabDrag = window.leafenTabDrag({
     tabs, state: () => state, send,
+    alone: (id) => windows() && state.tabs.length === 1 && String(state.tabs[0].id) === String(id),
+    moveWindow: () => { pressEnded(); post("wails:drag"); }, // the system's move takes the press's release
     began() { hover.off(); tips.off(); dragged = true; },
+    pressed: () => stripPress.tabHeld(), // the press on a tab chose it (tab_strip_press.js)
     // A strip the app told meanwhile is drawn now.
     ended() {
       dragged = null;
+      stripPress.tabUp();
       if (held) set(held);
     },
   });
@@ -276,10 +280,11 @@
     }
     slot.appendChild(face);
     if (group) groups.dress(slot, face, group, info, tab.active);
-    // A press on the tab itself, not the room around it, shows it.
+    // A press on the tab itself, not the room around it, shows it, the strip held till the press ends (tab_strip_press.js);
+    // whether it is shown already the app says (window_tabs_strip.go): the strip may not have drawn the choice before it yet.
     face.addEventListener("mousedown", (event) => {
       hover.off();
-      if (event.button === 0 && !tab.active) send({ do: "select", id: tab.id });
+      if (event.button === 0) { stripPress.tabDown(); send({ do: "select", id: tab.id }); }
     });
     // The pointer resting on a tab not shown: its card under it, which the
     // shown page draws (Notion's tab preview).
@@ -362,17 +367,6 @@
     if (shown) shown.scrollIntoView({ block: "nearest", inline: "nearest" });
   }
 
-  // A tab or a group dragged out of another window and let go over this
-  // strip goes where it was let go (window_tabs_moves.go asks).
-  function take(carried) {
-    const at = tabDrag.placeAt(carried.x, "tab");
-    send({ do: "insert", id: carried.id, from: carried.from, index: at.index, group: at.group });
-  }
-  function takeGroup(carried) {
-    const at = tabDrag.placeAt(carried.x, "group");
-    send({ do: "insert-group", id: carried.id, from: carried.from, index: at.index });
-  }
-
   // A group just made from a tab's menu opens its menu as it is drawn, its
   // name to type (Notion's new group); the tab (from) takes the keys back.
   function openGroupMenu(id, from) {
@@ -385,6 +379,7 @@
   // (tab_strip_edge.js); the pointer's moves on the rest are the shown page's too (tab_strip_pointer.js).
   const edge = window.leafenStripEdge({ state: () => state, dragged: () => Boolean(dragged) });
   window.leafenStripPointer({ send, bar: document.getElementById("bar"), place: edge.place });
+  window.leafenStripGrips({ tabs, list, send, state: () => state }); // where a Mac window behind takes a press at once (tab_strip_grips.js)
   // The window's move takes the first press's release on Windows, so the
   // page tells a double press by its time and place (the system's 500ms).
   let lastGrip = { at: -1e9, x: 0, y: 0 };
@@ -396,6 +391,7 @@
     document.addEventListener(type, (event) => { if (swallowed) { event.preventDefault(); event.stopPropagation(); } }, true);
   }
   document.addEventListener("mousedown", (event) => {
+    if (stripPress.tabUp() && held && !dragged) set(held); // a tab's press whose release went elsewhere
     // What the press does to the strip's menu, the page's menus and the keys
     // (tab_strip_press.js), the drag places of the strip's bar (not below it,
     // where it is grown over the page) apart; one it takes whole does nothing more.
@@ -422,7 +418,9 @@
   });
   // Where the keys go as a press is let go (tab_strip_press.js); for a right
   // press, which may ask for a menu, where it opens none (below).
-  document.addEventListener("mouseup", (event) => stripPress.up(event));
+  // A tab's press over (tab_strip_press.js): what the app told meanwhile is drawn, past its click.
+  function pressEnded() { if (stripPress.tabUp() && held && !dragged) window.setTimeout(() => { if (held && !dragged) set(held); }, 0); }
+  document.addEventListener("mouseup", (event) => { stripPress.up(event); pressEnded(); });
   // A key goes to the strip's menu while one is open, else to the strip (tab_strip_keys.js).
   document.addEventListener("keydown", (event) => {
     swallowed = false;
@@ -449,13 +447,16 @@
   // What the app tells while a tab is dragged or a fold moves is drawn after.
   let later = 0;
   function set(next) {
-    if (dragged || motion.moving()) {
+    if (dragged || motion.moving() || stripPress.tabHeld()) {
       held = next;
-      if (!dragged && !later) later = window.setTimeout(() => { later = 0; if (held) set(held); }, motion.left() + 16);
+      if (dragged || stripPress.tabHeld()) stripPress.markShown(next);
+      else if (!later) later = window.setTimeout(() => { later = 0; if (held) set(held); }, motion.left() + 16);
       return;
     }
     held = null;
     state = next;
+    // Its first state drawn, it says so after that frame: a new Windows window shows then (window_tabs_strip_drawn.go).
+    if (document.documentElement.classList.contains("unset")) requestAnimationFrame(() => setTimeout(() => send({ do: "drawn" })));
     document.documentElement.classList.remove("unset");
     paint();
     drawLead();
@@ -490,7 +491,7 @@
     if (stripMenu.isOpen() || ring.holds()) return;
     if (held) ring.set(held); else send({ do: "focus" });
   };
-  window.leafenStrip = { set, take, takeGroup, openGroupMenu, openMenu, closeMenu, pickerAt, history, keysBack, ring: (target) => ring.set(target) };
+  window.leafenStrip = { set, openGroupMenu, openMenu, closeMenu, pickerAt, history, keysBack, ring: (target) => ring.set(target) };
   // The page has no Wails runtime of its own: it tells the window it is
   // ready for the app's scripts, then asks for what to show.
   post("wails:runtime:ready");

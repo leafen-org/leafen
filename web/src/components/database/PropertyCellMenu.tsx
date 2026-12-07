@@ -8,12 +8,11 @@ import {
   useRef,
 } from "react";
 import { createPortal } from "react-dom";
-import { useTranslation } from "react-i18next";
 import { FocusScope, useDialog } from "react-aria";
 import { createFocusManager } from "@react-aria/focus";
 import { editorStepsPageHistory } from "./tableCellKeys";
 import { tabLeavesCellEditor } from "./tableCellEditorTab";
-import { layerOpenOver } from "@/lib/overlayLayer";
+import { Backdrop, layerOpenOver } from "@/lib/overlayLayer";
 import { placeAround, popoverBackdropStyle, popoverPlacementStyle, popoverRectOf, usePopoverPlacement, type PopoverRect, placeBesideRow } from "@/lib/popoverPlacement";
 
 export function openEditorFromCellBackground(
@@ -137,6 +136,7 @@ export function CellMenuPortal<T extends HTMLElement>({
   restoreFocus = true,
   focusFirst = true,
   tabLeavesCell = false,
+  containFocus = true,
   onKeyDown,
   popoverRef,
   children,
@@ -196,11 +196,12 @@ export function CellMenuPortal<T extends HTMLElement>({
   focusFirst?: boolean;
   /** In a table, Tab closes it and chooses the cell beside, as Notion's cell pickers and files list (tableCellEditorTab.ts). */
   tabLeavesCell?: boolean;
+  /** Tab goes round it; without, a window opened from it (a thread its marked words opened) takes the focus too. */
+  containFocus?: boolean;
   onKeyDown?: (event: ReactKeyboardEvent<HTMLDivElement>) => void;
   popoverRef?: RefObject<HTMLDivElement | null>;
   children: ReactNode | ((placed: boolean) => ReactNode);
 }) {
-  const { t } = useTranslation(["propertyCell", "common"]);
   const ownRef = useRef<HTMLDivElement>(null), menuRef = popoverRef ?? ownRef;
   const entered = useRef(false);
   const host = useContext(CellPickerHostContext);
@@ -248,12 +249,9 @@ export function CellMenuPortal<T extends HTMLElement>({
   }, [Boolean(pos)]);
   return createPortal(
     <>
-      <button
-        type="button"
+      <Backdrop under="menu"
         className={backdropClassName}
         style={popoverBackdropStyle(pos) ?? { zIndex: 1000 }}
-        tabIndex={-1}
-        aria-label={t("propertyCell:closeMenu")}
       />
       <div
         ref={menuRef}
@@ -286,7 +284,7 @@ export function CellMenuPortal<T extends HTMLElement>({
         // Before its search or field: a picker's Tab picks nothing here, as Notion's in a table.
         onKeyDownCapture={tabLeavesCell ? (event) => { tabLeavesCellEditor(event, triggerRef.current, onClose); } : undefined}
       >
-        <FocusScope contain={!inTableCell}>{typeof children === "function" ? children(Boolean(pos)) : children}</FocusScope>
+        <FocusScope contain={containFocus && !inTableCell}>{typeof children === "function" ? children(Boolean(pos)) : children}</FocusScope>
       </div>
     </>,
     document.body,

@@ -8,7 +8,8 @@ import { useTranslation } from "react-i18next";
 import { ChevronDown, LockIcon, X } from "@/icons/leafen";
 import type { DatabaseAutomationScope } from "@/databaseAutomationWire.generated";
 import type { AutomationAction, DbProperty, DbView, Page } from "@/lib/types";
-import { useOverlayLayer } from "@/lib/overlayLayer";
+import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
+import { fieldFocusOnOpen } from "@/lib/screenKind";
 import { AutomationActionEditor, automationEditorActionsValid, type AutomationEditorSurface } from "@/components/automation/AutomationActionEditor";
 import { AutomationFloatingMenus } from "@/components/automation/AutomationActionMenus";
 import { AutomationChoicePopover } from "@/components/automation/AutomationChoicePopover";
@@ -113,7 +114,7 @@ export function DatabaseAutomationDialog({ isNew, changed, readOnly, broken, inv
     <>
       {/* A press beside it closes it as "취소" does (asking first when there are changes) and does nothing more: a
           view's chosen cell or ticked rows stay (keepsViewChoice), as Notion's (seen 2026-11-27 in Chrome at 1440). */}
-      <div className={styles.backdrop} style={layer.zIndex === undefined ? undefined : { zIndex: layer.zIndex - 1 }} aria-hidden="true"
+      <Backdrop className={styles.backdrop} style={layer.zIndex === undefined ? undefined : { zIndex: layer.zIndex - 1 }}
         onClick={onClose} />
       <div ref={ref} className={styles.dialog} role="dialog" aria-modal="true"
         aria-label={t(isNew ? "databaseView:automationCreate" : "databaseView:automationEditTitle")}
@@ -122,7 +123,7 @@ export function DatabaseAutomationDialog({ isNew, changed, readOnly, broken, inv
           <X size="tiny" aria-hidden="true" />
         </button>
         <header className={styles.head}>
-          <input className={styles.name} value={shownName} maxLength={100} readOnly={readOnly} autoFocus={isNew}
+          <input className={styles.name} value={shownName} maxLength={100} readOnly={readOnly} autoFocus={isNew && fieldFocusOnOpen()}
             aria-label={t("databaseView:automationName")} placeholder={namePlaceholder} onBlur={() => setNameFilled(!draftName)}
             onChange={(event) => { setDraftName(event.currentTarget.value); setNameFilled(false); }} />
           {/* A saved automation's switch stands on its scope's line, "활성" and a

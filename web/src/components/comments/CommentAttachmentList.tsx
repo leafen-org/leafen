@@ -10,7 +10,8 @@ import { ImageLoadFailure } from "../editor/ImageLoadFailure";
 import { HoverTip } from "../IconTipButton";
 import styles from "./CommentAttachments.module.css";
 import { CommentFileCards } from "./CommentAttachmentSlider";
-import { downloadCommentFile, useCommentFileMenu, type CommentFileEditor } from "./CommentFileMenu";
+import { downloadCommentFile, openCommentFile, useCommentFileMenu, type CommentFileEditor } from "./CommentFileMenu";
+import { savesOnDevice } from "@/lib/browserFileDownload";
 import { CommentPictureView } from "./CommentPictureView";
 import { useFileOpening } from "@/components/apps/fileOpenRule";
 import { useProductPages } from "@/components/product/productPagesContext";
@@ -31,8 +32,10 @@ export type { CommentFileEditor } from "./CommentFileMenu";
  * one rule a file opens by (fileOpenRule.ts) — Leafen's preview of a Word,
  * Excel, PowerPoint or PDF file, as Notion's opens its preview (seen
  * 2026-11-29, a Word and a PDF file, two tabs) with its "페이지에 추가", with
- * no app, which has no place to save a comment's file back to — else
- * downloads, and its "…"
+ * no app, which has no place to save a comment's file back to — else opens
+ * at its address in a new tab, where the browser shows what it can, as
+ * Notion's comment file does (a Markdown file, seen 2026-12-05 in two tabs;
+ * an app's window, which opens no tab, saves it) — and its "…"
  * offers deleting it from the comment (the comment's writer), viewing the
  * original and downloading (useCommentFileMenu). A picture whole within 240
  * shows its own "⋯" with that menu under the pointer (CommentPictureTools).
@@ -185,13 +188,14 @@ function CommentFileChip({ comment, file, canRemove, editor, onRemove }: {
   const opening = useFileOpening({ session, file: { name: file.name, contentType: file.contentType, fileId: file.id },
     preview: session && url ? { resolve: async () => url, download: () => downloadCommentFile(url, file.name),
       pageId: comment.pageId, workspaceId: comment.workspaceId, commentFile: { commentId: comment.id, fileId: file.id } } : null });
-  const press = () => (opening ? opening.open() : downloadCommentFile(url, file.name));
+  const press = () => (opening ? opening.open() : savesOnDevice() ? downloadCommentFile(url, file.name) : openCommentFile(url));
   const host = useRef<HTMLDivElement>(null);
   const menu = useCommentFileMenu({ head: t("attachments.file"), url, name: file.name, canRemove, editor, onRemove, host });
 
   return (
     <div ref={host} className={styles.chip} role="button" tabIndex={0} data-comment-attachment={file.id}
-      aria-label={opening ? t("file.previewNamed", { ns: "blockItem", fileName: file.name }) : t("attachments.download", { name: file.name })}
+      aria-label={opening ? t("file.previewNamed", { ns: "blockItem", fileName: file.name })
+        : savesOnDevice() ? t("attachments.download", { name: file.name }) : t("file.openNamed", { ns: "blockItem", fileName: file.name })}
       aria-haspopup={opening ? "dialog" : undefined}
       onClick={press}
       onKeyDown={(event) => {
@@ -201,7 +205,7 @@ function CommentFileChip({ comment, file, canRemove, editor, onRemove }: {
       }}>
       <span className={styles.chipIconBox}><FileText size="regular" aria-hidden="true" /></span>
       <span className={styles.chipText}>
-        <HoverTip label={file.name} placement="top" className={styles.chipName}>{file.name}</HoverTip>
+        <HoverTip label={file.name} placement="top" className={styles.chipName} personWords>{file.name}</HoverTip>
         <span className={styles.chipSize}>{formatFileSize(file.size)}</span>
       </span>
       <button type="button" className={styles.more} aria-haspopup="menu" aria-expanded={menu.menuOpen}

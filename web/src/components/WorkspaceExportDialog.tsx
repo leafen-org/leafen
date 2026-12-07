@@ -13,7 +13,7 @@ import { readRememberedWorkspaceExportJob } from "@/lib/workspaceExportJobMemory
 import { downloadWorkspaceExportToBrowser } from "@/lib/workspaceExportDownload";
 import { workspaceExportService } from "@/lib/workspaceExportService";
 import { useReadGeneration } from "@/lib/useReadGeneration";
-import { useOverlayLayer } from "@/lib/overlayLayer";
+import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { useProductToast } from "@/lib/productToast";
 import {
   formatWorkspaceExportBytes,
@@ -335,15 +335,12 @@ export function WorkspaceExportDialog({
 
   const dialog = (
     <div ref={overlayRef} className={dialogStyles.overlay} style={{ zIndex }}>
-      <button
-        type="button"
+      <Backdrop
         className={dialogStyles.backdrop}
         onClick={() => {
           if (!busy) onClose();
         }}
         disabled={busy}
-        tabIndex={-1}
-        aria-label={t("common:actions.close")}
       />
       <section
         ref={dialogRef}

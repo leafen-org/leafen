@@ -128,8 +128,12 @@
     "repliesAndMentions": "답글과 @멘션",
     "allUpdates": "모든 업데이트",
     "shortAll": "댓글",
+    "shortAllUpdates": "전체",
     "shortMentions": "멘션",
     "allUpdatesHint": "모든 댓글과 속성 변경",
+    "importantUpdates": "중요한 업데이트",
+    "shortImportant": "중요",
+    "importantUpdatesHint": "모든 댓글과 상태·담당자·마감일 변경",
     "loadFailed": "불러오지 못함"
   },
   "moveConfirm": {

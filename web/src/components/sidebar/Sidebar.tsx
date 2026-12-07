@@ -345,7 +345,7 @@ export function Sidebar({
 
   const profiles = useServerProfiles({ session, workspaces, workspacesShown });
   const { phone, touch } = useShellLayout();
-  const homeRow = useSidebarHomeRow(session.user.id, workspace, workspacesShown, phone);
+  const homeRow = useSidebarHomeRow(session.user.id, workspace, workspacesShown);
   const pathname = usePathname();
   const appPlatformHere = useAppPlatformAvailable();
   const appPlatformMissing = useAppPlatformMissing();
@@ -436,7 +436,7 @@ export function Sidebar({
         phone={phone}
         homeActive={(pathname === "/" || pathname === HOME_PATH) && !inbox.active}
         inboxActive={inbox.active}
-        inboxDisabled={workspace === null}
+        inboxDisabled={workspacesShown && workspace === null}
         inboxUnread={inbox.unread}
         newChoices={newChoices}
         onOpenHome={homeRow ? thenClose(onOpenHome) : undefined}

@@ -18,6 +18,8 @@
     "storeSecurity": "Leafen {{version}} የደህንነት ዝመና ወጥቷል። ወደ {{store}} ሲደርስ፣ ስቶር ይህን መተግበሪያ ያዘምናል።",
     "openStore": "{{store}}ን ይክፈቱ",
     "rolledBack": "Leafen {{version}} አልተጀመረም፣ ስለዚህ መተግበሪያው ወደ ቀዳሚው ስሪት እና ከዝመናው በፊት ወደነበረው ውሂብ ተመልሷል።",
+    "moveToApplications": "Leafen {{version}} ወጥቷል። ከዲስክ ምስሉ ወይም ከወረደበት ቦታ የተከፈተው Leafen ራሱን ማዘመን አይችልም፦ ወደ አፕሊኬሽኖች አቃፊ አንቀሳቅሰው እንደገና ይክፈቱት።",
+    "folderLocked": "Leafen {{version}} ወጥቷል። ይህ ተጠቃሚ Leafen ያለበትን አቃፊ መቀየር አይችልም፣ ስለዚህ አዲሱን ቅጂ አውርደው ይተኩት።",
     "dismiss": "ዝጋ"
   },
   "serverKeyChanged": {
@@ -103,6 +105,8 @@
     "damagedBody": "ዳታቤዙ አይከፈትም።",
     "diskFullTitle": "ዲስኩ ተሞልቷል",
     "diskFullBody": "Leafen ውሂቡ በሚገኝበት ዲስክ ላይ ቦታ ያስፈልገዋል። ጥቂት ቦታ ነጻ አድርገው እንደገና ይሞክሩ።",
+    "newerTitle": "አዲስ የLeafen ቅጂ ይህን ውሂብ አዘምኗል",
+    "newerBody": "ይህ የLeafen ቅጂ ሊከፍተው ስለማይችል ውሂቡ እንዳለ ተቀምጧል። አዲሱን የLeafen ቅጂ እንደገና ይክፈቱ፣ ወይም Leafenን ወደ የቅርብ ጊዜው ቅጂ ያዘምኑት።",
     "failedTitle": "Leafen ሊነሳ አልቻለም",
     "failedBody": "እንደገና ይሞክሩ። ከቀጠለ ሎግ አስቀምጠው Leafenን ለመጠቀም ለሚረዳዎት ሰው ይላኩት።",
     "backup": "የመጨረሻው ምትኬ {{when}} ተሠርቷል። እሱን መመለስ የአሁኑን ውሂብ እስከ ቀጣዩ ምትኬ ድረስ፣ ቢበዛ ለ7 ቀናት፣ ለየብቻ ይይዛል፤ ስለዚህ መመለሱን መቀልበስ ይቻላል።",

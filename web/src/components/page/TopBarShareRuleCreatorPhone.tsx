@@ -7,6 +7,7 @@ import type { PublicMutationRole, PublicMutationRuleProperty } from "@/publicMut
 import { soleRuleProperty } from "./topBarShareModel";
 import { TopBarSharePermissionPicker } from "./TopBarSharePermissionPicker";
 import css from "./TopBarShareRuleCreatorPhone.module.css";
+import { ownWords } from "@/lib/textDirection";
 
 type RuleRole = "view" | "comment" | "edit";
 
@@ -37,7 +38,7 @@ export function PhoneRuleCreator({ properties, roles, onClose, onCreate }: {
           className={css.property} aria-selected={chosen === property} data-lit={pressed && chosen === property ? "true" : undefined}
           data-share-page-rule-property={property.type} onClick={() => { setChosen(property); setPressed(true); }}>
           <span className={css.mark} aria-hidden="true"><PropertyTypeIcon type={property.type} size="wide" /></span>
-          <span className={css.name}>{property.name || t("ruleCreator")}</span>
+          <span className={css.name} {...ownWords()}>{property.name || t("ruleCreator")}</span>
           {chosen === property ? <CheckIcon size="page" className={css.check} aria-hidden="true" /> : null}
         </button>)}
       </div>

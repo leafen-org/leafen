@@ -1,6 +1,7 @@
 package app
 
 import (
+	"cmp"
 	"fmt"
 	"strings"
 
@@ -27,9 +28,11 @@ import (
 // order, the property it fills, and the new properties among them. The
 // first record names the columns, a blank or repeated name as a new
 // database's columns are named (workspaceImportCSVHeaders, in locale); the
-// records after it give a new property's type.
+// records after it give a new property's type, a select's names counted in
+// those of sample, the records the CSV's first bytes hold
+// (workspaceImportCSVOptionSample).
 func workspaceCSVMergeColumnsByHeader(
-	records [][]string,
+	records, sample [][]string,
 	locale string,
 	stored []workspaceCSVMergeProperty,
 ) ([]string, []workspaceCSVMergeNewProperty, error) {
@@ -67,6 +70,9 @@ func workspaceCSVMergeColumnsByHeader(
 			}
 		}
 		types[index], _ = inferWorkspaceImportCSVType(values)
+		if types[index] == graphValueTypeRichText {
+			types[index] = cmp.Or(workspaceImportCSVOptionsType(records[1:], sample[min(len(sample), 1):], index, workspaceCSVMergeNewOptionNameRunes), types[index])
+		}
 		if _, made := workspaceCSVMergeNewTypes[types[index]]; !made {
 			types[index] = graphValueTypeRichText
 		}

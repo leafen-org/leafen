@@ -31,8 +31,10 @@ var mcpCoreTools = map[string]bool{
 	"leafen_inbox": true, "leafen_list_workspaces": true,
 	// Finding: pages, databases, and every other tool or API operation.
 	"leafen_search": true, "leafen_catalog": true, "leafen_operations": true,
-	// Running what leafen_operations finds; the codes, the report and the
-	// outside services the instructions name.
+	// Running what leafen_operations finds; a browser's login and another
+	// agent's connection by their codes, which the sign-in and
+	// agent-connections groups name; the report and the outside services the
+	// instructions name.
 	"leafen_call": true, "leafen_sign_in_requests": true, "leafen_connection_requests": true, "leafen_bug_report": true,
 	"leafen_services": true,
 	// A Notion move, start to end (notion_migration_guide.md): the guide

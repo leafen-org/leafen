@@ -128,8 +128,12 @@
     "repliesAndMentions": "การตอบกลับและการกล่าวถึง",
     "allUpdates": "การอัพเดททั้งหมด",
     "shortAll": "ความคิดเห็น",
+    "shortAllUpdates": "ทั้งหมด",
     "shortMentions": "การกล่าวถึง",
     "allUpdatesHint": "ความคิดเห็นและการเปลี่ยนแปลงคุณสมบัติทั้งหมด",
+    "importantUpdates": "อัพเดทสำคัญ",
+    "shortImportant": "สำคัญ",
+    "importantUpdatesHint": "ความคิดเห็นทั้งหมด และการเปลี่ยนแปลงสถานะ ผู้รับมอบหมาย หรือวันครบกำหนด",
     "loadFailed": "โหลดไม่ได้"
   },
   "moveConfirm": {

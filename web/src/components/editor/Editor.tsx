@@ -19,7 +19,10 @@ import { EditorSurface } from "./EditorSurface";
 import { SyncedEmptyContent } from "./SyncedEmptyContent";
 import { PageStarter } from "./PageStarter";
 import { linkedBlockShown, openTogglesAround, useBlockAnchorScroll } from "./useBlockAnchorScroll";
+import { keepFolds } from "./foldedBlocks";
 import { useBlockSelectionKeys } from "./useBlockSelectionKeys";
+import { showChosenWash } from "./chosenBlockShown";
+import { watchBlockHolderMarks } from "./blockHolderMarks";
 import { allBlockSelection } from "./blockSelectionKeyboard";
 import { editorDescendantIds } from "./editorBlockIndex";
 import { PagePresenceFaces } from "./PagePresenceFaces";
@@ -154,6 +157,8 @@ function EditorBody({ adapter, loading, rootBlockId = null, embedded = false, on
     return () => { current = false; };
   }, [adapter, controller, suggesting.active]);
   useLayoutEffect(() => rootRef.current && controller ? registerNativeTiptapFocus(rootRef.current, controller) : undefined, [controller]);
+  // What its blocks hold, for the rules that raise a row or leave a top block as it is (blockHolderMarks.ts).
+  useLayoutEffect(() => rootRef.current && controller ? watchBlockHolderMarks(rootRef.current) : undefined, [controller]);
   // A page's body that can take the caret says so before the frame it first
   // shows in is painted, its lines and their views drawn by then: what was
   // pressed or typed for it while it opened goes there (pageBodyReady). In
@@ -197,6 +202,9 @@ function EditorBody({ adapter, loading, rootBlockId = null, embedded = false, on
     [adapter.pageId, adapterNow, movesBlocks, nested, onlyBlockId, pageGraph]);
   // A cut database item pasted here shows its ⌘Z and ⌘⇧Z on the page as drawn (cutPagePaste.ts).
   useEffect(() => !nested && !onlyBlockId ? keepPageGraphForCutRows(adapter.pageId, pageGraph) : undefined, [adapter.pageId, nested, onlyBlockId, pageGraph]);
+  // A closed toggle's lines aren't drawn: what finds a block by its element asks which toggles hide it here.
+  useEffect(() => !nested && !onlyBlockId
+    ? keepFolds(() => latest.current.graph.blocks, (toggle) => latest.current.setToggleCollapsed(toggle, false)) : undefined, [nested, onlyBlockId]);
   useBlockAnchorScroll(adapter.pageId, adapter.graph.blocks.length, !nested,
     (blockId) => openTogglesAround(adapter.graph.blocks, blockId, (toggle) => adapter.setToggleCollapsed(toggle, false)),
     // The block a fixed body is — a full-page database's, a database opened alone — is the page (BlockFrame's `fixed`).
@@ -204,6 +212,8 @@ function EditorBody({ adapter, loading, rootBlockId = null, embedded = false, on
       && latest.current.graph.blocks.some((block) => block.id === blockId && !block.parentId),
     (blockId) => linkedBlockShown(latest.current.graph.blocks, blockId));
   useBlockSelectionKeys({ adapter, rootRef, nested, rootBlockId, selectionRef, setSelection, engine: controller ?? undefined });
+  // A choice kept unseen (searchDismissFocus.ts) shows again as it changes.
+  useEffect(() => showChosenWash(rootRef.current), [selection]);
   useSuggestedRemovalKeys({ adapter, rootRef, nested, rootBlockId, selectionRef, setSelection, engine: controller ?? undefined, suggesting: suggesting.active });
   const chosenNow = useCallback(() => ui.get().selection, [ui]);
   usePeekSetsChoiceAside(rootRef, chosenNow, setSelection, id => latest.current.graph.blocks.some(block => block.id === id));

@@ -16,6 +16,7 @@
   "noAccessAccount": "Tizimga kirgan: <name>{{account}}</name>",
   "noAccessAddAccount": "Hisob qo‘shish",
   "requestAccess": "Ruxsat so‘rash",
+  "noAccessInviteHint": "Mehmon taklifnomasi havolasidan keldingizmi? U faqat to‘liq ochiladi: “#invitation=” qismini ham qo‘shib, butun havolani oching yoki uni qaytadan so‘rang.",
   "accessRequestSentTitle": "So‘rov yuborildi!",
   "accessRequestSentBody": "Kirish so‘rovingiz tasdiqlangach, sizga bildirishnoma keladi.",
   "noAccessBackToContent": "Kontentimga qaytish",

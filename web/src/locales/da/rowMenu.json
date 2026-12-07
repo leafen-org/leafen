@@ -129,8 +129,12 @@
     "repliesAndMentions": "Svar og @omtaler",
     "allUpdates": "Alle opdateringer",
     "shortAll": "Kommentarer",
+    "shortAllUpdates": "Alle",
     "shortMentions": "Omtaler",
     "allUpdatesHint": "Alle kommentarer og ændringer af egenskaber",
+    "importantUpdates": "Vigtige opdateringer",
+    "shortImportant": "Vigtigt",
+    "importantUpdatesHint": "Alle kommentarer og ændringer af status, modtager eller forfaldsdato",
     "loadFailed": "Kunne ikke indlæse"
   },
   "moveConfirm": {

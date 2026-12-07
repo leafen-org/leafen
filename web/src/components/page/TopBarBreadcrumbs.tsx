@@ -15,7 +15,7 @@ import { databasePageHref, databasePageViewUnknown, readDatabasePageViews, useDa
 import { chosenViewHref, useDatabaseViewChoices } from "@/lib/databaseViewChoice";
 import { useNamedPage, usePageNames } from "@/lib/pageNames";
 import { titleWithClosedMentions } from "@/lib/closedMentions";
-import { inlineDatabasePieceBlock, knownPathHref, knownPathPage, pathLeavesOwnPages, pathParent, pathPieceIsPage } from "@/lib/pagePathPieces";
+import { inlineDatabasePieceBlock, knownPathHref, knownPathPage, knownRowSource, pathLeavesOwnPages, pathParent, pathPieceIsPage } from "@/lib/pagePathPieces";
 import { usePagePathsAbove } from "@/lib/usePagePathsAbove";
 import { useRouter } from "@/lib/router";
 import type { Page } from "@/types";
@@ -34,7 +34,8 @@ import { renamePopoverUnder } from "./PageRenamePopover";
 import { PATH_SHEET_MARK, TopBarPathSheet } from "./TopBarPathSheet";
 import { onPagePathSheetRequest } from "./pagePathSheetRequest";
 import { useProductPages } from "@/components/product/productPagesContext";
-import { CrumbMenu, pagesBeside, useCrumbHover } from "./TopBarCrumbMenu";
+import { CrumbMenu, pageRows, pagesBeside, useCrumbHover, type CrumbMenuList } from "./TopBarCrumbMenu";
+import { crumbRowsList, useCrumbRows } from "./TopBarCrumbRows";
 import { DEFAULT_SIDEBAR_LAYOUT, SIDEBAR_HOME_TAB, sidebarSection } from "@/components/sidebar/sidebarLayoutModel";
 import { useReadSidebarLayout } from "@/components/sidebar/useSidebarLayout";
 import { pageMapOf } from "@/lib/pageIndex";
@@ -84,6 +85,8 @@ function BreadcrumbContent({ breadcrumb, cut = false, current = false }: { bread
 
 /** A last piece after the page's own, as an inline database opened alone shows its name. */
 export type TopBarTrailingCrumb = {
+  /** Its block, whose row its menu marks among what its page holds. */
+  id?: string;
   label: string;
   icon: ComponentProps<typeof PageIconGlyph>["page"];
   href: string;
@@ -196,15 +199,59 @@ export function TopBarBreadcrumbs({
   }, [revealed]);
 
   // A piece the pointer rests on lists the pages beside its page, as
-  // Notion's: only a page of the workspace's own list, not a database's
-  // piece or a database page standing in for one.
-  const workspacePages = productPages?.pages;
+  // Notion's: a page of the workspace's own list, or a database a page of it
+  // holds — its piece in the path or opened alone — listing what that page
+  // holds, the database among them (seen 2026-12-07, as a full-page
+  // database's piece lists its page's); not a database page standing in for
+  // a page.
+  const workspacePages = productPages?.pages, held = productPages?.inlineDatabases;
   const hover = useCrumbHover();
   const hoverable = (pageId: string) => !currentOnly && Boolean(workspacePages?.some(({ id }) => id === pageId));
+  const heldDatabase = (id: string) => {
+    const block = trailing?.id && id === trailing.id ? id : inlineDatabasePieceBlock(id);
+    const database = block ? held?.find(({ containerId }) => containerId === block) : undefined;
+    return database && hoverable(database.pageId) ? database : undefined;
+  };
+  // A database's page beyond the reader's own pages — the page's own piece
+  // on its page, a page's above one under it — lists its database's other
+  // pages, under the name of the piece it is listed under: its database's
+  // or source's, past the items a sub-item sits under (TopBarCrumbRows.tsx).
+  // One shared with a reader who doesn't open its database has no piece above.
+  const rowAbove = (key: string) => {
+    let over = breadcrumbs.findIndex(({ id }) => id === key) - 1;
+    while (over > 0 && knownRowSource(breadcrumbs[over].id)) over -= 1;
+    return over >= 0 ? breadcrumbs[over] : undefined;
+  };
+  const rowSource = (id: string) => currentOnly || !productPages?.session || hoverable(id) || !rowAbove(id) ? undefined : knownRowSource(id);
+  const pieceHoverable = (id: string) => hoverable(id) || heldDatabase(id) !== undefined || rowSource(id) !== undefined;
   const hoveredPage = hover.open ? workspacePages?.find(({ id }) => id === hover.open?.key) : undefined;
+  const hoveredHolder = hover.open ? heldDatabase(hover.open.key)?.pageId : undefined;
+  const hoveredSource = hover.open && !hoveredPage && !hoveredHolder ? rowSource(hover.open.key) : undefined;
+  const hoveredRows = useCrumbRows(productPages?.session, page.workspaceId, hoveredSource);
+  const rowsList = (key: string) => {
+    const piece = breadcrumbs.find(({ id }) => id === key), above = rowAbove(key);
+    return piece && above ? crumbRowsList(piece.page, hoveredRows, t("topBar:crumbMenuDatabasePages", { name: above.label }), hrefFor(above.id)) : null;
+  };
+  // Its menu's way to the rest opens the database at the view its piece
+  // would, read as the pointer comes, as for the database's piece.
+  const readAhead = (pageId: string, current: boolean) => {
+    const above = rowSource(pageId) !== undefined ? rowAbove(pageId) : undefined;
+    return above ? readView(above.id) : current ? undefined : readView(pageId);
+  };
   // The private and shared pages in their sidebar sections' order.
   const layout = useReadSidebarLayout(productPages?.session?.user.id ?? "", page.workspaceId) ?? DEFAULT_SIDEBAR_LAYOUT;
-  const onPath = useMemo(() => new Set([...breadcrumbs.map(({ id }) => id), page.teamspaceId ?? ""]), [breadcrumbs, page.teamspaceId]);
+  // An inline database's piece passes through its block's row.
+  const onPath = useMemo(() => new Set([...breadcrumbs.flatMap(({ id }) => {
+    const block = inlineDatabasePieceBlock(id);
+    return block ? [id, block] : [id];
+  }), page.teamspaceId ?? ""]), [breadcrumbs, page.teamspaceId]);
+  const hoveredList: CrumbMenuList | null = !hover.open || !workspacePages ? null
+    : hoveredHolder ? { rows: pageRows(workspacePages, hoveredHolder, held ?? []) }
+    : hoveredPage ? pagesBeside(hoveredPage, workspacePages, { shared: productPages?.sharedPageIds ?? [], workspaceWide: productPages?.workspaceWidePageIds ?? [] },
+      { shared: t("sidebar:sharedPages"), private: t("sidebar:privatePages") },
+      { shared: sidebarSection(layout, SIDEBAR_HOME_TAB, "shared").sort, private: sidebarSection(layout, SIDEBAR_HOME_TAB, "private").sort }, held)
+    : hoveredSource ? rowsList(hover.open.key)
+    : null;
 
   function openBreadcrumb(
     event: ReactMouseEvent<HTMLAnchorElement | HTMLButtonElement>,
@@ -240,8 +287,8 @@ export function TopBarBreadcrumbs({
         // The cut name keeps the whole one for readers.
         aria-label={cut ? breadcrumb.label : undefined}
         onClick={(event) => current ? openCurrent(event) : openBreadcrumb(event, breadcrumb.id)}
-        onPointerOver={current ? undefined : readView(breadcrumb.id)}
-        {...(hoverable(breadcrumb.id) ? hover.bind(breadcrumb.id) : {})}
+        onPointerOver={readAhead(breadcrumb.id, current)}
+        {...(pieceHoverable(breadcrumb.id) ? hover.bind(breadcrumb.id) : {})}
       >
         <BreadcrumbContent breadcrumb={breadcrumb} cut={cut} current={current} />
       </a>
@@ -294,7 +341,7 @@ export function TopBarBreadcrumbs({
       {trailing ? (
         <span className={styles.crumbWrap} data-topbar-trailing-crumb>
           {visible.length > 0 ? <span className={styles.sep} aria-hidden="true">/</span> : null}
-          <a className={styles.crumb} href={trailing.href} aria-current="page" onClick={openCurrent}>
+          <a className={styles.crumb} href={trailing.href} aria-current="page" onClick={openCurrent} {...(trailing.id && pieceHoverable(trailing.id) ? hover.bind(trailing.id) : {})}>
             {hasExplicitPageIcon(trailing.icon) ? (
               <span className={styles.crumbIcon} data-topbar-crumb-icon aria-hidden="true">
                 <PageIconGlyph page={trailing.icon} size={18} fallback="none" />
@@ -304,12 +351,9 @@ export function TopBarBreadcrumbs({
           </a>
         </span>
       ) : null}
-      {hover.open && hoveredPage && workspacePages ? (
-        <CrumbMenu key={hover.open.key} anchor={hover.open.anchor} pages={workspacePages} currentId={trailing ? "" : page.id} onPath={onPath}
-          list={pagesBeside(hoveredPage, workspacePages, { shared: productPages?.sharedPageIds ?? [], workspaceWide: productPages?.workspaceWidePageIds ?? [] },
-            { shared: t("sidebar:sharedPages"), private: t("sidebar:privatePages") },
-            { shared: sidebarSection(layout, SIDEBAR_HOME_TAB, "shared").sort, private: sidebarSection(layout, SIDEBAR_HOME_TAB, "private").sort })}
-          onStay={hover.stay} onLeave={hover.leave} onClose={hover.close} />
+      {hover.open && hoveredList && workspacePages ? (
+        <CrumbMenu key={hover.open.key} anchor={hover.open.anchor} pages={workspacePages} currentId={trailing ? trailing.id ?? "" : page.id} onPath={onPath}
+          list={hoveredList} onStay={hover.stay} onLeave={hover.leave} onClose={hover.close} />
       ) : null}
       {pathOpen ? (
         <TopBarPathSheet page={page} pages={pages} userId={productPages?.session?.user.id ?? ""} onClose={() => setPathOpen(false)}

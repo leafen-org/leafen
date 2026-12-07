@@ -18,6 +18,8 @@
     "storeSecurity": "’n Sekuriteitsopdatering, Leafen {{version}}, is beskikbaar. Sodra dit by die {{store}} uitkom, dateer die winkel hierdie app op.",
     "openStore": "Maak {{store}} oop",
     "rolledBack": "Leafen {{version}} het nie begin nie, so die app het teruggerol na die vorige weergawe en die data van voor die opdatering.",
+    "moveToApplications": "Leafen {{version}} is uit. Leafen wat van sy skyfbeeld of van die aflaai-plek oopgemaak is, kan homself nie bywerk nie: skuif dit na Applications en maak dit weer oop.",
+    "folderLocked": "Leafen {{version}} is uit. Hierdie gebruiker kan nie die gids verander waarin Leafen is nie, so laai die nuwe weergawe af en vervang dit.",
     "dismiss": "Maak toe"
   },
   "serverKeyChanged": {
@@ -103,6 +105,8 @@
     "damagedBody": "Die databasis open nie.",
     "diskFullTitle": "Die skyf is vol",
     "diskFullBody": "Leafen het ruimte nodig op die skyf waar sy data is. Maak spasie en probeer dan weer.",
+    "newerTitle": "’n Nuwer Leafen het hierdie data bygewerk",
+    "newerBody": "Hierdie weergawe van Leafen kan dit nie oopmaak nie, so die data bly soos dit is. Maak die nuwer Leafen weer oop, of werk Leafen by na die nuutste weergawe.",
     "failedTitle": "Leafen kon nie begin nie",
     "failedBody": "Probeer weer. As dit aanhou, stoor die log en stuur dit vir die persoon wat jou met Leafen help.",
     "backup": "Die laaste rugsteun is {{when}} gemaak. As jy dit herstel, word die huidige data tot die volgende rugsteun (tot 7 dae) opsy gehou, sodat die herstel ongedaan gemaak kan word.",

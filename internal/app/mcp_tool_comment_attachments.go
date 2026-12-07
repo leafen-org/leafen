@@ -18,11 +18,16 @@ import (
 // <embed> any file. One among words, which Notion keeps as words, is attached
 // too, the words around it kept: an upload's tag is never meant as text, and
 // kept so it reached the comment and its notices as a raw tag with no file
-// and no word of why (2026-12-02). A file given twice is attached once, as a
-// comment holds each of its files once in the app and the API.
+// and no word of why (2026-12-02). A tag with the file's name inside,
+// <file source="file-upload://…">report.pdf</file>, as a page's file block
+// is written with its caption, is the same file's: kept as words, it reached
+// the comment as a tag its reader could take nowhere, missing from its
+// attachment-urls (2026-12-05); the file keeps its own name. A file given
+// twice is attached once, as a comment holds each of its files once in the
+// app and the API.
 
 var mcpCommentAttachmentTag = regexp.MustCompile(
-	`<(file|image|pdf|video|audio|embed)\s+source="file-upload://([^"\s]+)"\s*(?:/>|></(?:file|image|pdf|video|audio|embed)>)`,
+	`<(file|image|pdf|video|audio|embed)\s+source="file-upload://([^"\s]+)"\s*(?:/>|>[^<]*</(?:file|image|pdf|video|audio|embed)>)`,
 )
 
 // mcpCommentAttachments are the files a comment's Markdown attaches, by their

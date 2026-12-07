@@ -71,7 +71,18 @@
     },
     "chooseEachTime": "Ask every time",
     "noColor": "no color",
-    "colorChoicesLabel": "Colors of the {{name}} icon"
+    "colorChoicesLabel": "Colors of the {{name}} icon",
+    "groupsLabel": "Icon groups",
+    "groups": {
+      "people": "People",
+      "nature": "Animals & nature",
+      "food": "Food & drink",
+      "activity": "Activity",
+      "travel": "Travel & places",
+      "objects": "Objects",
+      "shapes": "Arrows & shapes",
+      "symbols": "Symbols & controls"
+    }
   },
   "custom": {
     "uploadFailed": "Could not upload that image",
@@ -107,5 +118,8 @@
   },
   "pageIconCard": {
     "title": "Page icon"
+  },
+  "propertyIconCard": {
+    "title": "Icon"
   }
 }

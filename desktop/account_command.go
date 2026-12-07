@@ -42,9 +42,8 @@ func runOwnDataCommand(args []string) int {
 	}
 	product := app.NewWithDataDir(dataDir)
 	describeProgram(product)
-	// The commands any of them prints name this program as it is typed
-	// (`connect`'s `mcp call` too); `setup` takes the app's choice and sign-in.
-	app.UseSetupApp(app.SetupApp{Choice: setupChoice, SignedIn: setupSignedIn, Program: typedProgram()})
+	// `setup` takes the app's choice and sign-in.
+	app.UseSetupApp(app.SetupApp{Choice: setupChoice, SignedIn: setupSignedIn})
 	run := func() error { return app.Execute(product) }
 	// `setup` opens no data: it leaves its request beside the app's.
 	if len(args) > 0 && args[0] == "setup" {

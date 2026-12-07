@@ -135,6 +135,17 @@
   width: 140px;
   height: 140px;
 }
+/* A phone's stands under "백링크 없음", its title 8 under it, as Notion's
+   phone builder (seen 2026-12-06 on the A90's Chrome at 411): the pill in a
+   line of the page's 16px words, 24 high, which it overhangs by its baseline
+   (29.86 high at 411), the icon or else the title right under that line. */
+:global([data-layout-phone-area]) .pageIcon {
+  margin-bottom: 8px;
+}
+.backlinksLine {
+  font-size: 16px;
+  line-height: 24px;
+}
 
 /* The title card's "세부 정보 보기" while the panel holds a card, as Notion's
    builder (seen 2026-11-14 at 1440): the page's grey 28 high button, its

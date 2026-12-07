@@ -71,7 +71,7 @@ type mcpNotionAnswer struct {
 const mcpFilenameNoteWhy = "a filename that wasn't readable text, and the name the file is kept under instead: a file is never refused over its name, and the agent learns which name it went by"
 
 var (
-	mcpLeafenWarnings = map[string]string{"warnings": "what Leafen did otherwise than asked, or keeps otherwise than Notion, and names it gave that its answer doesn't show"}
+	mcpLeafenWarnings = map[string]string{"warnings": "what Leafen did otherwise than asked, or keeps otherwise than Notion, names it gave that its answer doesn't show, and the people a write mentioned who can't open the page, so get no notice"}
 	mcpNotionResult   = mcpNotionAnswer{Fields: []string{"result"}}
 )
 
@@ -134,10 +134,12 @@ var mcpNotionAnswerFields = map[string]mcpNotionAnswer{
 		Leafen: map[string]string{"inline_databases": "the inline databases whose changes a call names their url to read"}},
 	"notion-view-version": {Fields: []string{"type", "url", "content", "configuration", "properties", "rows", "total_rows",
 		"next_cursor", "truncated"}},
-	"notion-restore-version":        {Fields: []string{"status", "started_at", "message"}},
-	"notion-list-page-backlinks":    {Fields: []string{"backlinks", "next_cursor"}},
-	"notion-page-view":              {Fields: []string{"url", "title"}},
-	"notion-get-users":              {Fields: []string{"object", "type", "results", "has_more", "next_cursor", "user"}},
+	"notion-restore-version":     {Fields: []string{"status", "started_at", "message"}},
+	"notion-list-page-backlinks": {Fields: []string{"backlinks", "next_cursor"}},
+	"notion-page-view":           {Fields: []string{"url", "title"}},
+	"notion-get-users": {Fields: []string{"object", "type", "results", "has_more", "next_cursor", "user"}, Leafen: map[string]string{
+		"guests": "where the workspace's guests are listed — given page_id — when the list holds its members alone and it has guests, as four agents looking for a guest to mention found none and no word of where (2026-12-05)",
+	}},
 	"notion-get-self":               {Fields: []string{"user", "workspace", "workspaces"}},
 	"notion-get-teams":              {Fields: []string{"results", "joined", "available", "has_more", "workspaces"}},
 	"notion-get-groups":             {Fields: []string{"results", "hasMore"}},

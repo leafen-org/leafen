@@ -77,8 +77,11 @@
   },
   "update": {
     "noConnection": "Không thể kết nối với máy chủ cập nhật. Hãy kiểm tra kết nối internet, rồi thử lại sau một lát.",
+    "checkFailed": "Không thể kiểm tra phiên bản mới. Máy chủ cập nhật không gửi câu trả lời mà ứng dụng này dùng được. Hãy thử lại sau một lát.",
     "latest": "Bản Leafen này là phiên bản mới nhất.",
     "downloading": "Một phiên bản Leafen mới hơn đang được tải xuống trong nền. Khi sẵn sàng, menu ứng dụng sẽ cho bạn khởi động lại để dùng phiên bản đó.",
+    "moveToApplications": "Leafen mở từ ảnh đĩa hoặc từ nơi tải xuống không thể tự cập nhật. Hãy chuyển ứng dụng vào thư mục Applications rồi mở lại.",
+    "folderLocked": "Người dùng này không thể thay đổi thư mục chứa Leafen, nên ứng dụng không thể tự cập nhật. Hãy tải phiên bản mới xuống và thay thế Leafen trong thư mục Applications bằng bản đó.",
     "available": "Đã có phiên bản Leafen mới. Hãy cập nhật từ Microsoft Store hoặc tải xuống tệp zip mới.",
     "openDownloadPage": "Mở trang tải xuống?"
   },
@@ -96,6 +99,7 @@
   },
   "tabs": {
     "newTab": "Tab mới",
+    "newTabTip": "Tab mới",
     "back": "Quay lại",
     "forward": "Tiến",
     "openSidebar": "Mở thanh bên",

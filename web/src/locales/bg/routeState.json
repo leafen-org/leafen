@@ -16,6 +16,7 @@
   "noAccessAccount": "Влезли сте като <name>{{account}}</name>",
   "noAccessAddAccount": "Добавяне на акаунт",
   "requestAccess": "Поискайте достъп",
+  "noAccessInviteHint": "Идвате от връзка за гостуваща покана? Тя се отваря само цяла: отворете я изцяло, заедно с частта от „#invitation=“ нататък, или я поискайте отново.",
   "accessRequestSentTitle": "Заявката е изпратена!",
   "accessRequestSentBody": "Щом заявката ви за достъп бъде одобрена, ще получите известие.",
   "noAccessBackToContent": "Обратно към моето съдържание",

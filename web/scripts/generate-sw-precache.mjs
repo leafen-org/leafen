@@ -16,7 +16,7 @@ export function writeServiceWorkerPrecache(dist) {
   const brandAssets = [
     '/favicon.ico', '/favicon-16.png', '/favicon-32.png',
     '/icon-48.png', '/icon-96.png', '/mark-128.png', '/icon-192.png', '/icon-512.png',
-    '/icon-maskable-192.png', '/icon-maskable-512.png',
+    '/icon-maskable-192.png', '/icon-maskable-512.png', '/icon-maskable-dark-192.png', '/icon-maskable-dark-512.png',
     '/apple-touch-icon.png', '/manifest.webmanifest', '/manifest-dark.webmanifest',
   ];
   const bootAssets = new Set(

@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import type { DatabaseSprintSettings, DatabaseSprintSummary } from "@/databaseToolbarConfigWire.generated";
 import { ReplaceIcon, X } from "@/icons/leafen";
 import { countText } from "@/lib/i18n";
-import { useOverlayLayer } from "@/lib/overlayLayer";
+import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { DatabaseSprintDates, sprintDay } from "./DatabaseSprintDates";
 import { NotionSelect } from "./NotionSelect";
 import styles from "./DatabaseSprintComplete.module.css";
@@ -35,7 +35,7 @@ export function DatabaseSprintCompleteDialog({ current, next, done, total, autom
   const name = current.title || t("untitledSprint");
   return createPortal(
     <div className={styles.overlay} style={{ zIndex }}>
-      <button type="button" className={styles.backdrop} aria-label={t("cancel")} disabled={busy} onClick={onCancel} />
+      <Backdrop className={styles.backdrop} disabled={busy} onClick={onCancel} />
       <div ref={dialogRef} className={styles.dialog} role="dialog" aria-modal="true" aria-label={t("sprintSummary", { name })}>
         <strong className={styles.summaryTitle}>{t("sprintSummary", { name })}</strong>
         <div className={styles.summaryLine}>

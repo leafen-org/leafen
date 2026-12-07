@@ -124,24 +124,26 @@
 }
 /* The Icons tab's one list, as Notion's (measured 2026-11-16 at 1440, a
    408x390 picker; again 2026-11-17, the page's and a property's): from 90,
-   14 under the 28px filter row, down to the picker's foot, 300px, the
-   recent icons' group and the icons' group scrolling in it with their
-   names. It runs across the whole window, so a scroll bar that takes room
-   sits at the window's edge and the twelfth icon stays whole (this Mac's
-   15px bar: 393 inside it, cells from 16 to 400, the last icon 372–392). */
+   14 under the 28px filter row, down to the group bar, 249px (2026-12-06:
+   the bar's 51 under it, the emoji tab's), the recent icons' group and the
+   icons' groups scrolling in it with their names. It runs across the whole
+   window, so a scroll bar that takes room sits at the window's edge and the
+   twelfth icon stays whole (this Mac's 15px bar: 393 inside it, cells from
+   16 to 400, the last icon 372–392). */
 .iconList {
   flex: 0 1 auto;
   min-height: 0;
-  height: 300px;
-  margin: 0 -8px -8px;
+  height: 249px;
+  margin: 0 -8px;
   overflow-x: hidden;
   overflow-y: auto;
   outline: none;
 }
 /* A short picker's (a property's, a sub-page's from its block menu) is 356px
-   on this tab too, its list 266 (Notion's, seen 2026-11-17 at 1440). */
+   on this tab too, its list 215 over the bar (Notion's, seen 2026-11-17 and
+   2026-12-06 at 1440). */
 [data-icon-picker-short="true"] .iconList {
-  height: 266px;
+  height: 215px;
 }
 /* A group 4px in from the list, its cells 12 more: the first 16 in. */
 .iconGroup {
@@ -281,17 +283,19 @@ body:not([data-phone="true"]) .picker[data-touch-card="true"] .emoji svg {
   height: 32px;
 }
 /* On a phone the Icons tab's list is a phone picker's (PhonePickerList.module.css)
-   from 9 under the filter's band, as Notion's iPhone and Android (seen
-   2026-11-17 at 411 and 402): each group's name 28 under the group before,
-   its icons, 32px, on white under a hairline with no room over or under
-   them, the list running past the card's foot with no bar. */
+   from 9 under the filter's band, as Notion's Android, laid as its emoji tab
+   now (measured 2026-12-06 on the A90's Chrome at 411, the property's and
+   the page's card): each group's name 16 under the white before (the list's
+   top for the first), its icons, 32px, on white 26 under the name's line
+   top, 10 of white over and under them between hairlines, the list running
+   down to the groups' bar. */
 [data-phone="true"] .picker[data-touch-card="true"] .iconList {
   margin-top: 0;
 }
 [data-phone="true"] .picker[data-touch-card="true"] .sectionLabel {
-  padding-top: 28px;
+  padding-top: 16px;
 }
 [data-phone="true"] .picker[data-touch-card="true"] .grid {
-  padding-block: 0;
-  box-shadow: 0 -1px 0 var(--border-subtle);
+  padding-block: 10px;
+  box-shadow: 0 -1px 0 var(--border-subtle), 0 1px 0 var(--border-subtle);
 }

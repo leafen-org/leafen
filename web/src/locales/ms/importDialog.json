@@ -133,6 +133,7 @@
     "filesRetry": "Hantar semula",
     "filesRetrying": "Menghantar semula…",
     "filesAllIn": "Fail yang tidak disertakan sebelum ini kini berada di tempatnya.",
+    "someFailed_other": "{{failed}} daripada {{total}} tidak masuk.",
     "unfinished": "Import “{{names}}” tidak selesai — {{imported}} daripada {{total}} diimport. Pilih fail yang sama untuk tempat yang sama sekali lagi untuk mengimport baki {{remaining}}.",
     "unfinishedSending": "Import “{{names}}” tidak selesai — penghantaran berhenti pada {{imported}} daripada {{total}}, jadi belum ada apa-apa yang diimport. Pilih fail yang sama untuk tempat yang sama sekali lagi untuk menghantar baki {{remaining}} dan mengimportnya.",
     "endedShort": "{{imported}} daripada {{total}} diimport. Pilih fail yang sama untuk tempat yang sama sekali lagi untuk mengimport baki {{remaining}}.",
@@ -390,7 +391,8 @@
     "dayFirst": "hari dahulu",
     "monthFirst": "bulan dahulu",
     "dayOrderHint": "Format tarikh Hari/Bulan/Tahun atau Bulan/Hari/Tahun membacanya mengikut susunan itu.",
-    "numbersUnread_other": "{{count}} sel dalam “{{column}}” tidak dibaca sebagai nombor, jadi sel itu akan dibiarkan kosong."
+    "numbersUnread_other": "{{count}} sel dalam “{{column}}” tidak dibaca sebagai nombor, jadi sel itu akan dibiarkan kosong.",
+    "automationsNotRun_other": "CSV ini mempunyai lebih daripada {{count}} baris, jadi automasi pangkalan data tidak akan dijalankan untuk baris yang ditambahkannya."
   },
   "tabs": {
     "browse": "Temui",

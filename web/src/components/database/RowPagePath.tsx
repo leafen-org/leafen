@@ -101,11 +101,12 @@ type RowPathVerification = { verifiedAt?: string | null; verificationExpiresAt?:
  * pieces. While the workspace's pages are here it names itself so for the
  * pages under it (pagePathPieces.ts rememberDrawnRowPiece), each time its
  * name, its mark or its place changes — its verification too, once read
- * (`verified`), for the mark after its name in their paths.
+ * (`verified`), for the mark after its name in their paths — and with its
+ * source, whose other pages its piece's menu lists (TopBarCrumbRows.tsx).
  */
-function useRowPathPiece({ database, pages, row, spelled, title, untitled, verified, workspaceId }: {
-  database?: RowPathDatabase; pages?: readonly Page[]; row: DatabaseRowPageRow; spelled?: RowSpelledTitle; title: string; untitled?: string;
-  verified?: RowPathVerification; workspaceId: string;
+function useRowPathPiece({ database, empty, pages, row, spelled, title, untitled, verified, workspaceId }: {
+  database?: RowPathDatabase; empty?: boolean; pages?: readonly Page[]; row: DatabaseRowPageRow; spelled?: RowSpelledTitle; title: string;
+  untitled?: string; verified?: RowPathVerification; workspaceId: string;
 }) {
   const databasePage = useMemo(() => database ? databasePathPage(database, row, workspaceId) : null, [database, row, workspaceId]);
   const sourcePage = useMemo(() => database?.several && database.source && databasePage
@@ -128,15 +129,16 @@ function useRowPathPiece({ database, pages, row, spelled, title, untitled, verif
     ...(named ? { parentId: named } : overPage ? { parentId: overPage.id } : above ? { parentId: above } : {}),
     ...(untitled ? { untitledName: untitled } : {}),
     ...(verifiedAt !== undefined ? { verifiedAt, verificationExpiresAt } : {}),
-  }), [above, named, overPage, row, spelledTitle, title, untitled, verifiedAt, verificationExpiresAt, workspaceId]);
-  const listed = Boolean(pages), databaseHref = database?.href, sourceHref = database?.source?.href;
+    ...(empty !== undefined ? { hasContent: !empty } : {}),
+  }), [above, empty, named, overPage, row, spelledTitle, title, untitled, verifiedAt, verificationExpiresAt, workspaceId]);
+  const listed = Boolean(pages), databaseHref = database?.href, sourceHref = database?.source?.href, dataSourceId = row.dataSourceId;
   useEffect(() => {
     if (!listed) return;
     rememberDrawnRowPiece(page, [
       ...(databasePage && databaseHref ? [{ page: databasePage, href: databaseHref }] : []),
       ...(sourcePage && sourceHref ? [{ page: sourcePage, href: sourceHref }] : []),
-    ]);
-  }, [databaseHref, databasePage, listed, page, sourceHref, sourcePage]);
+    ], dataSourceId);
+  }, [databaseHref, databasePage, dataSourceId, listed, page, sourceHref, sourcePage]);
   return { databasePage, named, page, sourcePage };
 }
 
@@ -183,7 +185,7 @@ export function RowPathPiece(props: { database?: RowPathDatabase; row: DatabaseR
  * page is among them nor the server names a piece above, it offers the way
  * back instead.
  */
-export function RowPagePath({ alone, currentOnly, database, fallback, onReturn, rename, row, spelled, title, trailing, untitled, verified, workspaceId }: {
+export function RowPagePath({ alone, currentOnly, database, empty, fallback, onReturn, rename, row, spelled, title, trailing, untitled, verified, workspaceId }: {
   /**
    * One of the page's own databases opened alone (RowPageDatabaseAlone):
    * the path's last piece, after the page, which then opens the page.
@@ -193,6 +195,8 @@ export function RowPagePath({ alone, currentOnly, database, fallback, onReturn, 
   currentOnly?: boolean;
   /** The inline database the page is in; none for a full-page database. */
   database?: RowPathDatabase;
+  /** Its body held nothing as it opened: its piece's menu row is a blank page's (TopBarCrumbRows.tsx). */
+  empty?: boolean;
   fallback: ReactNode;
   /** Returns to the database the page is open over. */
   onReturn(): void;
@@ -221,7 +225,7 @@ export function RowPagePath({ alone, currentOnly, database, fallback, onReturn, 
   // A page moved to another database or page reads its path again at once.
   const place = `${row.containerPageId}/${row.dataSourceId}/${row.subitemParentId ?? ""}`;
   usePagePathsAbove(pages ? [{ id: row.id, workspaceId, place }] : [], { fresh: true });
-  const { databasePage, named, page, sourcePage } = useRowPathPiece({ database, pages, row, spelled, title, untitled, verified, workspaceId });
+  const { databasePage, named, page, sourcePage } = useRowPathPiece({ database, empty, pages, row, spelled, title, untitled, verified, workspaceId });
   const alonePage = useMemo(() => alone ? {
     ...rowPathPage(row, alone.title, workspaceId), ...(alone.titleSpans ? { titleSpans: [...alone.titleSpans] } : {}),
     id: alone.blockId, parentId: row.id, kind: "database" as const, icon: alone.icon.icon, iconType: alone.icon.iconType,

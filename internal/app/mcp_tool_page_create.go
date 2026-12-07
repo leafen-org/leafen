@@ -98,7 +98,7 @@ type notionMCPCreatePagesOutput struct {
 	Pages []notionMCPCreatedPage `json:"pages"`
 	// Warnings are what reading each page's Markdown changed or kept as
 	// text, by the page's index (mcpMarkdownWarning).
-	Warnings []mcpMarkdownWarning `json:"warnings,omitempty" jsonschema:"What reading a page's content changed or kept as text (markdown_parser_warning, its category the kind), by the page's index in pages"`
+	Warnings []mcpMarkdownWarning `json:"warnings,omitempty" jsonschema:"What reading a page's content changed or kept as text (markdown_parser_warning, its category the kind), by the page's index in pages; and the people it newly mentioned who can't open the page, so get no notice (mention_not_notified)"`
 }
 
 // said adds the warnings reading the Markdown of the page at index gave.
@@ -419,12 +419,15 @@ func createMCPPagesIn(
 		}
 		return nil, notionMCPCreatePagesOutput{}, mcpPageCreationError(err, pageCreationApplied)
 	}
-	// Its warnings were said as its Markdown was first read.
+	// Its warnings were said as its Markdown was first read; whom it mentions
+	// who can't open the page, once it is made (mcp_mention_unnotified.go).
 	for index, definition := range input.Pages {
+		output.said(index, mcpUnnotifiedMentionWarnings(app, authority, output.Pages[index].ID, mcpBlocksMentionedPeople(bodies[index])))
 		if !written[index] || mcpBodyKept(app, output.Pages[index]) {
 			continue
 		}
-		if _, err := writeMCPCreatedBody(ctx, app, output.Pages[index].ID, definition, moves[index]); err != nil {
+		warnings, err := writeMCPCreatedBody(ctx, app, output.Pages[index].ID, definition, moves[index])
+		if output.said(index, mcpUnnotifiedMentionsOf(warnings)); err != nil {
 			// All made, those before it with their bodies (mcp_page_create_partial.go).
 			return nil, notionMCPCreatePagesOutput{}, mcpCreatedPagesPartly(app, output.Pages, len(input.Pages), mcpBodilessFrom(app, output.Pages, written, index), err)
 		}
@@ -465,34 +468,4 @@ func notionMarkdownMakesObjects(plan notionMarkdownPlan) bool {
 		}
 	}
 	return false
-}
-
-// markdownPageBlocks turns the blocks a Markdown plan makes into a page's
-// first body.
-func markdownPageBlocks(operations []graphOperation, textUpdates []graphTextUpdate) ([]newRowPageBlock, error) {
-	spans := make(map[string][]graphTextSpan, len(textUpdates))
-	for _, update := range textUpdates {
-		spans[update.BlockID] = update.Spans
-	}
-	blocks := []newRowPageBlock{}
-	for _, operation := range operations {
-		if operation.Kind != graphOperationKindUpsertBlock || operation.Block == nil {
-			continue
-		}
-		content := map[string]any{}
-		if len(operation.Block.Content) > 0 {
-			if err := json.Unmarshal(operation.Block.Content, &content); err != nil {
-				return nil, err
-			}
-		}
-		parentID := ""
-		if operation.Block.ParentID != nil {
-			parentID = *operation.Block.ParentID
-		}
-		blocks = append(blocks, newRowPageBlock{
-			ID: operation.Block.ID, ParentID: parentID, Position: operation.Block.Position,
-			Type: operation.Block.Type, Content: content, Spans: spans[operation.Block.ID],
-		})
-	}
-	return blocks, nil
 }

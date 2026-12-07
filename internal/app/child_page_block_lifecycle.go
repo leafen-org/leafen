@@ -185,8 +185,12 @@ func putChildPageBlock(
 }
 
 // removeChildPageBlock takes a sub-page's block out of the body holding it;
-// a page going to the trash keeps the place its block held.
-func removeChildPageBlock(app core.App, ownerID, workspaceID, pageID, actorID string, remember bool) error {
+// a page going to the trash keeps the place its block held. Its version of
+// the body is actorID's, read in the workspace's updates as activity says —
+// Leafen's own upkeep's as none (workspaceActivityGraphContext.Maintenance).
+func removeChildPageBlock(
+	app core.App, ownerID, workspaceID, pageID, actorID string, remember bool, activity ...workspaceActivityGraphContext,
+) error {
 	holder, held, err := childPageBlockHolder(app, ownerID, pageID)
 	if err != nil || !held {
 		return err
@@ -227,7 +231,7 @@ func removeChildPageBlock(app core.App, ownerID, workspaceID, pageID, actorID st
 	); err != nil {
 		return err
 	}
-	return saveServerStructuralBatch(app, ownerID, holder, actorID, "child-page-block:"+pageID, batch, history)
+	return saveServerStructuralBatch(app, ownerID, holder, actorID, "child-page-block:"+pageID, batch, history, activity...)
 }
 
 // rememberChildPageBlockPlace keeps where a trashed sub-page's block was.
@@ -313,7 +317,8 @@ func restoreChildPageBlock(app core.App, ownerID, workspaceID, parentPageID, pag
 // back where it was when the page comes back, and in its new parent's body
 // when it moves, at the body's end unless a sidebar place was asked. A page
 // placed in the sidebar so that its order among its siblings there differs
-// from their blocks' moves its block to follow the sidebar.
+// from their blocks' moves its block to follow the sidebar. A block taken
+// out for the trash is read as activity says (removeChildPageBlock).
 func keepChildPageBlockWithPage(
 	app core.App,
 	ownerID, workspaceID, actorID string,
@@ -321,11 +326,12 @@ func keepChildPageBlockWithPage(
 	oldParentID string,
 	wasTrashed bool,
 	requested *float64,
+	activity ...workspaceActivityGraphContext,
 ) error {
 	trashed, parentID := page.GetBool("in_trash"), page.GetString("parent_id")
 	switch {
 	case trashed && !wasTrashed:
-		return removeChildPageBlock(app, ownerID, workspaceID, page.Id, actorID, true)
+		return removeChildPageBlock(app, ownerID, workspaceID, page.Id, actorID, true, activity...)
 	case trashed:
 		return nil
 	case wasTrashed:

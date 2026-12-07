@@ -16,7 +16,7 @@ import { pushRoute, replaceRoute } from "@/lib/router";
 import { openPressedPastPaint } from "@/lib/openPastPaint";
 import { inlineDatabaseFullPageHref } from "@/lib/inlineDatabaseFullPage";
 import { templateAddress } from "@/components/database/useTemplateAddress";
-import { useOverlayLayer } from "@/lib/overlayLayer";
+import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import type { Page, Session, Workspace } from "../../types";
 import type { WorkspaceSearchActor, WorkspaceSearchResult } from "../../workspaceSearchWire.generated";
 import { heldSearchResults, keepSearchAnswer, keptSearchAnswer, searchAnswerKey, type SearchAnswer } from "./searchAnswers";
@@ -61,7 +61,7 @@ import { useCustomEmojiTitles } from "@/components/page/TitleWithCustomEmoji";
 import { usePageNames } from "@/lib/pageNames";
 import { SEARCH_REQUEST, type SearchRequest } from "@/lib/searchRequest";
 import {
-  inDesktopTab, openNewPageInNewDesktopTab, pickedForNewTab, setSearchingForNewTab, useSearchingForNewTab,
+  holdTypingForNewTab, inDesktopTab, letGoOfTypingForNewTab, openNewPageInNewDesktopTab, pickedForNewTab, setSearchingForNewTab, useSearchingForNewTab,
 } from "@/lib/desktopTabs";
 import { matchesKeyboardShortcut } from "@/lib/keyboardShortcuts";
 import { readPageLinkToCopy } from "@/lib/databasePageLink";
@@ -71,7 +71,7 @@ import { NEW_PAGE_CHOICE, SearchNewPageCard, SearchNewPageRow } from "./SearchNe
 import { editCommandSearchShortcut, hideQuickSearch, useQuickSearchWindow } from "@/lib/quickSearchWindow";
 import { outOfTrashIn, pagesByIdOf } from "@/lib/pageIndex";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
-import { focusOpenedField } from "@/components/editor/openedFieldCaret";
+import { chooseWordsWithFocus, focusOpenedField } from "@/components/editor/openedFieldCaret";
 
 // How long the keys rest on a result before its block is asked, as its highlights are (SearchHighlightPanel).
 const BLOCK_READ_DELAY_MS = 120;
@@ -128,10 +128,10 @@ export function SearchDialog({
   // A modal layer: Escape closes it once nothing opened over it (a filter's
   // menu) takes the key, as its key again and a press beside it do (searchDismissFocus.ts).
   const { zIndex } = useOverlayLayer(open, {
-    kind: "dialog", ref: dialogRef, modalOwned: () => [dialogRef.current?.parentElement], restoreFocus: true, onEscape: () => dismiss(),
+    kind: "dialog", ref: dialogRef, modalOwned: () => [dialogRef.current?.parentElement], restoreFocus: true, onEscape: () => dismissByEscape(),
     initialFocus: inputRef, typesOnPhone: true,
   });
-  const { dismiss, dismissKey, enterBeforeResults } = useSearchDismissFocus(open, closeRef);
+  const { dismiss, dismissByEscape, dismissKey, enterBeforeResults } = useSearchDismissFocus(open, closeRef);
   const dialogId = useId();
   const [query, setQuery] = useState("");
   // The server's last answer, for these words and filters or earlier ones (searchAnswers.ts).
@@ -379,7 +379,7 @@ export function SearchDialog({
       // A database item opens full as its page, as Notion's opens it at its
       // own address with its database in its bar (seen 2026-11-11), from the
       // page that holds its database; a template whole at its own address (useTemplateAddress);
-      // one found by its body at its line's block, chosen (opensAtBlock).
+      // one found by its body alone at its line's block, chosen (opensAtBlock).
       const container = pages.find((page) => page.id === hit.row?.containerPageId);
       if (!container) { if (openUnlistedItem(hit, newTab, close)) opened(); return; }
       opened();
@@ -396,7 +396,7 @@ export function SearchDialog({
           replaceRoute(at);
         }
       };
-      const block = opensAtBlock(hit) ? readBlock(hit) : SEARCH_PAGE_TOP;
+      const block = opensAtBlock(hit, trimmedQuery) ? readBlock(hit) : SEARCH_PAGE_TOP;
       // A new tab opens at the press when its block is known.
       const known = block.found !== undefined;
       if (newTab && known) openRow(block.found ?? "");
@@ -408,9 +408,9 @@ export function SearchDialog({
     }
     opened();
     // A line found in a file block's document opens the page at that file;
-    // a page found by its body, at its line's block, chosen, as Notion's
-    // does (seen 2026-11-11); one found by its title, or whose line's block
-    // isn't found, at its top.
+    // a page found by its body alone, at its line's block, chosen, as Notion's
+    // does (seen 2026-11-11); one whose title holds a keyword, or whose line's
+    // block isn't found, at its top (opensAtBlock).
     const openAt = (blockId: string) => {
       if (!blockId) {
         onOpenPage(hit.page, newTab);
@@ -428,7 +428,7 @@ export function SearchDialog({
       close();
       if (hit.file?.blockId) {
         openAt(hit.file.blockId);
-      } else if (opensAtBlock(hit)) {
+      } else if (opensAtBlock(hit, trimmedQuery)) {
         // The line's block, asked for this result alone while it was chosen or
         // pressed (openAtSearchBlock).
         openAtSearchBlock(readBlock(hit), newTab, openAt);
@@ -436,15 +436,15 @@ export function SearchDialog({
         openSearchedPage(hit.page, newTab, onOpenPage);
       }
     }, hit.page.id);
-  }, [close, onOpenPage, pages, query, readBlock, rememberSearch, reportSearch]);
+  }, [close, onOpenPage, pages, query, readBlock, rememberSearch, reportSearch, trimmedQuery]);
 
   const applyRecentSearch = useCallback((value: string) => { setQuery(value); focusOpenedField(() => inputRef.current); }, []);
 
-  // Opened again with the last search's words, it has them chosen for the next key to write over, as Notion's (seen 2026-12-01, two tabs).
+  // Opened again with the last search's words, it has them chosen for the next key to write over, as Notion's (seen 2026-12-01, two tabs),
+  // as its field takes the focus: in this pass, or a frame after a phone's press — not within it (chooseWordsWithFocus).
   useEffect(() => {
     if (!open) return;
-    setRecentSearches(readRecentSearches());
-    blocks.current.clear(); inputRef.current?.select();
+    setRecentSearches(readRecentSearches()); blocks.current.clear(); return chooseWordsWithFocus(inputRef.current);
   }, [open]);
 
   // The server's answer replaces what stands for this search once it comes;
@@ -523,12 +523,12 @@ export function SearchDialog({
   }, [loadMore, loadingMore, nextCursor, remoteCount]);
 
   const newPageRow = forNewTab && !trimmedQuery && !browsing && Boolean(onCreatePage);
-  // The page the "새 페이지" row makes opens in a new tab in front at the end once the server has made it,
-  // its title taking the caret, as every page made for a new tab (openNewPageInNewDesktopTab).
+  // The page the "새 페이지" row makes opens in a new tab in front at the end once it can be read there, its title
+  // taking the caret and what was typed since the press, as every page made for a new tab (openNewPageInNewDesktopTab).
   function createInNewTab() {
     if (!onCreatePage) return;
-    close();
-    void onCreatePage().then((page) => { if (page) openNewPageInNewDesktopTab(page.id); }, () => undefined);
+    close(); holdTypingForNewTab();
+    void onCreatePage().then((page) => { if (page) openNewPageInNewDesktopTab(page.id); else letGoOfTypingForNewTab(); }, letGoOfTypingForNewTab);
   }
   const choices: SearchChoice[] = [
     ...(newPageRow ? [{ key: NEW_PAGE_CHOICE, label: t("searchDialog:newTab.newPage"), create: true as const }] : []),
@@ -551,7 +551,7 @@ export function SearchDialog({
   const focusedHit = choices.find(choice => choice.key === picker.activeKey)?.hit ?? null;
   const newPageFocused = newPageRow && picker.activeKey === NEW_PAGE_CHOICE;
   // A chosen result found by its body has its block asked once the keys rest on it, as its highlights are.
-  const focusedAtBlock = focusedHit && opensAtBlock(focusedHit) ? focusedHit : null;
+  const focusedAtBlock = focusedHit && opensAtBlock(focusedHit, trimmedQuery) ? focusedHit : null;
   useEffect(() => {
     if (!focusedAtBlock) return;
     const timer = window.setTimeout(() => readBlock(focusedAtBlock), BLOCK_READ_DELAY_MS);
@@ -563,7 +563,7 @@ export function SearchDialog({
   function resultAt(target: EventTarget) {
     const key = (target as Element).closest?.("[role=option]")?.getAttribute("data-key");
     const hit = key ? choices.find(choice => choice.key === key)?.hit : undefined;
-    return hit && opensAtBlock(hit) ? hit : undefined;
+    return hit && opensAtBlock(hit, trimmedQuery) ? hit : undefined;
   }
 
   closeRef.current = close;
@@ -578,7 +578,7 @@ export function SearchDialog({
   const showHighlights = highlightsShown && (!listShown || listedHits.length > 0 || newPageRow || previewLoading);
   return (
     <div className={styles.overlay} style={{ zIndex }} data-search-overlay>
-      <button type="button" className={`${styles.backdrop} ${phoneStyles.shade}`} onClick={dismiss} tabIndex={-1} aria-label={t("searchDialog:closeSearch")} />
+      <Backdrop className={`${styles.backdrop} ${phoneStyles.shade}`} onClick={dismiss} />
       <div ref={dialogRef} className={`${styles.dialog} ${phoneStyles.dialog}`} role="dialog" aria-modal="true" aria-labelledby={titleId}
         onPointerDownCapture={event => {
           newTabIntent.current = event.metaKey || event.ctrlKey;

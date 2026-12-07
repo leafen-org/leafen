@@ -71,7 +71,18 @@
     },
     "chooseEachTime": "Vra elke keer",
     "noColor": "geen kleur",
-    "colorChoicesLabel": "Kleure van die {{name}}-ikoon"
+    "colorChoicesLabel": "Kleure van die {{name}}-ikoon",
+    "groupsLabel": "Ikoongroepe",
+    "groups": {
+      "people": "Mense",
+      "nature": "Diere en natuur",
+      "food": "Kos en drank",
+      "activity": "Aktiwiteit",
+      "travel": "Reis en plekke",
+      "objects": "Voorwerpe",
+      "shapes": "Pyle en vorms",
+      "symbols": "Simbole en kontroles"
+    }
   },
   "custom": {
     "uploadFailed": "Kon nie daardie beeld oplaai nie",
@@ -107,5 +118,8 @@
   },
   "pageIconCard": {
     "title": "Bladsy-ikoon"
+  },
+  "propertyIconCard": {
+    "title": "Ikoon"
   }
 }

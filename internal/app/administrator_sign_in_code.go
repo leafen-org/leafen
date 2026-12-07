@@ -139,8 +139,8 @@ func (shown *administratorSignInCode) currentMade(app core.App, show bool) (stri
 	shown.id, shown.ownerID, shown.code, shown.expiresAt = issued.ID, ownerID, issued.Code, issued.ExpiresAt
 	// Standard output, as the setup link: the console and the container's log, not the server's stored log.
 	fmt.Printf("\nNo administrator of this Leafen has it open on a device now. A one-time code logs one device in to %s, "+
-		"for ten minutes, once: %s\nOn the login page, choose \"Log in with a code\" and type it. `leafen setup status` shows it too.\n",
-		accountLabel(user), issued.Code)
+		"for ten minutes, once: %s\nOn the login page, choose \"Log in with a code\" and type it. `%s` shows it too.\n",
+		accountLabel(user), issued.Code, leafenCommand("setup status"))
 	return issued.Code, issued.ExpiresAt, ownerID, nil
 }
 

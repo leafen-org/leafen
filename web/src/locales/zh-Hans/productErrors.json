@@ -651,6 +651,20 @@
         "uncertainEffect": "Leafen 无法确认更改是否已保存。",
         "stateCheckAction": "再次更改此设置前，请重新加载以查看外部连接是否已开启。"
       }
+    },
+    "administratorCommercialLicense": {
+      "read": {
+        "operation": "加载商业许可证",
+        "deniedEffect": "商业许可证未加载，未进行任何更改。",
+        "uncertainEffect": "Leafen 无法确认此服务器上保存的是哪个许可证文件。",
+        "stateCheckAction": "在更改许可证之前，请重新加载。"
+      },
+      "save": {
+        "operation": "添加、替换、移除或检查许可证文件",
+        "deniedEffect": "许可证文件保持不变。",
+        "uncertainEffect": "Leafen 无法确认更改是否已保存。",
+        "stateCheckAction": "请重新加载许可证，以查看当前生效的文件，然后再试一次。"
+      }
     }
   },
   "correctable": {

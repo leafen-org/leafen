@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState, type ComponentType } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { CameraIcon, ImageIcon, VideoIcon, type LeafenIconProps } from "@/icons/leafen";
-import { useOverlayLayer } from "@/lib/overlayLayer";
+import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { editorBlockChildren } from "./editorBlockIndex";
 import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 import { insertEditorFiles } from "./mediaBlockUpload";
@@ -41,7 +41,7 @@ export function PhoneMediaSheet({ onClose, onFiles }: { onClose(): void; onFiles
     onClose();
   }
   return createPortal(<div className={styles.layer} style={{ zIndex: layer.zIndex }}>
-    <button type="button" tabIndex={-1} className={styles.shade} aria-label={t("phoneToolbar.media.close")} onClick={onClose} />
+    <Backdrop className={styles.shade} onClick={onClose} />
     {/* Its own sheet, not a window the phone draws as one (phoneWindowSheet.ts). */}
     <div ref={ref} className={styles.sheet} role="dialog" aria-modal="true" aria-labelledby="phone-media-title" data-phone-media-sheet data-phone-sheet="">
       <div id="phone-media-title" className={styles.title}>{t("phoneToolbar.media.title")}</div>

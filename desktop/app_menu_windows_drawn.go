@@ -241,7 +241,7 @@ func drawDrawnMenu(hwnd w32.HWND, pointer unsafe.Pointer) bool {
 	rect := draw.RcItem
 	// A line takes the menu's whole width, its frame gone (drawnMenuWindow).
 	if found, _, _ := procWindowFromDC.Call(uintptr(draw.HDC)); found != 0 {
-		if client := w32.GetClientRect(w32.HWND(found)); client != nil {
+		if client := clientRect(w32.HWND(found)); client != nil {
 			rect.Left, rect.Right = client.Left, client.Right
 		}
 	}

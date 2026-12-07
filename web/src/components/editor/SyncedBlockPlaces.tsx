@@ -156,7 +156,7 @@ export function SyncedBlockPlaces({ adapter, block, active }: {
         <ChevronDown size="tiny" aria-hidden="true" />
       </button>
       {open ? (
-        <div ref={boxRef} className={`${styles.syncedPlacesMenu} ${placeStyles.menu}`}>
+        <div ref={boxRef} className={placeStyles.menu}>
           <div className={placeStyles.head}>{blockItemText("synced.placesHead")}</div>
           <div {...menu.menuProps} ref={menuRef} className={placeStyles.rows}>
             {entries.map(({ place, original }) => {

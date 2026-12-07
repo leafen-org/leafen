@@ -24,7 +24,6 @@ import { forgetReauthReturnPathForSignOut } from "@/lib/reauthReturnPath";
 import { markSignedOutByHand } from "@/lib/signOutMarks";
 import { markOwnServerSignedOut } from "@/lib/ownServerSignOut";
 import { replaceRoute } from "@/lib/router";
-import { returnToDeviceLanguage } from "@/i18n";
 import { forgetCarriedLanguage } from "@/lib/firstRunLanguage";
 import { logProductError } from "@/lib/safeErrorLog";
 import type { Session } from "@/types";
@@ -92,13 +91,14 @@ export function useProductSignOut<TResult>({
         if (signingOutAll.current) markSignOutHere("all");
         replaceRoute(signingOutAll.current ? "/" : serverAccountPath(nextAccount.user.id));
       }
+      // The next person at the device meets its language, which the sign-in
+      // page returns to as it opens (authGateStart.ts), not what someone
+      // signed out was adding an account in.
+      if (!replacement) forgetCarriedLanguage();
       local.current.onSession(replacement);
       if (nextAccount && !signingOutAll.current) after?.();
       if (replacement) return;
       local.current.resetBootstrap();
-      // The next person at the device meets its language, not what someone signed out was adding an account in.
-      forgetCarriedLanguage();
-      void returnToDeviceLanguage();
       replaceRoute("/");
       after?.();
     },

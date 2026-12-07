@@ -131,8 +131,12 @@
     "repliesAndMentions": "Відповіді та @згадки",
     "allUpdates": "Усі оновлення",
     "shortAll": "Коментарі",
+    "shortAllUpdates": "Усі",
     "shortMentions": "Згадки",
     "allUpdatesHint": "Усі коментарі та зміни властивостей",
+    "importantUpdates": "Важливі оновлення",
+    "shortImportant": "Важливі",
+    "importantUpdatesHint": "Усі коментарі, а також зміни статусу, виконавця чи терміну",
     "loadFailed": "Не вдалося завантажити"
   },
   "moveConfirm": {

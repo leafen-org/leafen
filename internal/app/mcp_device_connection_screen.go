@@ -45,6 +45,9 @@ type mcpDeviceConnectionScreenView struct {
 	ExpiresAt   int64  `json:"expiresAt"`
 	Question    string `json:"question"`
 	Effect      string `json:"effect"`
+	// GuestOnly says the person is only a guest where it would reach, whose
+	// confirm says the pages shared with them (agentConnectGuestOnly).
+	GuestOnly bool `json:"guestOnly,omitzero"`
 }
 
 // mcpDeviceConnectionOnScreen is the request with the code typed and what
@@ -115,6 +118,8 @@ func findMCPDeviceConnectionOnScreen(event *core.RequestEvent) error {
 	}
 	view := mcpDeviceConnectionScreenView{Name: request.ClientName, Account: mcpDeviceAccountName(event.App, plan.OwnerID),
 		From: request.RequestIP, AskedAt: request.CreatedAt, ExpiresAt: request.ExpiresAt, Question: lines[0], Effect: effect}
+	// dropped read: words only; unread, the confirm says the whole reach, the wider side
+	view.GuestOnly, _ = agentConnectGuestOnly(event.App, plan.OwnerID, plan.WorkspaceIDs)
 	if clientAddressHidden(request.RequestIP) {
 		view.FromHidden = true
 	} else if request.RequestIP != "" {

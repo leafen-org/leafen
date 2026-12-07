@@ -396,7 +396,15 @@ func searchMCPWorkspace(
 	filterOf := func(string) (workspaceSearchFilter, error) {
 		return workspaceSearchFilter{Sort: workspaceSearchSortBest, Content: workspaceSearchContentActive}, nil
 	}
+	var lists func(mcpSearchResult) bool
 	if input.Notion != nil {
+		// What notion-search lists of a result (searchNotionMCPPages) tells
+		// whether it has more.
+		lists = func(result mcpSearchResult) bool {
+			result.Title = result.indexed
+			_, listed := notionMCPSearchTitle(app, result, "")
+			return listed
+		}
 		// A collection:// URL may carry the data source's API ID, as every
 		// tool that takes a data source reads it.
 		notion := *input.Notion
@@ -415,11 +423,11 @@ func searchMCPWorkspace(
 	}
 	var output mcpSearchOutput
 	if len(workspaces) > 1 {
-		output, err = searchMCPAcross(app, authority, workspaces, filterOf, query, input.StartCursor, limit)
+		output, err = searchMCPAcross(app, authority, workspaces, filterOf, query, input.StartCursor, limit, lists)
 	} else {
 		var filter workspaceSearchFilter
 		if filter, err = filterOf(workspaces[0].WorkspaceID); err == nil {
-			output, err = runMCPSearch(app, authority, workspaces[0], query, filter, input.StartCursor, limit)
+			output, err = runMCPSearch(app, authority, workspaces[0], query, filter, input.StartCursor, limit, lists)
 			output.searched, output.asked = 1, 1
 		}
 	}

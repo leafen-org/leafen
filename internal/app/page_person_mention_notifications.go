@@ -205,16 +205,22 @@ func projectPagePersonMentions(
 			if _, found := known[blockID+"\x00"+userID]; found {
 				continue
 			}
-			// Someone who can't open the page yet isn't told of the mention,
-			// and it isn't counted as told either: once the page is shared, the
-			// block's mention notifies them (2026-10-27: a mention made before
-			// sharing swallowed the one typed after it).
+			// Someone who can't open the page isn't told of the mention, and
+			// the block's mention of them is spent all the same, as Notion's
+			// is (seen 2026-12-06, twice): sharing the page afterwards — by the
+			// share window or the mention's invite card — tells them of the
+			// invitation alone, and editing the block again or mentioning them
+			// again in it tells them nothing; a mention of them in another
+			// block after the share does. Whether the page opens to them is
+			// read when the server reads the text, about two seconds after it
+			// was typed.
+			unreachable := false
 			if baselined != 0 && userID != block.Editor {
 				if _, authErr := authorizeCommentNotificationTarget(app, userID, pageID); authErr != nil {
-					if isPermissionDenied(authErr) {
-						continue
+					if !isPermissionDenied(authErr) {
+						return authErr
 					}
-					return authErr
+					unreachable = true
 				}
 			}
 			if _, err := app.DB().NewQuery(`
@@ -225,7 +231,7 @@ func projectPagePersonMentions(
 			}).Execute(); err != nil {
 				return err
 			}
-			if userID == block.Editor {
+			if userID == block.Editor || unreachable {
 				continue
 			}
 			notified, err := pagePersonMentionNotified(ctx, app, workspaceID, blockID, userID)

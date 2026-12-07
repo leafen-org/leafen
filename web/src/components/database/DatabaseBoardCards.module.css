@@ -67,10 +67,20 @@
 .card[data-dragging="true"] {
   cursor: grabbing;
 }
+/* The pointer lightens a card, and so does a focus among its tools, its "⋯" a menu gave it back to (Notion's, seen 2026-12-07 in a front Edge window, chosen or not). */
 .card:hover,
-.card:focus-visible {
+.card:focus-visible:not(:has(> [data-card-chosen])):not([data-choice-moved-on]),
+.card:has([data-row-card-tools] :focus) {
   background: var(--card-hover, var(--c-card-hover-plain));
   outline: none;
+}
+/* A chosen card holding the focus itself wears its choice alone: its own
+   ground and edge, no keyboard ring, and so on once ↓ moved the choice off it
+   (Notion's, seen 2026-12-07 in a front Edge window, a card chosen by a right
+   press's menu closed with Escape and by ↓). The pointer still lightens it. */
+.card:focus-visible:is(:has(> [data-card-chosen]), [data-choice-moved-on]) {
+  outline: none;
+  box-shadow: var(--board-card-shadow), 0 0 0 1px var(--card-ring, var(--c-card-ring-gray));
 }
 /* With column colours on, a default option's column and the empty one hold
    cards on the window's ground, not the plain see-through one (Notion's

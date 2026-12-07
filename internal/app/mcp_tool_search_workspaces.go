@@ -33,8 +33,8 @@ type mcpSearchPlace struct {
 	// Cursor is its own search's start_cursor; none starts at the first.
 	Cursor string `json:"c,omitempty"`
 	Done   bool   `json:"d,omitzero"`
-	// Started says it has been searched: a call searches a few workspaces
-	// (mcpSearchWorkspacesPerCall), the others once those are done.
+	// Started says it has been searched: a call searches the workspaces it
+	// has time for (mcpSearchAcrossBudget), the others once those are done.
 	Started bool `json:"s,omitzero"`
 }
 
@@ -91,11 +91,13 @@ func notionMCPSearchPlaced(app core.App, notion notionMCPSearchInput) string {
 }
 
 // searchMCPAcross searches workspaces as one, a page of results from where
-// each one's search was: the first mcpSearchWorkspacesPerCall not done, in
-// the order given, the others once those are.
+// each one's search was: those not done, one after another in the order
+// given, until the call has searched for mcpSearchAcrossBudget; the others
+// once those are. lists is what of a result its answer lists (runMCPSearch).
 func searchMCPAcross(
 	app core.App, authority mcpAuthority, workspaces []workspaceAuthorization,
 	filterOf func(workspaceID string) (workspaceSearchFilter, error), query, startCursor string, limit int,
+	lists func(mcpSearchResult) bool,
 ) (mcpSearchOutput, error) {
 	places, err := mcpSearchPlaces(workspaces, startCursor)
 	if err != nil {
@@ -105,30 +107,27 @@ func searchMCPAcross(
 	for _, authorization := range workspaces {
 		byID[authorization.WorkspaceID] = authorization
 	}
-	// The call's checking time is shared by the workspaces it searches.
-	deadline := time.Now().Add(mcpSearchCheckBudget)
-	searching := make([]bool, len(places))
-	open := 0
-	for index, place := range places {
-		if !place.Done && open < mcpSearchWorkspacesPerCall {
-			searching[index] = true
-			open++
-		}
-	}
+	began := time.Now()
+	// One whose matches take long to check may check until the call's
+	// checking time is up, as a search of that one workspace alone does;
+	// none starts after it.
+	deadline := began.Add(mcpSearchCheckBudget)
 	runs := make([]*mcpSearchRun, len(places))
-	shown := make([][]storedWorkspaceSearchResult, len(places))
-	checking, backlog := false, false
+	checking, backlog, searchedOne := false, false, false
 	for index, place := range places {
-		if !searching[index] {
+		if place.Done {
 			continue
 		}
+		if searchedOne && time.Since(began) >= mcpSearchAcrossBudget {
+			break
+		}
+		searchedOne = true
 		authorization := byID[place.WorkspaceID]
 		filter, err := filterOf(authorization.WorkspaceID)
 		if err != nil {
 			return mcpSearchOutput{}, err
 		}
-		budget := max(time.Until(deadline)/time.Duration(open), workspaceSearchCheckBudget)
-		open--
+		budget := max(time.Until(deadline), workspaceSearchCheckBudget)
 		run, err := advanceMCPSearch(app, authority, authorization, query, filter, place.Cursor, limit, budget)
 		if err != nil {
 			return mcpSearchOutput{}, err
@@ -144,9 +143,6 @@ func searchMCPAcross(
 			continue
 		}
 		runs[index] = &run
-		if shown[index], err = run.shown(app, authority); err != nil {
-			return mcpSearchOutput{}, err
-		}
 		backlog = backlog || workspaceSearchBacklog(app, authorization.WorkspaceID)
 	}
 	if checking {
@@ -158,19 +154,23 @@ func searchMCPAcross(
 		return mcpSearchOutput{Results: []mcpSearchResult{}, HasMore: true, NextCursor: &next, Indexing: true, searched: searched, asked: asked}, nil
 	}
 
-	taken := mcpSearchTake(runs, shown, limit)
+	until := time.Now().Add(mcpSearchAheadBudget)
+	taken, listed, err := mcpSearchTakeListed(app, authority, runs, limit, lists, until)
+	if err != nil {
+		return mcpSearchOutput{}, err
+	}
 	output := mcpSearchOutput{Results: []mcpSearchResult{}}
 	if backlog {
 		output.Backlog = mcpSearchBacklogNotice
 	}
 	reads := make([][]contentRead, len(places))
 	for _, at := range taken {
-		results, found, err := runs[at.place].results(app, authority, []storedWorkspaceSearchResult{shown[at.place][at.row]})
-		if err != nil {
-			return mcpSearchOutput{}, err
+		item, ok := listed[at.place][runs[at.place].step.Found[at.row].PageID]
+		if !ok {
+			continue
 		}
-		output.Results = append(output.Results, results...)
-		reads[at.place] = append(reads[at.place], found...)
+		output.Results = append(output.Results, item.result)
+		reads[at.place] = append(reads[at.place], item.reads...)
 	}
 	for index, found := range reads {
 		if len(found) > 0 {
@@ -181,13 +181,17 @@ func searchMCPAcross(
 		if run == nil {
 			continue
 		}
-		if places[index], err = mcpSearchPlaceAfter(app, authority, places[index], *run, shown[index], taken, index, limit); err != nil {
+		if places[index], err = mcpSearchPlaceAfter(places[index], *run, taken, index); err != nil {
 			return mcpSearchOutput{}, err
 		}
 		places[index].Started = true
 	}
 	output.searched, output.asked = mcpSearchPlacesStarted(places)
-	if slices.ContainsFunc(places, func(place mcpSearchPlace) bool { return !place.Done }) {
+	more, err := mcpSearchMoreListed(app, authority, places, runs, taken, limit, lists, until)
+	if err != nil {
+		return mcpSearchOutput{}, err
+	}
+	if more {
 		next, err := encodeMCPSearchPlaces(places)
 		if err != nil {
 			return mcpSearchOutput{}, err
@@ -199,17 +203,61 @@ func searchMCPAcross(
 
 type mcpSearchTaken struct{ place, row int }
 
-// mcpSearchTake merges the workspaces' results in the search's order, up to
-// a page. A workspace whose results run out while it has more ends the page
-// where its later ones could come.
-func mcpSearchTake(runs []*mcpSearchRun, shown [][]storedWorkspaceSearchResult, limit int) []mcpSearchTaken {
+// mcpSearchListed is a match a page took that its answer lists: its result
+// and the reads of its passage.
+type mcpSearchListed struct {
+	result mcpSearchResult
+	reads  []contentRead
+}
+
+// mcpSearchTakeListed takes a page of the workspaces' matches and reads them
+// (mcpSearchTakenRows). A match the answer doesn't list — gone since it was
+// found, an untitled empty page notion-search leaves out (lists) — leaves
+// its place on the page to the next, a workspace whose matches run out while
+// it has more searching on until until (mcpSearchOn), so a page holds as many
+// results as when every match was read before they were merged.
+func mcpSearchTakeListed(
+	app core.App, authority mcpAuthority, runs []*mcpSearchRun, limit int, lists func(mcpSearchResult) bool, until time.Time,
+) ([]mcpSearchTaken, []map[string]mcpSearchListed, error) {
 	heads := make([]int, len(runs))
 	taken := []mcpSearchTaken{}
-	for len(taken) < limit {
+	listed := make([]map[string]mcpSearchListed, len(runs))
+	for shown := 0; shown < limit; {
+		more := mcpSearchTake(runs, heads, limit-shown)
+		if len(more) == 0 {
+			searched, err := mcpSearchOn(app, runs, heads, limit, until)
+			if err != nil {
+				return nil, nil, err
+			}
+			if !searched {
+				break
+			}
+			continue
+		}
+		if err := mcpSearchTakenRows(app, authority, runs, more, listed, lists); err != nil {
+			return nil, nil, err
+		}
+		for _, at := range more {
+			if _, ok := listed[at.place][runs[at.place].step.Found[at.row].PageID]; ok {
+				shown++
+			}
+		}
+		taken = append(taken, more...)
+	}
+	return taken, listed, nil
+}
+
+// mcpSearchTake merges the workspaces' matches in the search's order from
+// where each was taken to (heads), up to want more. A workspace whose
+// matches run out while it has more ends the page where its later ones
+// could come.
+func mcpSearchTake(runs []*mcpSearchRun, heads []int, want int) []mcpSearchTaken {
+	taken := []mcpSearchTaken{}
+	for len(taken) < want {
 		best := -1
 		for index, run := range runs {
-			if run != nil && heads[index] < len(shown[index]) &&
-				(best < 0 || shown[index][heads[index]].Score < shown[best][heads[best]].Score) {
+			if run != nil && heads[index] < len(run.step.Found) &&
+				(best < 0 || run.step.Found[heads[index]].Score < runs[best].step.Found[heads[best]].Score) {
 				best = index
 			}
 		}
@@ -217,9 +265,9 @@ func mcpSearchTake(runs []*mcpSearchRun, shown [][]storedWorkspaceSearchResult, 
 			break
 		}
 		// Matches alike (a tier) come in no order between workspaces.
-		next := shown[best][heads[best]].Score
+		next := runs[best].step.Found[heads[best]].Score
 		for index, run := range runs {
-			if run != nil && heads[index] == len(shown[index]) && run.step.HasMore && next > run.step.Last.Score {
+			if run != nil && heads[index] == len(run.step.Found) && run.step.HasMore && next > run.step.Last.Score {
 				return taken
 			}
 		}
@@ -229,48 +277,119 @@ func mcpSearchTake(runs []*mcpSearchRun, shown [][]storedWorkspaceSearchResult, 
 	return taken
 }
 
-// mcpSearchPlaceAfter is where a workspace's search goes on from after a
-// page took some of its results: after the last taken, found again as the
-// last of a page that long; after all it checked once all are taken (those
-// an answer doesn't list too); where it was when none are.
-func mcpSearchPlaceAfter(
-	app core.App, authority mcpAuthority, place mcpSearchPlace, run mcpSearchRun,
-	shown []storedWorkspaceSearchResult, taken []mcpSearchTaken, index, limit int,
-) (mcpSearchPlace, error) {
+// mcpSearchOn searches on, until until, in each workspace whose matches a
+// page took all of while it has more (extended): false when none did.
+func mcpSearchOn(app core.App, runs []*mcpSearchRun, heads []int, limit int, until time.Time) (bool, error) {
+	searched := false
+	for index, run := range runs {
+		if run == nil || heads[index] < len(run.step.Found) || !run.step.HasMore {
+			continue
+		}
+		next, on, err := run.extended(app, limit, until)
+		if err != nil {
+			return false, err
+		}
+		if on {
+			runs[index], searched = &next, true
+		}
+	}
+	return searched, nil
+}
+
+// mcpSearchTakenRows reads, in each workspace, the matches a page took into
+// listed, as the results an answer lists by page: only those, as reading a
+// match — its passage, its title as its reader reads it — costs most of a
+// workspace's search, and a page takes its results from a workspace or two.
+// A match gone since it was found, or one an answer doesn't list, is none.
+func mcpSearchTakenRows(
+	app core.App, authority mcpAuthority, runs []*mcpSearchRun, taken []mcpSearchTaken,
+	listed []map[string]mcpSearchListed, lists func(mcpSearchResult) bool,
+) error {
+	found := make([][]workspaceSearchCandidate, len(runs))
+	for _, at := range taken {
+		found[at.place] = append(found[at.place], runs[at.place].step.Found[at.row])
+	}
+	for index, matches := range found {
+		if len(matches) == 0 {
+			continue
+		}
+		rows, err := runs[index].read(matches)
+		if err != nil {
+			return err
+		}
+		rows = runs[index].shown(rows)
+		results, reads, err := runs[index].results(app, authority, rows)
+		if err != nil {
+			return err
+		}
+		if listed[index] == nil {
+			listed[index] = make(map[string]mcpSearchListed, len(rows))
+		}
+		for at, row := range rows {
+			if lists != nil && !lists(results[at]) {
+				continue
+			}
+			item := mcpSearchListed{result: results[at]}
+			for _, read := range reads {
+				if read.ID == row.PageID {
+					item.reads = append(item.reads, read)
+				}
+			}
+			listed[index][row.PageID] = item
+		}
+	}
+	return nil
+}
+
+// mcpSearchMoreListed reports whether a search across workspaces has more
+// after a page: a workspace not done that the call didn't search may; one
+// it searched has while a match its answer lists is left after those the
+// page took (listedAfter).
+func mcpSearchMoreListed(
+	app core.App, authority mcpAuthority, places []mcpSearchPlace, runs []*mcpSearchRun, taken []mcpSearchTaken,
+	limit int, lists func(mcpSearchResult) bool, until time.Time,
+) (bool, error) {
+	for index, place := range places {
+		if !place.Done && runs[index] == nil {
+			return true, nil
+		}
+	}
+	for index, place := range places {
+		if place.Done {
+			continue
+		}
+		more, err := runs[index].listedAfter(app, authority, lists, mcpSearchTakenOf(taken, index), limit, until)
+		if err != nil || more {
+			return more, err
+		}
+	}
+	return false, nil
+}
+
+// mcpSearchTakenOf is how many of a workspace's matches a page took: its first.
+func mcpSearchTakenOf(taken []mcpSearchTaken, index int) int {
 	count := 0
 	for _, at := range taken {
 		if at.place == index {
 			count++
 		}
 	}
-	if count == len(shown) {
-		if !run.step.HasMore || len(run.step.Rows) == 0 {
-			return mcpSearchPlace{WorkspaceID: place.WorkspaceID, Done: true}, nil
-		}
-		next, err := run.after(run.step.Last)
-		return mcpSearchPlace{WorkspaceID: place.WorkspaceID, Cursor: next}, err
-	}
-	if count == 0 {
+	return count
+}
+
+// mcpSearchPlaceAfter is where a workspace's search goes on from after a
+// page took some of its matches: after the last taken; after all it found
+// once all are taken (those an answer doesn't list too); where it was when
+// none are.
+func mcpSearchPlaceAfter(place mcpSearchPlace, run mcpSearchRun, taken []mcpSearchTaken, index int) (mcpSearchPlace, error) {
+	count := mcpSearchTakenOf(taken, index)
+	switch {
+	case count == len(run.step.Found) && (!run.step.HasMore || count == 0):
+		return mcpSearchPlace{WorkspaceID: place.WorkspaceID, Done: true}, nil
+	case count == 0:
 		return place, nil
 	}
-	last := shown[count-1].PageID
-	through := slices.IndexFunc(run.step.Rows, func(row storedWorkspaceSearchResult) bool { return row.PageID == last }) + 1
-	from := ""
-	if run.from.PageID != "" {
-		cursor, err := encodeWorkspaceSearchCursor(run.from)
-		if err != nil {
-			return place, failedBecause(errMCPToolFailed, err)
-		}
-		from = "r." + cursor
-	}
-	again, err := advanceMCPSearch(app, authority, run.authorization, run.query, run.filter, from,
-		min(max(through, 1), limit), workspaceSearchCheckBudget)
-	// Not found again within the moment, it goes on from where it was: the
-	// taken ones may come again.
-	if err != nil || again.step.Indexing || !again.step.HasMore || len(again.step.Rows) == 0 {
-		return place, nil
-	}
-	next, err := again.after(again.step.Last)
+	next, err := run.after(run.step.Found[count-1])
 	return mcpSearchPlace{WorkspaceID: place.WorkspaceID, Cursor: next}, err
 }
 

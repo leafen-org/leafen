@@ -32,3 +32,29 @@ export function dataSourcePage(source: GraphDataSource, workspaceId: string, pos
     ...more,
   };
 }
+
+// Pages by ID whose databases were named as they were made (nameDatabasePages).
+const namedDatabases = new WeakMap<object, readonly Page[]>();
+
+/**
+ * Names the database pages a lookup of pages holds as it is made: a view's
+ * cells read their rows' pages, which are never databases, over their data
+ * sources' pages (useNativePropertyCells), so its databases are those alone,
+ * read without going over its rows.
+ */
+export function nameDatabasePages(pagesById: object, pages: readonly Page[]) {
+  namedDatabases.set(pagesById, pages.filter((page) => page.kind === "database"));
+}
+
+/**
+ * The database pages among pages by ID, kept for them: those named as they
+ * were made, else found once among them. A relation's settings offer these;
+ * a column's menu of a table of 50,000 rows went over every row's page each
+ * time it drew, some 340 of its 310–380 ms on the slower device (CPU ×2).
+ */
+export function databasePagesIn(pagesById: Readonly<Record<string, Page | undefined>> | undefined): readonly Page[] {
+  if (!pagesById) return [];
+  let pages = namedDatabases.get(pagesById);
+  if (!pages) namedDatabases.set(pagesById, pages = Object.values(pagesById).filter((page): page is Page => page?.kind === "database"));
+  return pages;
+}

@@ -1,3 +1,5 @@
+import { activeDateLocale, shortTimeFields } from "@/lib/i18n";
+
 // The shapes the date views (timeline, calendar) write their dates in, each
 // made once a language: a year of days asked the browser for a new format
 // with each of their labels (some 460 as a 46-row timeline with its table
@@ -29,7 +31,9 @@ function formatOf(shape: DateShape, locale?: string) {
   const id = `${locale ?? ""}\0${shape}`;
   let format = dateFormats.get(id);
   if (!format) {
-    format = new Intl.DateTimeFormat(locale, DATE_SHAPES[shape]);
+    // A time of day in the language's own short form: "05:21" in Norwegian, "5:21 AM" in English (shortTimeFields).
+    const own: Intl.DateTimeFormatOptions = DATE_SHAPES[shape];
+    format = new Intl.DateTimeFormat(locale, "minute" in own ? { ...own, ...shortTimeFields(locale ?? activeDateLocale()) } : own);
     dateFormats.set(id, format);
   }
   return format;

@@ -95,9 +95,10 @@ func writeDatabaseRowValuesBatch(ygo *pocketBaseYgoPersistence) func(*core.Reque
 				EnforcePageLock: true,
 				// An agent's values name options their columns have (database_option_values.go).
 				CheckOperations: databaseOptionChangesChecked(event.Get(userKeyAuthorityKey) != nil),
-				// Someone who can't edit the database's page doesn't learn of it.
+				// Someone who can't edit the database's page, or a database of it
+				// shared with them to edit, doesn't learn of it.
 				Authorize: func(txApp core.App) (pageAuthorization, error) {
-					page, err := authorizePageBody(txApp, user.Id, pageID, permissionWorkspaceWrite)
+					page, err := authorizePageOrEditedDatabases(txApp, user.Id, pageID)
 					if isPermissionDenied(err) {
 						err = errDatabaseRowPageNotFound
 					}

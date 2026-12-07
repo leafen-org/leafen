@@ -128,15 +128,11 @@ export interface NativePageMutationBrowser<TResult> {
   ) => void): () => void;
 }
 
-type NativePageMutationOpenResult<TResult> =
-  | { kind: "network-only" }
-  | { kind: "unavailable" }
-  | {
-      kind: "ready";
-      legacy: NativePageMutationLegacyPort;
-      owner: ReturnType<typeof createNativePageMutationOutbox<TResult>>;
-      runtime: OutboxBrowserRuntime;
-    };
+type NativePageMutationOpenResult<TResult> = { kind: "network-only" } | { kind: "unavailable" } | {
+  kind: "ready"; legacy: NativePageMutationLegacyPort; owner: ReturnType<typeof createNativePageMutationOutbox<TResult>>; runtime: OutboxBrowserRuntime;
+  /** Puts what tabs gone left on this device where it goes — the store, the pages' copies: as it opens, and again as another tab goes (nativePageMutationPastStore.ts). */
+  takeLeft(): Promise<void>;
+};
 
 export function createNativePageMutationOutboxBrowser<TResult>(options: {
   /** The cursor the server's answer to a page's text gave the page: the next text written here goes on it. */
@@ -149,8 +145,8 @@ export function createNativePageMutationOutboxBrowser<TResult>(options: {
   userId: string;
   /** Whether a change kept here that failed waits for the server rather than being refused (nativePageMutationFailure.ts graphWriteWaitsForServer). */
   waitsForServer?: (error: unknown) => boolean;
-  /** Puts in the store, as it opens, what a tab gone kept as it was typed (typedDraftSender.ts recoverTypedDrafts). */
-  recoverTyped?: (store: Pick<LeavingChangesStore, "keepGraph" | "keepMetadata" | "replay"> & Pick<ReturnType<typeof createNativePageMutationOutbox<TResult>>, "pendingGraph" | "pendingMetadata">) => Promise<void>;
+  /** Takes, after what was written down as a page went, what a tab gone kept beside the store: typed values into it (typedDraftSender.ts), its pages' text into their copies (leftPageTextSend.ts). */
+  takeLeftBeside?: (store: Pick<LeavingChangesStore, "keepGraph" | "keepMetadata" | "replay"> & Pick<ReturnType<typeof createNativePageMutationOutbox<TResult>>, "pendingGraph" | "pendingMetadata">) => Promise<void>;
 }): NativePageMutationBrowser<TResult> {
   let disposed = false;
   // Each page's texts take turns however the store opens, or without it.
@@ -219,17 +215,18 @@ export function createNativePageMutationOutboxBrowser<TResult>(options: {
       // A change kept past the store as a page went is one kept before this tab opened (ownUnanswered), and so is a value a tab gone typed.
       const keptBefore = { keepMetadata: owner.keepMetadata, replay: owner.replay,
         keepGraph: (input: NativeGraphMutation) => owner.keepGraph(input).then((kept) => { if (kept) tracker.keptBefore(input); return kept; }) };
-      // What was typed goes in after what was written down as a page went: the store holds what the fields sent before their records are read.
-      void leaving.moveInto(keptBefore).catch(() => undefined).then(() => options.recoverTyped?.({ ...keptBefore, pendingGraph: owner.pendingGraph,
-        pendingMetadata: owner.pendingMetadata })).catch(() => undefined);
-      return { ...result, legacy, owner };
+      // What was typed, and a page's text, goes in after what was written down as a page went: the store holds what the fields sent before their records are read.
+      const takeLeft = () => leaving.moveInto(keptBefore).catch(() => undefined).then(() => options.takeLeftBeside?.({ ...keptBefore,
+        pendingGraph: owner.pendingGraph, pendingMetadata: owner.pendingMetadata })).catch(() => undefined);
+      void takeLeft();
+      return { ...result, legacy, owner, takeLeft };
     });
     // Another tab kept the store past the wait (deviceStoreLock.ts): it is
-    // asked for again next time.
+    // asked for again next time, what is written down meanwhile as pastStore says.
     void pending.catch((error: unknown) => {
       if (!isDeviceStoreLockWaitExceeded(error)) return;
       if (opening === pending) opening = null;
-      if (!pageLeaving()) void leaving.sendPastStore();
+      pastStore.storeHeld();
     });
     return pending;
   };
@@ -243,9 +240,11 @@ export function createNativePageMutationOutboxBrowser<TResult>(options: {
   });
   const pastStore = createNativePageMutationPastStore({
     leaving,
-    openStore: async () => {
+    takeIntoStore: async (went) => {
       const result = await currentOpening();
-      return result.kind === "ready" ? result.owner : null;
+      if (result.kind !== "ready") return false;
+      await result.takeLeft();
+      return went && (await result.owner.replay()).hasMore;
     },
     onGraphLane,
     waitsForServer: options.waitsForServer ?? (() => true),

@@ -2,19 +2,18 @@ import { useEffect, useRef, useState } from "react";
 import { usePageLayoutTabFilter } from "./pageLayoutTabEnvironment";
 import { useFilterThisPage } from "./filterThisPage";
 import type { GraphProperty, GraphView } from "@/contentGraph";
-import { CountChevronDown, FilterIcon, Plus, SortIcon, SplitChevronDown, StraightArrowDown, StraightArrowUp, X } from "@/icons/leafen";
+import { CountChevronDown, Plus, SplitChevronDown, X } from "@/icons/leafen";
 import type { DbProperty, FilterGroup, ViewFilter } from "@/lib/types";
 import { usePageNames } from "@/lib/pageNames";
+import { ownWords } from "@/lib/textDirection";
 import { QuickFilterEditor } from "./DatabaseQuickFilterEditor";
 import { QuickFilterSheet } from "./DatabaseQuickFilterSheet";
-import { PhoneSheet } from "../shell/PhoneSheet";
 import { dateFilterSummary, isDateFilterProperty } from "./DateFilterEditor";
 import { defaultOperator, defaultValue, effectiveFilterOperator, filterOperatorLabel, filterOperatorSign, filterPropertyForComparison, withRollupFilterTargets } from "./databaseFilterPolicy";
 import { PropertyIcon } from "./PropertyIcon";
-import { DatabaseSortSettings, viewSorts } from "./DatabaseSortSettings";
+import { viewSorts } from "./DatabaseSortSettings";
 import { advancedFilterParts, advancedFilterPickerRow } from "./DatabaseAdvancedFilter";
-import { AdvancedFilterWindow } from "./DatabaseAdvancedFilterEditor";
-import { advancedPillPress, keepFocusBehindWindow } from "./useFilterWindowKeys";
+import { keepFocusBehindWindow } from "./useFilterWindowKeys";
 import type { DatabaseFilterSnapshot } from "./databaseFilterSnapshot";
 import type { DatabaseFilterBarRequest } from "./databaseFilterBar";
 import { NO_VALUE_FILTERS } from "./databaseFilterLabels";
@@ -36,6 +35,7 @@ import { sameViewQuery } from "./databasePersonalQuery";
 import { FilterBarPill, QuickFilterAddPicker } from "./QuickFilterAddPicker";
 import { focusQuickFilterEditor } from "./quickFilterFirstFocus";
 import styles from "./DatabaseQuickFilterBar.module.css";
+import { AdvancedFilterPill, SortPill } from "./DatabaseQuickFilterPills";
 
 // Quick filters are the view's filter-bar pills: one condition per property,
 // kept apart from the advanced filter and applied together with it. Older
@@ -142,7 +142,7 @@ export function QuickFilterPill({ filter, properties, snapshot, writable, open, 
     // The database's own rule, as Notion's Sprint board's current sprint (seen 2026-11-04): dimmed, opening nothing.
     <span className={styles.pill} data-locked-rule={filter.propertyId} aria-disabled="true">
       <PropertyIcon property={property} size="small" />
-      <span>{property.name}{quickFilterSummary(filter, property, properties)}</span>
+      <span><span {...ownWords()}>{property.name}</span>{quickFilterSummary(filter, property, properties)}</span>
     </span>
   );
   return (
@@ -155,7 +155,7 @@ export function QuickFilterPill({ filter, properties, snapshot, writable, open, 
         {/* Its property's mark first, as Notion's pills (seen 2026-11-04), the filter list's own drawn 1.2 times (2026-11-22). */}
         <PropertyIcon property={property} size="small" />
         {/* Its property's name in 500 and its value in 400, as Notion's (seen 2026-11-05). */}
-        <span><span className={styles.pillName}>{property.name}</span>{filterAwaitsValue(filter) ? "" : quickFilterSummary(filter, property, properties, (id) => {
+        <span><span className={styles.pillName} {...ownWords()}>{property.name}</span>{filterAwaitsValue(filter) ? "" : quickFilterSummary(filter, property, properties, (id) => {
           const page = snapshot.pagesById[id];
           return page ? pageNames.title(page) : "";
         }, thisPage && (property.config?.relationDatabaseId ?? property.databaseId) === thisPage.dataSourceId ? thisPage.name : undefined)}</span>
@@ -175,98 +175,6 @@ export function QuickFilterPill({ filter, properties, snapshot, writable, open, 
             onChange={(patch) => onChange({ ...filter, ...patch })}
             onRemove={onRemove} onToAdvanced={onToAdvanced} onClose={() => onOpenChange(false)} />
         </div></PopoverLayer>
-      ) : null}
-    </span>
-  );
-}
-
-/**
- * The view's sorts as the bar's first pill, as Notion's (seen 2026-10-01): one
- * sort names its property after an arrow of its direction, more read "정렬
- * 2개"; pressing it opens the sorts' editor under it, placed as the toolbar's lists (toolbarListFit).
- */
-function SortPill({ view, properties, writable, open, unsaved = false, zIndex, onOpenChange, onUpdateView }: {
-  view: GraphView;
-  /** The bar's layer, which the sorts' window is drawn in over the page. */
-  zIndex?: number;
-  unsaved?: boolean;
-  properties: DbProperty[];
-  writable: boolean;
-  open: boolean;
-  onOpenChange(open: boolean): void;
-  onUpdateView(view: GraphView): void;
-}) {
-  const labels = databaseViewLabels();
-  const { phone } = useSidebarLayout(true);
-  const sorts = viewSorts(view);
-  const only = sorts.length === 1 ? sorts[0] : undefined;
-  const name = only ? properties.find(({ id }) => id === only.propertyId)?.name ?? "" : labels.sortCountPill(sorts.length);
-  const Icon = only ? (only.direction === "desc" ? StraightArrowDown : StraightArrowUp) : SortIcon;
-  const pillRef = useRef<HTMLButtonElement>(null), panelRef = useRef<HTMLDivElement>(null);
-  const place = usePopoverPlacement(panelRef, open && !phone ? (size, viewport) => placeAround(
-    popoverRectOf(pillRef.current) ?? NO_RECT, size, viewport, { gap: 4, align: "start", marginY: 8, ...toolbarListFit(viewport.height) }) : null, [], undefined, false);
-  return (
-    <span className={styles.pillWrap}>
-      <button ref={pillRef} type="button" className={styles.pill} data-quick-sort aria-haspopup="dialog" aria-expanded={open}
-        disabled={!writable} aria-label={labels.editSorts} onClick={() => onOpenChange(!open)}>
-        <Icon size={only ? "tiny" : "small"} trim aria-hidden="true" />
-        <span>{name}</span>
-        <CountChevronDown size="tiny" trim className={styles.pillChevron} aria-hidden="true" />
-        {unsaved ? <span className={styles.unsaved} aria-hidden="true" data-unsaved /> : null}
-      </button>
-      {open && phone ? (
-        // On a phone, the sheet the toolbar's "정렬" opens (Notion's, seen 2026-10-21).
-        <PhoneSheet title={labels.sorts} label={labels.editSorts} onClose={() => onOpenChange(false)} data={{ "data-quick-sort-editor": "" }}>
-          <DatabaseSortSettings view={view} properties={properties} onUpdateView={onUpdateView} sheet />
-        </PhoneSheet>
-      ) : open ? (
-        <PopoverLayer><div ref={panelRef} className={`${styles.popover} ${styles.placed} ${styles.sortPopover}`} role="dialog" aria-label={labels.editSorts}
-          data-quick-sort-editor style={{ ...popoverPlacementStyle(place), zIndex }}>
-          <DatabaseSortSettings view={view} properties={properties} onUpdateView={onUpdateView} />
-        </div></PopoverLayer>
-      ) : null}
-    </span>
-  );
-}
-
-/**
- * The view's advanced filter as a pill after the sorts, as Notion's (seen
- * 2026-10-04): "규칙 N개", which opens its rules' editor under it.
- */
-function AdvancedFilterPill({ view, properties, snapshot, writable, open, unsaved = false, onOpenChange, onUpdateView }: {
-  view: GraphView;
-  unsaved?: boolean;
-  properties: DbProperty[];
-  snapshot: DatabaseFilterSnapshot;
-  writable: boolean;
-  open: boolean;
-  onOpenChange(open: boolean): void;
-  onUpdateView(view: GraphView): void;
-}) {
-  const labels = databaseViewLabels();
-  const { phone } = useSidebarLayout(true);
-  const advanced = advancedFilterParts({ view, properties, snapshot, onUpdateView });
-  const pillRef = useRef<HTMLButtonElement>(null);
-  if (advanced.count === 0) return null;
-  return (
-    <span className={styles.pillWrap}>
-      <button ref={pillRef} type="button" className={styles.pill} data-quick-advanced-filter aria-haspopup="dialog" aria-expanded={open}
-        disabled={!writable} {...advancedPillPress(open, () => onOpenChange(!open))}>
-        <FilterIcon size="small" trim aria-hidden="true" />
-        <span>{labels.advancedFilterPill(advanced.count)}</span>
-        <CountChevronDown size="tiny" trim className={styles.pillChevron} aria-hidden="true" />
-        {unsaved ? <span className={styles.unsaved} aria-hidden="true" data-unsaved /> : null}
-      </button>
-      {open && phone ? (
-        // On a phone, the "고급 필터" sheet (Notion's, seen 2026-10-21); "필터 제거" closes it with the pill.
-        <PhoneSheet title={labels.sheetAdvancedFilter} label={labels.advancedFilterPill(advanced.count)} onClose={() => onOpenChange(false)}
-          data={{ "data-quick-advanced-filter-editor": "" }}>
-          {advanced.sheetEditor(() => onOpenChange(false))}
-        </PhoneSheet>
-      ) : open ? (
-        <AdvancedFilterWindow anchor={pillRef} label={labels.advancedFilterPill(advanced.count)} onClose={() => onOpenChange(false)}>
-          {advanced.editor}
-        </AdvancedFilterWindow>
       ) : null}
     </span>
   );

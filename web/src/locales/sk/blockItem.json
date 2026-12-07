@@ -398,6 +398,8 @@
     "inlinePlacement": "V texte",
     "label": "Databáza",
     "unavailable": "Databáza nie je dostupná",
+    "noAccess": "Bez prístupu",
+    "noAccessBody": "Obsah môžu vidieť len ľudia, ktorí dokážu otvoriť databázu, ktorú toto zobrazenie zobrazuje.",
     "duplicating": "Duplikuje sa…",
     "duplicateFailed": "Bloky sa nepodarilo duplikovať",
     "turnFailed": "Databázu sa nepodarilo prepnúť",

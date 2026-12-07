@@ -6,6 +6,7 @@ import { useOptionalProductToast } from "@/lib/productToast";
 import type { GraphProperty, GraphRow } from "@/contentGraph";
 import type { DbProperty, Page, TextSpan } from "@/lib/types";
 import { PropertyCell } from "./PropertyCell";
+import { CARD_TEXT_EDITOR_TYPES, CardTextValueEditor } from "./CardTextValueEditor";
 import { CellMenuPortal, CellPickerHostContext, type CellPickerHost } from "./PropertyCellMenu";
 import { DatabasePagelessRowsContext } from "./databasePagelessRows";
 import type { PropertyCellEnvironment } from "./propertyCellTypes";
@@ -14,6 +15,7 @@ import { graphFilePropertyValue } from "./files";
 import { numberInputText, parseNumberInput } from "./numberFormat";
 import styles from "./databaseSheet";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
+import { ownWords } from "@/lib/textDirection";
 
 // Notion's selection bar has a button for each of the first shown
 // properties it can set, opening that property's picker over the button
@@ -186,7 +188,7 @@ function SelectionPropertyButton({
         aria-label={iconAlone ? property.name : undefined} title={iconAlone ? property.name : undefined}
         onClick={onToggle}>
         <PropertyIcon property={property} />
-        {!iconAlone && <span>{property.name}</span>}
+        {!iconAlone && <span {...ownWords()}>{property.name}</span>}
       </button>
       {active && page && <SelectionEditor host={host} buttonRef={buttonRef} environment={environment} page={page} property={property}
         onValue={onValue} onClosed={onClosed} />}
@@ -203,6 +205,9 @@ function SelectionEditor({ host, buttonRef, environment, page, property, onValue
     <CellPickerHostContext.Provider value={host}>
       {picked && environment
         ? <PickedEditor environment={environment} page={page} property={property} onValue={onValue} own={own} />
+        // One row's own text keeps its formatting and its threads' marks (CardTextValueEditor).
+        : own && environment && CARD_TEXT_EDITOR_TYPES.has(property.type)
+          ? <CardTextValueEditor buttonRef={buttonRef} environment={environment} page={page} property={property} onClose={onClosed} />
         : !picked && <TypedEditor buttonRef={buttonRef} page={page} property={property} onValue={onValue} onClose={onClosed} plain={own} />}
     </CellPickerHostContext.Provider>
   );

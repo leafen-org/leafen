@@ -1,6 +1,7 @@
 {
   "canComment": "Μπορεί να σχολιάσει",
   "canEdit": "Μπορεί να επεξεργαστεί",
+  "canEditContent": "Μπορεί να επεξεργάζεται περιεχόμενο",
   "canView": "Μπορεί να προβάλει",
   "closePageMenu": "Κλείσιμο μενού σελίδας",
   "closeSidebar": "Κλείσιμο πλαϊνής γραμμής",
@@ -20,6 +21,9 @@
   "hiddenBreadcrumbPages": "Κρυφές σελίδες πλοήγησης",
   "crumbMenuRest_one": "{{count}} ακόμη",
   "crumbMenuRest_other": "{{count}} ακόμη",
+  "crumbMenuViews": "Προβολές",
+  "crumbMenuDatabasePages": "Άλλες σελίδες σε {{name}}",
+  "crumbMenuMorePages": "Περισσότερες σελίδες",
   "verified": "Επαληθευμένο",
   "availableOffline": "Διαθέσιμο εκτός σύνδεσης",
   "updatesAndAnalytics": "Ενημερώσεις και αναλυτικά στοιχεία",
@@ -134,6 +138,7 @@
   "emailNoLink": "Το email δεν έχει σύνδεσμο",
   "fullAccessDescription": "Επεξεργασία, προτάσεις, σχόλια και κοινή χρήση",
   "canEditDescription": "Επεξεργασία, προτάσεις και σχόλια",
+  "canEditContentDescription": "Αλλαγή γραμμών και των τιμών τους, όχι προβολών ή ιδιοτήτων",
   "canCommentDescription": "Προτάσεις και σχόλια",
   "youMark": "(Εσείς)",
   "generalAccess": "Γενική πρόσβαση",
@@ -357,6 +362,7 @@
     "listHead": "Μπορείτε να δώσετε πρόσβαση ανάγνωσης σε",
     "allow": "Παραχώρηση ανάγνωσης",
     "ok": "OK",
+    "allowed": "Όλοι όσους προσκαλέσατε μπορούν τώρα να διαβάζουν τα συνδεδεμένα στοιχεία.",
     "refused": "Δεν ήταν δυνατό να τους δοθεί πρόσβαση σε ορισμένα στοιχεία."
   },
   "shareOffline": {

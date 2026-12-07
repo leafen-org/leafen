@@ -400,7 +400,7 @@ export const api = {
     options: { rows?: false; text?: true; since?: number; words?: true; signal?: AbortSignal } = {},
   ): Promise<GraphReadResponse> {
     const since: Record<string, string> = options.since === undefined ? {} : { since: String(options.since), blocks: "page" };
-    const query = new URLSearchParams({ limit: String(graphWireBounds.readItems), ...since });
+    const query = new URLSearchParams({ limit: String(graphWireBounds.readWindowItems), ...since });
     if (cursor) query.set("cursor", cursor);
     if (options.rows === false) query.set("rows", "none");
     if (options.text) query.set("text", "blocks");
@@ -485,7 +485,7 @@ export const api = {
       indexCursor?: string | null;
       limit?: number;
       contentState?: WorkspaceSearchContentState;
-      /** Title only, created by, teamspace, in, date and sort, as parameters. */
+      /** Title only, created by, teamspace, in, a data source, date and sort, as parameters. */
       filterParams?: Record<string, string>;
       signal?: AbortSignal;
     } = {},

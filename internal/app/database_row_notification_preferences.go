@@ -13,25 +13,39 @@ import (
 
 // A database row page is followed, as in Notion (seen 2026-10-10), for all
 // updates (new comments and property changes), all comments, or replies and
-// @mentions, which is everyone's default and keeps no row. The level is the
-// row's page record's notification preference.
+// @mentions, which is everyone's default and keeps no row; a task database's
+// rows offer important updates in place of all comments
+// (database_row_task_follow.go). The level is the row's page record's
+// notification preference.
 
 const (
 	databaseRowNotificationAllUpdates         = "all_updates"
 	databaseRowNotificationRepliesAndMentions = "replies_and_mentions"
 )
 
+// databaseRowNotificationPreferenceInput is the level chosen for a row.
+type databaseRowNotificationPreferenceInput struct {
+	Level string `json:"level"`
+}
+
 type databaseRowNotificationPreferenceResponse struct {
 	RowID string `json:"rowId"`
 	Level string `json:"level"`
+	// Levels are those the row offers, in its menu's order.
+	Levels []string `json:"levels,omitempty"`
 }
 
 // followCreatedRowComments has the person who made a database's row or
 // template follow every comment on it, as a page's maker does (seen
 // 2026-10-30: a row made in its table shows "알림 받기 › 댓글"; one made by
-// an integration, or only edited by the person, "멘션").
+// an integration, or only edited by the person, "멘션"); a task's maker
+// follows it for important updates (databaseRowCreatorLevel).
 func followCreatedRowComments(app core.App, workspaceID, rowID, creatorID string, now time.Time) error {
-	return saveDatabaseRowNotificationLevel(app, workspaceID, rowID, creatorID, pageNotificationAllComments, now)
+	level, err := databaseRowCreatorLevel(app, rowID)
+	if err != nil {
+		return err
+	}
+	return saveDatabaseRowNotificationLevel(app, workspaceID, rowID, creatorID, level, now)
 }
 
 // followNewRowsComments has a person follow the rows a change of theirs made:
@@ -143,6 +157,10 @@ func readDatabaseRowNotificationPreference(event *core.RequestEvent) error {
 		return err
 	}
 	level, err := loadDatabaseRowNotificationLevel(event.App, authority.RowID, user.Id)
+	var levels []string
+	if err == nil {
+		level, levels, err = databaseRowNotificationState(event.App, authority.RowID, level)
+	}
 	if err != nil {
 		return apiErrorWithCause(
 			event, http.StatusInternalServerError, errorCodeNotificationSettingsFailed,
@@ -151,7 +169,9 @@ func readDatabaseRowNotificationPreference(event *core.RequestEvent) error {
 		)
 	}
 	event.Response.Header().Set("Cache-Control", "no-store")
-	return event.JSON(http.StatusOK, databaseRowNotificationPreferenceResponse{RowID: authority.RowID, Level: level})
+	return event.JSON(http.StatusOK, databaseRowNotificationPreferenceResponse{
+		RowID: authority.RowID, Level: level, Levels: levels,
+	})
 }
 
 func saveDatabaseRowNotificationPreference(event *core.RequestEvent) error {
@@ -159,11 +179,27 @@ func saveDatabaseRowNotificationPreference(event *core.RequestEvent) error {
 	if !ok {
 		return err
 	}
-	input := databaseRowNotificationPreferenceResponse{}
-	if err := event.BindBody(&input); err != nil || (input.Level != databaseRowNotificationAllUpdates &&
-		input.Level != pageNotificationAllComments &&
-		input.Level != databaseRowNotificationRepliesAndMentions) {
+	input := databaseRowNotificationPreferenceInput{}
+	if err := event.BindBody(&input); err != nil {
 		return apiError(event, http.StatusBadRequest, errorCodeNotificationSettingsInvalid, "Check the notification settings.")
+	}
+	switch input.Level {
+	case databaseRowNotificationAllUpdates, databaseRowNotificationImportantUpdates, pageNotificationAllComments,
+		databaseRowNotificationRepliesAndMentions:
+	default:
+		return apiError(event, http.StatusBadRequest, errorCodeNotificationSettingsInvalid,
+			"Check the notification settings: level is all_updates, important_updates, all_comments or replies_and_mentions.")
+	}
+	// A task's row takes important updates where another takes all comments:
+	// either is kept as the row's kind reads it, one the row offers.
+	var levels []string
+	input.Level, levels, err = databaseRowNotificationState(event.App, authority.RowID, input.Level)
+	if err != nil {
+		return apiErrorWithCause(
+			event, http.StatusInternalServerError, errorCodeNotificationSettingsFailed,
+			"Couldn't load the notification settings.", "database_row_notification_preference.read", "storage-read",
+			errorCodeNotificationSettingsFailed, err,
+		)
 	}
 	if err := saveDatabaseRowNotificationLevel(
 		event.App, authority.WorkspaceID, authority.RowID, user.Id, input.Level, time.Now().UTC(),
@@ -175,6 +211,6 @@ func saveDatabaseRowNotificationPreference(event *core.RequestEvent) error {
 		)
 	}
 	return event.JSON(http.StatusOK, databaseRowNotificationPreferenceResponse{
-		RowID: authority.RowID, Level: input.Level,
+		RowID: authority.RowID, Level: input.Level, Levels: levels,
 	})
 }

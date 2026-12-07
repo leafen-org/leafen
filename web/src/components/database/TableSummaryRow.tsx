@@ -79,10 +79,12 @@ export function TableSummaryRow({
     [allProperties, calculations, limitLargeCounts, pagesById, propertiesByDatabaseId, rows]));
   const results = useMemo(() => {
     const counted = counting.allProperties;
+    const byId = new Map<string, { calculation: TableCalculation; result: ReturnType<typeof tableCalculationResult> }>();
+    // The rows' pages are made only for a calculation to count (rows another session puts in redraw the foot).
+    if (!counted.some((property) => tableCalculation(counting.calculations[property.id]))) return byId;
     const pages = counting.rows.map((row) => tableRowPage(row, counted, workspaceId));
     const environment = { properties: counted.map(galleryPresentationProperty), propertiesByDatabaseId: counting.propertiesByDatabaseId,
       pagesById: counting.pagesById ?? {}, bounds: summaryBounds, limitLargeCounts: counting.limitLargeCounts };
-    const byId = new Map<string, { calculation: TableCalculation; result: ReturnType<typeof tableCalculationResult> }>();
     for (const property of counted) {
       const calculation = tableCalculation(counting.calculations[property.id]);
       if (calculation) byId.set(property.id, { calculation, result: tableCalculationResult(calculation, property, pages, environment) });

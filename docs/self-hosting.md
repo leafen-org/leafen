@@ -48,7 +48,7 @@ The published image is a release build (`LEAFEN_BUILD_TAGS=leafen_release` and
 the release's version): it trusts only the production signing keys, reads the
 update notice and sponsor list from Leafen's list address and lists the
 official app catalog. An image built from the source is a development build
-(version `0.7.3-dev`), which does none of these by itself:
+(version `0.8.0-dev`), which does none of these by itself:
 
 ```sh
 docker build -t leafen:local .
@@ -201,7 +201,8 @@ where it shows. Open the setup before the port is opened to the internet
 all the same. The audit log, the device lists and the approvals an agent
 shows name such a visitor as the gateway's address beyond the Docker
 network, and the request limits count each browser behind it on its own, so
-one person's wrong logins don't stop an office's. On a Synology NAS, the
+one person's wrong logins don't stop an office's, nor one visitor's files sent
+to a public form the next visitor's. On a Synology NAS, the
 visitors' own addresses come back with the container on the host's network
 (`network_mode: host` in the Compose file), or with DSM's reverse proxy
 (Control Panel → Login Portal → Advanced → Reverse Proxy) in front of
@@ -533,6 +534,7 @@ analytics data is sent anywhere.
 | The mail server, sign-in providers, backup targets, a replica or standby, another server to move to | As an administrator set them | Mail, sign-ins, backups and moves, to the places named | Each one's own setting |
 | Webhooks, Slack, browsers' push services, the remote services you connect, apps' declared addresses | As a workspace, an administrator or an installed app set them | The events, notifications and requests they were set up for | Each one's own setting |
 | `https://api.github.com` | When a person files a bug report | The report's title words, to find similar reports | Don't file one from Leafen |
+| `https://leafen.org/lists/license-revocations-v1.json` | Only when an administrator or their agent checks the server's commercial license | The revoked license numbers, as hashes; nothing about the server is sent | Don't check: the license holds by its signature |
 
 The desktop app also checks Leafen's GitHub releases for a newer version of
 itself every 6 hours (Settings → Server → Updates → Update the Leafen app
@@ -568,6 +570,32 @@ update after the first release — for a company's own workspace that names no
 one else. It works the same in the desktop app. `LEAFEN_SPONSOR_CREDIT=off`
 turns it off for the whole deployment over that switch, which then shows off
 and says so.
+
+## Commercial license
+
+Leafen is AGPL-3.0 and every feature is in every Leafen: a commercial license
+turns nothing on or off. A company that holds Leafen's commercial license
+([how to get one](https://leafen.org/commercial-license)) gets a license file
+by mail and puts it in Settings → Server → General → Commercial license, or
+has its agent put it in (`PUT /admin/commercial-license` with the file's text
+as `content`). The file names the license number, its term, the company's
+legal name and country, its mail domain (or, for a company without one, its
+owner's address) and its seats; it isn't bound to a server, so it holds the
+same on a new computer, after a restore, on a standby that takes over and on
+another server of the same company.
+
+The server checks the file by itself, offline: the signature, the term, and
+that one of the server's administrators has a confirmed address in the
+file's mail domain (or is the owner's address), so a file copied to another
+company's server doesn't hold there. Only when an administrator presses
+**Check now** (or their agent calls `POST /admin/commercial-license/check`)
+does the server read the revoked license numbers beside Leafen's other lists
+([release lists](release-lists.md#the-revoked-license-numbers)); it never
+does on its own, and without them the license holds by its signature. A
+license that holds shows as licensed, with the private address its holder's
+problem reports go to; the section also sets the members now against the
+license's seats, to say so only: seats are added freely during the term, and
+nothing is limited, sent or kept.
 
 ## Remote access for agents
 
@@ -873,7 +901,10 @@ Choosing it accepts Let's Encrypt's terms of service.
   router setting is touched; what was added is said, and removed if it
   stops), and the check at the end, `set_address` then `status`, whose answer
   says whether the name, Cloudflare's proxy or the port forward is still
-  wrong. It names no router's steps, so it works on any router.
+  wrong. Its ways round CGNAT or a line that blocks inbound 443 follow the
+  measure: the built-in Tailscale where it can be used, else your own
+  Cloudflare tunnel or a small VPS with frp. It names no router's steps, so it
+  works on any router.
 - **The port**: on a computer, 443 on every interface (`--port` names
   another). In a container it is the server's own port, the one
   `compose.yaml` already publishes (`LEAFEN_PORT`, 8090 by default): the
@@ -903,7 +934,8 @@ router's admin page with the network's public IP: if they differ, a modem or
 another router is in front (double NAT) or the carrier shares one IP among its
 customers (CGNAT), and a port forward on the router alone isn't reached from
 outside — forward on the modem too or put it in bridge mode, and with CGNAT
-use [Tailscale](#tailscale) or your own Cloudflare tunnel.
+use [Tailscale](#tailscale) or your own Cloudflare tunnel (where Tailscale
+can't be used, the tunnel or a small VPS with frp).
 
 ## Server settings
 
@@ -1338,9 +1370,19 @@ The first backup runs when backups are turned on. Each snapshot is a folder
 `Leafen backups/snapshots/<time>/` holding the whole database (`data.db.gz`) and
 `snapshot.json`, which lists every other file of the data directory by its
 SHA-256. File contents are stored once in `Leafen backups/blobs/` and shared
-between snapshots, so a run adds only new files. Snapshots past the number kept
-are removed, with the contents no remaining snapshot lists. A snapshot is
-written under a `.incomplete-` name and renamed only once whole.
+between snapshots, so a run adds only new files. Each snapshot names the server
+that wrote it in a `writer` file, and the number kept counts a server's own:
+past it, that server's oldest snapshots are removed, with the contents no
+remaining snapshot lists. Another server's snapshots in the same place — a
+copy restored on another computer that still backs up there, or a server
+given a folder that already held another's backups — stay as that server
+left them. **Restore from a backup** lists them apart, below this server's own,
+under a line saying another server made them. A server that takes the
+continuous replica over — a standby, or a server restored from the replica —
+goes on as the server it replaced: that server's snapshots count as its own
+from then on, and `replica/owner.json` names the servers it goes on as for the
+next one to take over. A snapshot is written under a
+`.incomplete-` name and renamed only once whole.
 
 On a WebDAV server the snapshots take the same layout under `Leafen backups/`
 in the folder the address names: each file is uploaded whole, with its length,
@@ -1404,14 +1446,20 @@ another server given that place restores from it, a few seconds behind. Set
   files none; restoring took 2.6 seconds, then the server started again.
 - Only one server writes a replica. `Leafen backups/replica/owner.json` names
   it. Turning replication on where another server's replica is refuses; restore
-  from it instead, or choose another place.
+  from it instead, or choose another place. The server that writes it also
+  raises a beat in `Leafen backups/replica/lease.json` every 10 seconds (every 2
+  with a standby).
 
 To restore on another server, give it the same backup place, then choose the
 continuous replica at the top of **Restore from a backup**. Sealed backups
 show as not yet readable there until their recovery code or password is
 given under the list; the server then keeps it and goes on sealing with the
 same key.
-The restored server takes the replica over and goes on replicating to it. The
+The restored server takes the replica over and goes on replicating to it. A
+restore first watches the replica for about 20 seconds: while the server that
+writes it still sends to it — its beat or its changes move — the replica isn't
+taken over, as that server would save no more changes. The screen says so; stop
+that server first, or choose **Take over anyway**. The
 server it replaced, if it comes back, reads that and takes no more changes:
 everyone logged in there sees a band pointing to the new server's address
 (`LEAFEN_PUBLIC_URL`), and its refusals (`503 LEAFEN_SERVER_MOVED`) name that
@@ -1427,15 +1475,22 @@ From the command line, into a fresh data root:
 ```
 
 Without `--input`, the place the backup environment variables name is used.
+While the server that writes the replica still sends to it, the restored data
+is a copy kept apart instead: its backups and replication are off, so it writes
+nothing to the place, and that server goes on as it was. The receipt says which
+(`"replica": "taken-over"` or `"copy"`, with a `note`). `--test` always makes
+such a copy — to check that the replica comes back — and `--take-over` takes the
+replica over all the same.
 A restored server keeps the replaced server's backup settings, except a
 folder place, which takes the path this server reached it at. Devices that
 knew the replaced server re-sync, since the restored data starts a new
 history.
 
-If the place a replicating server writes to goes empty — an unmounted share
-leaves an empty folder behind — the server doesn't start a new replica there:
-it reports the replica missing until an administrator turns replication off
-and on again.
+If the place a replicating server writes to goes away or goes empty — an
+unmounted share leaves an empty folder behind — the server doesn't start a new
+replica there: it reports the replica missing. Once the place comes back as it
+was, the changes that waited go out within seconds and the band goes; if it
+stays empty, turning replication off and on starts a new replica.
 
 ### Standby server
 
@@ -1632,7 +1687,9 @@ Every file is checked against the SHA-256 the snapshot lists before the data
 directory is replaced. A sealed snapshot opens with its recovery code, from
 `LEAFEN_BACKUP_RECOVERY_CODE` or the first line of a file given with
 `--recovery-code-file`, or with its password, from `LEAFEN_BACKUP_PASSWORD` or
-`--password-file`; given neither, the restore stops and says so. To restore a backup kept on a WebDAV server or in S3
+`--password-file`; given neither, the restore stops and says so, and given a
+way the backup doesn't have — a password for backups only a recovery code
+opens — it says which of the two does. To restore a backup kept on a WebDAV server or in S3
 storage with this command, download its whole `Leafen backups` folder first
 and name the snapshot's folder inside it.
 
@@ -1669,9 +1726,9 @@ docker compose up -d
 An administrator can also restore a scheduled backup, from a folder, a
 WebDAV server or S3 storage, in Settings → Server → Restore and move. The running server
 puts the snapshot together beside its data, checking every file, and on its
-next start moves the current data aside and the snapshot's in. A server on
-Linux or macOS starts itself again; the desktop app's own server and a server
-on Windows restore when they are next started. The data from before is kept
+next start moves the current data aside and the snapshot's in. A server
+starts itself again (on Windows, its program anew); the desktop app's own
+server restores when the app starts it again. The data from before is kept
 for 7 days, or until the next scheduled backup succeeds, and the restore can
 be undone from the same place until then.
 
@@ -1713,8 +1770,8 @@ Tailscale device, and writes a snapshot — the scheduled backups' own, sealed
 with the code's secret — straight into the new server over WebDAV at
 `/api/leafen/v1/server-move/in/<id>/dav/`, which only the code's secret opens.
 The new server checks every file against the snapshot's list and restores it
-as a restore from Settings does: a server on Linux or macOS starts again by
-itself, the desktop app's and a Windows server when next started, and what the
+as a restore from Settings does: a server starts again by itself, the
+desktop app's when the app starts it again, and what the
 new server held before is kept aside for 7 days. It then shows what it counted
 — people, workspaces, pages, files and edits in page history — beside what the
 old server counted. The built-in Tailscale's address answers from the new
@@ -1999,15 +2056,16 @@ with a line saying what it does, **New Window** and **Quit Leafen**.
 Serving nothing, closing the window quits the app as before.
 
 - **Open at login.** While it serves, the app opens when the person logs in:
-  a login item on macOS (System Settings → General → Login Items, which may
-  ask to allow it) and the user's Run key on Windows, which starts it behind
-  its window (`--background`).
-- **Keep awake.** When the person allows it (at install, or later), the
+  a login item on macOS (System Settings → General → Login Items & Extensions,
+  Login Items on macOS 13 and 14, which may ask to allow it) and the user's
+  Run key on Windows, which starts it behind its window (`--background`).
+- **Keep awake.** Unless the person turns it off, the
   computer doesn't fall asleep while the app serves: a power assertion on
   macOS (`pmset -g assertions` shows "Leafen serves this workspace") and
   `SetThreadExecutionState` on Windows. The display still turns off. On battery the computer sleeps as usual unless
   the person turns on **Also on battery**: the systems' own settings for
-  preventing sleep hold on a power adapter only.
+  preventing sleep hold on a power adapter only. A new install has it on; an
+  install that saved its switches before keeps what they say.
 
 The switches are in Settings → Server accounts → **This computer**, in the
 desktop app.

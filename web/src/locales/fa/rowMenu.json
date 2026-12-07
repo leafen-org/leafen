@@ -129,8 +129,12 @@
     "repliesAndMentions": "پاسخ‌ها و @منشن‌ها",
     "allUpdates": "همهٔ به‌روزرسانی‌ها",
     "shortAll": "نظرات",
+    "shortAllUpdates": "همه",
     "shortMentions": "منشن‌ها",
     "allUpdatesHint": "همهٔ نظرات و تغییرات ویژگی‌ها",
+    "importantUpdates": "به‌روزرسانی‌های مهم",
+    "shortImportant": "مهم",
+    "importantUpdatesHint": "همهٔ نظرها و تغییرهای وضعیت، مسئول یا تاریخ سررسید",
     "loadFailed": "بارگیری نشد"
   },
   "moveConfirm": {

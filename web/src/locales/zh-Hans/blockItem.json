@@ -350,6 +350,8 @@
     "inlinePlacement": "行内",
     "label": "数据库",
     "unavailable": "数据库不可用",
+    "noAccess": "无访问权限",
+    "noAccessBody": "只有能打开此视图所显示数据库的人，才能看到其中的内容。",
     "duplicating": "正在创建副本…",
     "duplicateFailed": "无法为区块创建副本",
     "turnFailed": "无法转换数据库",

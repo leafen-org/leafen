@@ -1,7 +1,7 @@
 import { useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { useOverlayLayer } from "@/lib/overlayLayer";
+import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { WarningCircleIcon } from "@/icons/leafen";
 import styles from "./TeamspaceSettings.module.css";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
@@ -41,7 +41,7 @@ export function TeamspaceArchiveConfirm({ name, onArchive, onClose }: {
 
   return createPortal(
     <div className={styles.confirmOverlay} style={{ zIndex }}>
-      <button type="button" className={styles.confirmBackdrop} tabIndex={-1} aria-label={t("common:actions.close")} onClick={() => { if (!busy) onClose(); }} />
+      <Backdrop className={styles.confirmBackdrop} onClick={() => { if (!busy) onClose(); }} />
       <div ref={dialogRef} className={styles.confirm} role="alertdialog" aria-modal="true" aria-labelledby={titleId} data-teamspace-archive-confirm>
         <span className={styles.confirmMark} aria-hidden="true"><WarningCircleIcon size="card" /></span>
         <h2 id={titleId}>{t("teamspaceDialog:archiveConfirm.title")}</h2>

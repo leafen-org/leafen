@@ -2,11 +2,12 @@ import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { PersonAvatar } from "@/components/people/PersonAvatar";
 import { UserCirclePlusIcon, X } from "@/icons/leafen";
-import { useOverlayLayer } from "@/lib/overlayLayer";
+import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import type { WorkspaceMemberDirectoryItem } from "@/workspaceMembershipWire.generated";
 import styles from "./WorkspaceGroupDetail.module.css";
 import { fieldFocusOnOpen } from "@/lib/screenKind";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
+import { ownWords } from "@/lib/textDirection";
 
 /**
  * A group window's "멤버 추가", as Notion's (seen 2026-11-09): over the
@@ -45,7 +46,7 @@ export function WorkspaceGroupAddMembers({ groupName, candidates, busy, lead, on
 
   return (
     <div className={styles.overlay} style={{ zIndex }}>
-      <button type="button" className={styles.backdrop} tabIndex={-1} aria-label={t("common:actions.close")} disabled={busy} onClick={onClose} />
+      <Backdrop className={styles.backdrop} disabled={busy} onClick={onClose} />
       <section ref={dialogRef} className={styles.addWindow} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} data-group-add-members>
         <span className={styles.addMark} aria-hidden="true"><UserCirclePlusIcon size="large" /></span>
         <h2 id={titleId}>{t("groupAddTitle", { name: groupName })}</h2>
@@ -73,7 +74,7 @@ export function WorkspaceGroupAddMembers({ groupName, candidates, busy, lead, on
               <li key={member.userId} role="option" aria-selected="false">
                 <button type="button" onClick={() => pickByPointer(member.userId)}>
                   <PersonAvatar userId={member.userId} name={member.displayName} size={20} />
-                  <span>{member.displayName}</span>
+                  <span {...ownWords()}>{member.displayName}</span>
                   <span className={styles.choiceEmail}>{member.email}</span>
                 </button>
               </li>

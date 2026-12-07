@@ -18,6 +18,8 @@
     "storeSecurity": "En säkerhetsuppdatering, Leafen {{version}}, har kommit. När den når {{store}} uppdaterar butiken den här appen.",
     "openStore": "Öppna {{store}}",
     "rolledBack": "Leafen {{version}} startade inte, så appen återgick till den tidigare versionen och data från före uppdateringen.",
+    "moveToApplications": "Leafen {{version}} har kommit. Leafen som öppnats från sin skivavbild eller från nedladdningen kan inte uppdatera sig själv: flytta den till Program och öppna den igen.",
+    "folderLocked": "Leafen {{version}} har kommit. Den här användaren kan inte ändra mappen som Leafen ligger i, så ladda ner den nya versionen och ersätt den.",
     "dismiss": "Avvisa"
   },
   "serverKeyChanged": {
@@ -103,6 +105,8 @@
     "damagedBody": "Databasen öppnas inte.",
     "diskFullTitle": "Disken är full",
     "diskFullBody": "Leafen behöver utrymme på disken där data ligger. Frigör utrymme och försök igen.",
+    "newerTitle": "En nyare version av Leafen uppdaterade data",
+    "newerBody": "Den här versionen av Leafen kan inte öppna det, så data lämnas som det är. Öppna den nyare versionen av Leafen igen eller uppdatera Leafen till den senaste versionen.",
     "failedTitle": "Leafen kunde inte starta",
     "failedBody": "Försök igen. Om det fortsätter att hända kan du spara loggen och skicka den till den som hjälper dig med Leafen.",
     "backup": "Den senaste säkerhetskopian skapades {{when}}. Om du återställer den läggs nuvarande data åt sidan till nästa säkerhetskopia, i upp till 7 dagar, så att återställningen kan ångras.",

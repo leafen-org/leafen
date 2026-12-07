@@ -27,7 +27,7 @@ import (
 func appCatalogCommand() *cobra.Command {
 	keyPath, name := "", ""
 	command := &cobra.Command{
-		Use: "catalog <folder>", Short: "Make a catalog's signed index from the entries `leafen app publish` wrote", Args: cobra.ExactArgs(1),
+		Use: "catalog <folder>", Short: "Make a catalog's signed index from the entries the app publish command wrote", Args: cobra.ExactArgs(1),
 		RunE: func(command *cobra.Command, args []string) error {
 			private, _, err := readAppKeyFile(keyPath)
 			if err != nil {
@@ -39,7 +39,7 @@ func appCatalogCommand() *cobra.Command {
 				return err
 			}
 			if len(paths) == 0 {
-				return errors.New("no apps/<id>/app.json under " + folder + " (write them with `leafen app publish`)")
+				return errors.New("no apps/<id>/app.json under " + folder + " (write them with `" + leafenCommand("app publish") + "`)")
 			}
 			sort.Strings(paths)
 			apps := make([]json.RawMessage, 0, len(paths))
@@ -99,7 +99,7 @@ func appCatalogCommand() *cobra.Command {
 			return nil
 		},
 	}
-	command.Flags().StringVar(&keyPath, "key", "", "the catalog's list key, a file `leafen app key` made")
+	command.Flags().StringVar(&keyPath, "key", "", "the catalog's list key, a `file` made by the app key command")
 	command.Flags().StringVar(&name, "name", "", "the catalog's name in its index")
 	_ = command.MarkFlagRequired("key")
 	return command

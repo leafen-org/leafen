@@ -80,6 +80,8 @@ export type EditorDatabaseAdapters = {
   structureLocked?: boolean;
   /** The page is read only because it is being suggested: its databases still take edits (InlineDatabaseBlock). */
   writableWhileSuggesting?: boolean;
+  /** Its databases shared with a reader of the page to edit on their own (a container's editableAlone) take edits, the page's lock and trash aside. */
+  sharedWritable?: boolean;
   /** The page is read only by its lock alone for someone who may edit it: its databases' own "잠금" still unlocks them (InlineDatabase). */
   lockableUnderPageLock?: boolean;
   /** The reader may comment on the page, read only or not: its databases' cells take comments then. */
@@ -264,7 +266,6 @@ export type BlockItemProps = {
   adapter: NativeEditorGraphAdapter;
   block: GraphBlock;
   depth: number;
-  selected: boolean;
   selection: EditorSelection;
   setSelection: Dispatch<SetStateAction<EditorSelection>>;
   staticReadOnlySemantics?: boolean;

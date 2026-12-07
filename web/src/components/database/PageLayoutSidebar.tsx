@@ -5,14 +5,15 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { GraphProperty } from "@/contentGraph";
 import { SidebarActionMenu } from "@/components/sidebar/SidebarActionMenu";
-import { ArrowRight, ChevronRight, DragHandleIcon, EyeClosedIcon, EyeIcon, EyeSlashIcon, PinIcon, Plus, Search, X } from "@/icons/leafen";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronRight, DragHandleIcon, EyeClosedIcon, EyeIcon, EyeSlashIcon, PinIcon, Plus, Search, X } from "@/icons/leafen";
 import { PhoneSheet, PhoneSheetGroup, PhoneSheetRow } from "@/components/shell/PhoneSheet";
 import { PAGE_LAYOUT_MAX_PINNED, type DatabasePageLayout } from "@/lib/databasePageLayout";
 import type { DatabasePropertyEditing } from "./DatabasePropertyEditPanel";
 import { PageLayoutSectionRow } from "./PageLayoutSectionRow";
 import { PropertyIcon } from "./PropertyIcon";
 import {
-  addSection, dropGroupItem, dropPinned, moduleLocation, moveModuleTo, pinProperty, propertyGroupItems, removeSection, renameSection, unpinProperty,
+  addSection, canMoveModule, dropGroupItem, dropPinned, layoutPropertyOrder, moduleLocation, moveModule, moveModuleTo, moveSection, pageLayoutId, pinProperty, propertyGroupBlocks,
+  propertyGroupItems, removeSection, renameSection, unpinProperty,
 } from "./pageLayoutModel";
 import { usePageLayoutDrag } from "./usePageLayoutDrag";
 import { canHideWhenEmpty } from "./rowPropertiesModel";
@@ -25,6 +26,12 @@ import phoneStyles from "./PhonePageLayoutBuilder.module.css";
 import popoverStyles from "./PageLayoutCardPopover.module.css";
 import { fieldFocusOnOpen } from "@/lib/screenKind";
 import { SearchClearButton } from "@/components/PageActionSearch";
+import { ownWords } from "@/lib/textDirection";
+import { keysFocusHolder } from "@/lib/lastPress";
+import { revealMovedCard } from "./pageLayoutReveal";
+
+// A list row is ringed while the keys' focus is on its name (data-keys-within).
+keysFocusHolder(moduleStyles.listMenuRow, { part: moduleStyles.listName });
 
 type Visibility = "always" | "whenEmpty" | "hidden";
 
@@ -41,14 +48,16 @@ function visibilityOf(property: GraphProperty): Visibility {
  * properties with "속성 라벨", or the property group's sections, order and
  * visibility, and "패널로 옮기기"; on a phone a tab's sheet too.
  */
-export function PageLayoutSidebar({ layout, properties, selected, editing, onLayout, onNewProperty, onSelect, phone = false, popover = false }: {
+export function PageLayoutSidebar({ layout, properties, selected, editing, onLayout, onNewProperty, onPropertyMenu, onSelect, phone = false, popover = false }: {
   layout: DatabasePageLayout;
   properties: readonly GraphProperty[];
   selected: PageLayoutSelection;
   editing?: DatabasePropertyEditing;
   onLayout(next: DatabasePageLayout): void;
   /** Asks for a new property's name and type, under the button; the title's is pinned. Where the database's properties can change. */
-  onNewProperty?(button: HTMLElement, pin: boolean): void;
+  onNewProperty?(button: HTMLElement, pin: boolean, section?: string | null): void;
+  /** Opens a property's menu under its row of the group's list (usePageLayoutMadeProperty). */
+  onPropertyMenu?(propertyId: string, row: HTMLElement): void;
   onSelect(selection: PageLayoutSelection): void;
   /**
    * In a phone's sheet, which names it: its rows in white groups under grey
@@ -68,7 +77,8 @@ export function PageLayoutSidebar({ layout, properties, selected, editing, onLay
   const [inlineMenu, setInlineMenu] = useState(false);
   const inlineButton = useRef<HTMLButtonElement>(null);
   const visibilityButton = useRef<HTMLButtonElement | null>(null);
-  const listed = properties.filter((property) => property.type !== "title");
+  // In the pages' order, as the canvas card and the page list them.
+  const listed = layoutPropertyOrder(properties);
   const matches = (property: GraphProperty) => !query.trim() || property.name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase());
   const byId = (id: string) => listed.find((property) => property.id === id);
   // What an option does: on a phone a line under its name, elsewhere its name's ⓘ, as Notion's (seen 2026-11-14).
@@ -95,12 +105,25 @@ export function PageLayoutSidebar({ layout, properties, selected, editing, onLay
       <DragHandleIcon size={size} aria-hidden="true" />
     </span>
   );
-  const propertyRow = (property: GraphProperty, action: ReactNode, drag?: { handle: ReturnType<typeof groupDrag.handle>; target: ReturnType<typeof groupDrag.target> }) => (
-    <div key={property.id} className={styles.listRow} data-layout-list-property={property.id} {...drag?.target}>
+  const propertyRow = (property: GraphProperty, action: ReactNode, drag?: { handle: ReturnType<typeof groupDrag.handle>; target: ReturnType<typeof groupDrag.target> },
+    menu = false) => (
+    <div key={property.id} className={menu && onPropertyMenu ? `${styles.listRow} ${moduleStyles.listMenuRow}` : styles.listRow}
+      data-layout-list-property={property.id} {...drag?.target} onClick={menu && onPropertyMenu ? (event) => openPropertyMenu(event, property.id) : undefined}>
       {drag ? handle(property.name, drag.handle) : null}
-      <PropertyIcon property={property} size="regular" /><span>{property.name}</span>{action}
+      <PropertyIcon property={property} size="regular" />
+      {menu && onPropertyMenu ? (
+        <button type="button" className={moduleStyles.listName} aria-haspopup="menu" data-layout-list-property-name {...ownWords()}>{property.name}</button>
+      ) : <span {...ownWords()}>{property.name}</span>}{action}
     </div>
   );
+  // A row of the group's or the title's lists opens its property's menu, its eye, pin and "⠿" keeping their own
+  // presses; the name takes the focus, which the menu's keys pass through, as a page's property name does.
+  const openPropertyMenu = (event: MouseEvent<HTMLElement>, propertyId: string) => {
+    const control = event.target instanceof Element ? event.target.closest("button, [role='button']") : null;
+    if (control && !control.matches("[data-layout-list-property-name]")) return;
+    event.currentTarget.querySelector<HTMLElement>("[data-layout-list-property-name]")?.focus({ preventScroll: true });
+    onPropertyMenu?.(propertyId, event.currentTarget);
+  };
   const searchClass = popover ? popoverStyles.searchInput : phone ? phoneStyles.search : styles.search;
   const searchField = (
     <input ref={searchRef} className={searchClass} value={query} placeholder={t("searchProperties")}
@@ -130,7 +153,7 @@ export function PageLayoutSidebar({ layout, properties, selected, editing, onLay
         {group("pinned", <>{pinned.filter(matches).map((property) => propertyRow(property, (
           <button type="button" aria-label={t("unpin", { name: property.name })} aria-pressed="true"
             onClick={() => onLayout(unpinProperty(layout, property.id))}><PinIcon size="small" weight="fill" aria-hidden="true" /></button>
-        ), { handle: pinnedDrag.handle(layout.heading.pinned.indexOf(property.id)), target: pinnedDrag.target(layout.heading.pinned.indexOf(property.id)) }))}
+        ), { handle: pinnedDrag.handle(layout.heading.pinned.indexOf(property.id)), target: pinnedDrag.target(layout.heading.pinned.indexOf(property.id)) }, true))}
         {onNewProperty && pinned.length < PAGE_LAYOUT_MAX_PINNED ? (
           <button type="button" className={styles.textButton} onClick={(event) => onNewProperty(event.currentTarget, true)} data-layout-new-property-button>
             <Plus size="small" aria-hidden="true" />{t("rowProperties:addProperty")}
@@ -141,7 +164,7 @@ export function PageLayoutSidebar({ layout, properties, selected, editing, onLay
           <button type="button" aria-label={t("pin", { name: property.name })} aria-pressed="false" disabled={pinned.length >= PAGE_LAYOUT_MAX_PINNED}
             title={pinned.length >= PAGE_LAYOUT_MAX_PINNED ? t("pinnedFull", { count: PAGE_LAYOUT_MAX_PINNED, max: PAGE_LAYOUT_MAX_PINNED }) : undefined}
             onClick={() => onLayout(pinProperty(layout, property.id))}><PinIcon size="small" aria-hidden="true" /></button>
-        ))))}
+        ), undefined, true)))}
         <div className={labelClass}>{t("options")}</div>
         {group("options", switchRow(t("propertyLabels"), layout.heading.labels, (labels) => onLayout({ ...layout, heading: { ...layout.heading, labels } }), "labels"))}
       </div>
@@ -177,10 +200,17 @@ export function PageLayoutSidebar({ layout, properties, selected, editing, onLay
     const ids = listed.map((property) => property.id);
     const items = propertyGroupItems(layout, ids);
     const visibility = visibilityFor ? listed.find((property) => property.id === visibilityFor.id) : undefined;
+    // A phone sheet's section moves, each where a section is that way.
+    const moves = (id: string) => {
+      const [up, down] = [moveSection(items, id, -1), moveSection(items, id, 1)];
+      return { up: up ? () => onLayout({ ...layout, propertyGroup: up }) : undefined, down: down ? () => onLayout({ ...layout, propertyGroup: down }) : undefined };
+    };
+    // Beside the card its moves are the card menu's rows, as Notion's (seen 2026-12-06 at 1440).
+    const moveClass = popover ? popoverStyles.action : styles.textButton;
     const newSection = (event: MouseEvent<HTMLElement>) => {
-      const next = addSection(layout, ids, t("newSection"));
-      onLayout(next);
-      setRenaming(next.propertyGroup[0].kind === "section" ? { id: next.propertyGroup[0].id, returnTo: event.currentTarget } : null);
+      const id = pageLayoutId("section");
+      onLayout(addSection(layout, ids, { id, name: t("newSection") }, phone));
+      setRenaming({ id, returnTo: event.currentTarget });
     };
     return (
       <div className={sideClass} data-layout-side="properties">
@@ -191,45 +221,62 @@ export function PageLayoutSidebar({ layout, properties, selected, editing, onLay
           </div>
         )}
         {group("search", search)}
-        {group("items", <>{items.map((item, index) => {
-          if (item.kind === "section") {
-            return <PageLayoutSectionRow key={item.id} name={item.name} label={item.name || t("newSection")} renaming={renaming?.id === item.id ? renaming : null}
-              phone={phone} handle={handle(item.name || t("newSection"), groupDrag.handle(index), "small")} target={groupDrag.target(index)}
-              data={{ "data-layout-list-section": item.id }} onRenameOpen={(returnTo) => setRenaming({ id: item.id, returnTo })}
-              onRenameClose={() => setRenaming(null)} onRename={(name) => onLayout(renameSection(layout, item.id, name))}
-              onRemove={() => onLayout(removeSection(layout, item.id))} />;
-          }
-          const property = byId(item.propertyId);
-          if (!property || !matches(property)) return null;
-          const shown = visibilityOf(property);
-          return propertyRow(property, <>
-            {editing ? (
-              <button type="button" aria-label={t("rowProperties:propertyVisibility")} aria-haspopup="menu"
-                onClick={(event) => { visibilityButton.current = event.currentTarget; setVisibilityFor({ id: property.id, button: event.currentTarget }); }}
-                data-layout-visibility={shown}>
-                {/* The sheet's own marks, as Notion's (seen 2026-10-25): an eye, an outlined slash, a shut eye. */}
-                {shown === "always" ? <EyeIcon size="small" aria-hidden="true" /> : shown === "whenEmpty"
-                  ? <EyeSlashIcon size="small" weight="regular" aria-hidden="true" /> : <EyeClosedIcon size="small" aria-hidden="true" />}
-              </button>
-            ) : null}
-          </>, { handle: groupDrag.handle(index), target: groupDrag.target(index) });
+        {propertyGroupBlocks(items).map((block) => {
+          const section = block.section;
+          const head = section ? (
+            <PageLayoutSectionRow key={section.id} name={section.name} label={section.name || t("newSection")} renaming={renaming?.id === section.id ? renaming : null}
+              phone={phone} handle={handle(section.name || t("newSection"), groupDrag.handle(block.at), "small")} target={groupDrag.target(block.at)}
+              data={{ "data-layout-list-section": section.id }} onRenameOpen={(returnTo) => setRenaming({ id: section.id, returnTo })}
+              onRenameClose={() => setRenaming(null)} onRename={(name) => onLayout(renameSection(layout, section.id, name))}
+              onRemove={() => onLayout(removeSection(layout, section.id))} onMove={phone ? moves(section.id) : undefined} />
+          ) : null;
+          const rows = <>{block.rows.map(({ item, index }) => {
+            const property = byId(item.propertyId);
+            if (!property || !matches(property)) return null;
+            const shown = visibilityOf(property);
+            return propertyRow(property, <>
+              {editing ? (
+                <button type="button" aria-label={t("rowProperties:propertyVisibility")} aria-haspopup="menu"
+                  onClick={(event) => { visibilityButton.current = event.currentTarget; setVisibilityFor({ id: property.id, button: event.currentTarget }); }}
+                  data-layout-visibility={shown}>
+                  {/* The sheet's own marks, as Notion's (seen 2026-10-25): an eye, an outlined slash, a shut eye. */}
+                  {shown === "always" ? <EyeIcon size="small" aria-hidden="true" /> : shown === "whenEmpty"
+                    ? <EyeSlashIcon size="small" weight="regular" aria-hidden="true" /> : <EyeClosedIcon size="small" aria-hidden="true" />}
+                </button>
+              ) : null}
+            </>, { handle: groupDrag.handle(index), target: groupDrag.target(index) }, true);
+          })}
+          {onNewProperty ? (
+            <button type="button" className={styles.textButton} onClick={(event) => onNewProperty(event.currentTarget, false, section?.id ?? null)}
+              data-layout-new-property-button>
+              <Plus size="small" aria-hidden="true" />{t("rowProperties:addProperty")}
+            </button>
+          ) : null}</>;
+          // A phone's section names its white group from over it; elsewhere it heads its part of the list.
+          return phone ? <Fragment key={section?.id ?? "rows"}>{head}{group(`rows-${section?.id ?? ""}`, rows)}</Fragment>
+            : <div key={section?.id ?? "rows"} className={popover ? popoverStyles.groupBlock : undefined} data-layout-group-block>{head}{rows}</div>;
         })}
-        {onNewProperty ? (
-          <button type="button" className={styles.textButton} onClick={(event) => onNewProperty(event.currentTarget, false)} data-layout-new-property-button>
-            <Plus size="small" aria-hidden="true" />{t("rowProperties:addProperty")}
-          </button>
-        ) : null}</>)}
         {phone ? group("section", (
           <button type="button" className={styles.textButton} onClick={newSection} data-layout-add-section>
             <Plus size="small" aria-hidden="true" />{t("addSection")}
           </button>
         )) : <div className={popover ? popoverStyles.divider : styles.divider} />}
-        {group("move", (
-          <button type="button" className={styles.textButton} data-layout-move-group
-            onClick={() => onLayout(moveModuleTo(layout, selected, groupModule.place === "page" ? "panel" : "page"))}>
-            <ArrowRight size="small" aria-hidden="true" />{t(groupModule.place === "page" ? "moveToPanel" : "moveToPage")}
+        {/* Its moves among the cards, those it can make, over "패널로 옮기기"; each closes the sheet or menu, the card no longer
+            chosen, as Notion's (seen 2026-12-06 on the A90's Chrome at 411 and in Chrome at 1440, to the panel too). */}
+        {group("move", <>
+          {([-1, 1] as const).map((step) => canMoveModule(layout, selected, step) ? (
+            <button key={step} type="button" className={moveClass} data-layout-module-action={step < 0 ? "up" : "down"}
+              onClick={() => { onLayout(moveModule(layout, selected, step)); onSelect(null); if (!phone) revealMovedCard(selected); }}>
+              {step < 0 ? <ArrowUp size="small" aria-hidden="true" /> : <ArrowDown size="small" aria-hidden="true" />}{t(step < 0 ? "moveUp" : "moveDown")}
+            </button>
+          ) : null)}
+          <button type="button" className={moveClass} data-layout-move-group
+            onClick={() => { onLayout(moveModuleTo(layout, selected, groupModule.place === "page" ? "panel" : "page")); onSelect(null); }}>
+            {/* Toward where it goes: → to the panel, ← back to the page, as a card's menu (Notion's, seen 2026-12-06 at 1440 and on the A90's Chrome at 411). */}
+            {groupModule.place === "page" ? <ArrowRight size="small" aria-hidden="true" /> : <ArrowLeft size="small" aria-hidden="true" />}
+            {t(groupModule.place === "page" ? "moveToPanel" : "moveToPage")}
           </button>
-        ))}
+        </>)}
         {visibility && editing ? (() => {
           const choose = (value: Visibility) => {
             editing.onCommitProperties([{ ...visibility, config: { ...visibility.config, hideInPagePanel: value === "hidden", hideWhenEmpty: value === "whenEmpty" } }]);
@@ -254,7 +301,7 @@ export function PageLayoutSidebar({ layout, properties, selected, editing, onLay
               </PhoneSheetGroup>
             </PhoneSheet>
           ) : createPortal(
-            <SidebarActionMenu button={visibilityButton} label={t("rowProperties:propertyVisibility")} width={200} backdropLabel={t("close")}
+            <SidebarActionMenu button={visibilityButton} label={t("rowProperties:propertyVisibility")} width={200}
               close={() => setVisibilityFor(null)} rows={choices.map((value) => ({
                 key: value, checked: visibilityOf(visibility) === value, label: label(value), run: () => choose(value),
               }))} />, document.body);
@@ -284,7 +331,7 @@ export function PageLayoutSidebar({ layout, properties, selected, editing, onLay
         <span className={styles.optionValue}>{t(layout.options.inlineComments === "minimal" ? "inlineMinimal" : "inlineDefault")}<ChevronRight size="tiny" aria-hidden="true" /></span>
       </button>
       {inlineMenu ? createPortal(
-        <SidebarActionMenu button={inlineButton} label={t("inlineComments")} width={180} backdropLabel={t("close")} close={() => setInlineMenu(false)}
+        <SidebarActionMenu button={inlineButton} label={t("inlineComments")} width={180} close={() => setInlineMenu(false)}
           rows={(["default", "minimal"] as const).map((value) => ({
             key: value, label: t(value === "minimal" ? "inlineMinimal" : "inlineDefault"), checked: layout.options.inlineComments === value,
             run: () => { onLayout({ ...layout, options: { ...layout.options, inlineComments: value } }); setInlineMenu(false); },

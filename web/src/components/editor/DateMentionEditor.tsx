@@ -18,6 +18,7 @@ import { useWeekStartDay } from "@/lib/displayPreferences";
 import { DATE_MENTION_FORMATS, DATE_MENTION_TIME_FORMATS, safeDateMentionFormat, safeDateMentionTimeFormat } from "./dateMentions";
 import { localIsoDate } from "./mentionCalendarModel";
 import styles from "./DateMentionEditor.module.css";
+import { Backdrop } from "@/lib/overlayLayer";
 
 export type DateMentionTarget = {
   ordinal: number;
@@ -290,8 +291,7 @@ export function DateMentionEditor({
   if (touch) return <DateEditorSheet label={t("blockItem:dateMention.editor")} onClose={onClose}>{parts}</DateEditorSheet>;
   return (
     <>
-      <button type="button" className={styles.backdrop} style={popoverBackdropStyle(place)} tabIndex={-1}
-        aria-label={t("blockItem:dateMention.close")} />
+      <Backdrop under="menu" className={styles.backdrop} style={popoverBackdropStyle(place)} />
       <div ref={panelRef} className={styles.panel} style={popoverPlacementStyle(place)} {...dialogProps} data-date-mention-editor>
         {parts}
       </div>

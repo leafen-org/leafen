@@ -39,9 +39,9 @@ export function RemoteAddressOwnWay({ session, reach, workspaceId, screen = fals
   const { t } = useTranslation(["serverConsole", "workspaceSettingsDialog"]);
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
-  const closed = reach.situation === "closed";
+  const closed = reach.way === "closed";
   // A company's server that could use Tailscale is offered its own address first.
-  const company = reach.situation === "ok" && reach.company === true;
+  const company = reach.way === "company";
   // The words are copied for the person's outside agent.
   async function handToAgent() {
     setBusy(true);

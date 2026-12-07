@@ -2,7 +2,7 @@ import type { GraphRow } from "@/contentGraphWire.generated";
 import type { DatabaseRowPageSnapshot } from "@/databaseRowPageWire.generated";
 import { type EditedFootActivity, type PageLastEditVia, pageEditedActivity } from "@/lib/pageEditedActivity";
 import { rowMenuDocumentStats } from "@/lib/rowMenuDocumentStats";
-import { openPageBodyStats } from "@/lib/pageBodyStats";
+import { openPageBodyReads, type PageBodyReads } from "@/lib/pageBodyStats";
 
 // A value or line's own text, where it has one.
 function ownText(value: unknown): string {
@@ -14,26 +14,37 @@ function ownText(value: unknown): string {
 
 export type RowMenuFoot = {
   at: string; counts?: string; words?: string;
+  /** The body whose words the menu counts as it shows, named by `label` (an open row page's "…"; DatabaseRowMenu). */
+  body?: RowPageBodyWords;
   /** Who edited last, named on a line of their own, and the activity panel beside the foot (an open row page's "…"). */
   name?: string; editorId?: string | null; activity?: EditedFootActivity;
   /** The connection the last edit came through (usePageLastEditVia). */
   via?: PageLastEditVia;
 };
 
+/** A row page's body to count, read only as its menu shows (usePageBodyWords), and the words naming its count. */
+export type RowPageBodyWords = { of: string; read: () => PageBodyReads; label: (count: number) => string };
+
 /**
  * The foot of an open row page's "…", as Notion's (seen 2026-10-11): its
  * body's words when it has any — "Count probe" with "ab cd" and "ef  gh"
  * shows "4개의 단어", the title not counted — then when it was last edited.
  * Since 2026-10-20 Notion names the last editor there with their face, as the
- * page's own "…" does, and shows the page's activity beside the foot.
+ * page's own "…" does, and shows the page's activity beside the foot. Its
+ * words are counted by the menu as it shows, as a page's "…" counts them: a
+ * row page's 30,000 lines were read and counted each time the menu was drawn,
+ * the one drawn ahead as the page opened too (2026-12-06).
  */
 export function rowPageMenuFoot(snapshot: DatabaseRowPageSnapshot, words: (count: number) => string, currentUserId: string): RowMenuFoot {
-  // Its body as open on the screen, as typed there (pageBodyStats.ts); its body as read, before it opens.
-  const stats = openPageBodyStats(snapshot.row.id)
-    ?? rowMenuDocumentStats(snapshot.body.map((block) => ownText(block.content)), snapshot.body.length);
   const activity = pageEditedActivity(snapshot.row, currentUserId);
-  return { at: snapshot.row.updatedAt, ...(stats.words > 0 ? { words: words(stats.words) } : {}),
+  return { at: snapshot.row.updatedAt, body: { of: snapshot.row.id, read: () => rowPageBodyReads(snapshot), label: words },
     name: activity.editor.name, editorId: activity.editor.id, activity };
+}
+
+// Its body as open on the screen, as typed there (pageBodyStats.ts); its body as read, before it opens.
+function rowPageBodyReads(snapshot: DatabaseRowPageSnapshot): PageBodyReads {
+  return openPageBodyReads(snapshot.row.id)
+    ?? { blocks: snapshot.body.length, reads: snapshot.body.map((block) => () => [ownText(block.content)]) };
 }
 
 /**

@@ -5,7 +5,6 @@ import (
 	"errors"
 	"net/http"
 	"strings"
-	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -210,17 +209,17 @@ func disableAdministratorWorkspacePublic(event *core.RequestEvent) error {
 		return nil
 	}
 	kind, itemID := strings.TrimSpace(event.Request.PathValue("kind")), strings.TrimSpace(event.Request.PathValue("itemId"))
-	var pageID, title string
+	var pageID, databaseID, title string
 	err := event.App.DB().NewQuery(`
-		SELECT [[item]].[[page_id]], COALESCE([[page]].[[title]], '') AS [[title]] FROM (
-			SELECT [[root_page_id]] AS [[page_id]] FROM {{leafen_public_sites}}
+		SELECT [[item]].[[page_id]], [[item]].[[database_id]], COALESCE([[page]].[[title]], '') AS [[title]] FROM (
+			SELECT [[root_page_id]] AS [[page_id]], [[root_container_id]] AS [[database_id]] FROM {{leafen_public_sites}}
 				WHERE {:kind} = 'site' AND [[id]] = {:id} AND [[workspace_id]] = {:workspaceId} AND [[published]] = 1
-			UNION ALL SELECT [[root_page_id]] FROM {{leafen_public_share_links}}
+			UNION ALL SELECT [[root_page_id]], [[root_container_id]] FROM {{leafen_public_share_links}}
 				WHERE {:kind} = 'link' AND [[id]] = {:id} AND [[workspace_id]] = {:workspaceId} AND [[web_enabled]] = 1
-			UNION ALL SELECT [[page_id]] FROM {{leafen_form_links}}
+			UNION ALL SELECT [[page_id]], '' FROM {{leafen_form_links}}
 				WHERE {:kind} = 'form' AND [[id]] = {:id} AND [[workspace_id]] = {:workspaceId} AND [[enabled]] = 1
 		) [[item]] LEFT JOIN {{leafen_pages}} [[page]] ON [[page]].[[id]] = [[item]].[[page_id]] LIMIT 1
-	`).Bind(dbx.Params{"kind": kind, "id": itemID, "workspaceId": workspace.ID}).Row(&pageID, &title)
+	`).Bind(dbx.Params{"kind": kind, "id": itemID, "workspaceId": workspace.ID}).Row(&pageID, &databaseID, &title)
 	if errors.Is(err, sql.ErrNoRows) {
 		return apiError(event, http.StatusNotFound, errorCodePublicContentNotFound, "Public page not found.")
 	}
@@ -234,11 +233,9 @@ func disableAdministratorWorkspacePublic(event *core.RequestEvent) error {
 		return askErr
 	}
 	if kind == administratorPublicForm {
-		_, err = event.App.DB().NewQuery(`
-			UPDATE {{leafen_form_links}} SET [[audience]] = {:none}, [[enabled]] = 0, [[updated_at]] = {:now}
-			WHERE [[id]] = {:id} AND [[workspace_id]] = {:workspaceId}
-		`).Bind(dbx.Params{"none": formAudienceNone, "now": time.Now().UTC().Format(time.RFC3339Nano),
-			"id": itemID, "workspaceId": workspace.ID}).Execute()
+		err = closeFormAsOwner(event.App, workspace, itemID)
+	} else if databaseID != "" {
+		err = unpublishDatabaseAsOwner(event.App, workspace.PersonID, pageID, databaseID)
 	} else {
 		err = turnOffPublicAsOwner(event, workspace, pageID, kind)
 	}
@@ -251,6 +248,20 @@ func disableAdministratorWorkspacePublic(event *core.RequestEvent) error {
 		return administratorContentError(event, err, "record")
 	}
 	return event.JSON(http.StatusOK, administratorWorkspaceActionResult{Status: "disabled"})
+}
+
+// closeFormAsOwner closes a form as the workspace's owner would in its share
+// menu, the way a site or a link is turned off (turnOffPublicAsOwner): its
+// organization's audit log keeps it as any other closed form
+// (setFormAudience), the administrator's own log naming who asked.
+func closeFormAsOwner(app core.App, workspace administratorContentWorkspace, linkID string) error {
+	return app.RunInTransaction(func(txApp core.App) error {
+		link, err := loadStoredFormLinkByID(txApp, workspace.ID, linkID)
+		if err != nil {
+			return err
+		}
+		return setFormAudience(txApp, link, link.TokenDigest, formAudienceNone, workspace.PersonID)
+	})
 }
 
 // turnOffPublicAsOwner takes a page's site down or turns its link off as the

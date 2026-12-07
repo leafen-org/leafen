@@ -63,6 +63,8 @@ type workspaceSearchFilter struct {
 	// verified.
 	Content string
 	Sort    string
+	// withoutTemplates finds no template: an agent's answer lists none.
+	withoutTemplates bool
 }
 
 func parseWorkspaceSearchFilter(values url.Values) (workspaceSearchFilter, error) {
@@ -129,14 +131,14 @@ func parseWorkspaceSearchFilter(values url.Values) (workspaceSearchFilter, error
 		return workspaceSearchInstant(name, raw)
 	}
 	var err error
-	if filter.CreatedBy, err = list("createdBy"); err != nil {
-		return workspaceSearchFilter{}, err
-	}
-	if filter.Teamspaces, err = list("teamspace"); err != nil {
-		return workspaceSearchFilter{}, err
-	}
-	if filter.In, err = list("in"); err != nil {
-		return workspaceSearchFilter{}, err
+	// A data source's items alone are a database page's piece's menu (TopBarCrumbRows.tsx).
+	for _, named := range []struct {
+		name string
+		into *[]string
+	}{{"createdBy", &filter.CreatedBy}, {"teamspace", &filter.Teamspaces}, {"in", &filter.In}, {"dataSource", &filter.DataSources}} {
+		if *named.into, err = list(named.name); err != nil {
+			return workspaceSearchFilter{}, err
+		}
 	}
 	if filter.After, err = instant("after"); err != nil {
 		return workspaceSearchFilter{}, err
@@ -240,6 +242,7 @@ type workspaceSearchCandidateFacts struct {
 	// DataSourceID and Archived are a database item's own.
 	DataSourceID string `db:"data_source_id"`
 	Archived     string `db:"archived"`
+	Template     bool   `db:"template"`
 	created      int64
 	updated      int64
 }
@@ -283,7 +286,7 @@ func applyWorkspaceSearchFilter(
 	kept := make([]workspaceSearchCandidate, 0, len(candidates))
 	for _, candidate := range candidates {
 		fact, found := facts[candidate.PageID]
-		if !found || !content[candidate.PageID] {
+		if !found || !content[candidate.PageID] || filter.withoutTemplates && fact.Template {
 			continue
 		}
 		if len(filter.CreatedBy) > 0 && !slices.Contains(filter.CreatedBy, fact.CreatedBy) {
@@ -336,8 +339,8 @@ func workspaceSearchWithin(after, before, at int64) bool {
 
 // loadWorkspaceSearchCandidateFacts reads who made and last edited each
 // candidate — a kept maker or editor as its page reads them
-// (database_row_kept_authors.go) — where it is and when it was created and
-// last edited.
+// (database_row_kept_authors.go) — where it is, when it was created and
+// last edited, and whether it is a template.
 func loadWorkspaceSearchCandidateFacts(app core.App, ids []string) (map[string]workspaceSearchCandidateFacts, error) {
 	encoded, err := json.Marshal(ids)
 	if err != nil {
@@ -348,7 +351,7 @@ func loadWorkspaceSearchCandidateFacts(app core.App, ids []string) (map[string]w
 		SELECT [[page]].[[id]], ` + keptCreatedBySQL("[[page]].[[id]]", "[[page]]") + ` AS [[created_by]],
 			` + keptLastEditedBySQL("[[page]].[[id]]", keptPageUpdatedSQL("[[page]]"), "[[page]]") + ` AS [[last_edited_by]],
 			[[page]].[[teamspace_id]], [[page]].[[created]], [[page]].[[updated]],
-			[[page]].[[id]] AS [[anchor]], '' AS [[data_source_id]], '' AS [[archived]]
+			[[page]].[[id]] AS [[anchor]], '' AS [[data_source_id]], '' AS [[archived]], [[page]].[[database_template]] AS [[template]]
 		FROM {{leafen_pages}} [[page]] WHERE [[page]].[[id]] IN (SELECT [[value]] FROM json_each({:ids}))
 	`).Bind(dbx.Params{"ids": string(encoded)}).All(&pages); err != nil {
 		return nil, err
@@ -404,7 +407,9 @@ func workspaceSearchSortScores(app core.App, filter workspaceSearchFilter, candi
 	scored := make([]workspaceSearchCandidate, 0, len(candidates))
 	for _, candidate := range candidates {
 		fact, found := facts[candidate.PageID]
-		if !found || filter.TitleOnly && !workspaceSearchTitleOnlyTier(candidate.Score) {
+		// Another source's are left out before they are ranked, not read through after.
+		if !found || filter.TitleOnly && !workspaceSearchTitleOnlyTier(candidate.Score) ||
+			len(filter.DataSources) > 0 && !slices.Contains(filter.DataSources, fact.DataSourceID) {
 			continue
 		}
 		switch filter.Sort {

@@ -50,7 +50,7 @@ func addPageSharesToTeamspace(txApp core.App, authority teamspaceAuthority, page
 			UNION ALL
 			SELECT 'user',[[account_email]].[[user_id]],MIN([[permission]].[[created_at]]) FROM {{leafen_page_permissions}} [[permission]]
 			JOIN {{leafen_account_emails}} [[account_email]] ON [[account_email]].[[email]]=lower(trim([[permission]].[[principal_id]]))
-				AND ` + provenAccountEmailSQL("[[account_email]].") + `
+				AND ` + provenAccountEmailInSQL("[[account_email]].", "[[permission]].[[workspace_id]]") + `
 			WHERE [[permission]].[[workspace_id]]={:workspaceId} AND [[permission]].[[page_id]] IN (` + pages + `)
 				AND [[permission]].[[principal_type]]='email'
 			GROUP BY [[account_email]].[[user_id]]

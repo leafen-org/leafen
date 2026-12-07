@@ -71,7 +71,18 @@
     },
     "chooseEachTime": "દર વખતે પૂછો",
     "noColor": "કોઈ રંગ નથી",
-    "colorChoicesLabel": "{{name}} આઇકનના રંગો"
+    "colorChoicesLabel": "{{name}} આઇકનના રંગો",
+    "groupsLabel": "આઇકન જૂથો",
+    "groups": {
+      "people": "લોકો",
+      "nature": "પ્રાણીઓ અને પ્રકૃતિ",
+      "food": "ખોરાક અને પીણાં",
+      "activity": "પ્રવૃત્તિ",
+      "travel": "મુસાફરી અને સ્થળો",
+      "objects": "વસ્તુઓ",
+      "shapes": "તીરો અને આકારો",
+      "symbols": "પ્રતીકો અને નિયંત્રણો"
+    }
   },
   "custom": {
     "uploadFailed": "તે છબી અપલોડ કરી શકાઈ નહીં",
@@ -107,5 +118,8 @@
   },
   "pageIconCard": {
     "title": "પેજ આઇકન"
+  },
+  "propertyIconCard": {
+    "title": "આઇકન"
   }
 }

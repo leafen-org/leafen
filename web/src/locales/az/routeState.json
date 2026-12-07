@@ -16,6 +16,7 @@
   "noAccessAccount": "<name>{{account}}</name> kimi daxil olmusunuz",
   "noAccessAddAccount": "Hesab əlavə et",
   "requestAccess": "Giriş tələb et",
+  "noAccessInviteHint": "Qonaq dəvət linkindən gəlmisiniz? O, yalnız tam şəkildə açılır: “#invitation=” hissəsindən başlayaraq hamısını açın və ya linki yenidən istəyin.",
   "accessRequestSentTitle": "Sorğu göndərildi!",
   "accessRequestSentBody": "Giriş sorğunuz təsdiqləndikdən sonra bildiriş alacaqsınız.",
   "noAccessBackToContent": "Məzmunuma qayıt",

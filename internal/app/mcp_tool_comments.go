@@ -104,7 +104,7 @@ type notionMCPGetCommentsOutput struct {
 // (mcpInlineMarkdownSpans).
 type notionMCPCreateCommentOutput struct {
 	Result   notionMCPCreateCommentResult `json:"result"`
-	Warnings []mcpMarkdownWarning         `json:"warnings,omitempty" jsonschema:"What reading the markdown changed or kept as text, as notion-update-page says it of a page's (markdown_parser_warning, its category the kind)"`
+	Warnings []mcpMarkdownWarning         `json:"warnings,omitempty" jsonschema:"What reading the markdown changed or kept as text, as notion-update-page says it of a page's (markdown_parser_warning, its category the kind); and the people it newly mentioned who can't open the page, so get no notice (mention_not_notified)"`
 }
 
 type notionMCPCreateCommentResult struct {
@@ -135,7 +135,7 @@ func registerMCPCommentTools(
 	})
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "notion-create-comment", Title: "Create Leafen comment",
-		Description: "Add a comment, as Notion's create-comment does: given the page alone, as a thread of its own in the page's discussion, as the page's comment box starts one; with selection_with_ellipsis — looked for in the page as notion-fetch writes it, else among its words —, on the words it names within one block, or on the block where the match starts when it runs past that block; with discussion_id or reply_to_comment_id, as a reply in that discussion — the page's own discussion takes it as a new thread — or to that comment, wherever it is. markdown is inline Notion-flavored Markdown, read as a page's text is: marks, links, $math$, <mention url=\"…\" /> and <date start=\"…\" />; a file made by notion-create-file-upload or notion-create-attachment is attached by its suggested_markdown, at most three: the tag leaves the text, the words around it kept. rich_text takes text, equations and mentions of users, pages, databases, dates and custom emoji.",
+		Description: "Add a comment, as Notion's create-comment does: given the page alone, as a thread of its own in the page's discussion, as the page's comment box starts one; with selection_with_ellipsis — looked for in the page as notion-fetch writes it, else among its words —, on the words it names within one block, or on the block where the match starts when it runs past that block; with discussion_id or reply_to_comment_id, as a reply in that discussion — the page's own discussion takes it as a new thread — or to that comment, wherever it is. markdown is inline Notion-flavored Markdown, read as a page's text is: marks, links, $math$, <mention url=\"…\" /> and <date start=\"…\" />; a file made by notion-create-file-upload or notion-create-attachment is attached by its suggested_markdown, or the same tag with a name inside (<file source=\"file-upload://…\">name</file>), at most three: the tag leaves the text, the words around it kept. rich_text takes text, equations and mentions of users, pages, databases, dates and custom emoji.",
 	}, func(ctx context.Context, request *mcp.CallToolRequest, input notionMCPCreateCommentInput) (*mcp.CallToolResult, notionMCPCreateCommentOutput, error) {
 		result, output, err := createMCPComment(ctx, request, app, input)
 		return result, output, mcpNamedRefusal(ctx, app, err, mcpPage(input.PageID))
@@ -438,7 +438,7 @@ func createMCPComment(
 	return nil, notionMCPCreateCommentOutput{Result: notionMCPCreateCommentResult{
 		Status: "success", ID: mcpCommentID(app, response.Comment.WorkspaceID, response.Comment.ID),
 		DiscussionID: mcpDiscussionKey(app, response.Comment.WorkspaceID, rootID),
-	}, Warnings: said.answer()}, nil
+	}, Warnings: append(said.answer(), mcpUnnotifiedMentionWarnings(app, authority, mcpCommentPageOf(target), commentMentionedPeople(body))...)}, nil
 }
 
 func mcpCommentMutationIDs(authority mcpAuthority) (string, string) {

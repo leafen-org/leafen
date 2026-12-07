@@ -129,8 +129,12 @@
     "repliesAndMentions": "जवाफ र @मेन्सन",
     "allUpdates": "सबै अपडेट",
     "shortAll": "टिप्पणी",
+    "shortAllUpdates": "सबै",
     "shortMentions": "मेन्सन",
     "allUpdatesHint": "सबै टिप्पणी र प्रोपर्टी परिवर्तन",
+    "importantUpdates": "महत्त्वपूर्ण अपडेट",
+    "shortImportant": "महत्त्वपूर्ण",
+    "importantUpdatesHint": "सबै टिप्पणी र स्थिति, जिम्मेवार व्यक्ति वा म्याद मितिका परिवर्तन",
     "loadFailed": "लोड गर्न सकिएन"
   },
   "moveConfirm": {

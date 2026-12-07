@@ -19,6 +19,7 @@ import people from "./WorkspaceGroupDetail.module.css";
 import groupStyles from "./WorkspaceGroups.module.css";
 import { styles } from "./workspaceSettingsOverviewStyles";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
+import { ownWords } from "@/lib/textDirection";
 
 /**
  * The organization's groups, as 사람 → 그룹's list: what they are for — and
@@ -66,7 +67,7 @@ export function WorkspaceOrganizationGroups({
             <li key={`${group.managedBy}:${group.id}`} className={groupStyles.row} data-organization-group={group.id}>
               <button type="button" className={groupStyles.rowButton} aria-haspopup="dialog" onClick={() => setOpenId(group.id)}>
                 <span className={groupStyles.rowIcon} aria-hidden="true"><GroupPeopleIcon size="regular" /></span>
-                <span className={groupStyles.rowName}>{group.name}</span>
+                <span className={groupStyles.rowName} {...ownWords()}>{group.name}</span>
                 <span className={groupStyles.rowMeta}>
                   {[group.managedBy === "scim" ? "SCIM" : "", t("groupMemberCount", { count: group.memberCount })].filter(Boolean).join(" · ")}
                 </span>
@@ -234,7 +235,7 @@ function GroupDialog({ group, members, canManage, disabled, mutate, onClose }: {
         </div>
       </div>
       {menuFor && menuMember ? (
-        <SidebarActionMenu button={menuButton} backdropLabel={t("common:actions.close")} width={248} gap={0} pastWindow
+        <SidebarActionMenu button={menuButton} width={248} gap={0} pastWindow
           label={t("groupMemberActions", { name: menuMember.displayName || menuMember.email })} close={() => setMenuFor(null)}
           rows={[{ key: "remove", label: t("groupRemoveMember"), icon: <Trash size="regular" aria-hidden="true" />,
             run: () => {

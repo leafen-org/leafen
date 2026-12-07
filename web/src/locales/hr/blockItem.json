@@ -382,6 +382,8 @@
     "inlinePlacement": "u tekstu",
     "label": "Baza podataka",
     "unavailable": "Baza podataka nije dostupna",
+    "noAccess": "Nema pristupa",
+    "noAccessBody": "Samo ljudi koji mogu otvoriti bazu podataka koju prikazuje ovaj prikaz mogu vidjeti što ona sadrži.",
     "duplicating": "Dupliciranje…",
     "duplicateFailed": "Nije moguće duplicirati blokove",
     "turnFailed": "Nije moguće pretvoriti bazu podataka",

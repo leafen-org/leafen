@@ -4,7 +4,7 @@
   "addPageToTeamspace": "{{name}} ішіне қосу",
   "teamspaces": "Командалық кеңістіктер",
   "browseTeamspaces": "Қосымша",
-  "browseTeamspacesLabel": "Басқа топ кеңістіктері",
+  "browseTeamspacesLabel": "Басқа командалық кеңістіктер",
   "manageTeamspace": "Командалық кеңістіктің параметрлері мен мүшелері…",
   "teamspacePages": "{{name}} беттері",
   "closeSidebar": "Бүйір панелін жабу",
@@ -240,7 +240,7 @@
     "open": "Ашу"
   },
   "searchSections": "Бөлімдерді іздеу…",
-  "allTeamspaces": "Барлық топ кеңістіктері",
+  "allTeamspaces": "Барлық командалық кеңістіктер",
   "searchTeamspaces": "Командалық кеңістіктерді іздеу…",
   "sectionGroupPages": "Беттер",
   "sectionGroupAdvanced": "Қосымша",

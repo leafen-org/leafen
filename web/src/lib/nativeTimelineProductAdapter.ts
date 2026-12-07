@@ -34,6 +34,7 @@ import { valueChangesOf, type ValueChange } from "@/lib/nativeTableProductAdapte
 import { sameCell } from "@/lib/valueSteps";
 import { viewWriteFollowingTitle } from "@/lib/databaseTitleShown";
 import { rowDatesOnWritersClock } from "@/lib/writerClock";
+import { showDependencyShifts } from "@/lib/dependencyShiftShown";
 
 export type NativeTimelineDependencyRead = {
   cursor: string | null;
@@ -44,9 +45,9 @@ export type NativeTimelineDependencyRead = {
 };
 
 export type NativeTimelineProductAdapter = {
-  /** alongside: what the press changes with the row (its title's editor), run as it shows so both draw together. */
+  /** alongside: what the press changes with the row (its title's editor), run as it shows so both draw together; `after`: the bar it is linked after, drawn so. */
   createDatedRow(source: GraphDataSource, view: GraphView, dayKey: string, seeds: ViewFilterSeedValues, isCurrent: () => boolean,
-    alongside?: (row: GraphRow) => void): Promise<GraphRow | null>;
+    alongside?: (row: GraphRow) => void, after?: { predecessorRowId: string; revision: number }): Promise<GraphRow | null>;
   createDatePropertyAndSelect(source: GraphDataSource, view: GraphView, name: string, isCurrent: () => boolean): Promise<void>;
   /** id: the link's, which the caller shows before the server has it (timelineDependencyEdits); says whether the server took it. */
   createDependency(source: GraphDataSource, successorRowId: string, predecessorRowId: string, revision: number, isCurrent: () => boolean, id?: string): Promise<boolean>;
@@ -104,7 +105,7 @@ export function createNativeTimelineProductAdapter({
   }
 
   return {
-    async createDatedRow(source, view, dayKey, seeds, isCurrent, alongside) {
+    async createDatedRow(source, view, dayKey, seeds, isCurrent, alongside, after) {
       const title = graph.properties.find((property) => property.dataSourceId === source.id && property.type === "title");
       const datePropertyId = typeof view.config.timelineBy === "string"
         ? view.config.timelineBy
@@ -142,17 +143,25 @@ export function createNativeTimelineProductAdapter({
       // Made on this device first and sent behind (rowMadeHere.ts), its bar
       // drawn in the press with its title's editor (alongside), as a table's
       // row typed in place: its page opens later from what is kept here, as
-      // that row's does, not waited for (it held the bar up to 300 ms).
-      const { saved } = makeRowHere(row, session.user.id, () => persist([{ kind: "upsertRow", row }]),
+      // that row's does, not waited for (it held the bar up to 300 ms). One
+      // made `after` a bar goes with the link drawn to it, in the same change,
+      // which the server moves past that bar where they would overlap, as a
+      // link drawn to a bar moves it (database_dependency_link_shift.go).
+      const link = after && { kind: "upsertDependencyEdge" as const, dependencyEdge: { id: newId(), dataSourceId: source.id,
+        predecessorRowId: after.predecessorRowId, successorRowId: row.id, expectedRevision: after.revision } };
+      const { saved } = makeRowHere(row, session.user.id, () => persist(link ? [{ kind: "upsertRow", row }, link] : [{ kind: "upsertRow", row }]),
         () => setGraph((current) => ({ ...current, rows: current.rows.filter((candidate) => candidate.id !== row.id) })));
       // A bar made here is a step of the page's ⌘Z from its press, left
       // empty with Escape or not: a title typed at once is taken back first,
       // then the bar, and ⌘⇧Z brings it back, as Notion's timeline (seen
-      // 2026-11-14) and a table's row (recordRowMade).
-      recordRowMade(recordRows, row, saved);
+      // 2026-11-14) and a table's row (recordRowMade) — one moved by its link
+      // with it, its move and all, as Notion's (seen 2026-12-05 twice).
+      recordRowMade(recordRows, row, saved, link ? Object.keys(dates) : undefined);
       if (!isCurrent()) return null;
-      // Put in as a splice of the rows shown (lib/rowsReplaced.ts): what the views work out of their rows is worked out for it alone.
+      // Put in as a splice of the rows shown (lib/rowsReplaced.ts): what the views work out of their rows is worked out for it alone;
+      // moved by its link where they would overlap in the same frame, as Notion's (dependencyShiftShown.ts).
       setGraph((current) => ({ ...current, rows: spliceItems(current.rows, [], [[current.rows.length, row]]) }));
+      if (link) showDependencyShifts(graph, [{ kind: "upsertRow", row }, link], setGraph);
       setMessage(i18next.t("databaseView:status.saved"));
       alongside?.(row);
       return row;
@@ -177,9 +186,12 @@ export function createNativeTimelineProductAdapter({
       })))) return;
       setMessage(i18next.t("databaseView:status.saved"));
     },
+    // The task the link moves shows moved as it is drawn (dependencyShiftShown.ts); the server's answer stays the last word.
     async createDependency(source, successorRowId, predecessorRowId, revision, isCurrent, id = newId()) {
-      const dependencyEdge = { id, dataSourceId: source.id, predecessorRowId, successorRowId, expectedRevision: revision };
-      if (!await persist([{ kind: "upsertDependencyEdge", dependencyEdge }])) return false;
+      const drawn: GraphOperation[] = [{ kind: "upsertDependencyEdge", dependencyEdge: { id, dataSourceId: source.id, predecessorRowId, successorRowId, expectedRevision: revision } }];
+      const saved = persist(drawn);
+      if (isCurrent()) showDependencyShifts(graph, drawn, setGraph);
+      if (!await saved) return false;
       if (isCurrent()) setMessage(i18next.t("databaseView:status.saved"));
       return true;
     },

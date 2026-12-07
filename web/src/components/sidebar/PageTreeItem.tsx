@@ -438,7 +438,7 @@ function PageTreeItemComponent({
             <PageIconGlyph page={page} size={18} />
           </span>
         </span>
-        <span id={titleId} className={styles.treeTitle} data-tree-title="true" {...ownWords()}>
+        <span id={titleId} className={styles.treeTitle} data-tree-title="true" {...ownWords("words", pageTitle)}>
           <TitleWithCustomEmoji text={pageTitle} named={rowPage} workspaceId={page.workspaceId} />
         </span>
         {/* A page in an archived teamspace is marked with no words or tip, as

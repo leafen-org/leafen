@@ -18,6 +18,8 @@ export type OwnDomainFacts = {
   port: number;
   portHolder?: string;
   container?: boolean;
+  /** The measure found Tailscale can't be used here: the ways round CGNAT and a blocked 443 leave it out. */
+  tailscaleUnusable?: boolean;
 };
 
 const ROUTERS = ["public", "double", "carrier", "differs", "unknown"] as const;
@@ -30,7 +32,8 @@ const ROUTERS = ["public", "double", "carrier", "differs", "unknown"] as const;
  * round when stuck, never a router's or a DNS provider's steps, so the
  * agent finds its way on whatever router and network the person has
  * (leafen_remote_access's own_domain answer says the same,
- * internal/app/mcp_tool_remote_access_own_domain.go).
+ * internal/app/mcp_tool_remote_access_own_domain.go). Where the measure found
+ * Tailscale can't be used, the ways round name only those left.
  */
 export function ownDomainSteps(t: TFunction, facts: OwnDomainFacts | undefined, options: { domain?: string; issuer?: string } = {}): string[] {
   const unknown = t("serverConsole:remoteChoice.prompt.unknown");
@@ -62,10 +65,10 @@ export function ownDomainSteps(t: TFunction, facts: OwnDomainFacts | undefined, 
     t("serverConsole:remoteChoice.prompt.ownDomain.stuck"),
     t("serverConsole:remoteChoice.prompt.ownDomain.caseOneRouter"),
     t("serverConsole:remoteChoice.prompt.ownDomain.caseDoubleNat"),
-    t("serverConsole:remoteChoice.prompt.ownDomain.caseCarrier"),
+    t(facts?.tailscaleUnusable ? "serverConsole:remoteChoice.prompt.ownDomain.caseCarrierNoTailscale" : "serverConsole:remoteChoice.prompt.ownDomain.caseCarrier"),
     t("serverConsole:remoteChoice.prompt.ownDomain.caseCompany"),
     t("serverConsole:remoteChoice.prompt.ownDomain.caseNoBrowser"),
-    t("serverConsole:remoteChoice.prompt.ownDomain.caseBlocked"),
+    t(facts?.tailscaleUnusable ? "serverConsole:remoteChoice.prompt.ownDomain.caseBlockedNoTailscale" : "serverConsole:remoteChoice.prompt.ownDomain.caseBlocked"),
     t("serverConsole:remoteChoice.prompt.ownDomain.caseElse"),
   ];
 }

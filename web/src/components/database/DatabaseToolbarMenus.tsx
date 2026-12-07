@@ -52,6 +52,7 @@ import { PhoneSheet } from "../shell/PhoneSheet";
 import { DatabaseTouchMenuWindow } from "./DatabaseTouchMenuWindow";
 import { useTaskDatabaseConversion } from "./useTaskDatabaseConversion";
 import { DatabaseCompactCardSettings } from "./DatabaseCompactCardSettings";
+import { Backdrop } from "@/lib/overlayLayer";
 
 // A chart and a map show it too, though a chart counts every row whatever it says (Notion's, seen 2026-11-03).
 
@@ -487,8 +488,8 @@ export function DatabaseToolbarMenus({
       filterSnapshot={filterSnapshot} heading={!inPanel} sheet={inPanel && phone} onUpdateView={onUpdateView} />
   ) : menu === "sort" ? (
     // A wider touch screen's sort window goes on to the sorts in its place, as Notion's iPad's.
-    <DatabaseSortSettings view={activeView} properties={dbProperties} onUpdateView={onUpdateView} sheet={phone} touchWindow={wideSheets && !inPanel} ownQuery={ownQuery}
-      onPicked={!inPanel && !phone && !wideSheets ? onSortPicked : undefined} />
+    <DatabaseSortSettings view={activeView} properties={dbProperties} onUpdateView={onUpdateView} sheet={phone} touchWindow={wideSheets && !inPanel}
+      ownQuery={onResetOwnQuery ? null : ownQuery} onPicked={!inPanel && !phone && !wideSheets ? onSortPicked : undefined} />
   ) : (
     <DatabaseSettingsMenu properties={properties} taskConfiguration={taskConfiguration} view={activeView} onUpdateView={onUpdateView}
       writable={sourceWritable} onChange={onConfigureTaskFeatures} onCreateProperty={onCreateProperty}
@@ -534,8 +535,7 @@ export function DatabaseToolbarMenus({
       <TouchSheetLayout><DatabaseFullPageLinkContext.Provider value={null}>{panel}</DatabaseFullPageLinkContext.Provider></TouchSheetLayout>
     );
     return (<>{createPortal(docked ? panel : (<>
-      <button type="button" className={styles.menuBackdrop} style={menuBackdropStyle} tabIndex={-1}
-        aria-label={t("closeMenu")} onClick={onClose} data-toolbar-menu-backdrop />
+      <Backdrop under="menu" className={styles.menuBackdrop} style={menuBackdropStyle} onClick={onClose} data-toolbar-menu-backdrop />
       {panel}
     </>), document.body)}{firstAutomation.window(automationPanel, viewSettings.onAutomations)}</>);
   }
@@ -562,8 +562,7 @@ export function DatabaseToolbarMenus({
   }
   return createPortal(
     <>
-      <button type="button" className={styles.menuBackdrop} style={menuBackdropStyle} tabIndex={-1}
-        aria-label={t("closeMenu")} onClick={onClose} data-toolbar-menu-backdrop />
+      <Backdrop under="menu" className={styles.menuBackdrop} style={menuBackdropStyle} onClick={onClose} data-toolbar-menu-backdrop />
       <div ref={menuRef} className={`${styles.toolbarMenu} ${openMenu === "layout" ? styles.layoutMenu : ""}`}
         style={menuStyle} role="dialog" aria-label={dialogLabels[openMenu]}
         data-toolbar-menu-input-modality={inputModality} data-property-picker-window={(openMenu === "filter" && !widgetFilters) || openMenu === "sort" ? "" : undefined}>

@@ -183,7 +183,7 @@ export function TopBarTeamspaceCrumb({ page, pages, session, onOpen }: {
         </div>
       ), document.body) : null}
       {open && restoreMenu && archived && typeof document !== "undefined" ? createPortal(
-        <SidebarActionMenu button={moreRef} label={archived.name} backdropLabel={t("common:actions.close")}
+        <SidebarActionMenu button={moreRef} label={archived.name}
           close={() => setRestoreMenu(false)} contentWidth pastWindow rows={[{
             key: "restore", label: t("teamspaceDialog:restoreTeamspace"), disabled: Boolean(restoring.lock) || restoring.busy,
             title: restoring.lockReason || undefined, icon: <TeamspaceRestoreIcon size="regular" aria-hidden="true" />,

@@ -118,7 +118,7 @@
   "batch": {
     "failedTitle": "Import mislykkedes",
     "backToApp": "Tilbage til Leafen",
-    "archiveRoot": "Importér {{name}} {{date}}",
+    "archiveRoot": "Import {{name}} {{date}}",
     "failed": "Mislykket",
     "skipped": "Ikke understøttet",
     "tooLarge": "Filen eller dens tekst er større end 50 MiB.",
@@ -137,6 +137,8 @@
     "filesRetry": "Send dem igen",
     "filesRetrying": "Sender dem igen …",
     "filesAllIn": "De filer, der ikke var kommet med, står nu på deres plads.",
+    "someFailed_one": "{{failed}} af {{total}} kom ikke med.",
+    "someFailed_other": "{{failed}} af {{total}} kom ikke med.",
     "unfinished": "Importen af “{{names}}” blev ikke færdig – {{imported}} af {{total}} importeret. Vælg de samme filer til det samme sted igen for at importere de resterende {{remaining}}.",
     "unfinishedSending": "Importen af “{{names}}” blev ikke færdig – afsendelsen stoppede ved {{imported}} af {{total}}, så der er endnu ikke importeret noget. Vælg de samme filer til det samme sted igen for at sende de resterende {{remaining}} og importere dem.",
     "endedShort": "{{imported}} af {{total}} importeret. Vælg de samme filer til det samme sted igen for at importere de resterende {{remaining}}.",
@@ -447,7 +449,9 @@
     "monthFirst": "Måned/dag",
     "dayOrderHint": "Et datoformat som dag/måned/år eller måned/dag/år læser dem i den rækkefølge.",
     "numbersUnread_one": "{{count}} celle i “{{column}}” læses ikke som et tal og efterlades derfor tom.",
-    "numbersUnread_other": "{{count}} celler i “{{column}}” læses ikke som tal og efterlades derfor tomme."
+    "numbersUnread_other": "{{count}} celler i “{{column}}” læses ikke som tal og efterlades derfor tomme.",
+    "automationsNotRun_one": "Denne CSV-fil har mere end {{count}} række, så databasens automatiseringer bliver ikke udløst for de rækker, den tilføjer.",
+    "automationsNotRun_other": "Denne CSV-fil har mere end {{count}} rækker, så databasens automatiseringer bliver ikke udløst for de rækker, den tilføjer."
   },
   "tabs": {
     "browse": "Opdag",

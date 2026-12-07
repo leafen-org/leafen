@@ -1,6 +1,7 @@
 {
   "canComment": "Lahko komentira",
   "canEdit": "Lahko ureja",
+  "canEditContent": "Lahko ureja vsebino",
   "canView": "Lahko si ogleda",
   "closePageMenu": "Zapri meni strani",
   "closeSidebar": "Zapri stransko vrstico",
@@ -24,6 +25,9 @@
   "crumbMenuRest_two": "{{count}} več",
   "crumbMenuRest_few": "{{count}} več",
   "crumbMenuRest_other": "{{count}} več",
+  "crumbMenuViews": "Pogledi",
+  "crumbMenuDatabasePages": "Druge strani v {{name}}",
+  "crumbMenuMorePages": "Več strani",
   "verified": "Preverjeno",
   "availableOffline": "Na voljo brez povezave",
   "updatesAndAnalytics": "Posodobitve in analitika",
@@ -142,6 +146,7 @@
   "emailNoLink": "E-pošta ne vsebuje povezave",
   "fullAccessDescription": "Urejanje, predlaganje, komentiranje in deljenje",
   "canEditDescription": "Urejanje, predlaganje in komentiranje",
+  "canEditContentDescription": "Spreminjanje vrstic in njihovih vrednosti, ne pogledov ali lastnosti",
   "canCommentDescription": "Predlaganje in komentiranje",
   "youMark": "(vi)",
   "generalAccess": "Splošni dostop",
@@ -383,6 +388,7 @@
     "listHead": "Bralni dostop lahko omogočite",
     "allow": "Dovoli branje",
     "ok": "V redu",
+    "allowed": "Vsi, ki ste jih povabili, lahko zdaj berejo povezane elemente.",
     "refused": "Nekaterih elementov jim ni bilo mogoče odpreti."
   },
   "shareOffline": {

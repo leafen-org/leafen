@@ -7,7 +7,16 @@ import { blockItemText } from "./blockItemLabels";
 import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 import { pageOutlineHeadings, type PageOutlineHeading } from "./pageOutlineModel";
 
-export function usePageOutlineNavigation(adapter: NativeEditorGraphAdapter, host: RefObject<HTMLElement | null>) {
+/**
+ * The page's headings and the one read now, followed as the page scrolls and
+ * changes once there are at least `followFrom` of them (the floating outline
+ * shows none for fewer than two). Where they stand is read after the frame is
+ * drawn, the page laid out by then: read as the frame began, it laid out
+ * every line changed since the last frame first — the tab taking another
+ * tab's 10,000 pasted lines did so for this alone at each change, in a page
+ * with no headings at all (seen 2026-12-06 at CPU ×2).
+ */
+export function usePageOutlineNavigation(adapter: NativeEditorGraphAdapter, host: RefObject<HTMLElement | null>, followFrom = 1) {
   const headings = useMemo(() => pageOutlineHeadings(adapter.graph.blocks), [adapter.graph.blocks]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const flashTimer = useRef<number | undefined>(undefined);
@@ -16,30 +25,35 @@ export function usePageOutlineNavigation(adapter: NativeEditorGraphAdapter, host
     return scope.querySelector<HTMLElement>(`#${CSS.escape(blockAnchorId(id))}`);
   };
   useEffect(() => {
-    let frame = 0;
+    if (headings.length < followFrom) return;
+    let frame = 0, drawn = 0;
     const update = () => {
-      if (frame) return;
-      frame = window.requestAnimationFrame(() => {
-        frame = 0;
-        // A heading is the one read once its block's top has come up to
-        // halfway between the top of the page's scroll area and the foot of
-        // the window, as Notion's (seen 2026-11-14 at 1440×723: at 383.5 in
-        // a page whose area starts at 44, at 419.5 in a center peek's whose
-        // area starts at 116, every heading level alike).
-        const scope = host.current?.closest("[data-page-scroll]");
-        const line = ((scope?.getBoundingClientRect().top ?? 0) + window.innerHeight) / 2;
-        let active = headings[0]?.block.id ?? null;
-        for (const heading of headings) {
-          const element = target(heading.block.id);
-          if (!element) continue;
-          if (element.getBoundingClientRect().top <= line) active = heading.block.id; else break;
-        }
-        setActiveId(active);
-      });
+      if (frame || drawn) return;
+      frame = window.requestAnimationFrame(() => { frame = 0; drawn = window.setTimeout(read); });
+    };
+    const read = () => {
+      drawn = 0;
+      // A heading is the one read once its block's top has come up to
+      // halfway between the top of the page's scroll area and the foot of
+      // the window, as Notion's (seen 2026-11-14 at 1440×723: at 383.5 in
+      // a page whose area starts at 44, at 419.5 in a center peek's whose
+      // area starts at 116, every heading level alike).
+      const scope = host.current?.closest("[data-page-scroll]");
+      const line = ((scope?.getBoundingClientRect().top ?? 0) + window.innerHeight) / 2;
+      let active = headings[0]?.block.id ?? null;
+      for (const heading of headings) {
+        const element = target(heading.block.id);
+        if (!element) continue;
+        if (element.getBoundingClientRect().top <= line) active = heading.block.id; else break;
+      }
+      setActiveId(active);
     };
     update();
     window.addEventListener("scroll", update, {passive:true,capture:true}); window.addEventListener("resize",update);
-    return () => { if (frame) window.cancelAnimationFrame(frame); window.removeEventListener("scroll",update,{capture:true}); window.removeEventListener("resize",update); };
+    return () => {
+      window.cancelAnimationFrame(frame); window.clearTimeout(drawn);
+      window.removeEventListener("scroll",update,{capture:true}); window.removeEventListener("resize",update);
+    };
   }, [headings]);
   useEffect(() => () => window.clearTimeout(flashTimer.current), []);
   const jump = (id: string, event: MouseEvent<HTMLAnchorElement>) => {

@@ -1,3 +1,4 @@
+import { yieldToPress } from "./afterPress";
 import type { LocalSecretBox } from "./localSecretBox";
 import type {
   RecordCacheRecord,
@@ -56,6 +57,13 @@ function assertMutationBound(
 // in parts, of which one changes at a time; localFirstProductCache.ts).
 const sealedFrozen = new WeakMap<object, { box: LocalSecretBox; context: string; sealed: unknown }>();
 
+// Sealed a few ms at a time, the main thread given back between: each seal
+// is a microtask after the last, so a page's 30,000 blocks kept as it opened
+// were sealed in one task of 0.8 s at CPU ×2 (2026-12-06), a press made
+// meanwhile waiting for all of it. Sealed before the store's transaction
+// opens (putRecords, replaceTable), so nothing waits on a transaction then.
+const SEAL_SLICE_MS = 8;
+
 async function sealRecords(
   records: readonly RecordCacheRecord[],
   table: string,
@@ -63,7 +71,12 @@ async function sealRecords(
 ): Promise<RecordCacheRecord[]> {
   assertMutationBound(records, options.maxRecordsPerMutation);
   const sealed: RecordCacheRecord[] = [];
+  let sliceStart = performance.now();
   for (const record of records) {
+    if (performance.now() - sliceStart >= SEAL_SLICE_MS) {
+      await yieldToPress();
+      sliceStart = performance.now();
+    }
     const context = valueContext(options.storageName, "record", table, record.id);
     const frozen = typeof record.value === "object" && record.value !== null && Object.isFrozen(record.value) ? record.value : null;
     const known = frozen ? sealedFrozen.get(frozen) : undefined;

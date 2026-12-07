@@ -382,6 +382,8 @@
     "inlinePlacement": "intégrée",
     "label": "Base de données",
     "unavailable": "Base de données indisponible",
+    "noAccess": "Aucun accès",
+    "noAccessBody": "Seules les personnes qui peuvent ouvrir la base de données affichée par cette vue peuvent voir son contenu.",
     "duplicating": "Duplication en cours",
     "duplicateFailed": "Impossible de dupliquer les blocs",
     "turnFailed": "Impossible de convertir la base de données",

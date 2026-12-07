@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { usePageIconImageUrl } from "@/components/page/PageIcon";
 import { mentionSelector, type MentionIconPage } from "./pageMentionIconCss";
+import { mentionElementsNow, watchMentions } from "./mentionWatch";
 
-// What the mentions on screen name, read as the screen changes, and the
-// picture icons drawn before them: for the pages', databases' and data
+// What the mentions on screen name, read as the screen changes (mentionWatch.ts),
+// and the picture icons drawn before them: for the pages', databases' and data
 // sources' mentions (PageMentionIconStyles.tsx, DataSourceMentionStyles.tsx)
 // and a published page's (PublicMentionIconStyles.tsx).
-const MENTION_SCAN_DELAY_MS = 200;
 // How long the view stays still after a scroll or a resize before the
 // mentions nearest it are taken again (useMentionWindow).
 const MENTION_VIEW_DELAY_MS = 200;
@@ -14,23 +14,10 @@ const MENTION_VIEW_DELAY_MS = 200;
 /** The pages or databases mentioned on screen, read again as the screen changes. */
 export function useMentionedIds(selector: string, read: (element: HTMLElement) => string | undefined) {
   const [ids, setIds] = useState<ReadonlySet<string>>(() => new Set());
-  useEffect(() => {
-    let timer = 0;
-    const scan = () => {
-      const found = new Set(Array.from(document.querySelectorAll<HTMLElement>(selector), (element) => read(element) ?? "").filter(Boolean));
-      setIds((current) => current.size === found.size && [...found].every((id) => current.has(id)) ? current : found);
-    };
-    const observer = new MutationObserver(() => {
-      window.clearTimeout(timer);
-      timer = window.setTimeout(scan, MENTION_SCAN_DELAY_MS);
-    });
-    observer.observe(document.body, { childList: true, subtree: true });
-    scan();
-    return () => {
-      window.clearTimeout(timer);
-      observer.disconnect();
-    };
-  }, [read, selector]);
+  useEffect(() => watchMentions(selector, (elements) => {
+    const found = new Set(elements.map((element) => read(element) ?? "").filter(Boolean));
+    setIds((current) => current.size === found.size && [...found].every((id) => current.has(id)) ? current : found);
+  }), [read, selector]);
   return ids;
 }
 
@@ -94,7 +81,7 @@ function nearestToView(ids: readonly string[], selector: string, read: (element:
   const wanted = new Set(ids);
   const height = window.innerHeight;
   const distance = new Map<string, number>();
-  for (const element of document.querySelectorAll<HTMLElement>(selector)) {
+  for (const element of mentionElementsNow(selector)) {
     const id = read(element);
     if (!id || !wanted.has(id)) continue;
     distance.set(id, Math.min(distance.get(id) ?? Number.POSITIVE_INFINITY, distanceFromView(element, height)));
@@ -127,7 +114,7 @@ export function useMentionWindow(ids: readonly string[], selector: string, read:
 
 /** The IDs the mentions on screen (`selector`, `read`) name as drawn now. */
 export function mentionedNow(selector: string, read: (element: HTMLElement) => string | undefined): ReadonlySet<string> {
-  return new Set(Array.from(document.querySelectorAll<HTMLElement>(selector), (element) => read(element) ?? "").filter(Boolean));
+  return new Set(mentionElementsNow(selector).map((element) => read(element) ?? "").filter(Boolean));
 }
 
 /**

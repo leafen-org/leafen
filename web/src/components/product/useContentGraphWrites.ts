@@ -19,7 +19,7 @@ import { keptChangeRefusedMessage } from "@/lib/nativePageMutationFailure";
 import type { ToastAction } from "@/lib/toastStackView";
 import type { Session } from "@/types";
 import { productLockRefusalReason } from "@/lib/productErrorPresentation";
-import { dependencyShiftNoticesLeave, sayDependencyShift } from "@/lib/dependencyShiftNotice";
+import { dependencyShiftNoticesLeave, madeRowShiftStep, sayDependencyShift } from "@/lib/dependencyShiftNotice";
 import { noteRowPropertiesRedone } from "@/components/database/rowPropertyRedo";
 import { relatedChoicesOf, type RelatedChoices } from "@/lib/relatedPropertyDeletion";
 import { withCopiesOnTheirWay } from "@/lib/copiesOnTheirWay";
@@ -233,14 +233,14 @@ export function useContentGraphWrites({
         // other end shows too. Rows this person may not change stayed, which
         // the notice adds; with none moved it says only that, with no step
         // back, as Notion's. The step back is this page's, while it is shown
-        // and its history holds the step (sayDependencyShift).
+        // and its history holds the step — a row it made, that making (madeRowShiftStep).
         if (receipt.dependencyShifts && isCurrentPage(pageId, generation)) {
           void reread(pageId);
           const command = receipt.dateCommand;
           if (conversionNotice) sayDependencyShift({ notify: conversionNotice.notify, pageId, count: receipt.dependencyShifts, tasks: receipt.dependencyShiftTasks, denied: receipt.dependencyShiftsDenied,
             step: command ? { key: `${pageId}/${command}`, shown: () => isCurrentPage(pageId, generation), back: async () => {
               if (await coordinator.commit(pageId, [{ kind: "restoreDateCommand", dateRestore: { mutationId: command, forward: false } }])) await reread(pageId);
-            } } : undefined });
+            } } : madeRowShiftStep(operations, () => isCurrentPage(pageId, generation)) });
         } else if ((receipt.relatedChanges || receipt.counts.dependencyEdges > 0
           // A property deleted takes the other of a dependency pair with it.
           || operations.some((operation) => operation.kind === "deleteProperty"))

@@ -8,7 +8,8 @@ import { placeInScrollBox } from "./scrollBoxPlace";
  * "본문으로 건너뛰기"). With a margin it keeps that much room between the
  * element and the box's edges, and an element too tall for the room shows
  * from its top, or with `foot` its foot. `below` is the room kept under it
- * instead, for a box whose foot a sticky footer covers. Measured in the
+ * instead, for a box whose foot a sticky footer covers; the box's own
+ * scroll padding is kept off its edges besides. Measured in the
  * box's own pixels (placeInScrollBox), however a transform draws it.
  */
 export function scrollIntoViewNearest(element: HTMLElement | null, margin = 0, below = margin, foot = false) {
@@ -19,7 +20,11 @@ export function scrollIntoViewNearest(element: HTMLElement | null, margin = 0, b
   }
   if (!box) return;
   const target = placeInScrollBox(element, box);
-  const top = margin, bottom = target.boxHeight - below;
+  // The box's scroll padding is room it keeps off its edges for what it
+  // shows, as the browser's own call keeps it: a phone page's under its foot (PhoneFoot.module.css).
+  const style = getComputedStyle(box);
+  const top = margin + (Number.parseFloat(style.scrollPaddingTop) || 0);
+  const bottom = target.boxHeight - below - (Number.parseFloat(style.scrollPaddingBottom) || 0);
   if (target.top < top) box.scrollTop -= top - target.top;
   else if (target.bottom > bottom) box.scrollTop += foot ? target.bottom - bottom : Math.min(target.bottom - bottom, target.top - top);
 }

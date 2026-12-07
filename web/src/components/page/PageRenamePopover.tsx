@@ -11,6 +11,7 @@ import { useRenameTitleField } from "./RenameTitleField";
 import styles from "./PageRenamePopover.module.css";
 import { readsRightToLeft } from "@/lib/readingDirection";
 import { focusOpenedField } from "@/components/editor/openedFieldCaret";
+import { Backdrop } from "@/lib/overlayLayer";
 
 const POPOVER_WIDTH = 380;
 
@@ -111,7 +112,7 @@ export function PageRenamePopover({ page, iconFallback, title, titleSpans, untit
 
   const popover = (
     <>
-      <button type="button" className={styles.backdrop} tabIndex={-1} aria-label={t("renamePage")} onClick={close} />
+      <Backdrop under="menu" className={styles.backdrop} onClick={close} />
       <div className={styles.popover} role="dialog" aria-label={t("renamePage")} data-page-rename-popover
         style={at ? { top: at.top, left: at.left, right: "auto" } : undefined}>
         <div className={styles.iconWrap}>

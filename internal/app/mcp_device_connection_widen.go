@@ -20,7 +20,7 @@ func mcpDeviceAskedWithKey(kind connectionKind) string {
 	case connectionKindToken:
 		return "This key is an MCP token: as Notion's, it keeps its one workspace and the tools its page leaves on, so there is nothing " +
 			"more to ask for with it. An agent connection reaches all your person's workspaces and turns this token's tools on: this same " +
-			"request sent without the key asks for one, its code your person's to allow, or " + mcpTokenAgentWay + "."
+			"request sent without the key asks for one, its code your person's to allow, or " + mcpTokenAgentWay() + "."
 	}
 	return mcpDeviceAskedWithAppKey
 }

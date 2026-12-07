@@ -129,8 +129,12 @@
     "repliesAndMentions": "Amsoshi da @ambato",
     "allUpdates": "Duk sabuntawa",
     "shortAll": "Sharhi",
+    "shortAllUpdates": "Duka",
     "shortMentions": "Ambato",
     "allUpdatesHint": "Duk sharhi da canje-canjen siffofi",
+    "importantUpdates": "Muhimman sabuntawa",
+    "shortImportant": "Muhimmi",
+    "importantUpdatesHint": "Duk sharhi, da canje-canje ga matsayi, wanda aka ba shi aiki, ko ranar ƙarshe.",
     "loadFailed": "An kasa lodawa"
   },
   "moveConfirm": {

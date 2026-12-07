@@ -59,19 +59,21 @@ export function activePastedBlockLabels() {
 }
 
 /**
- * A collision-free name for a duplicated property, as Notion names one
- * ("메모 (1)", then "메모 (2)"; 2026-10-19: Leafen's read "숫자 사본").
+ * A duplicated property's name, as Notion names one: "<name> (1)", told
+ * apart as any taken name is, "<name> (1) 1", "<name> (1) 2", … (seen
+ * 2026-12-06 from the column and the row page, second and third copies), as
+ * the server would name it anyway (distinctPropertyName).
  */
 export function nextPropertyCopyName(
   properties: PropertyNameLike[],
   name: string,
   t: Translate,
 ) {
-  const base = name.trim() || persistentGeneratedLabels(t).untitled;
-  const names = new Set(properties.map((property) => property.name.trim().toLowerCase()));
+  const copy = `${name.trim() || persistentGeneratedLabels(t).untitled} (1)`;
+  const names = new Set(properties.map((property) => property.name));
+  if (!names.has(copy)) return copy;
   for (let number = 1; number < 1000; number += 1) {
-    const candidate = `${base} (${number})`;
-    if (!names.has(candidate.toLowerCase())) return candidate;
+    if (!names.has(`${copy} ${number}`)) return `${copy} ${number}`;
   }
-  return `${base} (${newId().slice(0, 4)})`;
+  return `${copy} ${newId().slice(0, 4)}`;
 }

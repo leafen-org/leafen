@@ -12,15 +12,14 @@ import { PropertyIcon } from "./PropertyIcon";
 import { PropertyTypeIcon } from "./PropertyTypeIcon";
 import { newPropertySource, ROW_PAGE_ADD_PROPERTY_TYPES } from "./tableAddPropertyModel";
 import { NewPropertyMenu } from "./NewPropertyMenu";
-import { useNewPropertyTypeRule } from "./newPropertyTypeRule";
-import { propertyTypeFound, propertyTypeLabel } from "./propertyTypes";
+import { PhoneNewPropertySheet } from "./PhoneNewPropertySheet";
+import { propertyTypeLabel } from "./propertyTypes";
 import styles from "./PageLayoutAddMenu.module.css";
 import phoneStyles from "./PhonePageLayoutBuilder.module.css";
 import { fieldFocusOnOpen } from "@/lib/screenKind";
 import { SearchClearButton } from "@/components/PageActionSearch";
-import { PropertyTypeSearchToggle } from "./PropertyTypeSearchToggle";
-import { useEnglishAlsoRead } from "@/i18n/englishAlsoRead";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
+import { ownWords } from "@/lib/textDirection";
 
 // The types offered before "더 보기", as Notion's: files, number, text, person, select.
 const FIRST_TYPES: readonly PropertyType[] = ["files", "number", "rich_text", "person", "select"];
@@ -77,27 +76,9 @@ export function PageLayoutAddMenu({ button, slot, label, candidates, canCreate, 
   /** The data source and the properties the draft shows, whose Verification leaves it out of a new property's types (useNewPropertyTypeRule). */
   source?: { dataSourceId: string; properties: readonly GraphProperty[] };
 }) {
-  const { t } = useTranslation("pageLayout");
+  const { t } = useTranslation(["pageLayout", "tableView"]);
   const [query, setQuery] = useState("");
-  const [name, setName] = useState("");
-  const [typeQuery, setTypeQuery] = useState<string | null>(null);
   const newSource = source ? newPropertySource(source.dataSourceId, source.properties) : undefined;
-  // The phone's sheet lists the types itself; a desktop's NewPropertyMenu follows the same rule.
-  const { leftOut } = useNewPropertyTypeRule(newSource, phone && createOnly);
-  // The types' English names (propertyTypeFound), asked for as a search is typed: it is drawn again as they come.
-  useEnglishAlsoRead(Boolean(typeQuery?.trim()));
-  const newTypes = NEW_TYPES.filter((type) => !leftOut.includes(type) && (!typeQuery || propertyTypeFound(type, typeQuery)));
-  const typeHead = (className: string) => (
-    <div className={className}>
-      <span>{t("propertyType")}</span>
-      <PropertyTypeSearchToggle label={t("searchTypes")} open={typeQuery !== null}
-        onClick={() => setTypeQuery((current) => current === null ? "" : null)} data={{ "data-layout-type-search-button": "" }} />
-    </div>
-  );
-  const typeSearch = (className: string) => typeQuery === null ? null : (
-    <input autoFocus={fieldFocusOnOpen()} className={className} value={typeQuery} placeholder={t("searchingTypes")} aria-label={t("searchTypes")}
-      onChange={(event) => setTypeQuery(event.target.value)} data-layout-type-search />
-  );
   const [allExisting, setAllExisting] = useState(false);
   const [allTypes, setAllTypes] = useState(false);
   const [marked, setMarked] = useState(0);
@@ -113,7 +94,8 @@ export function PageLayoutAddMenu({ button, slot, label, candidates, canCreate, 
     return room ? placeBeside({ ...at, top: at.top - SLOT_ROOM, bottom: at.bottom + SLOT_ROOM }, size, viewport,
       { gap: 8, cap: Math.round(viewport.height * 0.7), prefer: roomAfterInCanvas(room, size.width) ? "right" : "left" })
       : placeAround(at, size, viewport, { gap: 4, cap: 480, minHeight: 200 });
-  } : null, [], undefined, phone || ownMenu ? { kind: "menu", onEscape: onClose, onOutsidePress: onClose, inside: () => [button.current] } : false);
+  } : null, [], undefined, phone || ownMenu ? { kind: "menu", onEscape: onClose, onOutsidePress: onClose,
+    inside: () => [button.current, document.querySelector<HTMLElement>("[data-new-property-icon-picker]")] } : false);
   const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const matches = (text: string) => terms.every((term) => text.toLowerCase().includes(term));
   const existing = candidates.filter((property) => matches(`${property.name} ${propertyTypeLabel(property.type as PropertyType)}`));
@@ -123,30 +105,15 @@ export function PageLayoutAddMenu({ button, slot, label, candidates, canCreate, 
   const shownTypes = searching || allTypes ? types : FIRST_TYPES;
 
   if (phone) {
-    const row = (key: string, icon: ReactNode, words: string, detail: string | null, onPress: () => void, data: Record<string, string>) => (
+    const row = (key: string, mark: ReactNode, words: string, detail: string | null, onPress: () => void, data: Record<string, string>) => (
       <button key={key} type="button" className={phoneStyles.addRow} onClick={onPress} {...data}>
-        <span className={phoneStyles.addTile} aria-hidden="true">{icon}</span>
+        <span className={phoneStyles.addTile} aria-hidden="true">{mark}</span>
         <span className={phoneStyles.addText}><span>{words}</span>{detail ? <small>{detail}</small> : null}</span>
       </button>
     );
     if (createOnly) {
-      return (
-        <PhoneSheet title={label} onClose={onClose} data={{ "data-layout-new-property": "" }}>
-          <PhoneSheetGroup>
-            <label className={phoneStyles.searchRow}>
-              <PropertyTypeIcon type="rich_text" size="page" />
-              <input autoFocus className={phoneStyles.search} value={name} placeholder={t("propertyName")} aria-label={t("propertyName")}
-                onChange={(event) => setName(event.target.value)} data-layout-new-property-name />
-            </label>
-          </PhoneSheetGroup>
-          <PhoneSheetGroup label={typeHead(styles.typeHeadPhone)}>
-            {typeQuery === null ? null : <label className={phoneStyles.searchRow}><Search size="page" aria-hidden="true" />{typeSearch(phoneStyles.search)}</label>}
-            {newTypes.map((type) => row(type, <PropertyTypeIcon type={type} size="regular" />, propertyTypeLabel(type), null,
-              () => onCreate(type, name), { "data-layout-add-type": type }))}
-          </PhoneSheetGroup>
-          {newTypes.length === 0 ? <p className={phoneStyles.empty}>{t("noResults")}</p> : null}
-        </PhoneSheet>
-      );
+      return <PhoneNewPropertySheet label={label} types={NEW_TYPES} source={newSource} onCreate={onCreate} onClose={onClose}
+        data={{ "data-layout-new-property": "" }} />;
     }
     return (
       <PhoneSheet title={label} onClose={onClose} data={{ "data-layout-add-menu": "" }}>
@@ -214,7 +181,7 @@ export function PageLayoutAddMenu({ button, slot, label, candidates, canCreate, 
   const tileRow = `${styles.row} ${styles.tileRow}`;
   const existingRows = shownExisting.map((property) => option(property.id, tileRow, () => onPick(property.id), <>
     <span className={styles.tile}><PropertyIcon property={property} size="regular" /></span>
-    <span className={styles.text}><span>{property.name}</span><small>{propertyTypeLabel(property.type as PropertyType)}</small></span>
+    <span className={styles.text}><span {...ownWords()}>{property.name}</span><small>{propertyTypeLabel(property.type as PropertyType)}</small></span>
   </>, { "data-layout-add-existing": property.id }));
   const moreExisting = !searching && existing.length > FIRST_EXISTING
     // "더 보기" alone, as the types' (Notion's, seen 2026-11-12), and "접기" once shown (2026-11-13).

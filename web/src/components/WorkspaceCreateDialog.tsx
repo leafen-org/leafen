@@ -13,7 +13,8 @@ import { newId } from "@/lib/ids";
 import { productErrorMessage } from "@/lib/productErrorPresentation";
 import type { Workspace } from "@/lib/types";
 import type { JoinableWorkspace } from "@/lib/workspaceAllowedEmailDomains";
-import { useOverlayLayer } from "@/lib/overlayLayer";
+import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
+import { fieldFocusOnOpen } from "@/lib/screenKind";
 import { useClosedForLink } from "@/lib/productWindows";
 import { X } from "./icons";
 import styles from "./WorkspaceCreateDialog.module.css";
@@ -111,8 +112,10 @@ export function WorkspaceCreateDialog({
   });
 
   // The name takes the keys as soon as the window shows, and again after the
-  // layer settles in case it moved the focus.
+  // layer settles in case it moved the focus — on a pointer's screen: on a
+  // touch screen it waits for a tap, the keyboard down (fieldFocusOnOpen).
   useLayoutEffect(() => {
+    if (!fieldFocusOnOpen()) return;
     nameRef.current?.focus();
     const frame = window.requestAnimationFrame(() => nameRef.current?.focus());
     return () => window.cancelAnimationFrame(frame);
@@ -165,15 +168,12 @@ export function WorkspaceCreateDialog({
 
   const dialog = (
     <div ref={overlayRef} className={styles.overlay} style={{ zIndex }}>
-      <button
-        type="button"
+      <Backdrop
         className={styles.backdrop}
         onClick={() => {
           if (!busy) onClose();
         }}
         disabled={busy}
-        tabIndex={-1}
-        aria-label={t("common:actions.close")}
       />
       <section
         ref={dialogRef}

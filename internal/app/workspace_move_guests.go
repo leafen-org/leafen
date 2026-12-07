@@ -82,13 +82,14 @@ func workspaceMoveGuestAddresses(people []workspaceImportPerson) map[string]stri
 type workspaceMoveAddressGuests struct {
 	app            core.App
 	organizationID string
+	workspaceID    string
 	ownerID        string
 	open           *bool
 	seen           map[string]bool
 }
 
 func newWorkspaceMoveAddressGuests(app core.App, workspaceID, ownerID string) (*workspaceMoveAddressGuests, error) {
-	guests := &workspaceMoveAddressGuests{app: app, ownerID: ownerID, seen: map[string]bool{}}
+	guests := &workspaceMoveAddressGuests{app: app, workspaceID: workspaceID, ownerID: ownerID, seen: map[string]bool{}}
 	if err := app.DB().NewQuery(`SELECT [[organization]] FROM {{leafen_workspaces}} WHERE [[id]] = {:workspace}`).
 		Bind(dbx.Params{"workspace": workspaceID}).Row(&guests.organizationID); err != nil {
 		return nil, err
@@ -112,7 +113,7 @@ func (guests *workspaceMoveAddressGuests) admit(address string) error {
 	if !*guests.open {
 		return nil
 	}
-	return admitEmailShareGuest(guests.app, guests.organizationID, guests.ownerID, address)
+	return admitEmailShareGuest(guests.app, guests.organizationID, guests.workspaceID, guests.ownerID, address)
 }
 
 // workspaceMovedInvitees leaves out of the people to invite the guests a move

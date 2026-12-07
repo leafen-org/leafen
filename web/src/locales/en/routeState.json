@@ -16,6 +16,7 @@
   "noAccessAccount": "Logged in as <name>{{account}}</name>",
   "noAccessAddAccount": "Add account",
   "requestAccess": "Request access",
+  "noAccessInviteHint": "Came from a guest invite link? It opens only whole: open all of it, with the part from “#invitation=” on, or ask for it again.",
   "accessRequestSentTitle": "Request sent!",
   "accessRequestSentBody": "Once your access request is approved, you’ll get a notification.",
   "noAccessBackToContent": "Back to my content",

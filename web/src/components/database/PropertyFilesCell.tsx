@@ -1,5 +1,6 @@
 import {
   useCallback,
+  useContext,
   useEffect,
   useRef,
   useState,
@@ -31,6 +32,10 @@ import {
   uploadProgressText,
 } from "./PropertyFilesCellView";
 import { FilesAddWindow } from "./PropertyFilesAddWindow";
+import { FilesCardStyleContext } from "./filesCardStyle";
+import { PropertyFilesGallery } from "./PropertyFilesGallery";
+import { PropertyFileRenamePopover, tileFileName } from "./PropertyFileRenamePopover";
+import { PropertyFileTileMenu } from "./PropertyFileTileMenu";
 import { capturePropertyCellRequest, type PropertyCellEnvironment } from "./propertyCellTypes";
 import { useOptionalProductToast } from "@/lib/productToast";
 import styles from "./databaseSheet";
@@ -40,6 +45,7 @@ import { readOnlyStop, useCellReadOnly } from "./cellReadOnly";
 import { useDragReorder } from "@/lib/useDragReorder";
 import { relationIdsMoved } from "./PropertyRelationCell";
 import { giveFocusBack } from "@/lib/focusGiveBack";
+import { ownWords } from "@/lib/textDirection";
 
 function progressBarProgress(progress: UploadProgress) {
   return {
@@ -78,6 +84,9 @@ export function PropertyFilesCell({ row, prop, snapshot, operations, context }: 
   const fileMenuTriggerRef = useRef<HTMLButtonElement | null>(null);
   const fileActionMenuRef = useRef<HTMLDivElement | null>(null);
   const files = normalizeFileAttachments(row.properties?.[prop.id]);
+  // A page layout's card of its own lays the files out as tiles in its style (PropertyFilesGallery).
+  const galleryStyle = useContext(FilesCardStyleContext);
+  const gallery = galleryStyle && files.length > 0 ? galleryStyle.style : null;
   // Where a file opened in its app is saved back: this file of the row's property (fileOpenRule.ts).
   const place = { pageId: row.id, propertyId: prop.id, workspaceId: row.workspaceId };
   const uploadedFiles = files.filter((file) => file.source !== "external");
@@ -110,8 +119,9 @@ export function PropertyFilesCell({ row, prop, snapshot, operations, context }: 
     setUploadProgress(null);
   }, [context.dataSourceId, context.generation, context.pageId, context.sessionIdentity]);
 
-  const filePlace = usePopoverPlacement(fileActionMenuRef, fileMenuId ? (size, viewport) =>
-    placeAround(popoverRectOf(fileMenuTriggerRef.current)!, size, viewport, { gap: 0 }) : null, [fileMenuId],
+  // The list's file menu; a tile's places itself (PropertyFileTileMenu).
+  const filePlace = usePopoverPlacement(fileActionMenuRef, fileMenuId && !gallery ? (size, viewport) =>
+    placeAround(popoverRectOf(fileMenuTriggerRef.current)!, size, viewport, { gap: 0 }) : null, [fileMenuId, gallery],
     undefined, { kind: "menu", inside: () => [fileMenuTriggerRef.current], onEscape: () => setFileMenuId(null),
       onOutsidePress: () => setFileMenuId(null) });
 
@@ -157,7 +167,7 @@ export function PropertyFilesCell({ row, prop, snapshot, operations, context }: 
     const request = capturePropertyCellRequest(context);
     leaveFocus.current = false;
     setUploadError("");
-    setOpen(true);
+    setOpen(!gallery);
     setAddOpen(true);
     setUploadProgress({ fileName: selected[0]?.name || t("common:labels.untitled"), phase: "preparing", percent: 0 });
     try {
@@ -282,13 +292,14 @@ export function PropertyFilesCell({ row, prop, snapshot, operations, context }: 
     setRenameDraft(file.name);
   }
 
-  function commitRename(fileId: string) {
-    const nextName = renameDraft.trim();
+  // A tile's rename keeps the file's extension on what is written (tileFileName); the list's field opens with it left out.
+  function commitRename(fileId: string, tile = false) {
+    const written = renameDraft.trim();
     setRenamingFileId(null);
-    if (!nextName) return;
+    if (!written) return;
     const current = currentFiles();
     if (!current.some((file) => file.id === fileId)) return;
-    commit(current.map((file) => file.id === fileId ? { ...file, name: nextName } : file));
+    commit(current.map((file) => file.id === fileId ? { ...file, name: tile ? tileFileName(written, file.name) : written } : file));
   }
 
   function closeMenu(restoreFocus = false) {
@@ -299,6 +310,35 @@ export function PropertyFilesCell({ row, prop, snapshot, operations, context }: 
     setRenamingFileId(null);
     if (restoreFocus) restoreFocusUnlessChosen(triggerRef.current);
   }
+
+  const uploadStatus = uploadProgress && (
+    <div className={styles.filesUploadProgress} role="status" aria-live="polite">
+      <div className={styles.filesUploadProgressHeader}>
+        <span>{uploadProgressText(uploadProgress)}</span>
+        <strong>{uploadProgress.waiting ? null : <UploadProgressValue progress={progressBarProgress(uploadProgress)} />}</strong>
+      </div>
+      <div className={styles.filesUploadProgressName} {...ownWords()}>{uploadProgress.fileName}</div>
+      <UploadProgressBar className={styles.filesUploadProgressTrack} label={t("propertyCell:uploadingFile", { name: uploadProgress.fileName })} progress={progressBarProgress(uploadProgress)} />
+    </div>
+  );
+  const fileMenuStyle = { position: "fixed" as const, right: "auto", bottom: "auto", ...popoverPlacementStyle(filePlace) };
+  const menuFile = files.find((file) => file.id === fileMenuId);
+  const renamed = files.find((file) => file.id === renamingFileId);
+  // Its "+" tile opens the add window under it, as the list's "+" line does; a tile's "⋯" its actions, its new name over it.
+  if (gallery) return (
+    <PropertyFilesGallery files={files} styleName={gallery} place={place} mode={readOnly ? "read" : "edit"} addRef={addLineRef} adding={addOpen}
+      menuFor={fileMenuId} onAdd={() => { setUploadError(""); leaveFocus.current = false; setAddFromLine(true); setAddOpen((current) => !current); }}
+      onMenu={(file, trigger) => { fileMenuTriggerRef.current = trigger; setFileMenuId((current) => current === file.id ? null : file.id); }}>
+      {menuFile ? <PropertyFileTileMenu file={menuFile} button={fileMenuTriggerRef} close={() => setFileMenuId(null)}
+        downloadOne={downloadOne} openOriginal={openOriginal} startRename={startRename} removeFile={removeFile} /> : null}
+      {renamed ? <PropertyFileRenamePopover file={renamed} anchor={fileMenuTriggerRef.current} draft={renameDraft} onDraft={setRenameDraft}
+        onCommit={() => commitRename(renamed.id, true)} /> : null}
+      {/* 3 under the "+" tile, from its start, as Notion's (seen 2026-12-06 at 1440: the tile's foot at 464, the window at 467). */}
+      {addOpen ? <FilesAddWindow line={addLineRef} holder={addLineRef} gap={3} returnTo={addLineRef} leavesFocus={() => leaveFocus.current} busy={uploading}
+        error={uploadError} status={uploadStatus} onFiles={(list) => { if (!uploading) void addUploads(list.filter((file) => file.size > 0)); }} onLink={addLink}
+        onClose={() => { setUploadError(""); setAddOpen(false); }} /> : null}
+    </PropertyFilesGallery>
+  );
 
   return (
     <div className={styles.filesCell}>
@@ -320,7 +360,7 @@ export function PropertyFilesCell({ row, prop, snapshot, operations, context }: 
           <span key={file.id} className={styles.fileChip}>
             <PropertyFileOpenLink file={file} className={styles.fileChipLink} ariaLabel={t("propertyCell:open", { name: file.name })} place={place}>
               <FileThumb file={file} className={styles.fileThumb} iconSize="regular" />
-              <span className={styles.fileName}>{file.name}</span>
+              <span className={styles.fileName} {...ownWords()}>{file.name}</span>
             </PropertyFileOpenLink>
           </span>
         ))}
@@ -353,7 +393,7 @@ export function PropertyFilesCell({ row, prop, snapshot, operations, context }: 
                     neighbours={{ above: files[index - 1]?.id, below: files[index + 1]?.id }}
                     fileMenuId={fileMenuId}
                     fileMenuPlacement={filePlace?.side === "above" ? "above" : "below"}
-                    fileMenuStyle={{ position: "fixed", right: "auto", bottom: "auto", ...popoverPlacementStyle(filePlace) }}
+                    fileMenuStyle={fileMenuStyle}
                     renamingFileId={renamingFileId}
                     renameDraft={renameDraft}
                     fileMenuTriggerRef={fileMenuTriggerRef}
@@ -386,18 +426,7 @@ export function PropertyFilesCell({ row, prop, snapshot, operations, context }: 
             {addOpen && placed && (
               <FilesAddWindow line={addLineRef} holder={editorRef} returnTo={addFromLine ? addLineRef : surfaceRef}
                 leavesFocus={() => leaveFocus.current} ringsFirst={!addFromLine} busy={uploading} error={uploadError}
-                status={uploadProgress && (
-                  <div className={styles.filesUploadProgress} role="status" aria-live="polite">
-                    <div className={styles.filesUploadProgressHeader}>
-                      <span>{uploadProgressText(uploadProgress)}</span>
-                      <strong>
-                      {uploadProgress.waiting ? null : <UploadProgressValue progress={progressBarProgress(uploadProgress)} />}
-                      </strong>
-                    </div>
-                    <div className={styles.filesUploadProgressName}>{uploadProgress.fileName}</div>
-                    <UploadProgressBar className={styles.filesUploadProgressTrack} label={t("propertyCell:uploadingFile", { name: uploadProgress.fileName })} progress={progressBarProgress(uploadProgress)} />
-                  </div>
-                )}
+                status={uploadStatus}
                 onFiles={(list) => { if (!uploading) void addUploads(list.filter((file) => file.size > 0)); }} onLink={addLink}
                 onClose={() => { setUploadError(""); setAddOpen(false); }} />
             )}

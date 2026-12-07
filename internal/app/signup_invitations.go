@@ -18,10 +18,12 @@ import (
 // or to a page as a guest — carries a sign-up token in its link, sent by
 // mail or copied by the inviter where the server sends no mail; a
 // workspace's or teamspace's invite link lets anyone who has it sign up and
-// ask to join. An email invitation's token proves its address: only that
+// ask to join. An email invitation's token stands for its address: only that
 // address may use it, only while the invitation waits, and within
-// signupInvitationLifetime. An account made from an invite link keeps an
-// unproven address (account_email_proof.go).
+// signupInvitationLifetime; it proves the address on the whole server only
+// as the server mailed it, and inside the invitation's workspace as copied
+// (account_email_workspace_trust.go). An account made from an invite link
+// keeps an unproven address (account_email_proof.go).
 const (
 	signupInvitationTokenPrefix = "inv_"
 	// A member's invitation lasts a short time, as an invitation by name does
@@ -82,8 +84,9 @@ func signupInvitationToken(app core.App, kind, sourceID string) (string, error) 
 type signupAdmission struct {
 	// Invited is true for a valid invitation of either kind.
 	Invited bool
-	// ProvesEmail is true for an email invitation's token, which proves the
-	// address it was sent to.
+	// ProvesEmail is true for an email invitation's token, which stands for
+	// the address it was sent to: no confirmation is asked
+	// (keepInvitedAddress says where it counts).
 	ProvesEmail bool
 	// NeedsProof is true for an address admitted by a waiting invitation or
 	// an allowed domain without a token: the account waits for its
@@ -296,7 +299,7 @@ func readSignupInvitation(event *core.RequestEvent) error {
 	if err := event.BindBody(&input); err != nil {
 		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the invitation.")
 	}
-	token := strings.TrimSpace(input.Token)
+	token, _ := readInvitationLinkCode(event.App, input.Token)
 	response := signupInvitationResponse{}
 	admission := signupAdmission{}
 	if strings.HasPrefix(token, signupInvitationTokenPrefix) {

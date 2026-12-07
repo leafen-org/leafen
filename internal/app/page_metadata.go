@@ -1,12 +1,8 @@
 package app
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
 	"errors"
-	"math"
 	"net/http"
-	"strconv"
 	"strings"
 	"time"
 
@@ -53,6 +49,10 @@ func updatePageMetadataWithRooms(
 	}
 	if !validPageMetadataMutationInput(pageID, input) {
 		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the page details.", pageMetadataInputProblem(pageID, input)))
+	}
+	// An agent's move that opens the page to more people asks its person (agent_page_opening_ask.go).
+	if asked, err := askBeforeOpening(event, func() (pageOpening, error) { return pageMetadataMoveOpening(event.App, pageID, input, sent) }); asked {
+		return err
 	}
 
 	// The list the change was made on goes beside it (page_metadata_list_token.go).
@@ -138,31 +138,6 @@ const (
 	pageMetadataPageLocked
 )
 
-// normalizePageMetadataInput tidies a metadata change's identifiers; its
-// title is kept as written, spaces around it too, as Notion keeps a page's
-// title typed in its app or written through its API (seen 2026-11-13: "앱제목
-// 끝 " and " 바꾼 끝 " read back so): a change that only carries the title
-// the page has — a move, a trash, an icon — leaves it as it is.
-func normalizePageMetadataInput(input pageMetadataInput) pageMetadataInput {
-	input.ParentID = strings.TrimSpace(input.ParentID)
-	if input.TeamspaceID != nil {
-		teamspaceID := strings.TrimSpace(*input.TeamspaceID)
-		input.TeamspaceID = &teamspaceID
-	}
-	input.MutationID = strings.TrimSpace(input.MutationID)
-	trimPagePresentationInput(&input)
-	return input
-}
-
-func validPageMetadataMutationInput(pageID string, input pageMetadataInput) bool {
-	return pageID != "" && len([]rune(input.Title)) <= maxGraphTitleRunes &&
-		len(input.ParentID) <= maxWorkspacePermissionIdentifierLength && input.ParentID != pageID &&
-		(input.TeamspaceID == nil || len(*input.TeamspaceID) <= maxWorkspacePermissionIdentifierLength) &&
-		input.MutationID != "" && len([]rune(input.MutationID)) <= 255 && input.BaseCursor >= 0 &&
-		validPageTitleSpansInput(input) && validPagePresentationInput(input) && validPageStyleMetadataInput(input) &&
-		validPageCustomizationMetadataInput(input) && validPagePositionInput(input.Position)
-}
-
 func applyPageMetadata(
 	app core.App,
 	actorID string,
@@ -213,6 +188,7 @@ func applyPageMetadataTransactionWithLock(
 	lock pageLockMode,
 ) (pageMetadataResponse, pageMetadataMutationStatus, error) {
 	actorID := subject.actorID()
+	beginPageMetadataUpkeep(app, subject)
 	authorization, err := subject.authorizePage(app, pageID, permissionWorkspaceWrite)
 	if isPermissionDenied(err) {
 		return pageMetadataResponse{}, pageMetadataPageMissing, nil
@@ -299,7 +275,7 @@ func applyPageMetadataTransactionWithLock(
 		return pageMetadataResponse{}, pageMetadataApplied, err
 	}
 	committed, err := commitPageMetadataRecordKept(
-		app, authorization, actorID, pageMetadataKeepsLastEdit(page, input),
+		app, authorization, actorID, pageMetadataKeepFor(subject, page, input),
 		func(page *core.Record, editedAt int64) {
 			setPageTitle(page, input.Title, input.TitleSpans)
 			page.Set("parent_id", input.ParentID)
@@ -387,9 +363,10 @@ func applyPageMetadataTransactionWithLock(
 			return pageMetadataResponse{}, pageMetadataApplied, err
 		}
 	}
+	childActor, childActivity := pageMetadataChildBlockAuthor(subject)
 	if err := keepChildPageBlockWithPage(
-		app, authorization.Workspace.OwnerID, authorization.Workspace.WorkspaceID, actorID,
-		page, oldParentID, wasTrashed, input.Position,
+		app, authorization.Workspace.OwnerID, authorization.Workspace.WorkspaceID, childActor,
+		page, oldParentID, wasTrashed, input.Position, childActivity...,
 	); err != nil {
 		return pageMetadataResponse{}, pageMetadataApplied, err
 	}
@@ -400,11 +377,7 @@ func applyPageMetadataTransactionWithLock(
 			return pageMetadataResponse{}, pageMetadataApplied, err
 		}
 	}
-	if err := recordNotionAdminLegalHoldPageInteraction(app, pageEditedInteraction(
-		"page-metadata", pageID+"\x00"+actorID+"\x00"+input.MutationID,
-		authorization.Workspace.Organization.OrganizationID,
-		authorization.Workspace.WorkspaceID, pageID, actorID, committed.EditedAt,
-	)); err != nil {
+	if err := recordPageMetadataInteraction(app, subject, authorization, pageID, input.MutationID, committed.EditedAt); err != nil {
 		return pageMetadataResponse{}, pageMetadataApplied, err
 	}
 	if err := replaceProductFilePageReferences(
@@ -443,95 +416,4 @@ func applyPageMetadataTransactionWithLock(
 // the pages above them.
 func pageParentCreatesCycle(app core.App, pageID string, parentID string) (bool, error) {
 	return pageAncestryIncludes(app, parentID, pageID)
-}
-
-func pageMetadataRequestHash(pageID string, input pageMetadataInput) string {
-	return pageMetadataSentRequestHash(pageID, input, pageMetadataSentFields{
-		Title: &input.Title, ParentID: &input.ParentID, InTrash: &input.InTrash,
-	})
-}
-
-// pageMetadataSentRequestHash is a change's request hash, which names the
-// always-written fields its request left out; one that sent them all hashes
-// as it always did.
-func pageMetadataSentRequestHash(pageID string, input pageMetadataInput, sent pageMetadataSentFields) string {
-	payload := "metadata\x00" + pageID + "\x00" + strconv.Itoa(input.BaseCursor) + "\x00" + input.Title +
-		"\x00" + input.ParentID + "\x00" + strconv.FormatBool(input.InTrash)
-	if input.TitleEdited {
-		payload += "\x00title-edited-v1"
-	}
-	payload += pageTitleSpansRequestHashInput(input)
-	if input.Icon != nil || input.IconType != nil || input.Cover != nil || input.CoverPosition != nil {
-		payload += "\x00presentation-v1\x00" + pageMetadataOptionalStringHash(input.Icon) +
-			pageMetadataOptionalStringHash(input.IconType) + pageMetadataOptionalStringHash(input.Cover) +
-			pageMetadataOptionalIntHash(input.CoverPosition)
-	}
-	if input.Position != nil {
-		payload += "\x00position-v1\x00" + pageMetadataOptionalFloatHash(input.Position)
-	}
-	if input.TeamspaceID != nil {
-		payload += "\x00place-v1\x00" + pageMetadataOptionalStringHash(input.TeamspaceID)
-	}
-	if input.IsLocked != nil {
-		payload += "\x00lock-v1\x00" + pageMetadataOptionalBoolHash(input.IsLocked)
-	}
-	if input.IsArchived != nil {
-		payload += "\x00archive-v1\x00" + pageMetadataOptionalBoolHash(input.IsArchived)
-	}
-	if input.Font != nil || input.SmallText != nil || input.FullWidth != nil {
-		payload += "\x00style-v1\x00" + pageMetadataOptionalStringHash(input.Font) +
-			pageMetadataOptionalBoolHash(input.SmallText) + pageMetadataOptionalBoolHash(input.FullWidth)
-	}
-	if input.BacklinksDisplay != nil || input.PageCommentsDisplay != nil {
-		payload += "\x00customization-v1\x00" + pageMetadataOptionalStringHash(input.BacklinksDisplay) +
-			pageMetadataOptionalStringHash(input.PageCommentsDisplay)
-	}
-	payload += pageCustomizationRequestHashInput(input) + sent.leftOut()
-	sum := sha256.Sum256([]byte(payload))
-	return hex.EncodeToString(sum[:])
-}
-
-func trimPagePresentationInput(input *pageMetadataInput) {
-	for _, value := range []**string{&input.Icon, &input.IconType, &input.Cover} {
-		if *value == nil {
-			continue
-		}
-		normalized := strings.TrimSpace(**value)
-		*value = &normalized
-	}
-}
-
-func validPagePresentationInput(input pageMetadataInput) bool {
-	if (input.Icon == nil) != (input.IconType == nil) {
-		return false
-	}
-	if input.Icon != nil {
-		if len([]rune(*input.Icon)) > maxPageIconRunes || len([]rune(*input.IconType)) > maxPageIconType {
-			return false
-		}
-		switch *input.IconType {
-		case "none":
-			if *input.Icon != "" {
-				return false
-			}
-		case "emoji", "image", "custom_emoji":
-			if *input.Icon == "" {
-				return false
-			}
-		case nativeIconType:
-			if !validNativeIconValue(*input.Icon) {
-				return false
-			}
-		default:
-			return false
-		}
-	}
-	if input.Cover != nil && len([]rune(*input.Cover)) > maxPageCoverRunes {
-		return false
-	}
-	return input.CoverPosition == nil || (*input.CoverPosition >= 0 && *input.CoverPosition <= 100)
-}
-
-func validPagePositionInput(position *float64) bool {
-	return position == nil || (!math.IsNaN(*position) && !math.IsInf(*position, 0))
 }

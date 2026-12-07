@@ -31,7 +31,8 @@ import {
 } from "@/lib/popoverPlacement";
 import { databaseViewLabels } from "./databaseViewLabels";
 import { useCurrentSprintViewNames, useSprintBoardPage } from "./databaseSprintContext";
-import { NOTION_2023_VIEW_TYPES, ViewTabGlyph, viewDisplayName, viewOwnName } from "./databaseViewShared";
+import { NOTION_2023_VIEW_TYPES, viewDisplayName, viewOwnName } from "./databaseViewShared";
+import { DatabaseViewPicker } from "./DatabaseViewPicker";
 import { DatabaseAddViewChoices, DatabaseViewActionChoices, DatabaseViewActionsBeside, DatabaseViewAddBeside, DatabaseViewTabDisplayChoices, type DatabaseViewAction } from "./DatabaseTabMenus";
 import { useViewTabDisplay } from "./databaseViewTabDisplay";
 import { DatabaseViewList, type ViewListLead } from "./DatabaseViewList";
@@ -54,6 +55,7 @@ import { useDragReorder } from "@/lib/useDragReorder";
 import { useViewTabRequests } from "./useViewTabRequests";
 import { useCreatingView, viewTabName } from "./creatingView";
 import { viewLimitRefusal } from "./databaseViewLimit";
+import { Backdrop } from "@/lib/overlayLayer";
 
 type MenuState =
   | { kind: "add" | "overflow" | "titleAdd"; anchor: PopoverRect }
@@ -565,12 +567,9 @@ export function DatabaseViewTabs({
   const layer = phoneMenus ? (mobile ? phoneMenus : <TouchSheetLayout>{phoneMenus}</TouchSheetLayout>)
     : menu && typeof document !== "undefined" ? createPortal(
     <>
-      <button
-        type="button"
+      <Backdrop under="menu"
         className={styles.menuBackdrop}
         style={popoverBackdropStyle(menuPlace)}
-        aria-label={labels.close}
-        tabIndex={-1}
       />
       <div
         className={`${styles.viewMenu} ${menu.kind === "add" || menu.kind === "titleAdd" ? styles.titleAddViewMenuPanel : styles.viewTabMenu}`}
@@ -651,14 +650,8 @@ export function DatabaseViewTabs({
         onKeyDown={undefined}>
         {visible.map(tab)}
         {projected.collapsed ? (
-          <div className={`${styles.viewTabWrap}`} data-view-overflow-wrap data-active="true" data-phone={mobile ? "true" : undefined}>
-            <button type="button" className={`${styles.viewTab} ${styles.viewOverflowButton}`} data-view-picker aria-haspopup="menu"
-              data-phone={mobile ? "true" : undefined} data-wiki-view-menu-trigger={wiki ? "" : undefined} aria-expanded={menu?.kind === "overflow"}
-              onClick={(event) => { if (menu?.kind !== "overflow" && wiki?.onTrigger?.()) return; openMenu("overflow", event.currentTarget); }}>
-              <ViewTabGlyph view={snapshot.activeView} className={styles.viewGlyph} />
-              <span>{tabName(snapshot.activeView)}</span><ChevronDown size="small" />
-            </button>
-          </div>
+          <DatabaseViewPicker view={snapshot.activeView} name={tabName(snapshot.activeView)} phone={mobile} wiki={Boolean(wiki)} open={menu?.kind === "overflow"}
+            onOpen={(event) => { if (menu?.kind !== "overflow" && wiki?.onTrigger?.()) return; openMenu("overflow", event.currentTarget); }} />
         ) : overflow.length > 0 && (
           <div className={`${styles.viewTabWrap}`} data-view-overflow-wrap>
             <button type="button" className={`${styles.viewTab} ${styles.viewOverflowButton}`} aria-haspopup="menu" aria-expanded={menu?.kind === "overflow"}

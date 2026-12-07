@@ -366,6 +366,8 @@
     "inlinePlacement": "inline",
     "label": "Database",
     "unavailable": "Database unavailable",
+    "noAccess": "No access",
+    "noAccessBody": "Only people who can open the database this view shows can see what it holds.",
     "duplicating": "Duplicating…",
     "duplicateFailed": "Couldn’t duplicate the blocks",
     "turnFailed": "Couldn’t turn the database",

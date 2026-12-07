@@ -129,8 +129,12 @@
     "repliesAndMentions": "පිළිතුරු සහ @සඳහන්",
     "allUpdates": "සියලුම යාවත්කාලීන",
     "shortAll": "අදහස්",
+    "shortAllUpdates": "සියල්ල",
     "shortMentions": "සඳහන්",
     "allUpdatesHint": "සියලුම අදහස් සහ ගුණාංග වෙනස්වීම්",
+    "importantUpdates": "වැදගත් යාවත්කාලීන",
+    "shortImportant": "වැදගත්",
+    "importantUpdatesHint": "සියලු අදහස් සහ තත්ත්වය, පැවරුම් ලද අය හෝ නියමිත දිනයේ වෙනස්කම්",
     "loadFailed": "පූරණය කළ නොහැක"
   },
   "moveConfirm": {

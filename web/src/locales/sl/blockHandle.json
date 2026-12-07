@@ -42,6 +42,11 @@
     },
     "quoteSize": "Velikost citata",
     "quoteLarge": "Veliko",
+    "clickEffect": "Učinek klika",
+    "clickEffects": {
+      "confetti": "Konfeti",
+      "none": "Brez"
+    },
     "turnIntoPage": "Pretvori v stran",
     "turnIntoInline": "Pretvori v vgrajeno zbirko podatkov",
     "turnIntoDatabase": "Pretvori v zbirko podatkov",

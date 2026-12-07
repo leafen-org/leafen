@@ -159,7 +159,7 @@ export function SidebarPageLinkRow({ link, depth }: { link: PageTreeRowLink; dep
             data-tree-emoji={icon.iconType === "emoji" && icon.icon ? "true" : undefined}>
             <PageIconGlyph page={icon} size={18} fallback={held ? <TableIcon size="small" aria-hidden="true" /> : undefined} /></span>
         </span>
-        <span id={titleId} className={treeStyles.treeTitle} data-tree-title="true" {...ownWords()}>
+        <span id={titleId} className={treeStyles.treeTitle} data-tree-title="true" {...ownWords("words", title)}>
           <TitleWithCustomEmoji text={title} named={held ? undefined : link.target} workspaceId={link.workspaceId} />
         </span>
         <span className={treeStyles.treeActions}>

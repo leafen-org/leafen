@@ -115,3 +115,22 @@ func (body userKeyBody) one(field string) (string, bool) {
 	}
 	return value, true
 }
+
+// userKeyBodyChangesStructure says a content-graph body carries an operation
+// that changes structure, or can't be read.
+func userKeyBodyChangesStructure(body []byte) bool {
+	var input struct {
+		Operations []struct {
+			Kind string `json:"kind"`
+		} `json:"operations"`
+	}
+	if json.Unmarshal(body, &input) != nil {
+		return true
+	}
+	for _, operation := range input.Operations {
+		if userKeyStructureOperations[operation.Kind] {
+			return true
+		}
+	}
+	return false
+}

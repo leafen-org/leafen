@@ -1164,6 +1164,9 @@
   "emailMissing": "Ten adres nie jest już przypisany do tego konta.",
   "emailChanged": "Twoje adresy e-mail zostały zmienione w innym miejscu. Sprawdź aktualną listę i spróbuj ponownie.",
   "emailAdded": "Dodano adres e-mail!",
+  "emailUnverified": "Niezweryfikowany",
+  "emailProveDescription": "Wpisz kod wysłany na ten adres, aby potwierdzić, że jest Twój.",
+  "emailVerified": "Adres e-mail zweryfikowany",
   "emailSendFailed": "Nie udało się wysłać kodu. Sprawdź, czy na serwerze skonfigurowano wysyłkę poczty e-mail.",
   "emailUpdateFailed": "Nie udało się zaktualizować Twoich adresów e-mail. Odśwież stronę i spróbuj ponownie.",
   "emailSecondaryPolicy": "Dozwolone dodatkowe adresy e-mail",
@@ -2144,6 +2147,7 @@
       "placeHidden": "{{address}} (poza siecią Dockera; rzeczywisty adres jest ukryty)",
       "placeUnknown": "nieznany adres",
       "effect": "Działa jako Ty i może robić wszystko, co Ty możesz w Leafen, we wszystkich Twoich przestrzeniach roboczych. Pozostaje połączony do {{date}}, chyba że wcześniej odłączysz go w „{{screen}}” w Leafen.",
+      "effectGuest": "Działa w Twoim imieniu jako gość: tylko na stronach udostępnionych Tobie, czytając i edytując w zakresie, w jakim masz tam uprawnienia. Połączenie pozostaje aktywne do {{date}}, chyba że rozłączysz je wcześniej w „{{screen}}” w Leafen.",
       "own": "Zezwól tylko wtedy, gdy sam rozpocząłeś to połączenie na swoim innym komputerze."
     },
     "connectorHint": "Dodaj konektor z tym adresem w Claude (Dostosuj → Konektory → Dodaj → Dodaj konektor niestandardowy) lub w ChatGPT (Wtyczki → + → Dodaj własny serwer MCP), a następnie zaloguj się do Leafen, gdy o to poprosi.",
@@ -3165,5 +3169,8 @@
   "auditSettingOthers_other": "{{count}} innego ustawienia",
   "emailRemove": "Usuń",
   "emailRemoved": "Usunięto adres e-mail",
-  "auditOutwardConnectionsUpdate": "Włączono lub wyłączono połączenia zewnętrzne"
+  "auditOutwardConnectionsUpdate": "Włączono lub wyłączono połączenia zewnętrzne",
+  "auditCommercialLicenseUpdate": "Zmiana pliku komercyjnej licencji",
+  "auditCommercialLicenseRevokedUpdate": "Zmiana unieważnienia komercyjnej licencji",
+  "auditDetailRevoked": "Unieważniono: {{value}}"
 }

@@ -77,8 +77,11 @@
   },
   "update": {
     "noConnection": "Yangilanish serveriga ulanib bo‘lmadi. Internet aloqasini tekshirib, birozdan so‘ng qayta urinib ko‘ring.",
+    "checkFailed": "Yangi versiyani tekshirib bo‘lmadi. Yangilanish serveri bu ilova ishlata oladigan javob yubormadi. Birozdan so‘ng qayta urinib ko‘ring.",
     "latest": "Leafenning bu nusxasi eng yangi versiyadir.",
     "downloading": "Leafenning yangiroq versiyasi fonda yuklanmoqda. U tayyor bo‘lgach, ilova menyusida yangi versiyaga qayta ishga tushirish taklif qilinadi.",
+    "moveToApplications": "Disk tasviridan yoki yuklab olingan joyidan ochilgan Leafen o‘zini yangilay olmaydi. Uni Ilovalar jildiga ko‘chirib, qayta oching.",
+    "folderLocked": "Bu foydalanuvchi Leafen joylashgan jildni o‘zgartira olmaydi, shuning uchun ilova o‘zini yangilay olmaydi. Yangi versiyani yuklab oling va Ilovalar papkasidagi Leafenni u bilan almashtiring.",
     "available": "Leafenning yangi versiyasi mavjud. Uni Microsoft Store orqali yangilang yoki yangi zip faylini yuklab oling.",
     "openDownloadPage": "Yuklab olish sahifasini ochasizmi?"
   },
@@ -96,6 +99,7 @@
   },
   "tabs": {
     "newTab": "Yangi varaq",
+    "newTabTip": "Yangi varaq",
     "back": "Orqaga",
     "forward": "Oldinga",
     "openSidebar": "Yon panelni ochish",

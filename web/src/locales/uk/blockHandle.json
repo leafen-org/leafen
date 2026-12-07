@@ -42,6 +42,11 @@
     },
     "quoteSize": "Розмір цитати",
     "quoteLarge": "Великий",
+    "clickEffect": "Ефект кліку",
+    "clickEffects": {
+      "confetti": "Конфеті",
+      "none": "Немає"
+    },
     "turnIntoPage": "Перетворити на сторінку",
     "turnIntoInline": "Перетворити на вбудовану базу даних",
     "turnIntoDatabase": "Перетворити на базу даних",

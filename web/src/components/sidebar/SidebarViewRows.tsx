@@ -45,7 +45,7 @@ export function SidebarViewRows({ views, depth, href, marker }: {
         onClick={(event) => open(event.metaKey || event.ctrlKey)}
         onKeyDown={(event) => onTreeRowKeyDown(event, { open })}>
         <span className={`${treeStyles.treeLeading} ${viewStyles.leading}`} aria-hidden="true"><span className={viewStyles.bullet}>•</span></span>
-        <span className={`${treeStyles.treeTitle} ${viewStyles.title}`} {...ownWords()}>{viewDisplayName(view)}</span>
+        <span className={`${treeStyles.treeTitle} ${viewStyles.title}`} {...ownWords("words", viewDisplayName(view))}>{viewDisplayName(view)}</span>
       </div>
     );
   })}</>;

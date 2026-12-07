@@ -1,11 +1,8 @@
 package main
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
 	"errors"
 	"net/url"
-	"os"
 	"sync"
 )
 
@@ -81,9 +78,8 @@ func profileAccount(profile string) (string, error) {
 // signed the other out. The person's own app sets no data folder, so its
 // items keep their plain names.
 func appItemAccount(name string) string {
-	if dir := os.Getenv(localDataDirEnvironment); dir != "" {
-		sum := sha256.Sum256([]byte(dir))
-		return name + ":" + hex.EncodeToString(sum[:6])
+	if digest := dataDigest(); digest != "" {
+		return name + ":" + digest
 	}
 	return name
 }

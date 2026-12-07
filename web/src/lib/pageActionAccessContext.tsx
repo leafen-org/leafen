@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import type { Session } from "@/types";
-import { createPageActionAccess, type PageActionAccessReader } from "./pageActionAccess";
+import type { Page, Session } from "@/types";
+import { createPageActionAccess, holdsFullAccess, type PageActionAccessReader } from "./pageActionAccess";
+import { forgetPlaceChanges } from "./pageAccessPlaceChanges";
 import { movesFromPage } from "./pageReaderChrome";
 
 const PageActionAccessContext = createContext<PageActionAccessReader | null>(null);
@@ -8,17 +9,29 @@ const PageActionAccessContext = createContext<PageActionAccessReader | null>(nul
 const noSubscribe = () => () => {};
 
 /**
- * Whether the person has the page's full access, read while active; null
- * where no account's access owner is (a screen outside the product).
+ * Whether the person has the page's full access, read while they edit it
+ * (`edits`): as its read answers once it has; until then — not read yet, or
+ * read again after its place changed (the reader's forget) — and where no
+ * account's access owner is, a screen outside the product, as their edit, so
+ * a read not answered dims nothing (holdsFullAccess).
  */
-export function usePageFullAccess(pageId: string, active: boolean): boolean | null {
+export function usePageFullAccess(pageId: string, edits: boolean): boolean {
   const access = useContext(PageActionAccessContext);
-  const manages = useSyncExternalStore(access?.subscribe ?? noSubscribe, () => access?.canManage(pageId) ?? false, () => false);
+  const holds = useSyncExternalStore(access?.subscribe ?? noSubscribe, () => (access ? holdsFullAccess(access, pageId, edits) : edits), () => edits);
+  usePageAccessRead(access, pageId, edits);
+  return holds;
+}
+
+/**
+ * Reads the page's access while active: again for each new snapshot, and
+ * again once what was read of it is forgotten (the reader's forget).
+ */
+function usePageAccessRead(access: PageActionAccessReader | null, pageId: string, active: boolean) {
   const snapshot = useSyncExternalStore(access?.subscribe ?? noSubscribe, () => access?.snapshot() ?? 0, () => 0);
+  const forgotten = useSyncExternalStore(access?.subscribe ?? noSubscribe, () => (access && pageId ? access.forgotten(pageId) : 0), () => 0);
   useEffect(() => {
-    if (active && access) void access.read(pageId).catch(() => undefined);
-  }, [access, active, pageId, snapshot]);
-  return access ? manages : null;
+    if (active && access && pageId) void access.read(pageId).catch(() => undefined);
+  }, [access, active, pageId, snapshot, forgotten]);
 }
 
 /**
@@ -28,10 +41,7 @@ export function usePageFullAccess(pageId: string, active: boolean): boolean | nu
 export function usePageEditAccess(pageId: string, active: boolean): boolean | null {
   const access = useContext(PageActionAccessContext);
   const edits = useSyncExternalStore(access?.subscribe ?? noSubscribe, () => Boolean(pageId) && (access?.canEdit(pageId) ?? false), () => false);
-  const snapshot = useSyncExternalStore(access?.subscribe ?? noSubscribe, () => access?.snapshot() ?? 0, () => 0);
-  useEffect(() => {
-    if (active && access && pageId) void access.read(pageId).catch(() => undefined);
-  }, [access, active, pageId, snapshot]);
+  usePageAccessRead(access, pageId, active);
   return access ? edits : null;
 }
 
@@ -42,10 +52,7 @@ export function usePageEditAccess(pageId: string, active: boolean): boolean | nu
 export function usePageCommentAccess(pageId: string, active: boolean): boolean | null {
   const access = useContext(PageActionAccessContext);
   const comments = useSyncExternalStore(access?.subscribe ?? noSubscribe, () => Boolean(pageId) && (access?.canComment(pageId) ?? false), () => false);
-  const snapshot = useSyncExternalStore(access?.subscribe ?? noSubscribe, () => access?.snapshot() ?? 0, () => 0);
-  useEffect(() => {
-    if (active && access && pageId) void access.read(pageId).catch(() => undefined);
-  }, [access, active, pageId, snapshot]);
+  usePageAccessRead(access, pageId, active);
   return access ? comments : null;
 }
 
@@ -81,9 +88,11 @@ export function pageActionHintKey(canEdit: boolean, favoritesList = false) {
   return favoritesList ? "favoriteActionsTitle" : "actionsTitle";
 }
 
-export function PageActionAccessProvider({ session, revision, children }: {
+export function PageActionAccessProvider({ session, revision, pages, children }: {
   session: Session;
   revision: number;
+  /** The reader's pages, whose places — the trash among them — their access follows. */
+  pages: readonly Page[];
   children: ReactNode;
 }) {
   const access = useMemo(() => createPageActionAccess(session), [session]);
@@ -97,6 +106,14 @@ export function PageActionAccessProvider({ session, revision, children }: {
     readAt.current = revision;
     access.invalidate();
   }, [access, revision]);
+  // A restore, a trash or a move changes no snapshot; the list tells it
+  // (pageAccessPlaceChanges.ts), after the change is drawn.
+  const listBefore = useRef<readonly Page[] | null>(null);
+  const settling = useMemo(() => new Set<string>(), [access]);
+  useEffect(() => {
+    forgetPlaceChanges(access, pages, listBefore.current, settling);
+    listBefore.current = pages;
+  }, [access, pages, settling]);
   return <PageActionAccessContext.Provider value={access}>{children}</PageActionAccessContext.Provider>;
 }
 
@@ -129,9 +146,11 @@ export function usePageActionAccess(pageId: string, active = false) {
   // a sidebar's other rows stay as they are.
   const reads = active || approached;
   const snapshot = useSyncExternalStore(access.subscribe, () => (reads ? access.snapshot() : -1), () => 0);
+  // And again once what was read of it is forgotten (the reader's forget).
+  const forgotten = useSyncExternalStore(access.subscribe, () => (reads ? access.forgotten(pageId) : 0), () => 0);
   useEffect(() => {
     if (active || approached) void access.read(pageId).catch(() => undefined);
-  }, [active, approached, access, pageId, snapshot]);
+  }, [active, approached, access, pageId, snapshot, forgotten]);
   return {
     canEdit,
     canComment,

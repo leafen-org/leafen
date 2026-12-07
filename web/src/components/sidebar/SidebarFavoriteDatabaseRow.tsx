@@ -349,7 +349,7 @@ export function SidebarFavoriteDatabaseRow({ database, session, depth = 0 }: {
           <span className={treeStyles.treeIcon} data-tree-icon="true"
             data-tree-emoji={iconPage.iconType === "emoji" && iconPage.icon ? "true" : undefined}><PageIconGlyph page={iconPage} size={18} fallback={tableIcon} /></span>
         </span>
-        <span id={titleId} className={treeStyles.treeTitle} data-tree-title="true" {...ownWords()}>
+        <span id={titleId} className={treeStyles.treeTitle} data-tree-title="true" {...ownWords("words", shown)}>
           <TitleWithCustomEmoji text={shown} named={{ title, titleSpans }} workspaceId={database.workspaceId} /></span>
         <span className={treeStyles.treeActions}>
           {access.canEdit ? (

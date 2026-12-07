@@ -1,9 +1,10 @@
 "use client";
 
-import { useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
+import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { Plus } from "../icons";
 import { readsRightToLeft } from "@/lib/readingDirection";
 import styles from "./databaseSheet";
+import { NEW_ROW_LANE, TIMELINE_LINK_DROPPED, type TimelineLinkDrop } from "./useTimelineSuccessorChoice";
 
 /**
  * "+ 새로 만들기" under the bars, as Notion's (seen 2026-11-15 in Chrome at
@@ -21,8 +22,12 @@ import styles from "./databaseSheet";
  * `labelled` false draws no words of its own, which would lie under the
  * table, out of sight but in Tab's way. An undated row's line uses it too,
  * its title in the bar shown and placed where pressed (TimelineUndatedLanes).
+ * A lane making new rows (`linked`) takes a link drawn from a bar's end
+ * handle too: released on it, the row is made under the pointer as a press
+ * there makes it, its bar shown there as the pointer went over it, and
+ * linked after that bar (useTimelineSuccessorChoice).
  */
-export function TimelineCreateLane({ dayWidth, rangeDays, columns, cover = columns + 1, label, labelled = true, lane, title, atPress = false, onCreate, onPoint }: {
+export function TimelineCreateLane({ dayWidth, rangeDays, columns, cover = columns + 1, label, labelled = true, lane, title, atPress = false, linked = false, onCreate, onPoint }: {
   dayWidth: number;
   rangeDays: number;
   columns: number;
@@ -36,7 +41,10 @@ export function TimelineCreateLane({ dayWidth, rangeDays, columns, cover = colum
   title?: string;
   /** Placed at the column pressed, the bar shown held there while the pointer goes on pressed, and the press its own, not a box choosing bars. */
   atPress?: boolean;
-  onCreate(first: number, columns: number): void;
+  /** A lane making new rows, which a link released on it makes one on (useTimelineSuccessorChoice). */
+  linked?: boolean;
+  /** `after`: the bar a link released here was drawn from, which the row made follows. */
+  onCreate(first: number, columns: number, after?: string): void;
   /** Where the bar a new row would be stands under the pointer, or none (its days marked over the bars), and how many columns past it it runs. */
   onPoint?(first: number | null, last: number): void;
 }) {
@@ -50,8 +58,23 @@ export function TimelineCreateLane({ dayWidth, rangeDays, columns, cover = colum
     setAt(null);
     onCreate(first, columns);
   };
+  const laneRef = useRef<HTMLDivElement>(null);
+  const linkDropped = useRef((_drop: TimelineLinkDrop) => {});
+  linkDropped.current = ({ clientX, predecessorId }) => {
+    const first = columnAt(laneRef.current!, clientX);
+    setAt(null);
+    onCreate(first, columns, predecessorId);
+  };
+  useEffect(() => {
+    const element = laneRef.current;
+    if (!linked || !element) return;
+    const dropped = (event: Event) => linkDropped.current((event as CustomEvent<TimelineLinkDrop>).detail);
+    element.addEventListener(TIMELINE_LINK_DROPPED, dropped);
+    return () => element.removeEventListener(TIMELINE_LINK_DROPPED, dropped);
+  }, [linked]);
   return (
-    <div className={styles.timelineCreateLane} data-pointed={at === null ? undefined : "true"} data-own-press={atPress ? "" : undefined}
+    <div ref={laneRef} className={styles.timelineCreateLane} data-pointed={at === null ? undefined : "true"} data-own-press={atPress ? "" : undefined}
+      {...linked ? { [NEW_ROW_LANE]: "" } : {}}
       data-timeline-lane={lane} style={lane === undefined ? undefined : { gridRow: lane + 1 }}
       onPointerDown={atPress ? (event) => { if (event.button === 0) setAt(pressed.current = columnAt(event.currentTarget, event.clientX)); } : undefined}
       onPointerMove={(event) => { if (event.pointerType === "mouse" && pressed.current === null) setAt(columnAt(event.currentTarget, event.clientX)); }}

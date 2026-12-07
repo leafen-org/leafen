@@ -191,12 +191,8 @@ func authorizeWorkspaceExportScope(
 		}
 		result.BlockID = scope.TargetID
 	}
-	page, err := authorizePageAccessRole(app, actorID, pageID, pageAccessRoleView)
-	if err == nil && page.Workspace.WorkspaceID != workspaceID {
-		err = permissionDenied()
-	} else if err == nil {
-		err = refuseGuestPageExport(app, actorID, workspaceID, page.Page)
-	}
+	// A database's source, its page closed to them, by its own shares (database_share_paths.go).
+	page, err := authorizeExportedPageOrDatabase(app, actorID, workspaceID, pageID, scope)
 	if err != nil {
 		return result, err
 	}

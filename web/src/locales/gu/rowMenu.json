@@ -129,8 +129,12 @@
     "repliesAndMentions": "જવાબો અને @મેન્શન",
     "allUpdates": "બધા અપડેટ્સ",
     "shortAll": "ટિપ્પણીઓ",
+    "shortAllUpdates": "બધા",
     "shortMentions": "મેન્શન",
     "allUpdatesHint": "બધી ટિપ્પણીઓ અને ગુણધર્મ ફેરફારો",
+    "importantUpdates": "મહત્વના અપડેટ્સ",
+    "shortImportant": "મહત્વનું",
+    "importantUpdatesHint": "બધી ટિપ્પણીઓ અને સ્થિતિ, સોંપાયેલ વ્યક્તિ કે નિયત તારીખમાં થતા ફેરફારો",
     "loadFailed": "લોડ કરી શકાયું નહીં"
   },
   "moveConfirm": {

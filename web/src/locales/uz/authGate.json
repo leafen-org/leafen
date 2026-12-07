@@ -3,6 +3,7 @@
   "pageWallTitle": "Sal qoldi!",
   "pageWall": "Bu sahifani <name>{{workspace}}</name> ish maydonida ko‘rish uchun tizimga kiring.",
   "pageWallShareHint": "Agar bu sahifani kimdir internetda ulashgan bo‘lsa, undan ulashish oynasidagi “Havolani nusxalash” orqali olingan havolani so‘rang.",
+  "pageWallInviteHint": "Mehmon taklif havolasi faqat “#invitation=” qismi bilan birga to‘liq ochiladi.",
   "providerNotReady": "O‘sha ijtimoiy kirish provayderi hali tayyor emas.",
   "signupRestricted": "Bu serverda ro‘yxatdan o‘tish administrator siyosati bilan yopilgan. Taklif olish uchun administratorga yoki bu server haqida sizga aytgan kishiga murojaat qiling.",
   "signupClosedWhoMay": "Bu serverda ro‘yxatdan o‘tish yopilgan: faqat taklif qilingan manzil yoki ruxsat etilgan kompaniya manzili hisob yaratishi mumkin. Taklif olish uchun administratorga murojaat qiling.",
@@ -26,7 +27,8 @@
   "nameInvitationExpired": "Bu taklifning 7 kunlik muddati o‘tgan. Sizni taklif qilgan odamdan yangisini so‘rang.",
   "nameInvitationUnknown": "Bu taklifni topib bo‘lmadi. Havola to‘liq nusxalanganini tekshiring yoki sizni taklif qilgan odamdan yangisini so‘rang.",
   "inviteLinkOff": "Bu taklif havolasi o‘chirilgan. Uni yuborgan odamdan yangisini so‘rang.",
-  "inviteLinkUnknown": "Bu taklif havolasini topib bo‘lmadi. U yangisiga almashtirilgan bo‘lishi mumkin: uni yuborgan odamdan joriy havolani so‘rang.",
+  "inviteLinkUnknown": "Bu taklif havolasi topilmadi. Havola to‘liq nusxalanganini tekshiring. U yangi havola bilan almashtirilgan bo‘lishi ham mumkin: yuborgan odamdan hozirgi havolani so‘rang.",
+  "inviteLinkCut": "Bu manzil “#” dan keyingi qismi tushib qolgan taklif havolasidir. Taklif havolasi faqat to‘liq ochiladi: olgan havolangizni to‘liq oching yoki yuborgan odamdan uni qayta yuborishni so‘rang.",
   "invitationWorkspaceDeleted": "Bu taklifning ish maydoni o‘chirilgan.",
   "invitationMemberAddsStopped": "Bu server hozir ish maydonlariga a’zo qo‘shishga ruxsat bermaydi, shuning uchun bu taklifdan foydalanib bo‘lmaydi. Server administratoriga murojaat qiling.",
   "sessionEnded": "Tizimga kirishingiz muddati tugadi yoki u to‘xtatildi. Qayerda bo‘lganingizga qaytish uchun yana tizimga kiring.",
@@ -144,7 +146,7 @@
     "agentIntro": "<client>{{client}}</client> siz sifatida Leafenga ulanishni so‘rayapti.",
     "access": "Tanlangan ish maydonlarida u siz qila oladigan hamma narsani siz sifatida qila oladi: o‘qish, tahrirlash va agar administrator bo‘lsangiz, boshqarish. Siz tanlamagan ish maydonlari yashirin qoladi.",
     "agentAccess": "U siz sifatida ishlaydi va Leafen’da qila oladigan barcha ishlarni barcha ish maydonlaringizda bajaradi — o‘qish, tahrirlash va agar administrator bo‘lsangiz, boshqarish — o‘zgartirgan narsalariga sizning ismingiz qo‘yiladi. Uni Leafen sozlamalarida istalgan vaqtda uzishingiz mumkin.",
-    "agentAccessGuest": "U bu yerda mehmon sifatida sizning nomingizdan ishlaydi: faqat sizga ulashilgan sahifalarda, sizga ruxsat berilgan darajada o‘qiydi va tahrirlaydi, u o‘zgartirgan narsalarda esa sizning ismingiz ko‘rinadi. Uni uzish uchun undan uzishni so‘rang.",
+    "agentAccessGuest": "U bu yerda mehmon sifatida sizning nomingizdan ishlaydi: faqat sizga ulashilgan sahifalarda, qila oladiganingiz darajasida o‘qib va tahrirlab, o‘zgartirgan narsalariga ismingizni qo‘yadi. Uni istalgan vaqtda Leafen sozlamalarida uzishingiz mumkin.",
     "agentRefusedGuest": "Siz bu yerda mehmonsiz va sizga sahifalar ulashgan tashkilot mehmonlarning agentlarini o‘chirib qo‘ygan, shuning uchun sizning agentingiz ulana olmaydi. O‘sha yerdagi administrator ularni qayta yoqishi mumkin.",
     "workspacesLegend": "Ulanish uchun ish maydonlari",
     "moreWorkspaces": "Ko‘proq ish maydonlarini ko‘rsatish",
@@ -409,6 +411,8 @@
   "setupRestorePlaceUnreadable": "Bu joyni o‘qib bo‘lmadi. Uning manzili yoki yo‘lini va kirish ma’lumotlarini tekshiring.",
   "setupRestorePlaceInvalid": "Zaxira nusxalari joylashgan joyni nomlang. Papka uchun uning to‘liq yo‘lini yozing.",
   "setupRestoreUnavailable": "O‘sha zaxira nusxasini ochib bo‘lmaydi yoki unda ro‘yxatida ko‘rsatilgan narsalar yo‘q.",
+  "setupRestorePrimarySending": "Bu replikaga yozadigan eski server hali ham unga o‘zgarishlar yuborayotgani uchun u egallab olinmadi. Egallab olingach, u server endi o‘zgarishlarni saqlamaydi. Avval uni to‘xtatib, qayta urinib ko‘ring yoki “Baribir egallab ol”ni tanlang.",
+  "setupRestoreTakeOverAnyway": "Baribir egallab ol",
   "setupRestoreEarlierLeafen": "Bu zaxira nusxa oldingi Leafen versiyasidan olingan, bu versiya uni ochmaydi. Buning o‘rniga shu yerda yangidan boshlang, keyin uning ish maydonlarini birma-bir ko‘chirib o‘ting: bu yerda yangi ish maydoni yarating va uni “Boshqa serverdan ko‘chirish” bilan ishga tushiring, so‘ng uning kodini oldingi Leafendagi ish maydoni sozlamalarida “Bu ish maydonini ko‘chirish” bo‘limiga yopishtiring.",
   "setupRestoreNewerLeafen": "Bu zaxira nusxa bundan yangiroq Leafen versiyasidan olingan. O‘sha yoki undan keyingi versiyani o‘rnating, so‘ng uni tiklang.",
   "setupRestoreAgentOpen": "Agentga topshirish",
@@ -500,5 +504,15 @@
   "twoStepConfirmCta": "Tasdiqlab davom eting",
   "twoStepRecoveryTitle": "Bu tiklash kodlarini saqlang",
   "twoStepRecoveryBody": "Agar autentifikator ilovasini yo‘qotsangiz, ilova kodi o‘rniga har bir kod bilan bir marta kirishingiz mumkin. Ularni shu qurilmadan boshqa joyda saqlang.",
-  "twoStepContinue": "Davom etish"
+  "twoStepContinue": "Davom etish",
+  "providerChoice": {
+    "title": "Bu manzilga ega hisob mavjud",
+    "body": "Bu serverdagi bitta hisobda {{email}} bor, lekin bu manzil hali unga tegishli ekani tasdiqlanmagan.",
+    "account": "O‘sha hisobga kirish",
+    "accountHelp": "Agar bu sizning hisobingiz bo‘lsa, unga kodi, paroli yoki passkeyi bilan bir marta kiring. Hozir foydalangan usulingiz unga ulanadi, uning boshqa qurilmalari esa tizimga kirgan holda qoladi.",
+    "newAccount": "Yangi hisob yaratish",
+    "newAccountHelp": "Boshqa hisob o‘z holicha qoladi; faqat shu manzil yangisiga o‘tadi.",
+    "signInNotice": "{{email}} manzilli hisobga kiring. Kirganingizdan so‘ng hozir foydalangan usulingiz unga ulanadi.",
+    "otherAccount": "Bu boshqa hisob. {{email}} manzilli hisobga kiring yoki yangi hisob yarating."
+  }
 }

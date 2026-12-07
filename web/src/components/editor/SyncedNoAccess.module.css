@@ -45,34 +45,3 @@
   font-size: 14px;
   line-height: 20px;
 }
-
-.request {
-  height: 32px;
-  padding: 0 12px;
-  border: 1px solid var(--border-subtle);
-  border-radius: 6px;
-  background: none;
-  color: inherit;
-  font: inherit;
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.request:hover:not([aria-disabled="true"]) {
-  background: var(--bg-hover);
-}
-
-/* Asked, or asked to wait: its words say so, dimmed, as Notion's (0.4, seen 2026-11-28). */
-.request[aria-disabled="true"] {
-  opacity: 0.4;
-  cursor: default;
-}
-
-/* Why a request was refused, under the button. */
-.outcome {
-  margin-top: -8px;
-  color: var(--text-secondary);
-  font-size: 12px;
-  line-height: 16px;
-}

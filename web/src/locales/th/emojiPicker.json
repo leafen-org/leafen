@@ -71,7 +71,18 @@
     },
     "chooseEachTime": "ถามทุกครั้ง",
     "noColor": "ไม่มีสี",
-    "colorChoicesLabel": "สีของไอคอน {{name}}"
+    "colorChoicesLabel": "สีของไอคอน {{name}}",
+    "groupsLabel": "กลุ่มไอคอน",
+    "groups": {
+      "people": "ผู้คน",
+      "nature": "สัตว์และธรรมชาติ",
+      "food": "อาหารและเครื่องดื่ม",
+      "activity": "กิจกรรม",
+      "travel": "การเดินทางและสถานที่",
+      "objects": "วัตถุ",
+      "shapes": "ลูกศรและรูปทรง",
+      "symbols": "สัญลักษณ์และการควบคุม"
+    }
   },
   "custom": {
     "uploadFailed": "ไม่สามารถอัพโหลดภาพนั้นได้",
@@ -107,5 +118,8 @@
   },
   "pageIconCard": {
     "title": "ไอคอนหน้า"
+  },
+  "propertyIconCard": {
+    "title": "ไอคอน"
   }
 }

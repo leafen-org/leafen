@@ -6,6 +6,7 @@ import type { PlacePropertyValue } from "@/lib/types";
 import styles from "./PlacePicker.module.css";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
 import { LOCATION_REFUSAL_WORDS, locationRefusalPlace } from "./placeLocationRefusal";
+import { currentPosition, type PositionFailure } from "./placeCurrentPosition";
 
 /** Text leaves the instance only after an explicit search. A closed picker
  * or changed page/session cannot accept a late search or location result.
@@ -47,16 +48,18 @@ export function PlaceSearchControls({ search, enabled, isCurrent, located, onPic
  function locate(){
   if(busy||!isCurrent())return;
   if(!navigator.geolocation){setError(t("placeLocationFailed"));return;}
-  const sequence=++lease.current.sequence;lease.current.controller?.abort();setBusy(true);setError("");setResult(null);
-  navigator.geolocation.getCurrentPosition(position=>{
+  const sequence=++lease.current.sequence;lease.current.controller?.abort();
+  const controller=new AbortController();lease.current.controller=controller;
+  setBusy(true);setError("");setResult(null);
+  // Its wait leaves out the time the location ask stays open (placeCurrentPosition).
+  currentPosition(controller.signal).then(position=>{
    if(!current(sequence))return;
    const {latitude:lat,longitude:lon}=position.coords;
    if(Number.isFinite(lat)&&Number.isFinite(lon)&&Math.abs(lat)<=90&&Math.abs(lon)<=180)onPick({lat,lon,name:null,address:null});
    else setError(t("placeLocationFailed"));setBusy(false);
-  },(failure)=>{if(current(sequence)){
+  },(failure:PositionFailure)=>{if(current(sequence)){
    // Refused, it says where location is turned on for Leafen; else to try again.
-   setError(failure?.code===1?t(LOCATION_REFUSAL_WORDS[locationRefusalPlace()]):t("placeLocationFailed"));setBusy(false);}},
-  {enableHighAccuracy:false,timeout:10000,maximumAge:0});
+   setError(failure.code===1?t(LOCATION_REFUSAL_WORDS[locationRefusalPlace()]):t("placeLocationFailed"));setBusy(false);}});
  }
  const searching=enabled&&Boolean(search);
  const here=located?null:<div className={styles.rows}>

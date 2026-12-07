@@ -135,6 +135,11 @@ export function onServerRestored(userId: string, listener: Listener): () => void
   };
 }
 
+/** Whether this page listens for an account's copies found from another history: its signed-in screen is up. */
+export function listensForServerRestored(userId: string): boolean {
+  return (listeners.get(userId)?.size ?? 0) > 0;
+}
+
 /**
  * What the server's start of a session says its epoch is: the first one an
  * account sees on this device is kept, another than the kept one means

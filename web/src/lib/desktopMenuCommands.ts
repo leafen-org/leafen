@@ -48,13 +48,20 @@ export function hasDesktopTabs(): boolean {
   return hasDesktopMenuBar() || packagedWindows();
 }
 
+/** How long an ask for the window's name is waited on: the app answers in a moment, or a lost ask never. */
+const ASK_WAIT = 3000;
+
 /**
  * Calls `take` with each of the desktop app's events of that name meant for
  * this window: its data names the window, as itself or in its `window`, or
  * names none and is meant for every window. The window's name is asked when
  * an event comes, again until the app answers: a page whose first ask was
  * lost as its window was made (a Mac tab's page, put in its window's frame
- * as it loads, 2026-11-10) would otherwise hear nothing. Returns the way to stop.
+ * as it loads, 2026-11-10) would otherwise hear nothing. Events are taken
+ * in the order the app sent them: while the name is asked, every event
+ * waits on that one ask (its answer, or none in ASK_WAIT) — a new tab's page
+ * shown and then told to take down a tab's card, each asking on its own,
+ * took them the other way round and kept the card. Returns the way to stop.
  */
 export function onDesktopWindowEvent(name: string, take: (data: unknown) => void): () => void {
   if (!packagedComputer()) return () => undefined;
@@ -63,17 +70,25 @@ export function onDesktopWindowEvent(name: string, take: (data: unknown) => void
   void import("@wailsio/runtime").then(({ Events, Window }) => {
     if (stopped) return;
     let mine = "";
-    const named = async () => mine || (mine = await Window.Name().catch(() => ""));
+    let asking: Promise<string> | null = null;
+    const named = (): Promise<string> => mine ? Promise.resolve(mine) : asking ??= Promise.race([
+      Window.Name().catch(() => ""),
+      new Promise<string>((done) => window.setTimeout(() => done(""), ASK_WAIT)),
+    ]).then((own) => {
+      asking = null;
+      mine = own;
+      return own;
+    });
     stop = Events.On(name, (event) => {
       const data: unknown = event.data;
       const meant = typeof data === "string" ? data
         : typeof data === "object" && data !== null && typeof (data as { window?: unknown }).window === "string"
           ? (data as { window: string }).window : "";
-      if (!meant) {
+      if (!meant && !asking) {
         take(data);
         return;
       }
-      void named().then((own) => { if (!stopped && own === meant) take(data); });
+      void named().then((own) => { if (!stopped && (!meant || own === meant)) take(data); });
     });
   }, () => undefined);
   return () => {

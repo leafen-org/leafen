@@ -29,6 +29,7 @@ import { uploadRefusalReason } from "@/lib/uploadRefusal";
 import { waitingNoteText } from "@/lib/pendingChoice";
 import { TouchPickerHead, touchPickerCard, usePhonePickerCard, useTouchPickerCard } from "@/components/shell/TouchPickerCard";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
+import { ownWords } from "@/lib/textDirection";
 
 type CoverTab = "gallery" | "upload" | "link" | "unsplash";
 type CoverUploadProgress = UploadProgress & { fileName: string };
@@ -88,7 +89,6 @@ export function PageCoverPicker({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const uploadAbortRef = useRef<AbortController | null>(null);
   const uploadGenerationRef = useRef(0);
-  const { dialogProps } = useDialog({ "aria-label": t("pageCover:aria.changeCoverDialog") }, menuRef);
   // A touch screen wider than a phone's opens it as a card in the middle of
   // the screen, as Notion's iPad (TouchPickerCard), the card itself taking
   // the focus where no keys are to type with. Measured 2026-11-16 after the press only (no script in the page
@@ -99,15 +99,20 @@ export function PageCoverPicker({
   // card closes on it, as Notion's Android app's (seen 2026-12-02 on the A90 twice, a color's tile and another's),
   // at the press: the cover shows at once and saves behind it.
   const phoneCard = usePhonePickerCard(), galleryKeepsOpen = !phoneCard;
+  // A phone's card takes no focus, as the page icon's (PageIconPicker): neither as it opens nor from React Aria's
+  // dialog, nor kept in it, as Notion's (judged after the press only, no script in the page before it, on the A90's
+  // Chrome at 411 on 2026-12-06 in two tabs: the cover's "변경하기", the card open and a typed letter landing nowhere).
+  const { dialogProps } = useDialog({ "aria-label": t("pageCover:aria.changeCoverDialog"), isEntering: phoneCard }, menuRef);
   // A phone's card is drawn at the press, its gallery after that frame (pickerCellsDrawn.ts).
   const bodyDrawn = usePickerBodyDrawn(phoneCard);
   const entered = useRef(false);
   useEffect(() => {
     if ((!place && !card) || entered.current) return;
     entered.current = true;
+    if (phoneCard) return;
     if (card) menuRef.current?.focus({ preventScroll: true });
     else createFocusManager(menuRef).focusFirst({ tabbable: true });
-  }, [Boolean(place), card, menuRef]);
+  }, [Boolean(place), card, phoneCard, menuRef]);
 
   function cancelUpload() {
     uploadGenerationRef.current += 1;
@@ -218,7 +223,7 @@ export function PageCoverPicker({
       }}
       onKeyDown={onKeyDown}
     >
-      <FocusScope contain>
+      <FocusScope contain={!phoneCard}>
       {card ? <TouchPickerHead title={t("pageCover:picker.title")} removeLabel={t("pageCover:actions.remove")}
         onRemove={() => void onRemoveCover()} removeDisabled={pending} onClose={onClose} /> : null}
       <Tabs className={styles.sources} keyboardActivation="manual" selectedKey={tab} onSelectionChange={key => setTab(key as CoverTab)} isDisabled={applying || busy || checkingLink || Boolean(uploadProgress)}>
@@ -282,7 +287,7 @@ export function PageCoverPicker({
                 <strong>{uploadProgressLabel(uploadProgress)}</strong>
                 {uploadProgress.waiting ? null : <span>{uploadProgress.percent}%</span>}
               </div>
-              <div className={styles.uploadProgressName}>{uploadProgress.fileName}</div>
+              <div className={styles.uploadProgressName} {...ownWords()}>{uploadProgress.fileName}</div>
               <div
                 className={styles.uploadProgressTrack}
                 role="progressbar"

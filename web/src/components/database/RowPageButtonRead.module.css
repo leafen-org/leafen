@@ -1,0 +1,22 @@
+/* A database button's value read where it isn't pressed (RowPagePropertyValue
+   with no row to edit): its cell's ringed box (DatabaseCellBasics
+   .databaseButtonCell) where any value read starts, on a line of its own
+   that its box's width is cut to, as Notion's layout builder draws a button
+   property's value, its box dimmed to 0.4 there (seen 2026-12-06 in Android
+   Chrome at 411 in two tabs: the property group's line and a module of its
+   own, the box 6px into the value cell and 5px down its 34px line, 24 high,
+   "비어 있음" nowhere). */
+.line {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.read {
+  box-sizing: border-box;
+  max-width: 100%;
+  margin: 0;
+  cursor: default;
+}
+:global([data-layout-preview-property]) .read {
+  opacity: 0.4;
+}

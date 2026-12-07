@@ -77,8 +77,11 @@
   },
   "update": {
     "noConnection": "Pelayan kemas kini tidak dapat dihubungi. Semak sambungan internet, kemudian cuba lagi sebentar nanti.",
+    "checkFailed": "Tidak dapat menyemak versi baharu. Pelayan kemas kini tidak menghantar jawapan yang boleh digunakan oleh aplikasi ini. Cuba lagi sebentar nanti.",
     "latest": "Salinan Leafen ini ialah versi terbaharu.",
     "downloading": "Leafen yang lebih baharu sedang dimuat turun di latar belakang. Apabila sedia, menu aplikasi menawarkan untuk memulakan semula ke versi itu.",
+    "moveToApplications": "Leafen yang dibuka daripada imej cakera atau tempat ia dimuat turun tidak boleh mengemas kini sendiri. Pindahkannya ke folder Applications dan buka semula.",
+    "folderLocked": "Pengguna ini tidak boleh menukar folder tempat Leafen berada, jadi aplikasi tidak dapat mengemas kini sendiri. Muat turun versi baharu dan gantikan Leafen dalam Applications dengannya.",
     "available": "Versi baharu Leafen tersedia. Kemas kini melalui Microsoft Store, atau muat turun zip baharu.",
     "openDownloadPage": "Buka halaman muat turun?"
   },
@@ -96,6 +99,7 @@
   },
   "tabs": {
     "newTab": "Tab Baharu",
+    "newTabTip": "Tab baharu",
     "back": "Kembali",
     "forward": "Marin",
     "openSidebar": "Buka Bar Sisi",

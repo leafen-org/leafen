@@ -33,12 +33,8 @@ import { announceAccessChange } from "@/lib/workspaceChangeCheck";
 import { graphWithRoomChange, hearRoomGraphChanges } from "@/lib/roomGraphChange";
 import type { InlineDatabaseProjection, PageActionAccess } from "@/workspaceMembershipWire.generated";
 import { useHoldPageTextHere } from "@/lib/pageTextsHere";
+import { changesReadWait } from "@/lib/changesReadPace";
 
-// How long the room's word waits while this tab's own changes are saved.
-const OWN_CHANGES_SETTLE_MS = 250;
-// A refused read of a page's changes looks again after this, doubling up to the most.
-const FOLLOW_REFUSED_MS = 500;
-const FOLLOW_REFUSED_MAX_MS = 4_000;
 
 /**
  * Everything a page body is edited with: its content graph and whether the
@@ -58,7 +54,7 @@ export function usePageBodyEditing(input: {
   graphStore?: PageGraphStore;
   onStatus: ProductStatusSink;
   /** The page edited, by what the editor needs of it. */
-  page: (EditedPage & { inTrash?: boolean }) | null;
+  page: (EditedPage & { inTrash?: boolean; databasesAlone?: string[] }) | null;
   /** The pages a body links and mentions, and where a new sub-page goes. */
   pages: Page[];
   /** The workspace's pages the editor offers as mentions. */
@@ -291,7 +287,7 @@ export function usePageBodyEditing(input: {
   // told as each graph is drawn, before it is painted: the editor takes the graph in the same frame. Settled, the page's
   // position however it was reached, a read that changed nothing it shows or its own change taken (lib/roomWordsBehindBlocks.ts).
   const blocksDrawnAt = useRef(0);
-  const collaboration = usePageCollaboration(session, input.mayBeRefused && readPageId !== pageId ? null : pageId, {
+  const collaboration = usePageCollaboration(session, input.mayBeRefused && readPageId !== pageId || input.page?.databasesAlone ? null : pageId, { // A page read for its databases alone has no room of its own to join.
     blocksShownAt: (settled) => settled ? (graphLoading ? 0 : graphRevision.current) : blocksDrawnAt.current,
     editable: canEditPage === accessKey ? graphCanEdit : undefined,
     held: Boolean(busy),
@@ -388,13 +384,17 @@ export function usePageBodyEditing(input: {
   const followHeld = Boolean(busy) || filling;
   useEffect(() => {
     if (!pageId || graphLoading || !followsFrom || followHeld) return;
-    let timer = 0;
+    let timer = 0, paced = false;
     let stopped = false;
     let refused = 0;
     const behind = () => announcedGraphCursor.current() > graphRevision.current;
     const follow = () => {
-      if (stopped || timer || following.current === pageId || !behind()) return;
-      const settle = ownWritesHere(pageId) ? OWN_CHANGES_SETTLE_MS : 0;
+      if (stopped || following.current === pageId || !behind()) return;
+      // A read held back only for changes to gather goes once enough wait (lib/changesReadPace.ts).
+      const wait = changesReadWait(pageId, { ownWrites: ownWritesHere(pageId), refused, waiting: announcedGraphCursor.current() - graphRevision.current });
+      if (timer && (!paced || wait.paced)) return;
+      window.clearTimeout(timer);
+      paced = wait.paced;
       timer = window.setTimeout(() => {
         timer = 0;
         if (stopped || following.current === pageId || !behind()) return;
@@ -404,7 +404,7 @@ export function usePageBodyEditing(input: {
           if (following.current === pageId) following.current = null;
           followAgain.current();
         });
-      }, refused ? Math.max(settle, Math.min(FOLLOW_REFUSED_MAX_MS, FOLLOW_REFUSED_MS * 2 ** (refused - 1))) : settle);
+      }, wait.ms);
     };
     followAgain.current = follow;
     follow();

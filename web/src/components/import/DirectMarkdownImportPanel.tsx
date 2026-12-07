@@ -4,10 +4,7 @@ import {
   clearRememberedDirectWorkspaceImport,
   readRememberedDirectWorkspaceImport,
 } from "@/lib/directWorkspaceImportMemory";
-import {
-  productErrorMessage,
-  productErrorReceiptPresentation,
-} from "@/lib/productErrorPresentation";
+import { productErrorMessage } from "@/lib/productErrorPresentation";
 import { pageHref } from "@/lib/navigation";
 import { waitForDurableJob } from "@/lib/durableJobPolling";
 import { useReadGeneration } from "@/lib/useReadGeneration";
@@ -28,7 +25,9 @@ import { ImportBatchCards } from "./ImportBatchCards";
 import { ImportBrowse } from "./ImportBrowse";
 import { ImportFailedWindow, ImportFinishedWindow } from "./ImportFinishedWindow";
 import type { ImportDestination } from "./ImportDialog";
-import { workspaceImportEndedAs, workspaceImportJobHeading, workspaceImportJobItems } from "./directLeafenArchiveImportModel";
+import {
+  workspaceImportEndedAs, workspaceImportFailure, workspaceImportJobHeading, workspaceImportJobItems,
+} from "./directLeafenArchiveImportModel";
 import { UploadProgressBar } from "./UploadProgressBar";
 import styles from "./ImportDialog.module.css";
 
@@ -58,15 +57,6 @@ function terminal(status: WorkspaceImportJob["status"]) {
 function cancellable(job: WorkspaceImportJob) {
   return job.phase !== workspaceImportPhases.publishCleanup
     && (job.status === workspaceImportStatuses.queued || job.status === workspaceImportStatuses.running);
-}
-
-function workspaceImportFailure(job: WorkspaceImportJob) {
-  if (!job.errorCode) return null;
-  return productErrorReceiptPresentation({
-    code: job.errorCode,
-    reference: job.diagnosticReference,
-    status: 500,
-  }, "workspaceImport.job");
 }
 
 export function DirectMarkdownImportPanel({

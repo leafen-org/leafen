@@ -51,6 +51,10 @@ export function waitExceeded() {
 // its answer until something changes — a workspace's change probe — is always
 // out and waits on no one.
 let inFlight = 0;
+// Of them, the ones that send a change (any but a read): a reload at rest
+// waits for these even where the page's reads wait on nothing that comes
+// (reloadAtRest.ts).
+let changesOut = 0;
 
 const addressOf = (input: RequestInfo | URL) => (typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
 
@@ -73,6 +77,11 @@ function holdsAnswer(input: RequestInfo | URL) {
 /** How many of the page's requests wait for an answer now. */
 export function requestsInFlight() {
   return inFlight;
+}
+
+/** How many of the page's requests that send a change wait for an answer now. */
+export function changesInFlight() {
+  return changesOut;
 }
 
 /**
@@ -123,7 +132,10 @@ async function fetchOnce(
   let exceeded = false;
   const timer = setTimeout(() => { exceeded = true; deadline.abort(waitExceeded()); }, waitMs);
   const counted = !holdsAnswer(input);
+  const method = (init.method ?? (typeof Request !== "undefined" && input instanceof Request ? input.method : "GET")).toUpperCase();
+  const sendsChange = counted && method !== "GET" && method !== "HEAD";
   if (counted) inFlight += 1;
+  if (sendsChange) changesOut += 1;
   const askedAt = performance.now();
   try {
     const response = await fetcher(input, { ...init, signal: deadline.signal });
@@ -136,6 +148,7 @@ async function fetchOnce(
     throw cause;
   } finally {
     if (counted) inFlight -= 1;
+    if (sendsChange) changesOut -= 1;
     clearTimeout(timer);
     callerSignal?.removeEventListener("abort", forward);
   }

@@ -456,7 +456,7 @@ export function LibraryView({
         <FilterIcon size="small" aria-hidden="true" />
       </button>
       {filterMenuOpen ? (
-        <LibraryFilterMenu phone={phone} label={t("library:addFilter")} closeLabel={t("library:closeFilterMenu")}
+        <LibraryFilterMenu phone={phone} label={t("library:addFilter")}
           filterCount={phoneFilterCount(filterView, advanced.count)} sortCount={sorts.length} menu={filterMenu} phoneList={phoneFilters}
           phoneSorts={phoneSorts} end={menuEnd} onClose={() => setFilterMenuOpen(false)} />
       ) : null}
@@ -476,7 +476,7 @@ export function LibraryView({
         <SortIcon size="small" aria-hidden="true" />
       </button>}
       {sortMenuOpen && current !== "recents" ? (
-        <LibraryToolMenu label={t("library:sort")} closeLabel={t("library:closeFilterMenu")} end={menuEnd} marker="data-library-sort-menu"
+        <LibraryToolMenu label={t("library:sort")} end={menuEnd} marker="data-library-sort-menu"
           onClose={() => setSortMenuOpen(false)}>
           {/* The first sort picked hands over to its pill's editor, as Notion's (seen 2026-11-05). */}
           <DatabaseSortSettings view={filterView} properties={databaseToolbarProperties(filterProperties)} onUpdateView={changeFilterView}

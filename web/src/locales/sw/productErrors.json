@@ -651,6 +651,20 @@
         "uncertainEffect": "Leafen haikuweza kuthibitisha kama mabadiliko yalihifadhiwa.",
         "stateCheckAction": "Pakia upya mpangilio ili uone kama miunganisho ya nje imewashwa kabla ya kuubadilisha tena."
       }
+    },
+    "administratorCommercialLicense": {
+      "read": {
+        "operation": "Kupakia leseni ya kibiashara",
+        "deniedEffect": "Leseni ya kibiashara haikupakiwa; hakuna kilichobadilishwa.",
+        "uncertainEffect": "Leafen haikuweza kuthibitisha ni faili gani ya leseni iliyo kwenye seva hii.",
+        "stateCheckAction": "Pakia leseni upya kabla ya kuibadilisha."
+      },
+      "save": {
+        "operation": "Kuongeza, kubadilisha, kuondoa au kukagua faili ya leseni",
+        "deniedEffect": "Faili ya leseni ilibaki kama ilivyokuwa.",
+        "uncertainEffect": "Leafen haikuweza kuthibitisha kama mabadiliko yalihifadhiwa.",
+        "stateCheckAction": "Pakia leseni upya ili kuona faili inayotumika kabla ya kujaribu tena."
+      }
     }
   },
   "correctable": {

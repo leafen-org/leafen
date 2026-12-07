@@ -271,7 +271,8 @@ func unlinkedRowAccessFor(app core.App, principalID string, rowIDs []string) (*d
 }
 
 // unlinkedPageIDs are those of the pages whose sharing is unlinked from
-// their parent's.
+// their parent's; in a read scope each page's answer is kept for
+// pageShareUnlinked.
 func unlinkedPageIDs(app core.App, pageIDs []string) (map[string]bool, error) {
 	unlinked := map[string]bool{}
 	if len(pageIDs) == 0 {
@@ -289,6 +290,12 @@ func unlinkedPageIDs(app core.App, pageIDs []string) (map[string]bool, error) {
 	}
 	for _, id := range ids {
 		unlinked[id] = true
+	}
+	if holder, ok := app.(accessMemoHolder); ok {
+		memo := holder.accessMemo()
+		for _, pageID := range pageIDs {
+			memo[pageShareUnlinkedMemoKey{pageID}] = accessMemoEntry{value: unlinked[pageID]}
+		}
 	}
 	return unlinked, nil
 }

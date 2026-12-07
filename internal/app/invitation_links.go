@@ -77,6 +77,7 @@ func init() {
 	for shape, note := range map[string]string{
 		"POST /workspaces/{workspaceId}/members": "An email's invitation answers with url, the link to hand the person: " +
 			"the only way in when inviteEmail is false, as the server sent no mail. " +
+			"A link passed on so makes the email theirs inside this workspace only; the mailed one, on the whole server. " +
 			"GET /workspaces/{workspaceId}/members lists each waiting invitation's url too.",
 	} {
 		shape = nativeOperationShape(shape)

@@ -42,6 +42,11 @@
     },
     "quoteSize": "ขนาดคำพูด",
     "quoteLarge": "ใหญ่",
+    "clickEffect": "เอฟเฟกต์เมื่อคลิก",
+    "clickEffects": {
+      "confetti": "กระดาษโปรย",
+      "none": "ไม่มี"
+    },
     "turnIntoPage": "เปลี่ยนเป็นหน้า",
     "turnIntoInline": "เปลี่ยนเป็นฐานข้อมูลภายในหน้า",
     "turnIntoDatabase": "เปลี่ยนเป็นฐานข้อมูล",

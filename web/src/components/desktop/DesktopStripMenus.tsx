@@ -5,6 +5,7 @@ import { nativeIconMarkup } from "@/components/page/nativeIconDrawing";
 import { parseNativeIconValue } from "@/components/page/nativeIcons";
 import { tellStripMenu, useDesktopTabPage, type StripIconPicker, type StripShadows } from "@/lib/desktopTabPage";
 import { topLayerZIndex } from "@/lib/overlayLayer";
+import { windowHeight } from "@/lib/windowHeight";
 import styles from "./DesktopTabMenus.module.css";
 
 /**
@@ -169,7 +170,7 @@ function GroupIconPicker({ picker }: { picker: StripIconPicker }) {
   };
   return (
     <div ref={host} className={styles.pickerHost} data-desktop-strip-menu="group-icon"
-      style={{ top, zIndex, visibility: "hidden", "--picker-room": `calc(100dvh - ${top}px - var(--popover-edge))` } as CSSProperties}>
+      style={{ top, zIndex, visibility: "hidden", "--picker-room": `calc(${windowHeight(100)} - ${top}px - var(--popover-edge))` } as CSSProperties}>
       <PageIconPicker placement="anchored" tabOrder={GROUP_ICON_TABS} openingTab={emojiIcon(picker.group.icon) ? "emoji" : "icons"}
         iconColors={false}
         onPickBuiltInIcon={(value) => pick(builtInPicture(value))}

@@ -1,6 +1,7 @@
 {
   "canComment": "Може да коментарише",
   "canEdit": "Може да уређује",
+  "canEditContent": "Уређивање садржаја",
   "canView": "Може да прегледа",
   "closePageMenu": "Затвори мени странице",
   "closeSidebar": "Затвори бочну траку",
@@ -22,6 +23,9 @@
   "crumbMenuRest_one": "Још {{count}}",
   "crumbMenuRest_few": "Још {{count}}",
   "crumbMenuRest_other": "Још {{count}}",
+  "crumbMenuViews": "Прикази",
+  "crumbMenuDatabasePages": "Друге странице у {{name}}",
+  "crumbMenuMorePages": "Још страница",
   "verified": "Потврђено",
   "availableOffline": "Доступно ван мреже",
   "updatesAndAnalytics": "Ажурирања и аналитика",
@@ -138,6 +142,7 @@
   "emailNoLink": "Имејл нема линк",
   "fullAccessDescription": "Уређивање, предлагање, коментарисање и дељење",
   "canEditDescription": "Уређивање, предлагање и коментарисање",
+  "canEditContentDescription": "Мења редове и њихове вредности, али не приказе или својства.",
   "canCommentDescription": "Предлагање и коментарисање",
   "youMark": "(Ви)",
   "generalAccess": "Општи приступ",
@@ -370,6 +375,7 @@
     "listHead": "Можете дати приступ за читање",
     "allow": "Дајте приступ за читање",
     "ok": "У реду",
+    "allowed": "Сви позвани сада могу да читају повезане ставке.",
     "refused": "Неке ставке није било могуће отворити за њих."
   },
   "shareOffline": {

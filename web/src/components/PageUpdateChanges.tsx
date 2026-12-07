@@ -15,6 +15,7 @@ import { UpdatePropertyValue } from "./updates/UpdatePropertyValue";
 import { UPDATE_CHANGES_SHOWN, UpdateChangesMore } from "./updates/UpdateChangesMore";
 
 import styles from "./PageAnalyticsPanel.module.css";
+import { ownWords } from "@/lib/textDirection";
 
 // The changes shown at a time once "N개 항목 더 보기" is pressed: the first
 // at once, the rest over the next frames, so a long update opens at once.
@@ -85,7 +86,7 @@ export function PageUpdateChanges({ diff, pageId, titleLabel, onFollow }: {
     <div key={`property:${property.id}`} className={styles.updateTitle} data-page-update-property={property.id}>
       <span className={styles.updateTitleLabel}>
         <PropertyIcon property={property} />
-        <span>{property.name}</span>
+        <span {...ownWords()}>{property.name}</span>
       </span>
       <a href={pageHref(pageId)} onClick={onFollow} data-change={cleared ? "cleared" : undefined}>
         <UpdatePropertyValue property={property} value={cleared ? before : after} was={cleared ? undefined : before} words={words} spans={spans} />

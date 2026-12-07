@@ -14,6 +14,7 @@ import { sendPageCreationHere } from "@/lib/pageCreationService";
 import { localLockPending } from "@/lib/localLock";
 import { tellKeptChanges } from "@/lib/pageTextBehindKeptChanges";
 import { keepTypedDrafts, recoverTypedDrafts, withTypedDraftsDiscarded } from "@/lib/typedDraftSender";
+import { takeLeftPageText } from "@/lib/leftPageTextSend";
 import { AuthenticatedAccountGates } from "./AuthenticatedAccountGates";
 import LocalLockGate from "../LocalLockGate";
 import { ProductLoadingScreen } from "../loading/ProductLoadingScreen";
@@ -54,8 +55,8 @@ export function AuthenticatedSession({ session, onSession }: {
     sendMetadata: (input, signal) => sendKeptPageMetadata(session, input, signal),
     sendPageCreation: (input, signal) => sendPageCreationHere(session, input, signal),
     userId: session.user.id, waitsForServer: graphWriteWaitsForServer,
-    // What a tab gone kept as it was typed goes in as the store opens (lib/typedDraftSender.ts).
-    recoverTyped: (store) => recoverTypedDrafts(session.user.id, store),
+    // What a tab gone kept as it was typed goes in as the store opens (lib/typedDraftSender.ts), then the text it wrote down of its pages (lib/leftPageTextSend.ts).
+    takeLeftBeside: (store) => recoverTypedDrafts(session.user.id, store).catch(() => undefined).then(() => takeLeftPageText(session)),
   })), [session]);
   useCommittedResourceDisposal(outbox);
   // Each key typed in a title-like field is kept on this device for the account (lib/typedDraftSender.ts).
@@ -77,13 +78,16 @@ export function AuthenticatedSession({ session, onSession }: {
   // data means for this device's changes waits for it, and can't count them
   // before (2026-11-06: both windows came up at once, the count "being worked out").
   const [lockSettled, setLockSettled] = useState(() => !localLockPending(session.user.id));
+  // Asked again over the product drawn, the lock turned on in another tab: the window about the server's data waits for it too.
+  const [lockAskedAgain, setLockAskedAgain] = useState(false);
   // One boundary over the account's steps and the product: a step that ends
   // (the language) stays up until the product's code is there, instead of the
   // loading screen's blank moment between them (2026-11-06).
   return <>
     <Suspense fallback={<ProductLoadingScreen source="workspace" />}>
       <AuthenticatedAccountGates session={session} onSession={onSession}>
-        <LocalLockGate userId={session.user.id} onUnlocked={() => setUnlocks((count) => count + 1)} onSettled={() => setLockSettled(true)} />
+        <LocalLockGate userId={session.user.id} onUnlocked={() => setUnlocks((count) => count + 1)}
+          onSettled={() => { setLockSettled(true); setLockAskedAgain(false); }} onAskedAgain={() => setLockAskedAgain(true)} />
         {/* Behind a lock still closed the product isn't drawn: it can't read its
             copies yet and said "워크스페이스 없음" there (2026-11-06); unlocked or
             skipped, it opens as the lock leaves it. */}
@@ -91,7 +95,7 @@ export function AuthenticatedSession({ session, onSession }: {
           : <ProductLoadingScreen source="workspace" />}
       </AuthenticatedAccountGates>
     </Suspense>
-    <ServerRestoredDialog mutationOutbox={outbox} session={session} held={!lockSettled} />
+    <ServerRestoredDialog mutationOutbox={outbox} session={session} held={!lockSettled || lockAskedAgain} />
     {/* The app's links, taken here while signed in (another server's sign-in and the first start take their own). */}
     {isPackagedClient() ? <Suspense fallback={null}><PackagedLinkOpener /></Suspense> : null}
   </>;

@@ -129,8 +129,12 @@
     "repliesAndMentions": "Javoblar va @eslatmalar",
     "allUpdates": "Barcha yangilanishlar",
     "shortAll": "Izohlar",
+    "shortAllUpdates": "Barchasi",
     "shortMentions": "Eslatmalar",
     "allUpdatesHint": "Barcha izohlar va xususiyatlar o‘zgarishi",
+    "importantUpdates": "Muhim yangilanishlar",
+    "shortImportant": "Muhim",
+    "importantUpdatesHint": "Barcha izohlar va holat, mas’ul yoki muddatdagi o‘zgarishlar",
     "loadFailed": "Yuklab bo‘lmadi"
   },
   "moveConfirm": {

@@ -48,8 +48,8 @@ func registerMCPNotionMigrationConnectTool(server *mcp.Server, app core.App) {
 			"this is the token's way, never Leafen's import screen. This conversation keeps the token, so once the migration is done, left to do is a line to them that " +
 			"deleting that connection in Notion, or making it a new token, ends it. A token in a file, an environment variable or the keychain — or one you'd rather keep " +
 			"out of this conversation — goes in without its value passing through you: " +
-			jsonCommandWords("leafen mcp secret POST /workspaces/<workspace_id>/notion-import/connections",
-				`{"requestId": "<any new id>", "label": "Notion"}`, " --from-file token=<path>", true) +
+			leafenJSONCommandWords("mcp secret POST /workspaces/<workspace_id>/notion-import/connections",
+				`{"requestId": "<any new id>", "label": "Notion"}`, " --from-file token=<path>") +
 			" (or --from-env, --from-keychain) on your computer; " +
 			"leafen_notion_migration_sources then lists the connection.",
 		Annotations: &mcp.ToolAnnotations{IdempotentHint: idempotent, DestructiveHint: new(bool), OpenWorldHint: &idempotent},

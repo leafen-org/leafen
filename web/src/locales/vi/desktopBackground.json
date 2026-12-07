@@ -8,7 +8,7 @@
   "keepRunningHelp": "Ẩn Leafen thay vì thoát khi bạn đóng cửa sổ cuối cùng, để Tìm kiếm lệnh và việc mở cho thiết bị khác vẫn tiếp tục.",
   "openAtLogin": "Mở khi đăng nhập",
   "openAtLoginHelp": "Khi máy tính này mở không gian làm việc của mình cho các thiết bị khác, Leafen sẽ mở khi bạn đăng nhập.",
-  "openAtLoginApproval": "Cho phép Leafen trong Cài đặt hệ thống → Chung → Mục đăng nhập.",
+  "openAtLoginApproval": "Hãy cho phép Leafen trong Cài đặt hệ thống → Chung → Mục đăng nhập và phần mở rộng.",
   "openAtLoginApprovalWindows": "Bật Leafen trong Cài đặt Windows → Ứng dụng → Khởi động.",
   "keepAwake": "Giữ máy tính thức trong khi mở cho thiết bị khác",
   "keepAwakeHelp": "Máy tính sẽ không ngủ trong khi mở không gian làm việc cho các thiết bị khác. Màn hình vẫn tắt.",

@@ -1,10 +1,10 @@
-import { type CSSProperties, type HTMLAttributes, type KeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
+import { type CSSProperties, type HTMLAttributes, type KeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode, useContext } from "react";
 import type { DbProperty, Page } from "@/lib/types";
 import { primaryModifier } from "@/lib/keyboardShortcuts";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
 import {
   caretAtEndOfPressedText, cellClears, cellOpensFromRoom, cellTyping, chooseCellByKey, clearsChosenCell, editChosenCellByKey, enterMovesDown,
-  escapeKeepsChosen, fitCellEditor, keepCellChosen, openCellFromRoom, stepsPageHistory, tabChoosesNextCell, typeIntoChosenCell,
+  fitCellEditor, keepCellChosen, openCellFromRoom, stepsPageHistory, tabChoosesNextCell, typeIntoChosenCell,
 } from "./tableCellKeys";
 import { chosenCellAfterKey } from "./tableInteractionModel";
 import { undoneCellKey } from "./tableCellUndoneChoice";
@@ -14,7 +14,9 @@ import { PropertyCell } from "./PropertyCell";
 import { PropValue, type PropertyValueReadContext } from "./PropValue";
 import type { PropertyCellEnvironment, PropertyCellSnapshot } from "./propertyCellTypes";
 import { RowCommentCount } from "./RowCommentCount";
-import { useCellDiscussed, useCellDiscussing, useRowCommentCount } from "./cellCommentsContext";
+import { CellCommentsContext, useCellDiscussed, useCellDiscussing, useRowCommentCount } from "./cellCommentsContext";
+import { openShownCellMark } from "./shownCellMarks";
+import { useReadOnlyValueBox } from "./ReadOnlyValueBox";
 import { TableRowOpenButton } from "./TableRowOpenButton";
 import { rowOpenModeOfClick } from "./rowOpenClick";
 import type { TimelineRowOpenMode } from "./TimelineRows";
@@ -79,6 +81,8 @@ export function TimelineTableCell({ row, property, column, title, editable, read
   const style: CSSProperties | undefined = width === undefined ? undefined : { width };
   // Its value marked while its discussion is open or being written, as a table cell's (DatabaseTableRows.module.css).
   const discussing = useCellDiscussing(row.id, property.id), discussed = useCellDiscussed(row.id, property.id);
+  const comments = useContext(CellCommentsContext);
+  const valueBox = useReadOnlyValueBox();
   return (
     <div {...rest} ref={secondTapStaysATap} className={`${styles.timelineTableCell} ${className ?? ""}`} style={style} role="gridcell" tabIndex={0}
       data-table-cell data-timeline-table-cell={title ? undefined : property.id} data-col-index={column}
@@ -89,9 +93,18 @@ export function TimelineTableCell({ row, property, column, title, editable, read
       data-cell-inert={readOnly ? "true" : undefined}
       data-cell-discussing={discussing}
       data-property-discussed={discussed ? "true" : undefined}
-      onPointerDown={(event) => { if (!event.shiftKey) caretAtEndOfPressedText(event); }}
+      // Its value's box, drawn over the page, sends its presses here through React: they are the box's (ReadOnlyValueBox).
+      onPointerDown={(event) => { if (!event.shiftKey && event.currentTarget.contains(event.target as Node)) caretAtEndOfPressedText(event); }}
       // A press on its room writes as a press on its value does; ⌘ held too on a name, which opens nothing here.
-      onClick={(event) => { if (event.button === 0 && !event.shiftKey && !event.altKey) openCellFromRoom(event.currentTarget, event.target); }}
+      onClick={(event) => {
+        if (!event.currentTarget.contains(event.target as Node)) return;
+        // A text value only shown here opens its box, a title the thread on its marked words pressed, as a table's (ReadOnlyValueBox).
+        if (!editable) {
+          if (valueBox.press(event, property)) return;
+          if (openShownCellMark(event, comments, row.id, property)) return;
+        }
+        if (event.button === 0 && !event.shiftKey && !event.altKey) openCellFromRoom(event.currentTarget, event.target);
+      }}
       onFocus={(event) => {
         if (event.target !== event.currentTarget) { fitCellEditor(event.currentTarget); return; }
         ways.rangeChosen?.(cellLine(event.currentTarget), column);
@@ -104,8 +117,7 @@ export function TimelineTableCell({ row, property, column, title, editable, read
           event.stopPropagation();
           return;
         }
-        if ((event.key === "Escape" || fieldEnter(event)) && event.target !== event.currentTarget && !imeComposing(event)
-          && !(event.key === "Escape" && !escapeKeepsChosen(property.type, event.target))) {
+        if ((event.key === "Escape" || fieldEnter(event)) && event.target !== event.currentTarget && !imeComposing(event)) {
           // Enter goes down within its group, as a table's (tablePart).
           keepCellChosen(event.currentTarget, fieldEnter(event) && !event.shiftKey && enterMovesDown(property.type) && ways.part(cellLine(event.currentTarget)));
         }
@@ -115,6 +127,7 @@ export function TimelineTableCell({ row, property, column, title, editable, read
       {before}
       <div className={styles.cellEditor} data-cell-editor data-cell-read-only={readOnly ? "true" : undefined}>{children}</div>
       {after}
+      {valueBox.box(row)}
     </div>
   );
 }

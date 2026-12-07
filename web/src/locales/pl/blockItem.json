@@ -398,6 +398,8 @@
     "inlinePlacement": "wbudowana",
     "label": "Baza danych",
     "unavailable": "Baza danych niedostępna",
+    "noAccess": "Brak dostępu",
+    "noAccessBody": "Tylko osoby, które mogą otworzyć bazę danych pokazywaną w tym widoku, widzą jej zawartość.",
     "duplicating": "Duplikowanie…",
     "duplicateFailed": "Nie udało się zduplikować bloków",
     "turnFailed": "Nie udało się przełączyć bazy danych",

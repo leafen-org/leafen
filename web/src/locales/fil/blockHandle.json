@@ -42,6 +42,11 @@
     },
     "quoteSize": "Laki ng sipi",
     "quoteLarge": "Malaki",
+    "clickEffect": "Epekto ng pag-click",
+    "clickEffects": {
+      "confetti": "Confetti",
+      "none": "Wala"
+    },
     "turnIntoPage": "Gawing page",
     "turnIntoInline": "Gawing inline na database",
     "turnIntoDatabase": "Gawing database",

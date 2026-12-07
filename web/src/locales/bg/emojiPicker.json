@@ -71,7 +71,18 @@
     },
     "chooseEachTime": "Питай всеки път",
     "noColor": "без цвят",
-    "colorChoicesLabel": "Цветове на иконата {{name}}"
+    "colorChoicesLabel": "Цветове на иконата {{name}}",
+    "groupsLabel": "Групи икони",
+    "groups": {
+      "people": "Хора",
+      "nature": "Животни и природа",
+      "food": "Храна и напитки",
+      "activity": "Дейности",
+      "travel": "Пътувания и места",
+      "objects": "Предмети",
+      "shapes": "Стрелки и фигури",
+      "symbols": "Символи и контроли"
+    }
   },
   "custom": {
     "uploadFailed": "Изображението не можа да бъде качено",
@@ -107,5 +118,8 @@
   },
   "pageIconCard": {
     "title": "Икона на страница"
+  },
+  "propertyIconCard": {
+    "title": "Икона"
   }
 }

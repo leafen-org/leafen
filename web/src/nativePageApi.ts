@@ -8,8 +8,9 @@ export function createNativePageApi(request: typeof apiRequest) {
   const pageCreateOperation = workspaceMembershipOperations.createPage;
   return {
     /** Current page metadata from the native page authority. */
-    readPage: (session: Session, pageId: string, signal?: AbortSignal) => request<Page>(
-      `/pages/${encodeURIComponent(pageId)}`, { signal }, session,
+    // Asked for a database of it shared on its own, a page closed to its reader reads as that database's place (database_share_access.go).
+    readPage: (session: Session, pageId: string, signal?: AbortSignal, database?: string) => request<Page>(
+      `/pages/${encodeURIComponent(pageId)}${database ? `?database=${encodeURIComponent(database)}` : ""}`, { signal }, session,
     ),
     createPage: (
       session: Session,

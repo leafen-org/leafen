@@ -88,6 +88,10 @@ export function editorStepsPageHistory(opener: HTMLElement | null, event: Pick<K
 /**
  * A press into a cell's text that doesn't hold the caret yet leaves it at the
  * end of that text, as Notion's (seen 2026-11-05); the next press puts it there.
+ * A row page's text value too, in a side peek, a centred one and the full
+ * page (Notion's, seen 2026-12-07 in Chrome at 1440 and in its Windows app:
+ * a press at a word's start or middle, then a letter typed, put the letter
+ * after the value's last; a press in the open box, where it was pressed).
  * Only the cell's own text: a press on its "열기" or its room reaches no text
  * of the page around the table (2026-11-12: with no caret on the page, it put
  * the page's at its end, and a peek opened then gave the focus back there).
@@ -154,25 +158,6 @@ const ENTER_MOVES_DOWN = new Set(["title", "rich_text", "number", "url", "email"
 /** Whether Enter leaving this property type's editor moves the choice down a row. */
 export function enterMovesDown(type: string) {
   return ENTER_MOVES_DOWN.has(type);
-}
-
-// Escape leaving a title's or a text's editor — the cells written as rich
-// text — with words in it chooses no cell, so a second Escape chooses no
-// row; left empty, its cell stays chosen, as every other editor's does, a
-// second Escape choosing the row (Notion's, seen 2026-11-06 for a title,
-// 2026-11-11 for a text, a number, a link, a date, a choice, a person and a
-// relation, 2026-11-12 and 2026-11-14 for a title and a text emptied or
-// never written; 2026-11-17 for a title with words in an inline and a
-// full-page table in two tabs, its editor opened by a press, by Enter and
-// by a letter typed on the chosen cell, judged after the action only: no
-// ring, the focus on the page's body and a letter typed then landing
-// nowhere — once in eleven a just-made row's cell stayed chosen, not seen
-// again on the same steps).
-const ESCAPE_CHOOSES_NOTHING = new Set(["title", "rich_text"]);
-
-/** Whether Escape leaving this property type's editor, `field` the one written in, keeps its cell chosen. */
-export function escapeKeepsChosen(type: string, field?: EventTarget | null) {
-  return !ESCAPE_CHOOSES_NOTHING.has(type) || cellFieldBlank(field);
 }
 
 /** Whether a cell's field being written in shows no words: its text, or the box it is in. */

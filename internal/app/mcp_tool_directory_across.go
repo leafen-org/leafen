@@ -130,6 +130,11 @@ func getMCPUsersAcrossWorkspaces(
 		results = append(results, user)
 	}
 	output := notionMCPGetUsersOutput{Object: "list", Results: results, HasMore: len(ids) > limit, Type: "user", User: map[string]any{}}
+	guests, guestsErr := mcpDirectoryGuestsNoted(app, authority.WorkspaceIDs...)
+	if guestsErr != nil {
+		return nil, notionMCPGetUsersOutput{}, failedBecause(errMCPToolFailed, guestsErr)
+	}
+	output.Guests = guests
 	if output.HasMore {
 		encoded, err := encodeMCPUserDirectoryCursor(app, mcpUserDirectoryCursor{
 			Version: mcpUserDirectoryCursorVersion, ConnectionID: authority.ConnectionID, PrincipalID: authority.PrincipalID,

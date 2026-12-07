@@ -128,7 +128,8 @@ export function RowMenuEditedFoot({ name, editorId, via, at, marker, words, coun
   return (
     <>
       <div className={styles.divider} role="separator" />
-      <div ref={footRef} className={styles.menuFoot} {...{ [`data-${marker}`]: "" }}
+      {/* Its words come after the menu shows, which keeps its rows still (popoverSteady.ts). */}
+      <div ref={footRef} className={styles.menuFoot} {...{ [`data-${marker}`]: "" }} data-popover-fills-later
         onMouseEnter={shown ? () => pointed(true) : undefined} onMouseLeave={shown ? () => pointed(false) : undefined}>
         {shownName && editorId !== undefined ? (
           <>

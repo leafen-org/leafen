@@ -92,7 +92,7 @@ func dispatchFormRequest(persistence *pocketBaseYgoPersistence) func(*core.Reque
 			if err != nil {
 				return writeFormError(event, err, "submit")
 			}
-			admitted, err := admitFormSubmission(event.App, event.RealIP(), input)
+			admitted, err := admitFormSubmission(event.App, formWebRespondentKeys(event, ""), input)
 			if err != nil {
 				return writeFormError(event, err, "admission")
 			}
@@ -162,6 +162,11 @@ func writeFormError(event *core.RequestEvent, err error, stage string) error {
 			apiErrorAbout(event, nil, fields...)
 		}
 		return apiError(event, http.StatusBadRequest, errorCodeFormInvalid, refusalMessage("Check the form details.", reason))
+	}
+	// A link no form has names its token, the field to check (errFormLinkUnknown).
+	if errors.Is(err, errFormLinkUnknown) {
+		apiErrorAboutOnly(event, nil, apiErrorField{Name: "token", Problem: "no form has this link: check that the whole link was copied"})
+		return apiError(event, http.StatusNotFound, errorCodeFormNotFound, "No form has this link.")
 	}
 	// A closed form's link says it is closed (errFormClosed).
 	if errors.Is(err, errFormClosed) {

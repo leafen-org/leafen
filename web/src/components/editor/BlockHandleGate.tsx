@@ -72,7 +72,7 @@ function SleepingBlockHandle({ blockId, row, onWake }: { blockId: string; row: R
   if (!drawn) return null;
   // A tap wakes it by its click: one woken on touch would be gone under the finger.
   return (
-    <div ref={gutter} className={styles.gutter} contentEditable={false} data-resting onPointerDownCapture={cancelHoverWake}
+    <div ref={gutter} className={styles.gutter} contentEditable={false} data-edit-control data-resting onPointerDownCapture={cancelHoverWake}
       onPointerEnter={(event) => {
         if (event.pointerType !== "mouse" || hoverWake.current !== null) return;
         hoverWake.current = window.requestAnimationFrame(() => { hoverWake.current = null; flushSync(() => onWake({ kind: "hover" })); });

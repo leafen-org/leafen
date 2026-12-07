@@ -11,6 +11,7 @@ import { inlineEquationError } from "./richtextEquation";
 import styles from "./InlineEquationEditor.module.css";
 import phoneStyles from "./InlineEquationPhone.module.css";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
+import { Backdrop } from "@/lib/overlayLayer";
 
 // Notion's inline equation field (seen 2026-09-30): a 400px panel just under
 // the equation, its TeX selected in a monospace field ("E = mc^2" when
@@ -117,7 +118,7 @@ export function InlineEquationEditor({ anchor, initial, block = false, onPreview
   ) : null;
   if (phone) return createPortal(
     <>
-      <button type="button" className={phoneStyles.shade} tabIndex={-1} aria-label={blockItemText("equation.close")} onClick={close} />
+      <Backdrop className={phoneStyles.shade} onClick={close} />
       <div ref={panelRef} className={phoneStyles.panel} role="dialog" aria-label={blockItemText("equation.editor")} data-inline-equation-editor="phone">
         {tex.trim() && error === null ? <EquationPreview className={phoneStyles.preview} expression={tex} /> : null}
         <div className={`${styles.panel} ${phoneStyles.fieldBand}`}>{field}{doneButton}{errorLine}</div>
@@ -127,8 +128,7 @@ export function InlineEquationEditor({ anchor, initial, block = false, onPreview
   );
   return createPortal(
     <>
-      <button type="button" className={styles.backdrop} style={popoverBackdropStyle(place)} tabIndex={-1}
-        aria-label={blockItemText(block ? "equation.done" : "equation.close")} onClick={close} />
+      <Backdrop under="menu" className={styles.backdrop} style={popoverBackdropStyle(place)} onClick={close} />
       <div ref={panelRef} className={block ? `${styles.panel} ${styles.blockPanel}` : styles.panel} role="dialog"
         aria-label={blockItemText(block ? "equation.blockEditor" : "equation.editor")} data-inline-equation-editor
         style={{ width, ...popoverPlacementStyle(place) }}>

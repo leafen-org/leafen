@@ -42,6 +42,11 @@
     },
     "quoteSize": "Sitatstørrelse",
     "quoteLarge": "Stor",
+    "clickEffect": "Klikkeffekt",
+    "clickEffects": {
+      "confetti": "Konfetti",
+      "none": "Ingen"
+    },
     "turnIntoPage": "Gjør om til en side",
     "turnIntoInline": "Gjør om til innebygd database",
     "turnIntoDatabase": "Gjør om til database",

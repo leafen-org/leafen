@@ -3,6 +3,7 @@ import type { ResolvedPos } from "@tiptap/pm/model";
 import type { EditorView } from "@tiptap/pm/view";
 import { nativeTiptapEditorAround, nativeTiptapEditorsWithin } from "./nativeTiptapFocus";
 import { mergedCellCaret } from "./simpleTableMerges";
+import { closedToggleHolder, closedToggleHolderDepth } from "./closedToggleLines";
 
 // A synced copy of another page's original — a block or the page's whole
 // body — draws its original with an editor of its own inside the page's. The
@@ -17,6 +18,8 @@ import { mergedCellCaret } from "./simpleTableMerges";
 
 /** Whether the text at a place is drawn: one in a collapsed toggle is not. */
 export function shown(view: EditorView, pos: number) {
+  // A closed toggle's lines have no place drawn: the place read would be the toggle's own (closedToggleLines.ts).
+  if (closedToggleHolderDepth(view.state.doc.resolve(pos))) return false;
   const dom = view.domAtPos(pos).node;
   const element = dom instanceof Element ? dom : dom.parentElement;
   return !!element && element.getClientRects().length > 0;
@@ -32,9 +35,11 @@ export function shown(view: EditorView, pos: number) {
 export function visibleText(view: EditorView, state: EditorState, pos: number, dir: 1 | -1, leaving?: ResolvedPos) {
   let found = Selection.findFrom(state.doc.resolve(pos), dir, true);
   while (found && !shown(view, found.from)) {
-    const merged = mergedCellCaret(view, found.from, dir < 0);
+    // A closed toggle's lines are passed in one step, not a line at a time (30,000 for a long one).
+    const closed = closedToggleHolderDepth(found.$from);
+    const merged = closed ? null : mergedCellCaret(view, found.from, dir < 0);
     if (merged !== null && state.doc.resolve(merged).parent !== leaving?.parent) return TextSelection.create(state.doc, merged);
-    found = Selection.findFrom(state.doc.resolve(dir > 0 ? found.$from.after() : found.$from.before()), dir, true);
+    found = Selection.findFrom(state.doc.resolve(dir > 0 ? found.$from.after(closed || undefined) : found.$from.before(closed || undefined)), dir, true);
   }
   return found;
 }
@@ -66,7 +71,9 @@ function editorBetween(view: EditorView, from: number, entry: Selection | null, 
   const [low, high] = way.dir > 0 ? [from, entry ? entry.from : doc.content.size] : [entry ? entry.to : 0, from];
   const found: EditorView[] = [];
   if (low < high) {
-    doc.nodesBetween(low, high, (node, pos) => {
+    doc.nodesBetween(low, high, (node, pos, parent) => {
+      // A closed toggle's lines draw no editor.
+      if (closedToggleHolder(node, parent)) return false;
       if (node.type.name !== "nativeBlock") return true;
       const dom = view.nodeDOM(pos);
       if (!(dom instanceof Element)) return true;

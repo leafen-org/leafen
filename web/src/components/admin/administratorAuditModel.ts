@@ -47,6 +47,9 @@ const settingsFields: Record<string, string> = {
   // A standby that took over, and an agent a server administrator connected (server_audit_administrator_changes.go).
   standby_takeover: "auditStandbyTakeover",
   administrator_agent_connection: "auditAdministratorAgentConnection",
+  // The commercial license file put in, replaced or taken out (numbers), and its number found revoked or not (commercial_license_store.go).
+  commercial_license: "auditCommercialLicenseUpdate",
+  commercial_license_revoked: "auditCommercialLicenseRevokedUpdate",
 };
 
 // An administrator's change the route kept by itself, named by its route
@@ -83,6 +86,8 @@ const settingsValueKeys: Record<string, string> = {
   git_install: "auditDetailChange",
   backup_place: "auditDetailChange",
   backup_schedule: "auditDetailChange",
+  commercial_license: "auditDetailChange",
+  commercial_license_revoked: "auditDetailRevoked",
 };
 
 /** The catalog key that names what an audit event records. */

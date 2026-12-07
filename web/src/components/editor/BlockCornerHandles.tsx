@@ -272,13 +272,13 @@ export function BlockCornerHandles({ kind, figureRef, boxRef, grips = "corners",
   return <>
     {grips === "edges" || grips === "sides" ? (["left", "right"] as const).map((side) => (
       <button key={side} type="button" className={`${styles.imageResizeHandle} ${side === "left" ? styles.imageResizeLeft : styles.imageResizeRight}`}
-        tabIndex={-1} data-edge-handle={side} data-grip-start={side === startSide ? "" : undefined} aria-label={sideName(side)}
+        tabIndex={-1} data-edit-control data-edge-handle={side} data-grip-start={side === startSide ? "" : undefined} aria-label={sideName(side)}
         onPointerDown={(event) => start(side, event)} />
     )) : null}
-    {grips === "edges" || grips === "foot" || grips === "corners-foot" ? <button type="button" className={styles.bottomHandle} tabIndex={-1}
+    {grips === "edges" || grips === "foot" || grips === "corners-foot" ? <button type="button" className={styles.bottomHandle} tabIndex={-1} data-edit-control
       data-edge-handle="bottom" aria-label={blockItemText("common.resize")} onPointerDown={(event) => start("bottom", event)} /> : null}
     {grips !== "sides" && grips !== "foot" ? (["left", "right"] as const).map((side) => (
-      <button key={side} type="button" className={styles.cornerHandle} data-side={side} tabIndex={-1}
+      <button key={side} type="button" className={styles.cornerHandle} data-side={side} tabIndex={-1} data-edit-control
         data-grip-start={kind === "embed" && side === startSide ? "" : undefined} aria-label={sideName(side)}
         onPointerDown={(event) => start(side === "left" ? "cornerLeft" : "cornerRight", event)}>
         <svg viewBox="0 0 16 16" aria-hidden="true"><path fillRule="evenodd" strokeWidth="1.5" d={CORNER} /></svg>

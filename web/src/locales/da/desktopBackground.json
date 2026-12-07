@@ -8,7 +8,7 @@
   "keepRunningHelp": "Skjul Leafen i stedet for at afslutte det, når du lukker dets sidste vindue, så Kommandosøgning og deling fortsætter.",
   "openAtLogin": "Åbn ved login",
   "openAtLoginHelp": "Når denne computer deler sit arbejdsområde med andre enheder, åbnes Leafen, når du logger ind.",
-  "openAtLoginApproval": "Tillad Leafen i Systemindstillinger → Generelt → Loginobjekter.",
+  "openAtLoginApproval": "Tillad Leafen i Systemindstillinger → Generelt → Loginobjekter og udvidelser.",
   "openAtLoginApprovalWindows": "Slå Leafen til i Windows-indstillinger → Apps → Start.",
   "keepAwake": "Hold denne computer vågen, mens den deler",
   "keepAwakeHelp": "Computeren går ikke i dvale, mens den deler sit arbejdsområde med andre enheder. Skærmen slukkes stadig.",

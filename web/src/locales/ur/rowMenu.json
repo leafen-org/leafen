@@ -129,8 +129,12 @@
     "repliesAndMentions": "جوابات اور @مینشنز",
     "allUpdates": "تمام اپ ڈیٹس",
     "shortAll": "تبصرے",
+    "shortAllUpdates": "سب",
     "shortMentions": "مینشنز",
     "allUpdatesHint": "تمام تبصرے اور پراپرٹی میں تبدیلیاں",
+    "importantUpdates": "اہم اپڈیٹس",
+    "shortImportant": "اہم",
+    "importantUpdatesHint": "تمام تبصرے، اور حالت، ذمہ دار یا مقررہ تاریخ میں تبدیلیاں",
     "loadFailed": "لوڈ نہیں ہو سکا"
   },
   "moveConfirm": {

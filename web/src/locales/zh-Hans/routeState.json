@@ -16,6 +16,7 @@
   "noAccessAccount": "以<name>{{account}}</name>身份登录",
   "noAccessAddAccount": "添加帐号",
   "requestAccess": "请求访问权限",
+  "noAccessInviteHint": "是从访客邀请链接进来的吗？该链接必须完整才能打开：请连同从“#invitation=”开始的部分一起完整打开，或重新获取链接。",
   "accessRequestSentTitle": "请求已发送！",
   "accessRequestSentBody": "你的访问权限请求获批后，你会收到通知。",
   "noAccessBackToContent": "回到我的内容",

@@ -21,6 +21,9 @@
   border-radius: 12px;
   background: var(--bg-block-empty);
 }
+/* A card with no samples beside it (a guest's "내 작업") is its words alone. */
+.card[data-samples="none"] { grid-template-columns: minmax(0, 1fr); }
+.card[data-samples="none"] > .text { border-inline-end: 0; }
 
 .text {
   display: flex;

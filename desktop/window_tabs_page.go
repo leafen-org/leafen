@@ -219,15 +219,31 @@ func (t *windowTabs) openHistoryInNewTab(frame *tabFrame, forward bool) {
 // the page's.
 func (t *windowTabs) previewTab(frame *tabFrame, tab *appTab, left, right int) {
 	shown := frame.active
+	if frame.carded != shown {
+		dropCard(frame)
+	}
 	if shown == nil || shown.window == nil {
 		return
 	}
 	data := map[string]any{"window": shown.window.Name(), "path": ""}
+	frame.carded = nil
 	if tab != nil && tab != shown && strings.HasPrefix(tab.path, "/") {
 		data = map[string]any{"window": shown.window.Name(), "path": tab.path, "title": tab.title, "icon": tab.icon,
 			"left": left, "right": right}
+		frame.carded = shown
 	}
 	shown.window.EmitEvent(tabPreviewEvent, data)
+}
+
+// dropCard has the page that draws a card in the frame take it down: the
+// page left as another shows (selectTab), wherever it is by then — a tab
+// moved to another window or into one of its own keeps no card of the
+// window it left.
+func dropCard(frame *tabFrame) {
+	if carded := frame.carded; carded != nil && carded.window != nil {
+		carded.window.EmitEvent(tabPreviewEvent, map[string]any{"window": carded.window.Name(), "path": ""})
+	}
+	frame.carded = nil
 }
 
 // tellPinned tells a tab's page whether its tab is pinned, once it has a page.

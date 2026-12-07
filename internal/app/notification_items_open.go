@@ -71,7 +71,42 @@ func notificationItemsOpen(app core.App, userID string, items []string) (map[str
 			Item: true, Opens: opens, Container: authority.ContainerPageID, Trashed: authority.TrashedAt != 0,
 		}
 	}
-	return opening, nil
+	return opening, notificationDatabasesOpen(app, userID, items, opening)
+}
+
+// notificationDatabasesOpen adds, of the pages notices name, the databases
+// in a page — a database shared on its own tells of it at its own address
+// (notifyDatabaseShareInvite) — each opening to whom its page or its own
+// shares let read it (authorizeInlineDatabase), its page standing for its
+// table's.
+func notificationDatabasesOpen(app core.App, userID string, items []string, opening map[string]notificationItemOpening) error {
+	rest := make([]string, 0, len(items))
+	for _, item := range items {
+		if _, known := opening[item]; !known {
+			rest = append(rest, item)
+		}
+	}
+	encoded, err := json.Marshal(rest)
+	if len(rest) == 0 || err != nil {
+		return err
+	}
+	databases := []struct {
+		ID     string `db:"id"`
+		PageID string `db:"page_id"`
+	}{}
+	if err := app.DB().NewQuery(`SELECT [[id]], [[page_id]] FROM {{leafen_database_containers}}
+		WHERE [[id]] IN (SELECT [[value]] FROM json_each({:ids})) AND [[kind]] = 'source'`).
+		Bind(dbx.Params{"ids": string(encoded)}).All(&databases); err != nil {
+		return err
+	}
+	for _, database := range databases {
+		_, err := authorizeInlineDatabase(app, userID, database.PageID, database.ID, pageAccessRoleView)
+		if err != nil && !isPermissionDenied(err) {
+			return err
+		}
+		opening[database.ID] = notificationItemOpening{Item: true, Opens: err == nil, Container: database.PageID}
+	}
+	return nil
 }
 
 // notificationItemsTold says, of the pages notices on one page would open,

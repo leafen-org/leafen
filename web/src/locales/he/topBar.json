@@ -1,6 +1,7 @@
 {
   "canComment": "הרשאת תגובה",
   "canEdit": "הרשאת עריכה",
+  "canEditContent": "הרשאת עריכת תוכן",
   "canView": "הרשאת צפייה",
   "closePageMenu": "סגירת תפריט הדף",
   "closeSidebar": "סגירת סרגל הצד",
@@ -22,6 +23,9 @@
   "crumbMenuRest_one": "עוד {{count}}",
   "crumbMenuRest_two": "עוד {{count}}",
   "crumbMenuRest_other": "עוד {{count}}",
+  "crumbMenuViews": "תצוגות",
+  "crumbMenuDatabasePages": "דפים אחרים ב{{name}}",
+  "crumbMenuMorePages": "דפים נוספים",
   "verified": "מאומת",
   "availableOffline": "זמין במצב לא מקוון",
   "updatesAndAnalytics": "עדכונים וניתוח נתונים",
@@ -138,6 +142,7 @@
   "emailNoLink": "אין קישור באימייל",
   "fullAccessDescription": "עריכה, הצעה, תגובה ושיתוף",
   "canEditDescription": "ניתן לערוך, להציע ולהגיב",
+  "canEditContentDescription": "שינוי שורות והערכים שלהן, לא תצוגות או מאפיינים",
   "canCommentDescription": "הצעות ותגובות",
   "youMark": "(את/ה)",
   "generalAccess": "גישה כללית",
@@ -370,6 +375,7 @@
     "listHead": "אפשר להעניק הרשאת קריאה ל:",
     "allow": "מתן הרשאת קריאה",
     "ok": "אישור",
+    "allowed": "כל מי שהזמנתם יכול כעת לקרוא את הפריטים המקושרים.",
     "refused": "לא ניתן היה לפתוח להם חלק מהפריטים."
   },
   "shareOffline": {

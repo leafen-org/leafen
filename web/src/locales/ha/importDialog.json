@@ -137,6 +137,8 @@
     "filesRetry": "Sake aika su",
     "filesRetrying": "Ana sake aika su…",
     "filesAllIn": "Fayilolin da ba a shigo da su ba yanzu suna wurarensu.",
+    "someFailed_one": "{{failed}} cikin {{total}} bai shigo ba.",
+    "someFailed_other": "{{failed}} cikin {{total}} ba su shigo ba.",
     "unfinished": "Shigo da “{{names}}” bai ƙare ba — an shigo da {{imported}} cikin {{total}}. Sake zaɓar fayiloli ɗaya don wuri ɗaya don shigo da sauran {{remaining}}.",
     "unfinishedSending": "Shigo da “{{names}}” bai ƙare ba — aikawa ya tsaya a {{imported}} cikin {{total}}, don haka har yanzu ba a shigo da komai ba. Sake zaɓar fayiloli ɗaya don wuri ɗaya don aika sauran {{remaining}} kuma a shigo da su.",
     "endedShort": "An shigo da {{imported}} cikin {{total}}. Sake zaɓar fayiloli ɗaya don wuri ɗaya don shigo da sauran {{remaining}}.",
@@ -447,7 +449,9 @@
     "monthFirst": "wata ta farko",
     "dayOrderHint": "Tsarin kwanan wata na Rana/Wata/Shekara ko Wata/Rana/Shekara yana karanta su a wannan tsarin.",
     "numbersUnread_one": "Akwai tantani {{count}} a cikin “{{column}}” da ba ya karanta a matsayin lamba, don haka za a bar shi fanko.",
-    "numbersUnread_other": "Akwai tantana {{count}} a cikin “{{column}}” da ba sa karanta a matsayin lambobi, don haka za a bar su fanko."
+    "numbersUnread_other": "Akwai tantana {{count}} a cikin “{{column}}” da ba sa karanta a matsayin lambobi, don haka za a bar su fanko.",
+    "automationsNotRun_one": "Wannan CSV ɗin yana da fiye da {{count}} layi, don haka ba za a gudanar da ayyukan atomatik na database ɗin don layukan da yake ƙarawa ba.",
+    "automationsNotRun_other": "Wannan CSV ɗin yana da fiye da {{count}} layi, don haka ba za a gudanar da ayyukan atomatik na database ɗin don layukan da yake ƙarawa ba."
   },
   "tabs": {
     "browse": "Gano",

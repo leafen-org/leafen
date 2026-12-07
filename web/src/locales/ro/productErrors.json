@@ -651,6 +651,20 @@
         "uncertainEffect": "Leafen nu a putut confirma dacă modificarea a fost salvată.",
         "stateCheckAction": "Reîncarcă setarea pentru a vedea dacă conexiunile externe sunt activate înainte de a o modifica din nou."
       }
+    },
+    "administratorCommercialLicense": {
+      "read": {
+        "operation": "Încărcarea licenței comerciale",
+        "deniedEffect": "Licența comercială nu a fost încărcată; nu s-a schimbat nimic.",
+        "uncertainEffect": "Leafen nu a putut confirma ce fișier de licență are acest server.",
+        "stateCheckAction": "Reîncărcați licența înainte de a o modifica."
+      },
+      "save": {
+        "operation": "Adăugarea, înlocuirea, eliminarea sau verificarea fișierului de licență",
+        "deniedEffect": "Fișierul de licență a rămas neschimbat.",
+        "uncertainEffect": "Leafen nu a putut confirma dacă modificarea a fost salvată.",
+        "stateCheckAction": "Reîncărcați licența pentru a vedea fișierul în vigoare înainte de a încerca din nou."
+      }
     }
   },
   "correctable": {

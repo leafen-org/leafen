@@ -51,6 +51,10 @@ func mcpHistoryTargetOf(app core.App, authority mcpAuthority, raw string) (mcpHi
 	}
 	if containerID == "" {
 		pageID, page, err := mcpHistoryPage(app, authority, raw)
+		if err == nil {
+			// Its past opens to those who may comment on it or edit it (page_history_contents_access.go).
+			err = mcpHistoryReadable(app, authority, pageID)
+		}
 		return mcpHistoryTarget{PageID: pageID, Page: page}, err
 	}
 	location, err := loadMCPDatabaseContainerLocation(app, containerID)
@@ -60,6 +64,9 @@ func mcpHistoryTargetOf(app core.App, authority mcpAuthority, raw string) (mcpHi
 	_, page, readable := mcpListedPage(app, authority, location.PageID)
 	if !readable {
 		return mcpHistoryTarget{}, mcpNotFound("database", raw)
+	}
+	if err := mcpHistoryReadable(app, authority, location.PageID); err != nil {
+		return mcpHistoryTarget{}, err
 	}
 	sources, err := loadMCPDatabaseContainerOwnMembers(app, containerID)
 	if err != nil {

@@ -118,7 +118,7 @@
   "batch": {
     "failedTitle": "Import mislyktes",
     "backToApp": "Tilbake til Leafen",
-    "archiveRoot": "Importer {{name}} {{date}}",
+    "archiveRoot": "Import {{name}} {{date}}",
     "failed": "Mislyktes",
     "skipped": "Støttes ikke",
     "tooLarge": "Filen eller teksten i den er større enn 50 MiB.",
@@ -137,6 +137,8 @@
     "filesRetry": "Send dem på nytt",
     "filesRetrying": "Sender dem på nytt …",
     "filesAllIn": "Filene som ikke kom inn, er på plassene sine nå.",
+    "someFailed_one": "{{failed}} av {{total}} kom ikke inn.",
+    "someFailed_other": "{{failed}} av {{total}} kom ikke inn.",
     "unfinished": "Importen av «{{names}}» ble ikke fullført – {{imported}} av {{total}} er importert. Velg de samme filene til samme sted på nytt for å importere de resterende {{remaining}}.",
     "unfinishedSending": "Importen av «{{names}}» ble ikke fullført – sendingen stoppet ved {{imported}} av {{total}}, så ingenting er importert ennå. Velg de samme filene til samme sted på nytt for å sende de resterende {{remaining}} og importere dem.",
     "endedShort": "{{imported}} av {{total}} er importert. Velg de samme filene til samme sted på nytt for å importere de resterende {{remaining}}.",
@@ -447,7 +449,9 @@
     "monthFirst": "måned først",
     "dayOrderHint": "Med et datoformat som dag/måned/år eller måned/dag/år leses datoene i den rekkefølgen.",
     "numbersUnread_one": "{{count}} celle i «{{column}}» leses ikke som et tall, så den blir stående tom.",
-    "numbersUnread_other": "{{count}} celler i «{{column}}» leses ikke som tall, så de blir stående tomme."
+    "numbersUnread_other": "{{count}} celler i «{{column}}» leses ikke som tall, så de blir stående tomme.",
+    "automationsNotRun_one": "Denne CSV-filen har mer enn {{count}} rad. Derfor utløses ikke databasens automatiseringer for radene den legger til.",
+    "automationsNotRun_other": "Denne CSV-filen har mer enn {{count}} rader. Derfor utløses ikke databasens automatiseringer for radene den legger til."
   },
   "tabs": {
     "browse": "Oppdag",

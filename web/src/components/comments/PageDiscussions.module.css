@@ -242,6 +242,23 @@
   margin-inline-start: auto;
   color: var(--text-default);
 }
+/* A database row's page offers its row's levels in a wider menu, as Notion's
+   bell there (290, seen 2026-12-05 at 1440 dpr 2: a 45px row with what it
+   hears under it — "모든 업데이트", a task's "중요한 업데이트" — and 28px rows). */
+.menu[data-row-levels] {
+  width: 290px;
+}
+.menuChoice {
+  display: grid;
+  gap: 1px;
+  padding-block: 4px;
+  line-height: 20px;
+}
+.menuChoice small {
+  color: var(--text-tertiary);
+  font-size: 12px;
+  line-height: 16px;
+}
 .headerActions {
   display: flex;
   align-items: center;

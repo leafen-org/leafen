@@ -4,7 +4,7 @@
 // he, en and ko on one date property (time format unset), side by side.
 import { BuddhistCalendar, CalendarDate, GregorianCalendar, toCalendar } from "@internationalized/date";
 import { i18next } from "@/i18n";
-import { activeDateLocale } from "@/lib/i18n";
+import { activeDateLocale, shortTimeFields } from "@/lib/i18n";
 import { dayOrderOf, type DayOrder } from "@/lib/dayOrder";
 export type { DayOrder };
 import { asciiDigitsText } from "@/lib/typedDigits";
@@ -38,10 +38,10 @@ const NOTION_WEEKDAY_HEADS: Readonly<Record<string, readonly string[]>> = {
 
 const WEEKDAY_KEYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const;
 
-/** A date picker's weekday heads, Sunday first. */
-export function weekdayHeads(): string[] {
-  const own = NOTION_WEEKDAY_HEADS[i18next.resolvedLanguage ?? i18next.language];
-  return own ? [...own] : WEEKDAY_KEYS.map((day) => i18next.t(`propertyCell:calendarWeekdays.${day}`));
+/** A date picker's weekday heads, Sunday first, in the screen's language or `language`. */
+export function weekdayHeads(language = i18next.resolvedLanguage ?? i18next.language): string[] {
+  const own = NOTION_WEEKDAY_HEADS[language];
+  return own ? [...own] : WEEKDAY_KEYS.map((day) => i18next.t(`propertyCell:calendarWeekdays.${day}`, { lng: language }));
 }
 
 const formats = new Map<string, Intl.DateTimeFormat>();
@@ -55,11 +55,13 @@ const clock = (hour: number, minute: number) => new Date(2000, 0, 1, hour, minut
 
 /**
  * A date's time on Notion's default clock: the language's own short time
- * (its 'LT'), "10:17 AM", "오전 10:17", "10:17 ص", and "10:17" or "18:00"
- * where the language counts 24 hours, as German, Hebrew and Japanese do.
+ * (its 'LT', lib/i18n.ts shortTimeFields), "10:17 AM", "오전 10:17", "10:17 ص",
+ * and "10:17" or "18:00" where the language counts 24 hours, as German, Hebrew
+ * and Japanese do — "05:21" where it writes the hour in two digits, as
+ * German, Norwegian and Turkish do, "5:21" in Hebrew and Japanese.
  */
 export function shortTime(hour: number, minute: number): string {
-  return format("time", { hour: "numeric", minute: "2-digit" }).format(clock(hour, minute));
+  return format("time", shortTimeFields()).format(clock(hour, minute));
 }
 
 /** A time on the 12-hour clock in the language's order and day period words: "2:05 PM", "오후 2:05", "2:05 م". */
@@ -78,7 +80,7 @@ const TWELVE_HOUR_PERIOD_AFTER = new Set(["en", "da", "fi", "nb", "nl", "sv", "e
 
 /** Whether the language's short time (shortTime) counts 24 hours: "17:00" in Japanese, German or Portuguese. */
 export function shortTimeCounts24Hours(): boolean {
-  const cycle = format("time", { hour: "numeric", minute: "2-digit" }).resolvedOptions().hourCycle;
+  const cycle = format("time", shortTimeFields()).resolvedOptions().hourCycle;
   return cycle === "h23" || cycle === "h24";
 }
 

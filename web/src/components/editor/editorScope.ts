@@ -1,4 +1,6 @@
+import { fieldEnter } from "@/lib/fieldKeyBoundary";
 import { layerOrigin } from "@/lib/overlayLayer";
+import { modalWindows } from "@/lib/modalWindows";
 
 // An editor can hold another editor, as a synced block copy holds the
 // editor of its original's content. A keyboard shortcut belongs to the
@@ -89,6 +91,17 @@ export function editorCommandOwner() {
 }
 
 /**
+ * Whether the keys pressed with the focus nowhere reach the surface an
+ * element stands on — a peek, or the page behind any peek: that of the
+ * editor holding them (a value box closed in a side peek leaves them its
+ * peek's), none holding them any.
+ */
+export function keysReachSurfaceOf(element: Element | null) {
+  const owner = editorCommandOwner();
+  return !owner || !element || owner.closest(PEEK) === element.closest(PEEK);
+}
+
+/**
  * The page of a peek's editor that a keyboard shortcut would go to now, when
  * one does: what is done in a peek is taken back from it, as Notion's (seen
  * 2026-11-07: a property added in a peek went with ⌘Z there, and not from
@@ -97,6 +110,30 @@ export function editorCommandOwner() {
 export function peekPageOwningCommands(): string | null {
   const owner = editorCommandOwner();
   return owner?.closest(PEEK) ? owner.getAttribute("data-editor-page") : null;
+}
+
+/**
+ * Whether a key presses the control beside the page that holds the focus —
+ * the sidebar's, a band's: Return and Space are that control's own, so the
+ * blocks chosen on the page don't take them, while their other keys still go
+ * to them. As Notion's (seen 2026-12-05 in Chrome at 1280 and 1440, two tabs at two
+ * times, nothing run in the page before the keys: a line chosen with Escape,
+ * the sidebar's search field pressed and its window closed with Escape, the
+ * field ringed and the line still chosen — Return opened search again; once
+ * each, ↓ moved the choice to the line under it and Space opened search). A
+ * result opened from that field gives it the focus back with its block
+ * chosen (searchDismissFocus.ts, useBlockAnchorScroll.ts), so the next Return
+ * opens search again.
+ */
+export function focusedControlPresses(event: KeyboardEvent, root: Element | null) {
+  if ((!fieldEnter(event) && event.key !== " ") || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return false;
+  return focusBesidePage(root, document.activeElement);
+}
+
+/** Whether a focus is on a control beside the page (or peek) that holds this editor: the sidebar's, a band's. */
+export function focusBesidePage(root: Element | null, active: Element | null) {
+  const surface = root?.closest(`${PEEK},${MAIN}`);
+  return Boolean(surface && active instanceof HTMLElement && active !== document.body && !surface.contains(active));
 }
 
 /**
@@ -133,6 +170,5 @@ export function editorOwnsKeyboard(root: Element | null, nested: boolean) {
  * (2026-11-29); Notion's view closes on that Escape.
  */
 export function windowOpenOver(root: Element | null) {
-  for (const window of document.querySelectorAll('[aria-modal="true"]')) if (!root || !window.contains(root)) return true;
-  return false;
+  return modalWindows().some(window => !root || !window.contains(root));
 }

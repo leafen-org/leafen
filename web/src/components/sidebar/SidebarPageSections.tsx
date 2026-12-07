@@ -195,8 +195,8 @@ export function SidebarPageSections({
   const editTimes = useEditTimesChange(sidebarShownSections(layout, tab).some((key) => sidebarSection(layout, tab, key).sort === "edited"));
   const favoriteDatabasesHere = favoriteDatabases.filter((database) => database.favorite && database.workspaceId === workspaceId);
   const favoriteRowPages = useRowPagesOutsideList(session, workspaceId, favoritePageIds, pages);
-  // The database pages shared with the reader on their own, which the page list doesn't hold (bootstrap_shared_database_pages.go).
-  const sharedRowPages = useRowPagesOutsideList(session, workspaceId, sharedPageIds, pages);
+  // The database pages shared with the reader on their own, which the list doesn't hold (bootstrap_shared_database_pages.go), and databases (database_share_paths.go).
+  const sharedRowPages = useRowPagesOutsideList(session, workspaceId, sharedPageIds, pages), sharedAloneHere = favoriteDatabases.filter((one) => one.sharedAlone && one.workspaceId === workspaceId);
   const { favorites: favoriteForms, myTasks: favoriteMyTasks } = useFormFavorites(session, workspaceId);
   // A page sent to the trash leaves favorites on the server; one in the trash
   // with the page above it stays and opens on its trash banner, as Notion's
@@ -228,7 +228,7 @@ export function SidebarPageSections({
     id === "favorites" ? favoriteMyTasks || favoriteRoots.length + favoriteDatabasesHere.length + favoriteRowPages.length + favoriteForms.length > 0
       // With none joined, the section still holds the row to browse the open ones.
       : id === "teamspaces" ? joinedTeamspaces.length > 0 || teamspaceBrowseCount > 0
-        : id === "shared" ? sharedRoots.length + sharedRowPages.length > 0
+        : id === "shared" ? sharedRoots.length + sharedRowPages.length + sharedAloneHere.length > 0
           : id === "recents" || id === "private" ? workspaceId !== null
             // Notion's phone sidebar leaves the developer links out (seen 2026-10-30).
             : id === "developer" ? !phone
@@ -572,7 +572,7 @@ export function SidebarPageSections({
             </SectionOrderProvider>
             {shownSharedRowPages.map((rowPage) => (
               <SidebarFavoriteRowPage key={rowPage.page.id} {...rowPage} session={session} sharedFavorite={favoritePageIds.includes(rowPage.page.id)} />
-            ))}
+            ))}{sharedAloneHere.map((database) => <SidebarFavoriteDatabaseRow key={`shared:${database.containerId}`} database={database} session={session} />)}
             {sharedListed.more || shownSharedRowPages.length < sharedRowPages.length ? showAll("shared") : null}
           </div>
         )}

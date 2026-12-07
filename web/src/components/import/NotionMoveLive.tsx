@@ -5,6 +5,7 @@ import { countText } from "@/lib/i18n";
 import { prefersReducedMotion } from "@/lib/motion";
 import type { NativeNotionMigrationLive, NativeNotionMigrationLiveItem } from "../../notionImportWire.generated";
 import styles from "./NotionMoveLive.module.css";
+import { ownWords } from "@/lib/textDirection";
 
 // A Notion move's stage as it goes, as a copy window shows a copy (a screen
 // of Leafen's own, where Notion's import window shows a bar alone): the name
@@ -58,13 +59,13 @@ export function NotionMoveLive({ live, way, from = "" }: { live: NativeNotionMig
         <div className={styles.track} aria-hidden>
           <span className={styles.end}>{from || t("importDialog:migration.liveFrom")}</span>
           <span className={styles.lane}>
-            {item ? <span key={item.at} className={`${styles.chip} ${styles[way]}`}>{glyph}<span>{item.name}</span></span> : null}
+            {item ? <span key={item.at} className={`${styles.chip} ${styles[way]}`}>{glyph}<span {...ownWords()}>{item.name}</span></span> : null}
           </span>
           <img className={styles.mark} src="/mark-128.png" alt="" width={20} height={20} />
         </div>
       )}
       {item ? (
-        <span className={styles.name} data-notion-move-name>{glyph}<span>{item.name}</span></span>
+        <span className={styles.name} data-notion-move-name>{glyph}<span {...ownWords()}>{item.name}</span></span>
       ) : null}
     </div>
   );

@@ -13,6 +13,7 @@ import { emptyRowMark } from "./emptyRowMarks";
 import { BlockUnsplashPane, useUnsplashEnabled } from "./BlockUnsplashPane";
 import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 import styles from "./editorStyles.generated.module.css";
+import { ownWords } from "@/lib/textDirection";
 
 function UploadSpinner() {
   return <svg className={emptyStyles.uploadingSpinner} viewBox="0 0 16 16" aria-hidden="true">
@@ -53,7 +54,7 @@ export function UploadingMedia({ kind, file, progress }: {
       <div className={emptyStyles.uploadingRow} role="status">
         <span className={emptyStyles.rowIcon} aria-hidden="true">{emptyRowMark(kind)}</span>
         <span className={emptyStyles.uploadingText}>
-          <span className={emptyStyles.uploadingName}>{progress.fileName}</span>
+          <span className={emptyStyles.uploadingName} {...ownWords()}>{progress.fileName}</span>
           <span className={emptyStyles.uploadingMeta}>{file ? `${formatFileSize(file.size)} – ` : null}<UploadSpinner />{status}</span>
         </span>
       </div>

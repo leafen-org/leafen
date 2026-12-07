@@ -31,6 +31,7 @@ import { LibraryViewTabs, type LibraryViewListActions } from "./LibraryViewTabs"
 import documentStyles from "./LibraryDocuments.module.css";
 import panelStyles from "./LibraryPanel.module.css";
 import styles from "./LibraryView.module.css";
+import { ownWords } from "@/lib/textDirection";
 
 const NAME_WIDTH = 420;
 const COLUMN_WIDTH = 200;
@@ -221,7 +222,7 @@ export function LibraryDocuments({ session, workspace, pages, views, list, canCr
                         aria-label={t("library:documentList.open", { name: document.name })} onClick={() => openDocument(document)}>
                         <DocumentKindIcon kind={document.kind} />
                         <span className={documentStyles.names}>
-                          <span className={styles.pageTitle}>{document.name}</span>
+                          <span className={styles.pageTitle} {...ownWords()}>{document.name}</span>
                           {document.preview ? <span className={documentStyles.preview} data-library-document-preview>{document.preview}</span> : null}
                           {document.partial ? (
                             <span className={documentStyles.partial} data-library-document-partial={document.partial}>
@@ -241,7 +242,7 @@ export function LibraryDocuments({ session, workspace, pages, views, list, canCr
                       {creator?.name ? (
                         <>
                           <PersonAvatar className={styles.avatar} userId={creator.userId} name={creator.name} size={20} />
-                          <span className={styles.cellText}>{creator.name}</span>
+                          <span className={styles.cellText} {...ownWords()}>{creator.name}</span>
                         </>
                       ) : null}
                     </span>

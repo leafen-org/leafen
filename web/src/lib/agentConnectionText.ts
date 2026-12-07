@@ -1,6 +1,6 @@
 import { api } from "@/api";
 import { i18next } from "@/i18n";
-import { activeDateLocale } from "@/lib/i18n";
+import { activeDateLocale, shortTimeFields } from "@/lib/i18n";
 import { serverOrigin } from "@/lib/serverOrigin";
 import type { Session } from "@/types";
 import { outsideAddress } from "./addressReach";
@@ -21,6 +21,8 @@ type AgentConnectionTextInput = {
   startWith?: string;
   /** Whether the person may turn on the public address themselves; false names the server's administrator. */
   canTurnOnPublic?: boolean;
+  /** The person is a guest in the workspace: the key line says what a guest's agent reaches there. */
+  guest?: boolean;
   signal?: AbortSignal;
 };
 
@@ -35,7 +37,7 @@ type AgentConnectionTextInput = {
 export async function makeAgentConnection(session: Session, input: AgentConnectionTextInput): Promise<{ text: string; offerStart: boolean }> {
   // The agent names itself as it trades the code; one that doesn't is told
   // apart by when its code was made ("에이전트 · 10월 16일 오후 12:01").
-  const made = new Intl.DateTimeFormat(activeDateLocale(), { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })
+  const made = new Intl.DateTimeFormat(activeDateLocale(), { month: "short", day: "numeric", ...shortTimeFields() })
     .format(new Date());
   const code = await api.createMCPConnectionCode(session, {
     clientName: `${input.clientName} · ${made}`,
@@ -53,7 +55,7 @@ export async function makeAgentConnection(session: Session, input: AgentConnecti
   // (internal/app/agent_connect_script.go).
   const text = agentConnectionPrompt({
     localOrigin: serverOrigin(), publicOrigin, code: code.code, expiresAt: code.expiresAt, startWith: input.startWith,
-    canTurnOnPublic: input.canTurnOnPublic, keyEnds, offerStart,
+    canTurnOnPublic: input.canTurnOnPublic, keyEnds, offerStart, guest: input.guest,
   });
   return { text, offerStart };
 }

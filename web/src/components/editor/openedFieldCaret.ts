@@ -69,6 +69,27 @@ function landInField(land: CaretLanding, field: HTMLElement | null, select: bool
   land(focused ? "kept" : null);
 }
 
+/**
+ * A field's words chosen whole as it holds the focus: at once where it has it
+ * already, else as its window's layer gives it the focus a frame on. Called as
+ * a window opens whose layer gives its field the focus a frame after a phone's
+ * press (overlayLayer's typesOnPhone): `select()` focuses a field that hasn't
+ * it, and there that focus would come within the press, where iPhone Safari
+ * raises its keyboard, which Notion's phone search leaves down. Asked after
+ * the layer's own frame, this one's frame comes after it; a field the layer
+ * didn't focus then waits for a tap that puts its caret, as any field's.
+ * Gives what calls it off.
+ */
+export function chooseWordsWithFocus(field: HTMLInputElement | HTMLTextAreaElement | null | undefined): () => void {
+  if (!field) return () => undefined;
+  if (document.activeElement === field) { field.select(); return () => undefined; }
+  const choose = () => field.select();
+  const stop = () => { window.cancelAnimationFrame(frame); field.removeEventListener("focus", choose); };
+  field.addEventListener("focus", choose, { once: true });
+  const frame = window.requestAnimationFrame(stop);
+  return stop;
+}
+
 // The field's own focus: its words chosen, or the caret where it puts it.
 function placeOwn(field: HTMLElement, select: boolean, scroll: boolean, place?: () => void) {
   if (place) place();

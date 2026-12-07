@@ -104,16 +104,17 @@ func pageShareLeaveInput(app core.App, actorID, pageID string) (publicMutationIn
 }
 
 // ownPageShareID is the person's own share of the page: given to them by
-// name, or to an address of theirs they proved, and not by a page rule; ""
-// when they have none.
+// name, or to an address of theirs that counts in its workspace
+// (account_email_workspace_trust.go), and not by a page rule; "" when they
+// have none.
 func ownPageShareID(app core.App, actorID, pageID string) (string, error) {
 	ids := []string{}
 	err := app.DB().NewQuery(`
-		SELECT [[id]] FROM {{leafen_page_permissions}}
-		WHERE [[page_id]]={:pageId} AND [[rule_id]]='' AND (
-			([[principal_type]]='user' AND [[principal_id]]={:actorId})
-			OR ([[principal_type]]='email' AND lower(trim([[principal_id]])) IN (` + verifiedAccountEmailSQL("actorId") + `)))
-		ORDER BY [[created_at]], [[id]] LIMIT 1
+		SELECT [[own]].[[id]] FROM {{leafen_page_permissions}} [[own]]
+		WHERE [[own]].[[page_id]]={:pageId} AND [[own]].[[rule_id]]='' AND (
+			([[own]].[[principal_type]]='user' AND [[own]].[[principal_id]]={:actorId})
+			OR ([[own]].[[principal_type]]='email' AND ` + accountShareEmailSQL("[[own]]", "actorId") + `))
+		ORDER BY [[own]].[[created_at]], [[own]].[[id]] LIMIT 1
 	`).Bind(dbx.Params{"pageId": pageID, "actorId": actorID}).Column(&ids)
 	if err != nil || len(ids) == 0 {
 		return "", err

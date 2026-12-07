@@ -8,7 +8,7 @@
   "keepRunningHelp": "Son pəncərəsini bağlayanda Leafen-i bağlamaq əvəzinə gizlədin ki, Əmr axtarışı və xidmət davam etsin.",
   "openAtLogin": "Girişdə aç",
   "openAtLoginHelp": "Bu kompüter iş sahəsini digər cihazlara təqdim edərkən Leafen sistemə daxil olduğunuzda açılır.",
-  "openAtLoginApproval": "Sistem parametrləri → Ümumi → Giriş elementləri bölməsində Leafen-ə icazə verin.",
+  "openAtLoginApproval": "Sistem parametrləri → Ümumi → Giriş elementləri və uzantılar bölməsində Leafen-ə icazə verin.",
   "openAtLoginApprovalWindows": "Windows parametrləri → Tətbiqlər → Başlanğıc bölməsində Leafen-i aktivləşdirin.",
   "keepAwake": "Xidmət göstərərkən bu kompüteri oyaq saxla",
   "keepAwakeHelp": "Kompüter öz iş sahəsini digər cihazlara təqdim edərkən yuxuya getmir. Ekran yenə də sönür.",

@@ -11,10 +11,12 @@ import { blockItemText } from "./blockItemLabels";
 import { linkMentionTurn } from "./linkMention";
 import styles from "./LinkMentionPreview.module.css";
 import { mouseBringsTips } from "@/lib/tipTiming";
+import { namedByOwnTip } from "@/lib/overflowTitles";
 
 const SHOW_AFTER_MS = 500;
 const HIDE_AFTER_MS = 150;
 const MENTION = 'a[data-mention="external"][href]';
+namedByOwnTip(MENTION);
 
 type Shown = { element: HTMLAnchorElement; anchor: PopoverRect };
 type Row = { key: "copy" | "preview"; label: string; run(): void };

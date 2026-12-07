@@ -46,7 +46,7 @@ export function SidebarChromeMenu({ onCustomize }: { onCustomize?: () => void })
   const close = () => setAt(null);
   return createPortal(
     <SidebarActionMenu button={opener} label={t("customizeSidebar")} width={240} highlightFirst at={at} data={{ "data-sidebar-chrome-menu": "" }}
-      backdropLabel={t("closeSectionMenu")} close={close}
+      close={close}
       rows={[{ key: "customize", label: t("customizeSidebar"), icon: <SlidersIcon size="regular" aria-hidden="true" />,
         data: { "data-sidebar-chrome-action": "customize" }, run: () => { close(); onCustomize(); } }]} />,
     document.body,

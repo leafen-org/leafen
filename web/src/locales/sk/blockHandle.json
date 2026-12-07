@@ -42,6 +42,11 @@
     },
     "quoteSize": "Veľkosť citácie",
     "quoteLarge": "Veľké",
+    "clickEffect": "Efekt kliknutia",
+    "clickEffects": {
+      "confetti": "Konfety",
+      "none": "Žiadny"
+    },
     "turnIntoPage": "Zmeniť na stránku",
     "turnIntoInline": "Zmeniť na vloženú databázu",
     "turnIntoDatabase": "Zmeniť na databázu",

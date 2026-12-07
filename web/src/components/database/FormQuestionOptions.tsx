@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Plus, Trash } from "@/icons/leafen";
 import { newId } from "@/lib/ids";
@@ -6,7 +6,9 @@ import type { SelectOption } from "@/lib/types";
 import { newOptionColor } from "./colors";
 import styles from "./FormQuestionCard.module.css";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
-import { optionNameWithoutCommas } from "./optionNameText";
+import { useOptionalProductToast } from "@/lib/productToast";
+import { dropOptionNameCommas, optionNameWithoutCommas } from "./optionNameText";
+import { ownWords } from "@/lib/textDirection";
 
 function uniqueName(options: readonly SelectOption[], base: string, except?: string) {
   const names = new Set(options.filter((option) => option.id !== except).map((option) => option.name.trim().toLowerCase()));
@@ -25,7 +27,13 @@ function uniqueName(options: readonly SelectOption[], base: string, except?: str
  * pointing a way to remove it; Enter on a row goes on to a new empty one,
  * and "+ 옵션 추가" starts one. They are the property's own options, so every
  * view and answer follows them; an empty new row is dropped. A dropdown's
- * options go without marks.
+ * options go without marks. A comma typed or pasted into a name is left out
+ * as it comes, as every option name field does (optionNameText.ts), and here
+ * a passing toast says so, as Notion's builder says it (seen 2026-12-05 in
+ * Chrome: "City hall (permits, notices)" kept "City hall (permits notices)"
+ * and a toast said commas aren't supported, again at each comma; its
+ * property settings and its cell's option list leave the comma out without
+ * one, as Leafen's do).
  */
 export function FormQuestionOptions({ options, multiple, marks = true, onChange }: {
   options: readonly SelectOption[];
@@ -40,6 +48,16 @@ export function FormQuestionOptions({ options, multiple, marks = true, onChange 
   const addRef = useRef<HTMLInputElement>(null);
   useEffect(() => { if (adding) addRef.current?.focus(); }, [adding]);
   const editable = Boolean(onChange);
+  const toast = useOptionalProductToast();
+  // The name as its field keeps it: without the comma just typed, said in a toast.
+  const typedName = (event: ChangeEvent<HTMLInputElement>) => {
+    const field = event.currentTarget;
+    if (field.value.includes(",")) {
+      dropOptionNameCommas(field);
+      toast?.notify(t("optionNameNoComma"));
+    }
+    return field.value;
+  };
 
   function rename(option: SelectOption) {
     const typed = names[option.id];
@@ -69,8 +87,8 @@ export function FormQuestionOptions({ options, multiple, marks = true, onChange 
         <div key={option.id} role="listitem" className={styles.questionChoice} data-editable={editable || undefined}>
           {marks ? <span className={styles.questionChoiceMark} data-multiple={multiple} aria-hidden="true" /> : null}
           {editable ? <>
-            <input className={styles.questionChoiceName} value={names[option.id] ?? option.name} aria-label={t("optionName")}
-              onChange={(event) => setNames((current) => ({ ...current, [option.id]: event.target.value }))}
+            <input className={styles.questionChoiceName} value={names[option.id] ?? option.name} aria-label={t("optionName")} {...ownWords()}
+              onChange={(event) => { const name = typedName(event); setNames((current) => ({ ...current, [option.id]: name })); }}
               onBlur={() => rename(option)}
               onKeyDown={(event) => enter(event, () => { rename(option); setAdding(true); })} />
             <button type="button" className={styles.questionChoiceRemove} aria-label={t("removeOption")} title={t("removeOption")}
@@ -83,9 +101,9 @@ export function FormQuestionOptions({ options, multiple, marks = true, onChange 
       {adding ? (
         <div role="listitem" className={styles.questionChoice} data-editable>
           {marks ? <span className={styles.questionChoiceMark} data-multiple={multiple} aria-hidden="true" /> : null}
-          <input ref={addRef} className={styles.questionChoiceName} value={draft} aria-label={t("optionName")}
+          <input ref={addRef} className={styles.questionChoiceName} value={draft} aria-label={t("optionName")} {...ownWords()}
             placeholder={t("newOptionPlaceholder")}
-            onChange={(event) => setDraft(event.target.value)}
+            onChange={(event) => setDraft(typedName(event))}
             onBlur={() => { if (!draft.trim()) setAdding(false); else add(); }}
             onKeyDown={(event) => {
               if (event.key === "Escape") { setDraft(""); setAdding(false); return; }

@@ -1,6 +1,7 @@
 {
   "canComment": "Kan opmerkingen plaatsen",
   "canEdit": "Kan bewerken",
+  "canEditContent": "Kan inhoud bewerken",
   "canView": "Kan weergeven",
   "closePageMenu": "Paginamenu sluiten",
   "closeSidebar": "Zijbalk sluiten",
@@ -20,6 +21,9 @@
   "hiddenBreadcrumbPages": "Verborgen breadcrumbpagina's",
   "crumbMenuRest_one": "Nog {{count}}",
   "crumbMenuRest_other": "Nog {{count}}",
+  "crumbMenuViews": "Weergaven",
+  "crumbMenuDatabasePages": "Andere pagina's in {{name}}",
+  "crumbMenuMorePages": "Meer pagina's",
   "verified": "Geverifieerd",
   "availableOffline": "Offline beschikbaar",
   "updatesAndAnalytics": "Updates en analyses",
@@ -134,6 +138,7 @@
   "emailNoLink": "E-mail bevat geen link",
   "fullAccessDescription": "Bewerken, suggesties doen, opmerkingen plaatsen en delen",
   "canEditDescription": "Bewerken, suggesties doen en opmerkingen plaatsen",
+  "canEditContentDescription": "Rijen en hun waarden wijzigen, niet weergaven of eigenschappen",
   "canCommentDescription": "Suggesties doen en opmerkingen plaatsen",
   "youMark": "(jij)",
   "generalAccess": "Toegang – algemeen",
@@ -357,6 +362,7 @@
     "listHead": "Je kunt leestoegang geven tot",
     "allow": "Leestoegang geven",
     "ok": "OK",
+    "allowed": "Iedereen die je hebt uitgenodigd kan nu de gekoppelde items lezen.",
     "refused": "Sommige items konden niet voor hen worden geopend."
   },
   "shareOffline": {

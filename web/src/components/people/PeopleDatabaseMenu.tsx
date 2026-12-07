@@ -14,6 +14,7 @@ import { usePageLastEdit, usePageLastEditVia } from "@/lib/pageEditedActivity";
 import { editorName } from "@/lib/peopleDirectory";
 import { placeAround, popoverBackdropStyle, popoverPlacementStyle, popoverRectOf, usePopoverPlacement } from "@/lib/popoverPlacement";
 import type { Session } from "@/types";
+import { Backdrop } from "@/lib/overlayLayer";
 
 /**
  * People's "⋯" menu, as Notion's People page's (seen 2026-11-16 at 1440 in
@@ -54,8 +55,7 @@ export function PeopleDatabaseMenu({ anchor, session, workspaceId, pageId, updat
   } satisfies PageMenuSubmenu : null]];
   return createPortal(
     <>
-      <button type="button" className={rowMenuStyles.backdrop} style={popoverBackdropStyle(place)} tabIndex={-1}
-        aria-label={t("rowMenu:aria.closePageActions")} onClick={onClose} />
+      <Backdrop under="menu" className={rowMenuStyles.backdrop} style={popoverBackdropStyle(place)} onClick={onClose} />
       <div ref={ref} className={`${rowMenuStyles.menu} ${rowMenuStyles.hangingMenu}`} data-people-actions-menu onPointerMove={pageMenu.onPointerMove}
         style={{ width: 256, ...(place ? popoverPlacementStyle(place) : { visibility: "hidden" }) } as CSSProperties}>
         <NativeActionMenu aria-label={t("topBar:moreActions", { pageTitle: title })}

@@ -118,7 +118,7 @@
   "batch": {
     "failedTitle": "Import fehlgeschlagen",
     "backToApp": "Zurück zu Leafen",
-    "archiveRoot": "{{name}} {{date}} importieren",
+    "archiveRoot": "Import {{name}} {{date}}",
     "failed": "Fehlgeschlagen",
     "skipped": "Nicht unterstützt",
     "tooLarge": "Die Datei oder ihr Text ist größer als 50 MiB.",
@@ -137,6 +137,8 @@
     "filesRetry": "Erneut senden",
     "filesRetrying": "Wird erneut gesendet …",
     "filesAllIn": "Die Dateien, die nicht übernommen wurden, sind jetzt an ihren Plätzen.",
+    "someFailed_one": "{{failed}} von {{total}} wurden nicht importiert.",
+    "someFailed_other": "{{failed}} von {{total}} wurden nicht importiert.",
     "unfinished": "Der Import von „{{names}}“ wurde nicht abgeschlossen – {{imported}} von {{total}} importiert. Wähle dieselben Dateien erneut für denselben Ort aus, um die restlichen {{remaining}} zu importieren.",
     "unfinishedSending": "Der Import von „{{names}}“ wurde nicht abgeschlossen – das Senden wurde bei {{imported}} von {{total}} gestoppt, daher wurde noch nichts importiert. Wähle dieselben Dateien erneut für denselben Ort aus, um die restlichen {{remaining}} zu senden und zu importieren.",
     "endedShort": "{{imported}} von {{total}} importiert. Wähle dieselben Dateien erneut für denselben Ort aus, um die restlichen {{remaining}} zu importieren.",
@@ -447,7 +449,9 @@
     "monthFirst": "Monat/Tag",
     "dayOrderHint": "Ein Datumsformat Tag/Monat/Jahr oder Monat/Tag/Jahr liest sie in dieser Reihenfolge.",
     "numbersUnread_one": "{{count}} Zelle in „{{column}}“ liest sich nicht als Zahl und bleibt daher leer.",
-    "numbersUnread_other": "{{count}} Zellen in „{{column}}“ lesen sich nicht als Zahlen und bleiben daher leer."
+    "numbersUnread_other": "{{count}} Zellen in „{{column}}“ lesen sich nicht als Zahlen und bleiben daher leer.",
+    "automationsNotRun_one": "Diese CSV-Datei hat mehr als {{count}} Zeile, deshalb werden die Automatisierungen der Datenbank für die hinzugefügten Zeilen nicht ausgeführt.",
+    "automationsNotRun_other": "Diese CSV-Datei hat mehr als {{count}} Zeilen, deshalb werden die Automatisierungen der Datenbank für die hinzugefügten Zeilen nicht ausgeführt."
   },
   "tabs": {
     "browse": "Entdecken",

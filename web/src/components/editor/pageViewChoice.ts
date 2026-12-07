@@ -46,22 +46,32 @@ function only(graph: ContentGraph, selection: ReadonlySet<string>) {
  * left of it or in the room under it: every block washed, a second ⌘A the
  * same, a letter after it written nowhere). A press beside a line puts the
  * caret in it, where ⌘A takes the line's words first (seen once that day).
+ * With the focus nowhere once a row page's value box closed by Escape, its
+ * side peek or full page holding the keys, ↓ chooses the first block of its
+ * text and brings it into sight, 66 above the foot, while ↑ chooses the last
+ * and leaves the page where it is; with no block there neither moves
+ * anything: the browser never scrolls the page by them (Notion's, seen
+ * 2026-12-07 in Chrome at 1440 dpr 2 in two tabs at different times: a page
+ * with no text stayed at its top through ↓ in a side peek and a full page,
+ * the database behind the peek left alone).
  * `escaped` is the place Escape let go, a synced copy's occurrence kept.
- * Null when the key is not theirs; `edge` says which end a ⌘ key went to.
+ * Null when the key is not theirs; `edge` says which end a ⌘ key went to,
+ * `shown` the block brought into sight.
  */
 export function startPageChoice(event: KeyboardEvent, graph: ContentGraph, rootId: string | null, escaped: string | null) {
   const active = document.activeElement;
   if ((active && active !== document.body && active !== document.documentElement) || imeComposing(event)) return null;
-  if (chooseAllKey(event)) return { blocks: allBlockSelection(graph, rootId), edge: null };
+  if (chooseAllKey(event)) return { blocks: allBlockSelection(graph, rootId), edge: null, shown: undefined };
   const down = event.key === "ArrowDown";
   const command = primaryModifier(event);
   if ((!down && event.key !== "ArrowUp") || event.shiftKey || event.altKey || (!command && (event.metaKey || event.ctrlKey))) return null;
   const edge = command ? (down ? "last" as const : "first" as const) : null;
   const again = escaped ? occurrenceBlockId(escaped) : "";
-  if (!edge && escaped && graph.blocks.some((block) => block.id === again)) return { blocks: placeChoice(new Set([again]), [[again, escaped]]), edge };
+  if (!edge && escaped && graph.blocks.some((block) => block.id === again)) return { blocks: placeChoice(new Set([again]), [[again, escaped]]), edge, shown: undefined };
   const blocks = edge ? edgeBlockSelection(graph, new Set(), edge, false, rootId)
     : down ? edgeBlockSelection(graph, new Set(), "first", false, rootId) : new Set([lastTopLevelBlock(graph, rootId)?.id ?? ""]);
-  return [...blocks].every(Boolean) && blocks.size ? { blocks, edge } : null;
+  const found = [...blocks].every(Boolean) ? blocks : new Set<string>();
+  return { blocks: found, edge, shown: edge || down ? [...found][0] : undefined };
 }
 
 /**

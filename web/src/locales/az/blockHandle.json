@@ -42,6 +42,11 @@
     },
     "quoteSize": "Sitat ölçüsü",
     "quoteLarge": "Böyük",
+    "clickEffect": "Klik effekti",
+    "clickEffects": {
+      "confetti": "Konfetti",
+      "none": "Yoxdur"
+    },
     "turnIntoPage": "Səhifəyə çevir",
     "turnIntoInline": "Sətir daxili verilənlər bazasına çevir",
     "turnIntoDatabase": "Verilənlər bazasına çevir",
@@ -66,7 +71,7 @@
   "turnPageIn": {
     "title": "Səhifəni haraya yerləşdirmək olar",
     "failed": "Onu o səhifəyə yerləşdirmək mümkün olmadı",
-    "unavailable": "Səhifələr başqa komanda məkanına, wikiyə və ya verilənlər bazasına keçə bilməz"
+    "unavailable": "Səhifələr başqa komanda sahəsinə, wikiyə və ya verilənlər bazasına keçə bilməz"
   },
   "media": {
     "download": "Endir",

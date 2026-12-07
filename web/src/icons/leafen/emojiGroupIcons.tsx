@@ -9,6 +9,10 @@ import {
   PlusCircle as PhosphorPlusCircle,
   Flag as PhosphorFlag,
   Shuffle as PhosphorShuffle,
+  Pizza as PhosphorPizza,
+  Cube as PhosphorCube,
+  ArrowsOutCardinal as PhosphorArrowsOutCardinal,
+  Circle as PhosphorCircle,
 } from "@phosphor-icons/react";
 import { IconSvg, PhosphorIconSvg, type LeafenIconProps } from "./iconPrimitives";
 
@@ -47,6 +51,28 @@ export const SymbolsIcon = (p: LeafenIconProps) => (
 
 export const FlagIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorFlag} />
+);
+
+/**
+ * The built-in icons tab's group bar where it parts from the emoji tab's, as
+ * Notion's (seen 2026-12-06 at 1440 and on the A90 at 411): food a pizza
+ * slice, objects a cube, arrows and shapes four outward arrows, symbols and
+ * controls a circle.
+ */
+export const IconFoodIcon = (p: LeafenIconProps) => (
+  <PhosphorIconSvg {...p} icon={PhosphorPizza} />
+);
+
+export const IconObjectsIcon = (p: LeafenIconProps) => (
+  <PhosphorIconSvg {...p} icon={PhosphorCube} />
+);
+
+export const IconShapesIcon = (p: LeafenIconProps) => (
+  <PhosphorIconSvg {...p} icon={PhosphorArrowsOutCardinal} />
+);
+
+export const IconSymbolsIcon = (p: LeafenIconProps) => (
+  <PhosphorIconSvg {...p} icon={PhosphorCircle} />
 );
 
 export const ShuffleIcon = (p: LeafenIconProps) => (

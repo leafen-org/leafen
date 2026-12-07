@@ -42,6 +42,11 @@
     },
     "quoteSize": "Citaat formaat",
     "quoteLarge": "Groot",
+    "clickEffect": "Klikeffect",
+    "clickEffects": {
+      "confetti": "Confetti",
+      "none": "Geen"
+    },
     "turnIntoPage": "Veranderen in pagina",
     "turnIntoInline": "Veranderen in inline database",
     "turnIntoDatabase": "Veranderen in database",

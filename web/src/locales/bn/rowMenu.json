@@ -129,8 +129,12 @@
     "repliesAndMentions": "উত্তর ও @মেন্টশন",
     "allUpdates": "সব আপডেট",
     "shortAll": "মন্তব্য",
+    "shortAllUpdates": "সব",
     "shortMentions": "মেনশন",
     "allUpdatesHint": "সব মন্তব্য ও প্রপার্টি পরিবর্তন",
+    "importantUpdates": "গুরুত্বপূর্ণ আপডেট",
+    "shortImportant": "গুরুত্বপূর্ণ",
+    "importantUpdatesHint": "সব মন্তব্য এবং স্ট্যাটাস, দায়িত্বপ্রাপ্ত ব্যক্তি বা নির্ধারিত তারিখের পরিবর্তন",
     "loadFailed": "লোড করা যায়নি"
   },
   "moveConfirm": {

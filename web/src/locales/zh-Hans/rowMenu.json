@@ -128,8 +128,12 @@
     "repliesAndMentions": "回复和@提及",
     "allUpdates": "所有更新",
     "shortAll": "评论",
+    "shortAllUpdates": "全部",
     "shortMentions": "提及",
     "allUpdatesHint": "所有评论和属性更改",
+    "importantUpdates": "重要更新",
+    "shortImportant": "重要",
+    "importantUpdatesHint": "所有评论和对状态、负责人或截止日期的更改",
     "loadFailed": "无法加载"
   },
   "moveConfirm": {

@@ -77,8 +77,11 @@
   },
   "update": {
     "noConnection": "Die opdateringsbediener kon nie bereik word nie. Kontroleer die internetverbinding en probeer later weer.",
+    "checkFailed": "Kon nie vir ’n nuwe weergawe kyk nie. Die opdateringsbediener het nie ’n antwoord gestuur wat hierdie app kan gebruik nie. Probeer ’n bietjie later weer.",
     "latest": "Hierdie eksemplaar van Leafen is die nuutste weergawe.",
     "downloading": "’n Nuwer weergawe van Leafen word in die agtergrond afgelaai. Sodra dit gereed is, bied die app-kieslys die opsie om daarin te herbegin.",
+    "moveToApplications": "Leafen wat van sy skyfbeeld of van die aflaai-plek oopgemaak is, kan homself nie bywerk nie. Skuif dit na die Applications-gids en maak dit weer oop.",
+    "folderLocked": "Hierdie gebruiker kan nie die vouer verander waarin Leafen is nie, so die app kan nie homself bywerk nie. Laai die nuwe weergawe af en vervang Leafen in Toepassings daarmee.",
     "available": "’n Nuwe weergawe van Leafen is beskikbaar. Dateer dit via die Microsoft Store op, of laai die nuwe zip af.",
     "openDownloadPage": "Maak die aflaai-bladsy oop?"
   },
@@ -96,6 +99,7 @@
   },
   "tabs": {
     "newTab": "Nuwe oortjie",
+    "newTabTip": "Nuwe oortjie",
     "back": "Terug",
     "forward": "Vorentoe",
     "openSidebar": "Open sybalk",

@@ -36,10 +36,38 @@ import (
 
 // attachCommentListDetails sets a listed page's or database page's comment
 // records' details (attachCommentDetails), and on each discussion's first
-// comment whether it lost what it was left on; rows are the records' stored
+// comment whether it lost what it was left on (commentListOriginals); rows
+// are the records' stored comments, in the same order. Each quote reads as
+// the reader (actorID) reads its words.
+func attachCommentListDetails(app core.App, actorID string, rows []storedComment, records []commentRecord) error {
+	originals, err := commentListOriginals(app, rows, records)
+	if err != nil {
+		return err
+	}
+	// Each quote as its reader reads its words (comment_quote_readers.go).
+	if err := originals.quotesAsRead(app, actorID, records); err != nil {
+		return err
+	}
+	return attachCommentDetails(app, actorID, records)
+}
+
+// attachAnsweredCommentDetail sets the details of a comment answered for a
+// change (its stored row) as attachCommentListDetails sets a listed one's:
+// the app puts it in its list in place of the one listed.
+func attachAnsweredCommentDetail(app core.App, actorID string, row storedComment, record *commentRecord) error {
+	records := []commentRecord{*record}
+	if err := attachCommentListDetails(app, actorID, []storedComment{row}, records); err != nil {
+		return err
+	}
+	*record = records[0]
+	return nil
+}
+
+// commentListOriginals sets on each discussion's first comment among the
+// records whether it lost what it was left on; rows are the records' stored
 // comments, in the same order. A discussion whose words stand in another
 // block is listed there, its replies with it.
-func attachCommentListDetails(app core.App, actorID string, rows []storedComment, records []commentRecord) error {
+func commentListOriginals(app core.App, rows []storedComment, records []commentRecord) (*notionCommentOriginals, error) {
 	originals := &notionCommentOriginals{}
 	lost := map[string]int{}
 	for index, row := range rows {
@@ -52,7 +80,7 @@ func attachCommentListDetails(app core.App, actorID string, rows []storedComment
 		}
 		gone, err := originals.deleted(app, row)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		records[index].OriginalGone = gone
 		if gone {
@@ -61,7 +89,7 @@ func attachCommentListDetails(app core.App, actorID string, rows []storedComment
 	}
 	moved, err := originals.wordsStandingElsewhere(app, rows, records, lost)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if len(moved) > 0 {
 		for index, row := range rows {
@@ -72,7 +100,7 @@ func attachCommentListDetails(app core.App, actorID string, rows []storedComment
 			}
 		}
 	}
-	return attachCommentDetails(app, actorID, records)
+	return originals, nil
 }
 
 // wordsStandingElsewhere are the first blocks, in the page's order, holding

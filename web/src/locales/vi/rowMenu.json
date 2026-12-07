@@ -128,8 +128,12 @@
     "repliesAndMentions": "Lượt trả lời và @đề cập",
     "allUpdates": "Tất cả cập nhật",
     "shortAll": "Bình luận",
+    "shortAllUpdates": "Tất cả",
     "shortMentions": "Lượt đề cập",
     "allUpdatesHint": "Tất cả bình luận và thay đổi thuộc tính",
+    "importantUpdates": "Cập nhật quan trọng",
+    "shortImportant": "Quan trọng",
+    "importantUpdatesHint": "Tất cả bình luận và thay đổi về trạng thái, người được phân công hoặc hạn chót",
     "loadFailed": "Không tải được"
   },
   "moveConfirm": {

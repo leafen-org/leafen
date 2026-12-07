@@ -154,7 +154,11 @@ export function PublicSiteView({
 
   // An address that leads nowhere reads as Notion's plain "페이지 찾지 못함".
   // A page missing from a site it does show keeps the site's branding.
-  if (state.status === "error" && state.failure.kind === "not-found") {
+  // The page holding a database published alone, named in the address, is not on the site: the database is, at its
+  // first address, as Notion's says it found no page there (seen 2026-12-06).
+  const heldAlone = state.status === "ready" && requestedPageId === state.document.rootPageId
+    && Boolean(state.document.documents[state.document.rootPageId]?.page.databasesAlone?.length);
+  if (state.status === "error" && state.failure.kind === "not-found" || heldAlone) {
     return <PublicNotFound branded={state.document?.site?.showBranding ?? true} />;
   }
   if (state.status === "error") {
@@ -320,6 +324,7 @@ export function PublicSiteView({
           )}
           <PublicSiteActions title={pageNames.title(activePageSummary) || siteTitle} titleNamed={activePageSummary}
             share={site.showShare}
+            // A database published alone is copied alone, at the page holding it, as its rows are as any page under a site.
             duplicate={site.allowDuplicate && slug ? { slug, pageId: page.page.id } : undefined}
             navigation={navigationPages.map((candidate) => ({
               id: candidate.id, label: pageNames.title(candidate), named: candidate, active: candidate.id === page.page.id,

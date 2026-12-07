@@ -350,6 +350,8 @@
     "inlinePlacement": "nội tuyến",
     "label": "Cơ sở dữ liệu",
     "unavailable": "Cơ sở dữ liệu không khả dụng",
+    "noAccess": "Không có quyền truy cập",
+    "noAccessBody": "Chỉ những người có thể mở cơ sở dữ liệu mà chế độ xem này hiển thị mới xem được nội dung của nó.",
     "duplicating": "Đang sao chép…",
     "duplicateFailed": "Không thể nhân bản các thành phần nội dung",
     "turnFailed": "Không thể chuyển đổi cơ sở dữ liệu",

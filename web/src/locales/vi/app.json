@@ -18,6 +18,8 @@
     "storeSecurity": "Đã có bản cập nhật bảo mật Leafen {{version}}. Khi bản cập nhật lên {{store}}, cửa hàng sẽ cập nhật ứng dụng này.",
     "openStore": "Mở {{store}}",
     "rolledBack": "Leafen {{version}} không khởi động được, nên ứng dụng đã quay lại phiên bản trước đó và dữ liệu từ trước khi cập nhật.",
+    "moveToApplications": "Đã có Leafen {{version}}. Leafen mở từ ảnh đĩa hoặc từ nơi tải xuống không thể tự cập nhật: hãy chuyển ứng dụng vào thư mục Applications rồi mở lại.",
+    "folderLocked": "Đã có Leafen {{version}}. Người dùng này không thể thay đổi thư mục chứa Leafen, nên hãy tải phiên bản mới xuống và thay thế.",
     "dismiss": "Bỏ qua"
   },
   "serverKeyChanged": {
@@ -103,6 +105,8 @@
     "damagedBody": "Cơ sở dữ liệu của nó không mở được.",
     "diskFullTitle": "Đĩa đã đầy",
     "diskFullBody": "Leafen cần dung lượng trống trên đĩa chứa dữ liệu. Hãy giải phóng bớt rồi thử lại.",
+    "newerTitle": "Bản Leafen mới hơn đã cập nhật dữ liệu này",
+    "newerBody": "Phiên bản Leafen này không thể mở dữ liệu đó, nên dữ liệu được giữ nguyên. Hãy mở lại bản Leafen mới hơn, hoặc cập nhật Leafen lên phiên bản mới nhất.",
     "failedTitle": "Không thể khởi động Leafen",
     "failedBody": "Hãy thử lại. Nếu vẫn tiếp diễn, hãy lưu nhật ký và gửi cho người hỗ trợ Leafen cho bạn.",
     "backup": "Bản sao lưu gần nhất được tạo {{when}}. Khi khôi phục, dữ liệu hiện tại sẽ được tách riêng cho đến lần sao lưu tiếp theo, tối đa 7 ngày, để có thể hoàn tác việc khôi phục.",

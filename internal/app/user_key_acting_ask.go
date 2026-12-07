@@ -29,6 +29,9 @@ type userKeyPendingAsk struct {
 	rule      userKeyRule
 	body      []byte
 	asked     bool
+	// opening: it asks only where its handler finds the call opens a page
+	// (askBeforeOpening), and goes on unasked otherwise.
+	opening bool
 }
 
 type userKeyPendingAskKey struct{}
@@ -45,7 +48,7 @@ func (rule userKeyRule) askedWhereItActs() userKeyRule {
 // answered (true, with the 428 or the approval asked); any other call goes on.
 func askBeforeActing(event *core.RequestEvent) (bool, error) {
 	pending, ok := event.Request.Context().Value(userKeyPendingAskKey{}).(*userKeyPendingAsk)
-	if !ok || pending.asked {
+	if !ok || pending.asked || pending.opening {
 		return false, nil
 	}
 	pending.asked = true
@@ -105,7 +108,7 @@ func rehearseBeforeAsking(event *core.RequestEvent, act func(txApp core.App) err
 // its handler asking: a route marked askedWhereItActs whose handler never
 // calls askBeforeActing.
 func noteUserKeyActedUnasked(event *core.RequestEvent, pending *userKeyPendingAsk) {
-	if pending == nil || pending.asked || event.Status() >= http.StatusBadRequest {
+	if pending == nil || pending.asked || pending.opening || event.Status() >= http.StatusBadRequest {
 		return
 	}
 	event.App.Logger().Error("leafen key call acted without asking where it acts",

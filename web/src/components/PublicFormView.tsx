@@ -10,6 +10,7 @@ import {
   publicFormErrorStatus,
   publicFormFailureMessage,
   publicFormFailureReference,
+  publicFormLinkUnknown,
   type FormTransportAuthority,
   type PublicFormService,
 } from "@/lib/publicFormView";
@@ -37,6 +38,7 @@ import type { FormSurfaceBounds } from "./forms/formSurfaceBudget";
 import type { FormReferenceTarget } from "./forms/FormReferencePicker";
 import { useFormRefusalWorkspace } from "./forms/useFormRefusalWorkspace";
 import { FormContentLanguage, formContentLanguageOf } from "./forms/formContentLanguage";
+import { FormFileUploadsContext, settleFormFiles, type FormFileUploads } from "./forms/FormFileField";
 import styles from "./PublicFormView.module.css";
 
 // "closed": a form shown here that stopped taking answers, as Notion's says
@@ -109,6 +111,9 @@ export function PublicFormView({
   const [referenceTaskDatabase, setReferenceTaskDatabase] = useState<Record<string, boolean>>({});
   const [referenceTarget, setReferenceTarget] = useState<Record<string, FormReferenceTarget>>({});
   const requestIdRef = useRef("");
+  const fileUploads = useRef<FormFileUploads>(new Map()).current;
+  // The answers as they stand, a file sent again as the answer goes too (settleFormFiles).
+  const valuesNow = useRef(values); valuesNow.current = values;
   const transportAuthorityRef = useRef<FormTransportAuthority>("public");
   const optionFlightsRef = useRef(new Map<string, Promise<void>>());
   const optionGenerationRef = useRef(0);
@@ -158,10 +163,11 @@ export function PublicFormView({
         if (userId) return load("member", false);
       }
       setDefinition(null);
-      // A form its maker closed says so (410), not that it isn't public or to log in.
+      // A form its maker closed says so (410), not that it isn't public or to
+      // log in; so does a link no form has, whoever opens it.
       const failure = status === 401
         ? "signin"
-        : status === 410
+        : status === 410 || publicFormLinkUnknown(error)
           ? "closed"
           : status === 404 || status === 403
             ? authority === "member" ? "refused" : "unavailable"
@@ -290,13 +296,21 @@ export function PublicFormView({
     }
     setSubmitting(true);
     setSubmitError("");
+    const form = event.currentTarget;
+    // Its files go up first: one that won't keeps the answer here, saying so (FormFileField).
+    if (!await settleFormFiles(fileUploads)) {
+      setSubmitting(false);
+      setSubmitError(t("formView:filesNotSent"));
+      form.querySelector("[data-form-file-refused]")?.closest("[data-form-question]")?.scrollIntoView({ block: "start", behavior: "smooth" });
+      return;
+    }
     if (!requestIdRef.current) requestIdRef.current = requestId();
     try {
       const result = await service.submit({
         token,
         revision: definition.revision,
         requestId: requestIdRef.current,
-        answers: buildFormSubmissionAnswers(definition.form, definition.properties, values),
+        answers: buildFormSubmissionAnswers(definition.form, definition.properties, valuesNow.current),
       }, transportAuthorityRef.current);
       setConfirmation(result.confirmation);
       setSubmittedRowId(transportAuthorityRef.current === "member" ? result.rowId : "");
@@ -416,7 +430,7 @@ export function PublicFormView({
 
   return (
     <main className={styles.page} data-public-form data-place={place}>
-      <FormContentLanguage.Provider value={contentLanguage}>
+      <FormContentLanguage.Provider value={contentLanguage}><FormFileUploadsContext.Provider value={fileUploads}>
       <FormCover form={definition.form} />
       <form className={styles.form} noValidate onSubmit={(event) => void submit(event)}>
         <FormHeader form={definition.form} bounds={bounds} />
@@ -442,6 +456,7 @@ export function PublicFormView({
           missing={missing}
           invalid={checked ? invalidAnswers(definition.form, definition.properties, values) : undefined}
           onChange={(propertyId, value) => {
+            valuesNow.current = { ...valuesNow.current, [propertyId]: value };
             setValues((current) => ({ ...current, [propertyId]: value }));
             setMissing((current) => current.includes(propertyId) ? current.filter((id) => id !== propertyId) : current);
           }}
@@ -454,7 +469,7 @@ export function PublicFormView({
           label={submitting ? t("formView:submitting") : undefined}
         />
       </form>
-      </FormContentLanguage.Provider>
+      </FormFileUploadsContext.Provider></FormContentLanguage.Provider>
     </main>
   );
 }

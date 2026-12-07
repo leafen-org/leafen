@@ -19,6 +19,7 @@ import { keptWidthPatch, useKeptFrameShare } from "./frameKeptWidth";
 import { useSidebarLayout } from "@/components/shell/AppShell";
 import { formatFileSize } from "../database/files";
 import { openPdfPreview } from "./useBlockFileMenu";
+import { FileRow } from "./FileRow";
 
 export function PdfBlock({ adapter, block, nested = false }: { adapter: NativeEditorGraphAdapter; block: GraphBlock; nested?: boolean }) {
   // A phone draws the PDF as its file's row, as Notion's iPhone (PhonePdfRow), reading nothing until pressed.
@@ -91,7 +92,7 @@ export function PdfBlock({ adapter, block, nested = false }: { adapter: NativeEd
  * A PDF on a phone, as Notion's iPhone draws it (seen 2026-11-13 at 402,
  * light): its file's row, the PDF mark, the name and an upload's size, 8px in
  * from each side of its block as its viewer's box would be, the row 28px in a
- * 40px box in a 56px block. Pressed, it opens Leafen's preview of the PDF
+ * 40px box in a 56px block. Its row pressed (FileRow), it opens Leafen's preview of the PDF
  * whole — an upload's with "다운로드하기" and "페이지에 추가", a link's with
  * close alone, as Notion's; its menu is the long press's (useBlockLongPress).
  */
@@ -109,12 +110,8 @@ function PhonePdfRow({ adapter, block, fileName, managed, externalURL, fileActio
   return <figure className={styles.pdfBlock} contentEditable={false} data-file-source={managed ? "managed" : "external"} data-pdf-row>
     <div className={styles.pdfRow}>
       <div className={styles.fileCard}>
-        <span className={styles.fileIcon} data-kind="pdf"><PdfRowIcon size="wide" aria-hidden="true" /></span>
-        <button type="button" className={styles.fileInfo} onClick={open} disabled={managed && !fileActions.available}
-          aria-label={blockItemText("pdf.previewNamed", { fileName })} data-file-open>
-          <span className={styles.fileName}>{fileName}</span>
-          {fileSize ? <span className={styles.fileMeta}>{fileSize}</span> : null}
-        </button>
+        <FileRow kind="pdf" Icon={PdfRowIcon} name={fileName} open={open} disabled={managed && !fileActions.available}
+          label={blockItemText("pdf.previewNamed", { fileName })} meta={fileSize ? <span className={styles.fileMeta}>{fileSize}</span> : null} />
       </div>
     </div>
     {fileActions.error ? <span className={styles.pdfStatus} role="alert" data-error>{blockItemText(fileActions.blocked ? "file.downloadBlocked" : "file.loadFailed")}</span> : null}

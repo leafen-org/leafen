@@ -16,6 +16,7 @@
   "noAccessAccount": "Masuk sebagai <name>{{account}}</name>",
   "noAccessAddAccount": "Tambahkan akun",
   "requestAccess": "Minta akses",
+  "noAccessInviteHint": "Datang dari tautan undangan tamu? Tautan hanya berfungsi utuh: buka seluruhnya, termasuk bagian mulai dari “#invitation=”, atau minta tautannya lagi.",
   "accessRequestSentTitle": "Permintaan terkirim!",
   "accessRequestSentBody": "Setelah permintaan akses Anda disetujui, Anda akan menerima notifikasi.",
   "noAccessBackToContent": "Kembali ke konten saya",

@@ -366,6 +366,8 @@
     "inlinePlacement": "beágyazott",
     "label": "Adatbázis",
     "unavailable": "Az adatbázis nem érhető el",
+    "noAccess": "Nincs hozzáférés",
+    "noAccessBody": "Csak azok láthatják a tartalmát, akik meg tudják nyitni az adatbázist, amelyet ez a nézet mutat.",
     "duplicating": "Duplikálás…",
     "duplicateFailed": "Nem sikerült duplikálni a blokkokat",
     "turnFailed": "Nem sikerült átalakítani az adatbázist",

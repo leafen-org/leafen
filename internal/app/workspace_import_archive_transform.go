@@ -122,6 +122,11 @@ func writeWorkspaceImportArchiveChunks(
 			err = appendWorkspaceImportArchiveAutomations(writer, mapping)
 		}
 	}
+	if err == nil && present(workspaceExportItemTeamspace) {
+		if err = flushPending(); err == nil {
+			err = appendWorkspaceImportArchiveTeamspaces(writer, mapping)
+		}
+	}
 	if err == nil {
 		err = validateWorkspaceImportArchiveReferences(mapping)
 	}

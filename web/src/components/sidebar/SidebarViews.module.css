@@ -42,6 +42,7 @@
 
 .viewRowTitle {
   overflow: hidden;
+  padding-inline: var(--own-words-padding-start, 0px) var(--own-words-padding-end, var(--own-words-end-room));
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -480,7 +481,7 @@ div.viewRename {
 
 .viewRowItem:hover .viewRowTitle,
 .viewRowItem[data-keys-within] .viewRowTitle {
-  padding-inline-end: 50px;
+  --own-words-end-room: 50px;
 }
 
 /* A view section's "모두 보기" sits right under its last row, 30px on, where a

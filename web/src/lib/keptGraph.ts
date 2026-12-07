@@ -1,5 +1,5 @@
 import type { ContentGraph } from "@/contentGraph";
-import { itemsReplacedFrom, noteItemsReplaced, replaceItems } from "@/lib/rowsReplaced";
+import { itemsReplacedFrom, itemsSplicedFrom, noteItemsReplaced, replaceItems } from "@/lib/rowsReplaced";
 
 const listKeys = ["blocks", "databaseContainers", "dataSources", "views", "properties", "rows"] as const;
 
@@ -47,6 +47,9 @@ function keepUnchangedItems<T extends Identified>(shown: readonly T[], next: rea
     if (changed.length === made.at.length) return next;
     return changed.length === 0 ? shown : replaceItems(shown, new Map(changed.map((index) => [index, next[index]])));
   }
+  // Spliced from `shown` (rows another person made, moved or took out):
+  // what it kept are `shown`'s own items, and only those put in were read.
+  if (itemsSplicedFrom(next)?.from === shown) return next;
   let byId: Map<string, T> | null = null;
   let allShown = shown.length === next.length;
   let anyShown = false;

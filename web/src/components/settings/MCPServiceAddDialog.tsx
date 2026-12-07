@@ -4,7 +4,7 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { LeafenApiError } from "@/apiTransport";
 import { CheckIcon, ChevronDown, ChevronRight, Plus, Trash, XCircleIcon } from "@/components/icons";
-import { useOverlayLayer } from "@/lib/overlayLayer";
+import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import {
   addMCPService, probeMCPService, readMCPService, signInMCPService,
   type MCPService, type MCPServiceAddition, type MCPServiceHeaderAuth, type MCPServiceProbe,
@@ -230,7 +230,7 @@ export function MCPServiceAddDialog({ session, again, onChanged, onClose }: {
 
   return createPortal(
     <div ref={overlayRef} className={admin.overlay} style={{ zIndex }} data-mcp-service-add>
-      <button type="button" className={admin.backdrop} tabIndex={-1} aria-label={t("mcpService.cancel")} disabled={busy} onClick={onClose} />
+      <Backdrop className={admin.backdrop} disabled={busy} onClick={onClose} />
       <section ref={dialogRef} className={admin.dialog} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-busy={busy || undefined}>
         <div>
           <h2 id={titleId} className={admin.dialogTitle}>{t("mcpService.title")}</h2>

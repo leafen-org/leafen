@@ -158,12 +158,8 @@
   inset-inline-end: -2px;
   inset-inline-start: auto;
 }
-.viewTabWrap[draggable="true"] {
-  cursor: grab;
-}
-.viewTabWrap[draggable="true"]:active {
-  cursor: grabbing;
-}
+.viewTabWrap[draggable="true"] { cursor: grab; }
+.viewTabWrap[draggable="true"]:active { cursor: grabbing; }
 .viewTab {
   display: inline-flex;
   align-items: center;
@@ -308,22 +304,24 @@
 }
 /* Folded on a desktop, the line is the current view's pill as its tab:
    the selected tint, the 20px icon 10px in, the name 6px after it and
-   "⌄" 4px after that (Notion's, seen 2026-11-04: 90×32 for "보드"). */
+   "⌄" 4px after that (Notion's, seen 2026-11-04: 90×32 for "보드"), at
+   most a tab's 220, its name cut with "…" and its "⌄" whole; a line
+   narrower than that cuts the pill at its end rather than narrowing it
+   (seen 2026-12-07 inline at 1440, 768 and 600, dpr 1: name 154 of 220). */
 .viewOverflowButton[data-view-picker]:not([data-phone="true"]) {
   gap: 6px;
+  max-width: 220px;
   padding: 6px 10px;
   border-radius: 9999px;
   background: var(--bg-tab-selected);
   color: var(--text-default);
   font-weight: 500;
 }
-.viewOverflowButton[data-view-picker] > svg:last-child {
-  margin-inline-start: -2px;
-}
+.viewOverflowButton[data-view-picker] > svg:last-child { margin-inline-start: -2px; }
 .viewOverflowButton[data-phone="true"] > svg:last-child { width: 18px; height: 18px; }
-/* A phone's picker gives way where its row lacks room, its name cut with "…" and its pill whole with its "⌄" (Notion's, seen 2026-11-14 on iOS Safari at 402: a dashboard's "⊞ 아주 긴 대시보드 이… ⌄" before its tools); a form's stops at 120 beside the builder's buttons (seen 2026-11-15 in Android Chrome at 411), set on the button, as a rule with :has() before a bare `span` restyled every span of the page's database at each focus or hover change in it (~60 ms a press at CPU ×2, 2026-11-15). */
+/* A phone's picker gives way where its row lacks room, its name cut with "…" and its pill whole with its "⌄" (Notion's, seen 2026-11-14 on iOS Safari at 402: a dashboard's "⊞ 아주 긴 대시보드 이… ⌄" before its tools), as a desktop's at its 220; a form's stops at 120 beside the builder's buttons (seen 2026-11-15 in Android Chrome at 411), set on the button, as a rule with :has() before a bare `span` restyled every span of the page's database at each focus or hover change in it (~60 ms a press at CPU ×2, 2026-11-15). */
 .viewTabs:has(~ * [data-form-preview-toggle]) .viewOverflowButton[data-phone="true"] { max-width: 120px; }
-.viewOverflowButton[data-phone="true"] > span:not(.viewGlyph) { flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.viewOverflowButton[data-view-picker] > span:not(.viewGlyph) { flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* The tab's 20px icon in the tab's color, 6px before its name (Notion's, seen 2026-10-11),
    a narrow desktop window's too (seen 2026-11-01 at 560px); a phone shows its view picker alone. */
 .viewGlyph {

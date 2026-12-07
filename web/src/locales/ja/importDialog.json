@@ -118,7 +118,7 @@
   "batch": {
     "failedTitle": "インポートに失敗しました",
     "backToApp": "Leafenに戻る",
-    "archiveRoot": "{{name}}（{{date}}）をインポート",
+    "archiveRoot": "{{name}}（{{date}}）のインポート",
     "failed": "失敗",
     "skipped": "サポート対象外",
     "tooLarge": "ファイルまたはそのテキストが50 MiBを超えています。",
@@ -133,6 +133,7 @@
     "filesRetry": "再送信",
     "filesRetrying": "再送信中…",
     "filesAllIn": "取り込まれていなかったファイルは、今はそれぞれの場所にあります。",
+    "someFailed_other": "{{total}}件中{{failed}}件を取り込めませんでした。",
     "unfinished": "「{{names}}」のインポートが完了しませんでした — {{total}}件中{{imported}}件をインポートしました。同じファイルを同じ場所に再度選択すると、残りの{{remaining}}件をインポートできます。",
     "unfinishedSending": "「{{names}}」のインポートが完了しませんでした — {{total}}件中{{imported}}件を送信したところで停止したため、まだ何もインポートされていません。同じファイルを同じ場所に再度選択すると、残りの{{remaining}}件を送信してインポートします。",
     "endedShort": "{{total}}件中{{imported}}件をインポートしました。同じファイルを同じ場所に再度選択すると、残りの{{remaining}}件をインポートします。",
@@ -390,7 +391,8 @@
     "dayFirst": "日/月",
     "monthFirst": "月/日",
     "dayOrderHint": "日付の形式が日/月/年または月/日/年の場合、その順で読み取ります。",
-    "numbersUnread_other": "「{{column}}」の{{count}}個のセルは数値として読み取れないため、空のままになります。"
+    "numbersUnread_other": "「{{column}}」の{{count}}個のセルは数値として読み取れないため、空のままになります。",
+    "automationsNotRun_other": "このCSVは{{count}}行を超えているため、このインポートで追加される行ではデータベースのオートメーションは実行されません。"
   },
   "tabs": {
     "browse": "見つける",

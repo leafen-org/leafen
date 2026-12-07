@@ -272,14 +272,6 @@ func createPageDuplicationTarget(
 	target.Set("locked_by", source.GetString("locked_by"))
 	target.Set("kind", source.GetString("kind"))
 	applyPageTrashState(target, false, "")
-	icon, cover, err := remapPageDuplicationPageFiles(app, job.ID, source)
-	if err != nil {
-		return err
-	}
-	target.Set("icon", icon)
-	target.Set("icon_type", source.GetString("icon_type"))
-	target.Set("cover", cover)
-	target.Set("cover_position", source.GetInt("cover_position"))
 	target.Set("font", source.GetString("font"))
 	target.Set("small_text", source.GetBool("small_text"))
 	target.Set("full_width", source.GetBool("full_width"))
@@ -287,6 +279,12 @@ func createPageDuplicationTarget(
 	target.Set("table_of_contents_display", pageTableOfContentsDisplay(source))
 	target.Set("inline_comments_display", pageInlineCommentsDisplay(source))
 	target.Set("page_comments_display", source.GetString("page_comments_display"))
+	// Its icon and cover; a database copied alone, the full-page database it becomes.
+	shown, err := pageDuplicationTopPresentation(app, job, item, source)
+	if err != nil {
+		return err
+	}
+	shown.set(target)
 	target.Set("duplication_target_job_id", job.ID)
 	// A sub-page hanging on a line hangs on the line's copy, which mentions
 	// the copy as its line does it (mention_anchored_pages.go); one on its
@@ -312,9 +310,7 @@ func createPageDuplicationTarget(
 			return err
 		}
 	}
-	if err := replaceProductFilePageReferences(
-		app, job.WorkspaceID, target.Id, icon, source.GetString("icon_type"), cover,
-	); err != nil {
+	if err := replaceProductFilePageReferences(app, job.WorkspaceID, target.Id, shown.Icon, shown.IconType, shown.Cover); err != nil {
 		return err
 	}
 	if err := recordNotionAdminLegalHoldPageInteraction(app, pageCreatedInteraction(
@@ -436,7 +432,11 @@ func copyPageDuplicationBlockWindow(
 		nextCursor = blocks[len(blocks)-1].ID
 	}
 	// A write that was on its way as the page was taken can leave a block under
-	// one with no copy: the copy goes without it rather than stopping.
+	// one with no copy: the copy goes without it rather than stopping. A
+	// database copied alone stands at the copy's top (liftDatabaseAloneBlock).
+	if err := liftDatabaseAloneBlock(app, job, item, blocks); err != nil {
+		return err
+	}
 	blocks = slices.DeleteFunc(blocks, func(block pageDuplicationSourceBlock) bool {
 		return block.TargetID == "" || (block.ParentID != "" && block.TargetParentID == "")
 	})

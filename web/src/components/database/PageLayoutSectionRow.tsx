@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } fro
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { SidebarActionMenu } from "@/components/sidebar/SidebarActionMenu";
-import { Pencil, Trash } from "@/icons/leafen";
+import { ArrowDown, ArrowUp, DotsHorizontal, Pencil, Trash } from "@/icons/leafen";
 import { keysFocusHolder } from "@/lib/lastPress";
 import { useOverlayLayer } from "@/lib/overlayLayer";
 import { POPOVER_MARGIN } from "@/lib/popoverPlacement";
@@ -28,11 +28,14 @@ keysFocusHolder(styles.row, { part: styles.name });
  * what opened the box — the row, or "섹션 추가" — and a letter typed after
  * goes nowhere (Notion's, judged by a letter typed after each action).
  * In a phone's sheet the same as sheets, as Notion's in Android Chrome at 411
- * (seen 2026-12-05): its name's tap a half sheet under its name with the
- * two, and the name asked in a sheet "이름 바꾸기" whose "완료" names it.
+ * (seen 2026-12-05): its name grey over the white group of its rows, a "⋯"
+ * at its end whose tap is a half sheet under its name — "이름 바꾸기", "위로
+ * 이동" and "아래로 이동" where a section is that way (it goes with its
+ * properties, moveSection; a desktop drags it instead), "삭제" — and the
+ * name asked in a sheet "이름 바꾸기" whose "완료" names it.
  * It has no "×": it is taken off by its menu's "삭제" alone, as Notion's.
  */
-export function PageLayoutSectionRow({ name, label, renaming, phone, handle, target, data, onRenameOpen, onRenameClose, onRename, onRemove }: {
+export function PageLayoutSectionRow({ name, label, renaming, phone, handle, target, data, onRenameOpen, onRenameClose, onRename, onRemove, onMove }: {
   name: string;
   /** Its name as shown: "새 섹션" while it has none. */
   label: string;
@@ -49,6 +52,8 @@ export function PageLayoutSectionRow({ name, label, renaming, phone, handle, tar
   onRenameClose(): void;
   onRename(name: string): void;
   onRemove(): void;
+  /** A phone sheet's "위로 이동" and "아래로 이동", each where it can go. */
+  onMove?: { up?(): void; down?(): void };
 }) {
   const { t } = useTranslation(["pageLayout", "rowMenu", "common"]);
   const press = useRef<HTMLButtonElement>(null);
@@ -58,25 +63,38 @@ export function PageLayoutSectionRow({ name, label, renaming, phone, handle, tar
   const under = () => { const rect = rowBox(); return rect ? { x: rect.left, y: rect.bottom } : null; };
   const rename = () => { setMenu(null); onRenameOpen(press.current); };
   const remove = () => { setMenu(null); onRemove(); };
+  const move = (step: () => void) => () => { setMenu(null); step(); };
   const done = (typed: string) => { onRename(typed.slice(0, 100)); onRenameClose(); };
   return (
     <>
-      <div className={`${builderStyles.listRow} ${styles.row}`} data-section="true" {...data} {...target}>
-        {handle}
-        <button ref={press} type="button" className={phone ? styles.phoneName : styles.name} aria-haspopup={phone ? "dialog" : "menu"} aria-expanded={menu !== null}
-          onClick={() => setMenu(under())} data-layout-section-name>{label}</button>
-      </div>
+      {phone ? (
+        <div className={styles.phoneHead} data-section="true" {...data} {...target}>
+          <span>{label}</span>
+          <button ref={press} type="button" aria-label={t("sectionMenu", { name: label })} aria-haspopup="dialog" aria-expanded={menu !== null}
+            onClick={() => setMenu(under())} data-layout-section-name><DotsHorizontal size="small" aria-hidden="true" /></button>
+        </div>
+      ) : (
+        <div className={`${builderStyles.listRow} ${styles.row}`} data-section="true" {...data} {...target}>
+          {handle}
+          <button ref={press} type="button" className={styles.name} aria-haspopup="menu" aria-expanded={menu !== null}
+            onClick={() => setMenu(under())} data-layout-section-name>{label}</button>
+        </div>
+      )}
       {menu && phone ? (
         <PhoneSheet title={label} size="half" onClose={() => setMenu(null)} data={{ "data-layout-section-sheet": "" }}>
           <PhoneSheetGroup>
             <PhoneSheetRow icon={<Pencil size="regular" aria-hidden="true" />} label={t("rowMenu:actions.rename")} more={false} onPress={rename}
               data={{ "data-layout-section-action": "rename" }} />
+            {onMove?.up ? <PhoneSheetRow icon={<ArrowUp size="regular" aria-hidden="true" />} label={t("moveUp")} more={false} onPress={move(onMove.up)}
+              data={{ "data-layout-section-action": "up" }} /> : null}
+            {onMove?.down ? <PhoneSheetRow icon={<ArrowDown size="regular" aria-hidden="true" />} label={t("moveDown")} more={false} onPress={move(onMove.down)}
+              data={{ "data-layout-section-action": "down" }} /> : null}
             <PhoneSheetRow icon={<Trash size="regular" aria-hidden="true" />} label={t("common:actions.delete")} description={t("removeSectionNote")}
               more={false} onPress={remove} data={{ "data-layout-section-action": "remove" }} />
           </PhoneSheetGroup>
         </PhoneSheet>
       ) : menu ? createPortal(
-        <SidebarActionMenu button={press} at={menu} width={BOX_WIDTH} label={label} backdropLabel={t("common:actions.close")}
+        <SidebarActionMenu button={press} at={menu} width={BOX_WIDTH} label={label}
           close={() => setMenu(null)} data={{ "data-layout-section-menu": "" }} rows={[
             { key: "rename", label: t("rowMenu:actions.rename"), icon: <Pencil size="regular" aria-hidden="true" />, run: rename },
             { key: "remove", label: t("common:actions.delete"), description: t("removeSectionNote"), icon: <Trash size="regular" aria-hidden="true" />, run: remove },

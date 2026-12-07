@@ -18,6 +18,8 @@
     "storeSecurity": "Lumabas na ang security update na Leafen {{version}}. Kapag umabot na ito sa {{store}}, ia-update ng store ang app na ito.",
     "openStore": "Buksan ang {{store}}",
     "rolledBack": "Hindi nag-start ang Leafen {{version}}, kaya nag-roll back ang app sa nakaraang version at sa data bago ang update.",
+    "moveToApplications": "May bagong Leafen {{version}}. Ang Leafen na binuksan mula sa disk image nito o sa pinag-downloadan ay hindi makapag-update sa sarili: ilipat ito sa Applications at buksan muli.",
+    "folderLocked": "May bagong Leafen {{version}}. Hindi mababago ng user na ito ang folder na kinalalagyan ng Leafen, kaya i-download ang bagong bersyon at palitan ito.",
     "dismiss": "Isara"
   },
   "serverKeyChanged": {
@@ -103,6 +105,8 @@
     "damagedBody": "Hindi bubukas ang database nito.",
     "diskFullTitle": "Puno na ang disk",
     "diskFullBody": "Kailangan ng Leafen ng espasyo sa disk kung saan naroon ang data nito. Magbakante ng espasyo, pagkatapos ay subukang muli.",
+    "newerTitle": "In-update ng mas bagong Leafen ang data na ito",
+    "newerBody": "Hindi ito mabubuksan ng bersyong ito ng Leafen, kaya iniwan ang data gaya ng dati. Buksan muli ang mas bagong Leafen, o i-update ang Leafen sa pinakabagong bersyon.",
     "failedTitle": "Hindi nag-start ang Leafen",
     "failedBody": "Subukang muli. Kung paulit-ulit itong nangyayari, i-save ang log at ipadala ito sa tumutulong sa iyo sa Leafen.",
     "backup": "Ginawa ang huling backup {{when}}. Kapag ibinalik ito, itatabi ang kasalukuyang data hanggang sa susunod na backup, nang hanggang 7 araw, kaya maaaring i-undo ang pagbabalik.",

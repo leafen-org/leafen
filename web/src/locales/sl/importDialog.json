@@ -145,6 +145,10 @@
     "filesRetry": "Pošljite jih znova",
     "filesRetrying": "Pošiljanje znova …",
     "filesAllIn": "Datoteke, ki niso bile uvožene, so zdaj na svojih mestih.",
+    "someFailed_one": "{{failed}} od {{total}} ni bilo mogoče uvoziti.",
+    "someFailed_two": "{{failed}} od {{total}} ni bilo mogoče uvoziti.",
+    "someFailed_few": "{{failed}} od {{total}} ni bilo mogoče uvoziti.",
+    "someFailed_other": "{{failed}} od {{total}} ni bilo mogoče uvoziti.",
     "unfinished": "Uvažanje »{{names}}« se ni dokončalo – {{imported}} od {{total}} uvoženih. Znova izberite iste datoteke za isto mesto, da uvozite še {{remaining}}.",
     "unfinishedSending": "Uvažanje »{{names}}« se ni dokončalo – pošiljanje se je ustavilo pri {{imported}} od {{total}}, zato še ni bilo nič uvoženega. Znova izberite iste datoteke za isto mesto, da pošljete še {{remaining}} in jih uvozite.",
     "endedShort": "{{imported}} od {{total}} uvoženih. Znova izberite iste datoteke za isto mesto, da uvozite še {{remaining}}.",
@@ -561,7 +565,11 @@
     "numbersUnread_one": "{{count}} celica v stolpcu »{{column}}« se ne prebere kot število, zato ostane prazna.",
     "numbersUnread_two": "{{count}} celici v stolpcu »{{column}}« se ne prebereta kot število, zato ostaneta prazni.",
     "numbersUnread_few": "{{count}} celice v stolpcu »{{column}}« se ne preberejo kot število, zato ostanejo prazne.",
-    "numbersUnread_other": "{{count}} celic v stolpcu »{{column}}« se ne prebere kot število, zato ostanejo prazne."
+    "numbersUnread_other": "{{count}} celic v stolpcu »{{column}}« se ne prebere kot število, zato ostanejo prazne.",
+    "automationsNotRun_one": "Ta CSV ima več kot {{count}} vrstico, zato se avtomatizacije v podatkovni zbirki ne bodo izvedle za vrstice, ki jih ta uvoz doda.",
+    "automationsNotRun_two": "Ta CSV ima več kot {{count}} vrstici, zato se avtomatizacije v podatkovni zbirki ne bodo izvedle za vrstice, ki jih ta uvoz doda.",
+    "automationsNotRun_few": "Ta CSV ima več kot {{count}} vrstice, zato se avtomatizacije v podatkovni zbirki ne bodo izvedle za vrstice, ki jih ta uvoz doda.",
+    "automationsNotRun_other": "Ta CSV ima več kot {{count}} vrstic, zato se avtomatizacije v podatkovni zbirki ne bodo izvedle za vrstice, ki jih ta uvoz doda."
   },
   "tabs": {
     "browse": "Razišči",

@@ -16,6 +16,7 @@
   "noAccessAccount": "<name>{{account}}</name> म्हणून लॉग इन केले आहे",
   "noAccessAddAccount": "खाते जोडा",
   "requestAccess": "प्रवेशाची विनंती करा",
+  "noAccessInviteHint": "तुम्ही गेस्ट आमंत्रण लिंकवरून आलात? ती फक्त संपूर्णच उघडते: “#invitation=” पासूनच्या भागासह ती संपूर्ण उघडा, किंवा ती पुन्हा मागवा.",
   "accessRequestSentTitle": "विनंती पाठवली!",
   "accessRequestSentBody": "तुमची प्रवेशाची विनंती मंजूर झाल्यावर तुम्हाला सूचना मिळेल.",
   "noAccessBackToContent": "माझ्या सामग्रीकडे परत जा",

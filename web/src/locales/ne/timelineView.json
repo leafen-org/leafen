@@ -13,7 +13,7 @@
     "bi_week": "दुई हप्ता",
     "quarter": "त्रैमास",
     "year": "वर्ष",
-    "5_years": "५ वर्ष"
+    "5_years": "5 वर्ष"
   },
   "dependencies": {
     "startFrom": "{{title}}बाट निर्भरता सुरु गर्नुहोस्",

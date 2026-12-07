@@ -11,6 +11,7 @@ import type { TeamspaceShareGroup } from "./TopBarShareTeamspace";
 import type { WebLinkRole } from "./TopBarShareWebRole";
 import relink from "./TopBarShareRelink.module.css";
 import { shareParentTitle } from "./topBarShareModel";
+import { ownWords } from "@/lib/textDirection";
 
 const ROLE_ORDER: readonly PublicMutationRole[] = ["view", "comment", "edit", "full_access"];
 const roleRank = (role: PublicMutationRole) => ROLE_ORDER.indexOf(role);
@@ -157,7 +158,7 @@ export function useShareInheritanceActions({ stateRef, runMutation, t }: {
     // teamspace, for a page at its top, by its name alone (seen 2026-11-16).
     const box = changes.length ? <>
       {changes.slice(0, RELINK_CHANGES_SHOWN).map((change, index) => <span key={index} className={relink.relinkChange}>
-        <span>{change.name}</span>
+        <span {...ownWords()}>{change.name}</span>
         <span>{change.from}<ArrowRight size="regular" aria-hidden="true" />{change.to}</span>
       </span>)}
       {changes.length > RELINK_CHANGES_SHOWN

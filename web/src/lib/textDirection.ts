@@ -59,15 +59,24 @@ export function wordsReadBothWays(text: string): boolean {
  * its start). A value that reads left to right in every language — a phone
  * number, an email or web address, code, a key — is `ltr` in every frame, so
  * "+971 4 555 0142" never turns into "0142 555 4 971+".
+ *
+ * Given its `words`, the box also says which way they read (`data-reads`),
+ * for what CSS can't ask of a dir="auto" box: the side of the room a sidebar
+ * row's title keeps for its "+" and "⋯" (styles.css, --own-words-end-room).
  */
-export function ownWords(kind: "words" | "ltr" = "words"): OwnWords {
+export function ownWords(kind: "words" | "ltr" = "words", words?: string): OwnWords {
   if (kind === "ltr") return LEFT_TO_RIGHT_VALUE;
-  return appReadsFromRight() ? WORDS_THEIR_WAY : WORDS_THE_FRAMES_WAY;
+  if (!appReadsFromRight()) return WORDS_THE_FRAMES_WAY;
+  if (words === undefined) return WORDS_THEIR_WAY;
+  // With no letter to read by, a dir="auto" box takes the frame's way, here from the right.
+  return wordsNameDirection(words) && wordsDirection(words) === "ltr" ? WORDS_READ_FROM_LEFT : WORDS_READ_FROM_RIGHT;
 }
-type OwnWords = Readonly<{ dir?: "auto" | "ltr"; "data-own-words": "" }>;
+type OwnWords = Readonly<{ dir?: "auto" | "ltr"; "data-own-words": ""; "data-reads"?: "ltr" | "rtl" }>;
 // The same objects each time, so a field given them is not set again at each drawing.
 const LEFT_TO_RIGHT_VALUE: OwnWords = Object.freeze({ dir: "ltr", "data-own-words": "" });
 const WORDS_THEIR_WAY: OwnWords = Object.freeze({ dir: "auto", "data-own-words": "" });
+const WORDS_READ_FROM_LEFT: OwnWords = Object.freeze({ dir: "auto", "data-own-words": "", "data-reads": "ltr" });
+const WORDS_READ_FROM_RIGHT: OwnWords = Object.freeze({ dir: "auto", "data-own-words": "", "data-reads": "rtl" });
 const WORDS_THE_FRAMES_WAY: OwnWords = Object.freeze({ "data-own-words": "" });
 
 // The app's language sets <html dir> (i18n/index.ts), which the page's frame

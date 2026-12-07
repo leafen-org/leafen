@@ -48,8 +48,8 @@ export type TimelineBarWays = {
   click(rowId: string, event: ReactMouseEvent<HTMLElement>): void;
   open(rowId: string, mode: TimelineRowOpenMode): void;
   contextMenu(rowId: string, event: ReactMouseEvent<HTMLElement>): void;
-  /** Its end handle pressed by a pointer, at the press's point (useTimelineSuccessorChoice). */
-  dependencyStart(rowId: string, at: { clientX: number; clientY: number }): void;
+  /** Its end handle pressed by a pointer, at the press's point, from the handle (useTimelineSuccessorChoice). */
+  dependencyStart(rowId: string, at: { clientX: number; clientY: number; currentTarget?: EventTarget | null }): void;
   dependencyToggle(rowId: string): void;
   /** Its start handle taking the link being drawn, by a release on it or the keyboard. */
   dependencyTake(rowId: string): void;
@@ -156,7 +156,13 @@ export const TimelineBar = memo(function TimelineBar({ item, title, dateStart, d
               event.stopPropagation();
               if (event.detail === 0) ways.dependencyToggle(id);
             }}
-          />
+          >
+            {/* At rest a short line and a small ring; pointed at, an arrowhead before a larger ring (timelineDeps.module.css). */}
+            <svg className={depStyles.depSourceMark} viewBox="0 0 22 34" aria-hidden="true">
+              <g className={depStyles.depSourceRest}><path d="M 0 17 L 10 17" /><circle cx="10" cy="17" r="3" /></g>
+              <g className={depStyles.depSourcePointed}><path d="M 0 17 L 8.5 17" /><polyline points="5,11 10,17 5,23" /><circle cx="15" cy="17" r="5" /></g>
+            </svg>
+          </button>
           {dependencyFrom && dependencyFrom !== id && (
             <button
               type="button"
@@ -182,6 +188,7 @@ export const TimelineBar = memo(function TimelineBar({ item, title, dateStart, d
         onCommit={(value, byKey) => ways.commitTitle(item.row, value, byKey)} /> : <button
         type="button"
         className={styles.timelineBarOpen}
+        data-card-own-control
         aria-label={ways.t("timelineView:bar.openAriaLabelWithDates", { title, start: dateStart, end: dateEnd })}
         onKeyDown={(event) => ways.key(item, event)}
         onClick={(event) => ways.click(id, event)}

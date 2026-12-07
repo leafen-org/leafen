@@ -134,9 +134,17 @@ contract, and Leafen's own app store editions under the stores' terms. It
 never lets Leafen release your work only under a source-available or closed
 license.
 
-You sign it once, with your GitHub account: on your first pull request, the
-CLA Assistant check asks you to accept the agreement by posting as a comment
-the sentence it gives, and the pull request can be merged once you have.
+You sign it once, with your GitHub account, by posting a comment on your pull
+request that holds only this sentence:
+
+```text
+I have read the CLA Document and I hereby sign the CLA
+```
+
+On your first pull request, the CLA Assistant check asks you for it in a
+comment, and the pull request can be merged once you have. If the check has
+not asked, post the sentence anyway: the check answers with its request, and a
+second comment — the sentence again, or `recheck` — records it.
 
 ## License
 

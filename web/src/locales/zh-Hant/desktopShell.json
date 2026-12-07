@@ -77,8 +77,11 @@
   },
   "update": {
     "noConnection": "無法連上更新伺服器。請檢查網路連線，然後稍後再試一次。",
+    "checkFailed": "無法檢查是否有新版本。更新伺服器沒有傳回此應用程式可用的回應，請稍後再試一次。",
     "latest": "此 Leafen 已是最新版本。",
     "downloading": "正在背景下載新版 Leafen。下載完成後，應用程式選單會提供重新啟動以使用新版的選項。",
+    "moveToApplications": "從磁碟映像檔或下載位置開啟的 Leafen 無法自行更新。請將它移到「應用程式」資料夾，然後重新開啟。",
+    "folderLocked": "此使用者無法變更 Leafen 所在的資料夾，因此應用程式無法自行更新。請下載新版本，並用它替換「應用程式」資料夾中的 Leafen。",
     "available": "Leafen 有新版本可以使用。請從 Microsoft Store 更新，或下載新的 zip 檔。",
     "openDownloadPage": "要打開下載頁面嗎？"
   },
@@ -96,6 +99,7 @@
   },
   "tabs": {
     "newTab": "新分頁",
+    "newTabTip": "新分頁",
     "back": "返回",
     "forward": "前進",
     "openSidebar": "打開側邊欄",

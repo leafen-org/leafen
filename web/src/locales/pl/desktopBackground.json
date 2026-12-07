@@ -8,7 +8,7 @@
   "keepRunningHelp": "Ukryj Leafen zamiast go zamykać, gdy zamkniesz jego ostatnie okno, aby wyszukiwanie poleceń i udostępnianie działały dalej.",
   "openAtLogin": "Otwieraj przy logowaniu",
   "openAtLoginHelp": "Gdy ten komputer udostępnia przestrzeń roboczą innym urządzeniom, Leafen otwiera się przy logowaniu.",
-  "openAtLoginApproval": "Zezwól na Leafen w Ustawieniach systemowych → Ogólne → Elementy logowania.",
+  "openAtLoginApproval": "Zezwól na Leafen w Ustawienia systemowe → Ogólne → Elementy logowania i rozszerzenia.",
   "openAtLoginApprovalWindows": "Włącz Leafen w Ustawieniach Windows → Aplikacje → Uruchamianie.",
   "keepAwake": "Nie usypiaj komputera podczas udostępniania",
   "keepAwakeHelp": "Komputer nie zasypia, gdy udostępnia przestrzeń roboczą innym urządzeniom. Ekran nadal się wyłącza.",

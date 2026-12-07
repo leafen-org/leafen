@@ -105,6 +105,23 @@ listing them, each package a file of that release, so the latest release's
 `catalog.json` lists all of Leafen's catalog apps and features those
 `catalog-apps/featured.json` names ([Apps](apps.md#distribution)).
 
+## The revoked license numbers
+
+`license-revocations-v1.json` beside the lists names the commercial licenses
+Leafen revoked (after a refund or misuse), each by the SHA-256 of its license
+number in hex, and nothing else:
+
+```json
+{ "format": 1, "revoked": ["<sha256 of the license number>"] }
+```
+
+It isn't signed and changes only when a license is revoked: a license's term
+is in its own signed file. A server reads it only when an administrator or
+their agent checks the server's commercial license
+([self-hosting](self-hosting.md#commercial-license)), never on its own; an
+agent can also read it and look for the hash the license's answer gives
+(`revocations.numberHash`).
+
 ## Publishing a new format
 
 A server reads only the files of the format it knows. To add a field, publish

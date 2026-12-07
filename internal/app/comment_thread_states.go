@@ -148,11 +148,10 @@ func setCommentThreadStateForTarget(
 		if err != nil {
 			return err
 		}
-		records := []commentRecord{record}
-		if err := attachCommentDetails(txApp, actorID, records); err != nil {
+		if err := attachAnsweredCommentDetail(txApp, actorID, row, &record); err != nil {
 			return err
 		}
-		response = commentMutationResponse{Comment: records[0], Duplicate: !changed}
+		response = commentMutationResponse{Comment: record, Duplicate: !changed}
 		return nil
 	})
 	return response, err

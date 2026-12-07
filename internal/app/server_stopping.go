@@ -57,9 +57,10 @@ func serverStoppingFlag(app core.App) *atomic.Bool {
 	return flag
 }
 
-// markServerStopping notes that the server has begun to stop.
-func markServerStopping(app core.App) {
-	serverStoppingFlag(app).Store(true)
+// markServerStopping notes that the server has begun to stop, and says
+// whether it is the first to: a server stopped already stops nothing again.
+func markServerStopping(app core.App) bool {
+	return !serverStoppingFlag(app).Swap(true)
 }
 
 // serverStopping is whether the server has begun to stop.

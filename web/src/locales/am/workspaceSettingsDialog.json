@@ -1084,6 +1084,9 @@
   "emailMissing": "ይህ አድራሻ ከዚህ መለያ ጋር አይገኝም።",
   "emailChanged": "የኢሜይል አድራሻዎችዎ በሌላ ቦታ ተቀይረዋል። አሁን ያለውን ዝርዝር ይመልከቱ እና እንደገና ይሞክሩ።",
   "emailAdded": "የኢሜይል አድራሻ ተጨምሯል!",
+  "emailUnverified": "አልተረጋገጠም",
+  "emailProveDescription": "የእርስዎ መሆኑን ለማሳየት ወደዚህ አድራሻ የላክነውን ኮድ ያስገቡ።",
+  "emailVerified": "ኢሜይል አድራሻ ተረጋግጧል",
   "emailSendFailed": "ኮዱን መላክ አልተቻለም። አገልጋዩ የኢሜይል መላኪያ ቅንብር እንዳለው ያረጋግጡ።",
   "emailUpdateFailed": "የኢሜይል አድራሻዎችዎን ማዘመን አልተቻለም። ያድሱ እና እንደገና ይሞክሩ።",
   "emailSecondaryPolicy": "የተፈቀዱ ሁለተኛ ኢሜይሎች",
@@ -2026,6 +2029,7 @@
       "placeHidden": "{{address}} (ከDocker ኔትወርክ ባሻገር፤ እውነተኛው አድራሻ ተደብቋል)",
       "placeUnknown": "የማይታወቅ አድራሻ",
       "effect": "በእርስዎ ስም ይሰራል፣ በLeafen ውስጥ እርስዎ ማድረግ የሚችሉትን ሁሉ በሁሉም የስራ ቦታዎችዎ ማድረግ ይችላል። እርስዎ በLeafen “{{screen}}” ውስጥ ቀድመው ካላቋረጡት በስተቀር እስከ {{date}} ተገናኝቶ ይቆያል።",
+      "effectGuest": "እንደ እርስዎ እንግዳ ሆኖ ይሰራል፦ ከእርስዎ ጋር በተጋሩ ገጾች ላይ ብቻ፣ በዚያ በሚችሉት መጠን በማንበብና በማረም። በLeafen “{{screen}}” ውስጥ ቀደም ብለው ካላቋረጡት በስተቀር እስከ {{date}} ድረስ ተገናኝቶ ይቆያል።",
       "own": "ይህን ግንኙነት በሌላ ኮምፒውተርዎ ላይ እርስዎ በራስዎ ከጀመሩት ብቻ ይፍቀዱት።"
     },
     "connectorHint": "በClaude (ማበጀት → አገናኞች → ጨምር → ብጁ አገናኝ ጨምር) ወይም በChatGPT (ፕላጊኖች → + → ብጁ MCP አገልጋይ ጨምር) በዚህ አድራሻ አገናኝ ይጨምሩ፣ ከዚያ Leafen ሲጠይቅ ይግቡ።",
@@ -2995,5 +2999,8 @@
   "auditSettingOthers_other": "{{count}} ሌሎች ቅንብሮች",
   "emailRemove": "አስወግድ",
   "emailRemoved": "የኢሜይል አድራሻ ተወግዷል",
-  "auditOutwardConnectionsUpdate": "ውጫዊ ግንኙነቶች በርተዋል ወይም ጠፍተዋል"
+  "auditOutwardConnectionsUpdate": "ውጫዊ ግንኙነቶች በርተዋል ወይም ጠፍተዋል",
+  "auditCommercialLicenseUpdate": "የንግድ ፈቃድ ፋይል ለውጥ",
+  "auditCommercialLicenseRevokedUpdate": "የንግድ ፈቃድ የመሰረዝ ሁኔታ ለውጥ",
+  "auditDetailRevoked": "ተሰርዟል፦ {{value}}"
 }

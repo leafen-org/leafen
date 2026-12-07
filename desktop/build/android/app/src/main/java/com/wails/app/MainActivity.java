@@ -97,10 +97,7 @@ public class MainActivity extends AppCompatActivity {
         LeafenBackupFolders.attach(this);
         bridge.initialize();
 
-        // Set up WebView
         setupWebView();
-
-        // Load the application
         loadApplication();
     }
 
@@ -108,8 +105,8 @@ public class MainActivity extends AppCompatActivity {
     private void setupWebView() {
         webView = findViewById(R.id.webview);
         bridge.setWebView(webView);
+        LeafenSystemBars.groundWebView(this, webView);
 
-        // Configure WebView settings
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
@@ -216,6 +213,8 @@ public class MainActivity extends AppCompatActivity {
         notices = LeafenNotices.attach(webView, this);
         // A server's QR code read with the camera, when the page asks.
         codeScanner = LeafenCodeScanner.attach(webView, this);
+        // The page's location asks, file fields and full screen, through Android's own.
+        LeafenChromeClient.attach(webView, this);
         if (getIntent() != null) links.opened(getIntent().getData());
     }
 
@@ -421,27 +420,6 @@ public class MainActivity extends AppCompatActivity {
             Log.e(TAG, "serveCaptureFile failed", e);
             return new WebResourceResponse("text/plain", "UTF-8", 500, "Error",
                     new java.util.HashMap<>(), new java.io.ByteArrayInputStream(new byte[0]));
-        }
-    }
-
-    /** Wraps a stream to yield at most a fixed number of bytes (for Range responses). */
-    private static final class LimitedInputStream extends java.io.FilterInputStream {
-        private long remaining;
-        LimitedInputStream(java.io.InputStream in, long limit) {
-            super(in);
-            this.remaining = limit;
-        }
-        @Override public int read() throws java.io.IOException {
-            if (remaining <= 0) return -1;
-            int b = super.read();
-            if (b >= 0) remaining--;
-            return b;
-        }
-        @Override public int read(byte[] b, int off, int len) throws java.io.IOException {
-            if (remaining <= 0) return -1;
-            int n = super.read(b, off, (int) Math.min(len, remaining));
-            if (n > 0) remaining -= n;
-            return n;
         }
     }
 
@@ -782,6 +760,7 @@ public class MainActivity extends AppCompatActivity {
         // Fires for light/dark switches because the manifest lists uiMode in
         // android:configChanges (otherwise the activity would be recreated).
         emitTheme();
+        if (webView != null) LeafenSystemBars.groundWebView(this, webView);
     }
 
     @Override
@@ -847,8 +826,8 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     public void onBackPressed() {
-        if (webView != null && webView.canGoBack()) {
-            webView.goBack();
+        if (!getOnBackPressedDispatcher().hasEnabledCallbacks() && webView != null) {
+            LeafenBack.press(webView, super::onBackPressed);
         } else {
             super.onBackPressed();
         }

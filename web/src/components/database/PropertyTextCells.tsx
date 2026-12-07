@@ -177,6 +177,9 @@ export function PropertyTextCell({
     const fieldClass = `${styles.cellInput} ${styles.richCellInput} ${isRowDetailText ? styles.rowTextCell : ""}`;
     // Its words read their own way under a right-to-left screen (ownWords).
     const ownWay = ownWords();
+    // Its marked words open their thread in its woken editor (RichTextCellEditor).
+    const onCommentMark = cellComments ? (commentIds: readonly string[], rect: DOMRect) =>
+      cellComments.open({ rowId: row.id, property: { id: prop.id, name: prop.name, type: prop.type, config: prop.config }, commentIds, rect }) : undefined;
     const editor = !awake || readOnly ? (
       <RichTextCellShown spans={rowCellSpans(row, prop.id, value)} value={value} shiftBreaks={prop.type === "rich_text"}
         ariaLabel={t("propertyCell:edit", { name: prop.name })} className={fieldClass}
@@ -210,11 +213,7 @@ export function PropertyTextCell({
           (at) => cellComments.start({ rowId: row.id,
             property: { id: prop.id, name: prop.name, type: prop.type, config: prop.config }, ...at }) :
           undefined}
-        onCommentMark={cellComments ?
-          (commentIds, rect) =>
-            cellComments.open({ rowId: row.id, property: { id: prop.id, name: prop.name, type: prop.type, config: prop.config },
-              commentIds, rect }) :
-          undefined}
+        onCommentMark={onCommentMark}
         commentPending={pending}
       />
     );

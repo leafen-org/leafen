@@ -10,9 +10,11 @@ import (
 )
 
 // On Windows the app's own keys never reach the strip's page: Wails takes
-// them before it (tabKeyBindings, its AcceleratorKeyPressed), so any
-// shortcut the strip passes on is a page's or an app menu item's whose key
-// the page answers itself (app_menu_windows.go).
+// them before it (tabKeyBindings, its AcceleratorKeyPressed) and they stop
+// there (answerAppKeys), so any shortcut the strip passes on is a page's or
+// an app menu item's whose key the page answers itself (app_menu_windows.go)
+// — or one of the app's that Wails read without its modifier, let go before
+// a busy window thread read it, which the menu's item answers here once.
 
 // stripShortcut does what a shortcut pressed on the strip does: the app
 // menu's item for it, where it answers in place; else the page takes the

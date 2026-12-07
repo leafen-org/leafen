@@ -23,6 +23,7 @@ import { useSidebarLayout } from "@/components/shell/AppShell";
 import { sharePhoneStyles as phoneCss } from "./TopBarSharePhone";
 import { nameInitial } from "@/lib/nameInitial";
 import { KeptIconGlyph } from "@/components/teamspace/KeptIconGlyph";
+import { ownWords } from "@/lib/textDirection";
 
 /**
  * The people a page inherits from the pages above it, as Notion's share
@@ -106,7 +107,7 @@ export function TopBarShareInheritedGroups({ groups, disabled, readOnly, pageIco
           : <span className={styles.shareAvatar}>{nameInitial(person.label)}</span>}
         <ShareRowTip className={styles.shareText}
           text={<Trans t={t} i18nKey="topBar:rowTipInherited" values={{ title }} components={{ page }} />}>
-          <span className={inherited.name}><span>{person.label}</span>
+          <span className={inherited.name}><span {...ownWords()}>{person.label}</span>
             <SharePersonMark guest={person.guest} restricted={person.restricted} /></span>
           {note ? <span>{note}</span> : null}</ShareRowTip>
         {/* Its menu says what a change does, as Notion's (seen 2026-11-06). */}

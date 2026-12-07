@@ -145,6 +145,10 @@
     "filesRetry": "Wyślij ponownie",
     "filesRetrying": "Wysyłanie ponownie…",
     "filesAllIn": "Pliki, których wcześniej brakowało, są już na swoich miejscach.",
+    "someFailed_one": "{{failed}} z {{total}} nie został zaimportowany.",
+    "someFailed_few": "{{failed}} z {{total}} nie zostały zaimportowane.",
+    "someFailed_many": "{{failed}} z {{total}} nie zostało zaimportowanych.",
+    "someFailed_other": "{{failed}} z {{total}} nie zostało zaimportowanych.",
     "unfinished": "Importowanie „{{names}}” nie zostało ukończone — zaimportowano {{imported}} z {{total}}. Wybierz ponownie te same pliki w tym samym miejscu, aby zaimportować pozostałe {{remaining}}.",
     "unfinishedSending": "Importowanie „{{names}}” nie zostało ukończone — wysyłanie zatrzymało się na {{imported}} z {{total}}, więc nic jeszcze nie zaimportowano. Wybierz ponownie te same pliki w tym samym miejscu, aby wysłać pozostałe {{remaining}} i je zaimportować.",
     "endedShort": "Zaimportowano {{imported}} z {{total}}. Wybierz ponownie te same pliki w tym samym miejscu, aby zaimportować pozostałe {{remaining}}.",
@@ -561,7 +565,11 @@
     "numbersUnread_one": "{{count}} komórka w kolumnie „{{column}}” nie jest liczbą, więc pozostanie pusta.",
     "numbersUnread_few": "{{count}} komórki w kolumnie „{{column}}” nie są liczbami, więc pozostaną puste.",
     "numbersUnread_many": "{{count}} komórek w kolumnie „{{column}}” nie można odczytać jako liczby, więc pozostaną puste.",
-    "numbersUnread_other": "{{count}} komórek w kolumnie „{{column}}” nie można odczytać jako liczby, więc pozostaną puste."
+    "numbersUnread_other": "{{count}} komórek w kolumnie „{{column}}” nie można odczytać jako liczby, więc pozostaną puste.",
+    "automationsNotRun_one": "Ten plik CSV ma więcej niż {{count}} wiersz, więc automatyzacje bazy danych nie zadziałają dla dodawanych wierszy.",
+    "automationsNotRun_few": "Ten plik CSV ma więcej niż {{count}} wiersze, więc automatyzacje bazy danych nie zadziałają dla dodawanych wierszy.",
+    "automationsNotRun_many": "Ten plik CSV ma więcej niż {{count}} wierszy, więc automatyzacje bazy danych nie zadziałają dla dodawanych wierszy.",
+    "automationsNotRun_other": "Ten plik CSV ma więcej niż {{count}} wierszy, więc automatyzacje bazy danych nie zadziałają dla dodawanych wierszy."
   },
   "tabs": {
     "browse": "Przeglądaj",

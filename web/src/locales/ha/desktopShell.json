@@ -77,8 +77,11 @@
   },
   "update": {
     "noConnection": "Ba a iya isa uwar garken sabuntawa ba. Duba haɗin Intanet, sannan ka sake ƙoƙari daga baya kaɗan.",
+    "checkFailed": "Ba a iya duba sabuwar siga ba. Uwar garken sabuntawa bai aiko da amsar da wannan app zai iya amfani da ita ba. Ku sake gwadawa bayan ɗan lokaci.",
     "latest": "Wannan kwafin Leafen shi ne sabuwar sigar.",
     "downloading": "Ana zazzage sabon Leafen a baya. Idan ya shirya, menu na manhaja zai ba da zaɓin sake farawa da shi.",
+    "moveToApplications": "Leafen da aka buɗe daga hoton diski ko inda aka zazzage shi ba zai iya sabunta kansa ba. Ku matsar da shi zuwa babban fayil ɗin Aikace-aikace sannan ku sake buɗe shi.",
+    "folderLocked": "Wannan mai amfani ba zai iya canza folder ɗin da Leafen yake ciki ba, don haka manhajar ba za ta iya sabunta kanta ba. Sauke sabon siga, sannan a maye gurbin Leafen a cikin Applications da ita.",
     "available": "Akwai sabuwar sigar Leafen. Sabunta ta daga Microsoft Store, ko kuma zazzage sabon zip ɗin.",
     "openDownloadPage": "A buɗe shafin zazzagewa?"
   },
@@ -96,6 +99,7 @@
   },
   "tabs": {
     "newTab": "Sabon Tab",
+    "newTabTip": "Sabon shafi",
     "back": "Baya",
     "forward": "Gaba",
     "openSidebar": "Buɗe Sidebar",

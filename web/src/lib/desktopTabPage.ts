@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { hasDesktopTabs, onDesktopWindowEvent } from "./desktopMenuCommands";
 import { takeKeysFromStrip } from "./desktopStripTabIn";
+import { tellPaintedOnShow } from "./desktopTabPainted";
 import { keyCameLast } from "./lastPress";
 import { pressOutsidePage } from "./overlayLayer";
 import { pointerMovedOnStrip } from "./typingFade";
@@ -82,6 +83,7 @@ export function setDesktopTabPinned(value: unknown): void {
 export function startDesktopTabPage(): void {
   if (started || !hasDesktopTabs()) return;
   started = true;
+  tellPaintedOnShow();
   // Each names the window it is for (onDesktopWindowEvent).
   const on = (event: string, take: (data: Record<string, unknown>) => void) =>
     onDesktopWindowEvent(event, (data) => { if (typeof data === "object" && data !== null) take(data as Record<string, unknown>); });

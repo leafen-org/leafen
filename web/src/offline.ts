@@ -5,4 +5,4 @@ export {
   listYgoRecoveryLocalEdits,
 } from "./lib/ygoRecoveryLog";
 // A page's copy is read with the text written down as the page last went put in it first.
-export { replayYgoRecoveryUpdates, writeDownPageText } from "./lib/pageTextLeaving";
+export { hearPageTextLeft, replayYgoRecoveryUpdates, writeDownPageText } from "./lib/pageTextLeaving";

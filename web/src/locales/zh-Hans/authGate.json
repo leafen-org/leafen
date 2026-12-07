@@ -3,6 +3,7 @@
   "pageWallTitle": "即将完成！",
   "pageWall": "登录即可在<name>{{workspace}}</name>中查看此页面",
   "pageWallShareHint": "如果有人在网络上分享了此页面，请向对方索取其在分享窗口中通过“拷贝链接”获得的链接。",
+  "pageWallInviteHint": "访客邀请链接必须完整打开，包含从“#invitation=”开始的部分。",
   "providerNotReady": "该社交登录提供商尚不可用",
   "signupRestricted": "此服务器的注册因管理员政策而关闭。如需邀请，请联系管理员或向你介绍此服务器的人。",
   "signupClosedWhoMay": "此服务器的注册已关闭：只有受邀地址或允许的公司地址才能创建帐号。如需邀请，请联系管理员。",
@@ -26,7 +27,8 @@
   "nameInvitationExpired": "此邀请已超过 7 天。请向邀请你的人索取新的邀请。",
   "nameInvitationUnknown": "找不到此邀请。请检查链接是否已完整拷贝，或向邀请你的人索取新的邀请。",
   "inviteLinkOff": "此邀请链接已被关闭。请向发送该链接的人索取新的链接。",
-  "inviteLinkUnknown": "找不到此邀请链接。它可能已被新的链接替换：请向发送该链接的人索取当前链接。",
+  "inviteLinkUnknown": "找不到此邀请链接。请确认整条链接都已拷贝。它也可能已被新链接替换：请向发送此链接的人索取当前链接。",
+  "inviteLinkCut": "此地址是一条缺少“#”之后部分的邀请链接。邀请链接必须完整打开：请打开你收到的完整链接，或请发送者重新发送。",
   "invitationWorkspaceDeleted": "此邀请所属的工作空间已被删除。",
   "invitationMemberAddsStopped": "此服务器目前不允许工作空间添加成员，因此无法使用此邀请。请联系服务器管理员。",
   "sessionEnded": "你的登录已过期或已结束。请重新登录，以回到你之前所在的位置。",
@@ -142,7 +144,7 @@
     "agentIntro": "<client>{{client}}</client> 请求以你的身份连接到 Leafen",
     "access": "在所选工作空间中，它可以以你的身份执行你能执行的所有操作：读取、编辑，如果你是管理员，还可以管理。未选择的工作空间将保持隐藏。",
     "agentAccess": "它以你的身份运行，可使用你在 Leafen 中能做的所有事情，覆盖你的所有工作空间——读取、编辑，如果你是管理员还可以管理——它所做的更改都会记在你的名下。你可以随时在 Leafen 设置中断开连接。",
-    "agentAccessGuest": "它以你这位访客的身份运行：仅在与你共享的页面上，按你的权限读取和编辑，所做的更改会记在你的名下。若要断开连接，请让该代理自行断开。",
+    "agentAccessGuest": "它会以你的身份工作，而你是这里的访客：只能访问与你共享的页面，并在你的权限范围内读取和编辑；它所做的更改会署上你的名字。你可以随时在 Leafen 的“设置”中断开连接。",
     "agentRefusedGuest": "你是此处的访客，而与你共享页面的组织已关闭访客的代理功能，因此你的代理无法连接。该组织的管理员可以重新开启。",
     "workspacesLegend": "要连接的工作空间",
     "moreWorkspaces": "显示更多工作空间",
@@ -403,6 +405,8 @@
   "setupRestorePlaceUnreadable": "无法读取该位置。请检查其地址或路径以及登录详情。",
   "setupRestorePlaceInvalid": "请指定备份所在的位置。文件夹需填写完整路径。",
   "setupRestoreUnavailable": "该备份无法打开，或内容与其列表不符。",
+  "setupRestorePrimarySending": "写入此副本的旧服务器仍在向它发送更改，因此未进行接管。接管后，该服务器将不再保存更改。请先停止它并重试，或选择“仍要接管”。",
+  "setupRestoreTakeOverAnyway": "仍要接管",
   "setupRestoreEarlierLeafen": "该备份来自较早的 Leafen，此版本无法打开。请先在这里全新开始，然后逐个迁移它的工作空间：在这里新建一个工作空间，并以“从另一台服务器迁移”方式启动，再把它的代码粘贴到较早 Leafen 的工作空间设置中“迁移此工作空间”下。",
   "setupRestoreNewerLeafen": "该备份来自比此版本更新的 Leafen。请安装该版本或更高版本，然后再恢复。",
   "setupRestoreAgentOpen": "交给代理处理",
@@ -492,5 +496,15 @@
   "twoStepConfirmCta": "确认并继续",
   "twoStepRecoveryTitle": "保管好这些恢复代码",
   "twoStepRecoveryBody": "如果丢失了身份验证器应用，你可以用每个恢复代码代替应用生成的验证码登录一次。请将它们保存在此设备以外的地方。",
-  "twoStepContinue": "继续"
+  "twoStepContinue": "继续",
+  "providerChoice": {
+    "title": "已有帐号使用此地址",
+    "body": "此服务器上的一个帐号拥有 {{email}}，但尚未证明该地址属于该帐号。",
+    "account": "登录该帐号",
+    "accountHelp": "如果它是你的帐号，请使用该帐号的验证码、密码或通行密钥登录一次。你刚刚使用的登录方式会与它关联，该帐号在其他设备上仍保持登录状态。",
+    "newAccount": "创建新帐号",
+    "newAccountHelp": "另一个帐号保持不变；只有此地址会移到新帐号。",
+    "signInNotice": "请登录使用 {{email}} 的帐号。登录后，你刚刚使用的登录方式会与该帐号关联。",
+    "otherAccount": "这是另一个帐号。请登录使用 {{email}} 的帐号，或创建新帐号。"
+  }
 }

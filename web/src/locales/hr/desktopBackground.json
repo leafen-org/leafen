@@ -8,7 +8,7 @@
   "keepRunningHelp": "Sakrijte Leafen umjesto da ga zatvorite kad zatvorite njegov posljednji prozor, tako da Pretraga naredbi i posluživanje nastave raditi.",
   "openAtLogin": "Otvori pri prijavi",
   "openAtLoginHelp": "Dok ovo računalo poslužuje svoj radni prostor drugim uređajima, Leafen se pokreće pri prijavi.",
-  "openAtLoginApproval": "Dopustite Leafen u Postavkama sustava → Općenito → Prijavne stavke.",
+  "openAtLoginApproval": "Dopustite Leafen u Postavkama sustava → Općenito → Stavke prijave i proširenja.",
   "openAtLoginApprovalWindows": "Uključite Leafen u Postavkama sustava Windows → Aplikacije → Pokretanje.",
   "keepAwake": "Drži ovo računalo budnim dok poslužuje",
   "keepAwakeHelp": "Računalo ne prelazi u stanje mirovanja dok poslužuje svoj radni prostor drugim uređajima. Zaslon se i dalje isključuje.",

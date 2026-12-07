@@ -20,6 +20,7 @@ import { useSidebarLayout } from "@/components/shell/AppShell";
 import { PhoneSheet, PhoneSheetGroup, PhoneSheetRow } from "../shell/PhoneSheet";
 import { triggerBrowserLinkDownload } from "@/lib/browserFileDownload";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
+import { ownWords } from "@/lib/textDirection";
 
 export { fileNameFromUrl };
 
@@ -154,7 +155,7 @@ function FileMenuText({ file, place }: { file: FileAttachment; place?: Attachmen
       ariaLabel={i18next.t("propertyCell:open", { name: file.name })}
       place={place}
     >
-      <span>{file.name}</span>
+      <span {...ownWords()}>{file.name}</span>
     </PropertyFileOpenLink>
   );
 }
@@ -262,7 +263,7 @@ export function PropertyFileListItem({
   );
 }
 
-function PropertyFileActionMenu({ file, menuRef, placement, style, close, downloadOne, openOriginal, startRename, removeFile }: {
+export function PropertyFileActionMenu({ file, menuRef, placement, style, close, downloadOne, openOriginal, startRename, removeFile }: {
   file: FileAttachment; menuRef: MutableRefObject<HTMLDivElement | null>; placement: "above" | "below"; style: CSSProperties;
   close(): void; downloadOne(file: FileAttachment): Promise<void>; openOriginal(file: FileAttachment): Promise<void>;
   startRename(file: FileAttachment): void; removeFile(id: string): void;

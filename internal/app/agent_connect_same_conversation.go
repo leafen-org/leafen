@@ -55,15 +55,6 @@ func claudeCodeHostHere() (claudeCodeHost, string) {
 	return claudeCodeHostNoTerminal, entry
 }
 
-// leafenTypedProgram is this program as a command an agent types to run it
-// again: the desktop app's own, else leafen.
-func leafenTypedProgram() string {
-	if setupApp != nil {
-		return cmp.Or(setupApp.Program, "leafen-desktop")
-	}
-	return "leafen"
-}
-
 var claudeCodeReloadTell = mcpWords{"이 대화에서 바로 이어 가려면 입력창에 /reload-plugins를 입력한 뒤 ‘계속’이라고 보내 주세요.",
 	"To go on in this conversation, type /reload-plugins in the message box, then send ‘continue’."}
 

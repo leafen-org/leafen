@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { CloudUploadIcon, FileText, X } from "@/icons/leafen";
 import { useFileDrop } from "@/lib/fileDropTarget";
 import { FILE_IMPORT_SOURCE_MAX_BYTES } from "@/lib/fileImportSources";
-import { useOverlayLayer } from "@/lib/overlayLayer";
+import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { usePageNames } from "@/lib/pageNames";
 import type { Session } from "../../types";
 import { useProductPages } from "../product/productPagesContext";
@@ -13,6 +13,7 @@ import { useImportTeamspaces } from "./useImportTeamspaces";
 import styles from "./ImportKindWindow.module.css";
 import { untitledPageDisplayTitle } from "../../lib/pageTitle";
 import { sentenceGap } from "@/lib/sentenceGap";
+import { ownWords } from "@/lib/textDirection";
 
 /** The most files the window takes at once, as Notion's says. */
 const IMPORT_KIND_WINDOW_MAX_FILES = 10;
@@ -80,7 +81,7 @@ export function ImportKindWindow({ kind, initialFiles, session, workspaceId, ini
     : place.kind === "teamspace" || place.kind === "database" ? place.label : t(needsPlace ? "importDialog:csvWindow.choosePlace" : "importDialog:csvWindow.privatePage");
   return (
     <div className={styles.overlay} style={{ zIndex }}>
-      <button type="button" className={styles.backdrop} tabIndex={-1} aria-label={t("importDialog:close")} onClick={onClose} />
+      <Backdrop className={styles.backdrop} onClick={onClose} />
       <section ref={dialogRef} className={styles.dialog} role="dialog" aria-modal="true" aria-labelledby={titleId}
         data-import-kind-window={kind.key}>
         <button type="button" className={styles.close} aria-label={t("importDialog:close")} onClick={onClose}>
@@ -96,7 +97,7 @@ export function ImportKindWindow({ kind, initialFiles, session, workspaceId, ini
               {files.map((file, index) => (
                 <li key={`${file.name}:${index}`}>
                   <FileText size="small" aria-hidden="true" />
-                  <span>{file.name}</span>
+                  <span {...ownWords()}>{file.name}</span>
                   <button type="button" aria-label={t("importDialog:kindWindow.remove", { name: file.name })}
                     onClick={() => setFiles((current) => current.filter((_, position) => position !== index))}>
                     <X size="tiny" aria-hidden="true" />

@@ -82,7 +82,7 @@ func (r *durableJobRunner) startWorkspaceImport(
 	}
 	if err := runReadSnapshot(context.Background(), app, func(txApp core.App) error {
 		currentAuthorization, authErr := authorizeWorkspaceImportAdmission(
-			txApp, ownerID, workspaceID, admission.TargetPageID, admission.Append, input.DataSourceID,
+			txApp, ownerID, workspaceID, admission.TargetPageID, admission.Append, input.DataSourceID, admission.MergeDataSourceID,
 		)
 		if authErr != nil {
 			return authErr
@@ -157,7 +157,7 @@ func (r *durableJobRunner) startWorkspaceImport(
 	})
 	err = app.RunInTransaction(func(txApp core.App) error {
 		currentAuthorization, authErr := authorizeWorkspaceImportAdmission(
-			txApp, ownerID, workspaceID, admission.TargetPageID, admission.Append, input.DataSourceID,
+			txApp, ownerID, workspaceID, admission.TargetPageID, admission.Append, input.DataSourceID, admission.MergeDataSourceID,
 		)
 		if authErr != nil {
 			return authErr

@@ -17,7 +17,7 @@ import { useTranslation } from "react-i18next";
 import { placeAround, placeAtPoint, popoverBackdropStyle, popoverPlacementStyle, popoverRectAt, usePopoverPlacement,
   type PopoverRect, type PopoverRequest, type PopoverViewport } from "@/lib/popoverPlacement";
 import { useProductToast } from "@/lib/productToast";
-import type { DatabaseRowNotificationLevel } from "@/notificationSettingsApi";
+import type { DatabaseRowNotificationLevel, DatabaseRowNotificationPreference } from "@/notificationSettingsApi";
 import type { PageSuggestingControl } from "../RowMenu";
 import { PageStyleControls, type PageStyle, type PageStyleChange } from "../PageStyleControls";
 import { PageActionSearch } from "../PageActionSearch";
@@ -25,7 +25,7 @@ import styles from "../RowMenu.module.css";
 import rowStyles from "./DatabaseRowMenu.module.css";
 import { TouchSheetLayout, useSidebarLayout } from "@/components/shell/AppShell";
 import type { DatabaseRowMoveTargetSearch } from "./useDatabaseRowMoveTargets";
-import { keepLayerKeys } from "@/lib/overlayLayer";
+import { Backdrop, keepLayerKeys } from "@/lib/overlayLayer";
 import { useDatabaseRowPageMenu, type RowPageMenuPage } from "./useDatabaseRowPageMenu";
 import { useDatabaseRowViewMenu, type DatabaseRowMenuLines, type DatabaseRowMenuOpenMode } from "./useDatabaseRowViewMenu";
 import { RowMenuEditedFoot } from "../RowMenuEditedFoot";
@@ -40,6 +40,8 @@ import type { RowMenuFoot } from "./rowMenuFoot";
 import { untitledPageDisplayTitle } from "../../lib/pageTitle";
 import { inlineEndX, inlineStartX } from "@/lib/readingDirection";
 import { pageMenuShowsEditedFoot } from "@/lib/pageReaderChrome";
+import type { PageBodyReads } from "@/lib/pageBodyStats";
+import { usePageBodyWords } from "@/lib/pageBodyWords";
 import type { DimmedRowTip } from "@/lib/dimmedRowTips";
 import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
 
@@ -81,7 +83,7 @@ export type RowPageMenuExtras = {
 
 /** Reads and saves how the viewer follows the row page. */
 export type DatabaseRowNotifications = {
-  read(signal: AbortSignal): Promise<DatabaseRowNotificationLevel>;
+  read(signal: AbortSignal): Promise<DatabaseRowNotificationPreference>;
   save(level: DatabaseRowNotificationLevel): Promise<DatabaseRowNotificationLevel>;
 };
 
@@ -150,6 +152,8 @@ type DatabaseRowMenuProps = {
   moveTip?: DimmedRowTip;
 };
 
+const NO_BODY: PageBodyReads = { blocks: 0, reads: [] };
+
 /** Where the menu opens under a database page's … button: 8px under it, ending
  * at its end edge (its left read from the right), as a page's bar "…" and
  * Notion's row peek (seen 2026-11-13: 1172,44 under 1402–1430 at 8–36);
@@ -199,14 +203,13 @@ type PlaceMenu = Parameters<typeof usePopoverPlacement>[1];
  * rows and foot in a box of their own under its search, which stays in the
  * menu's list for its keys but stands over that box (DatabaseRowMenu.module.css).
  */
-function PlacedRowMenu({ menuRef, place, anchor, phone, headed, onClose, closeLabel, variant, label, onPointerMove, children }: {
+function PlacedRowMenu({ menuRef, place, anchor, phone, headed, onClose, variant, label, onPointerMove, children }: {
   menuRef: RefObject<HTMLDivElement | null>;
   place: PlaceMenu;
   anchor: RowMenuAnchor;
   phone: boolean;
   headed: boolean;
   onClose: () => void;
-  closeLabel: string;
   variant: "page" | "row";
   label: string;
   onPointerMove?: PointerEventHandler<HTMLDivElement>;
@@ -227,7 +230,7 @@ function PlacedRowMenu({ menuRef, place, anchor, phone, headed, onClose, closeLa
   }) as CSSProperties;
   return (
     <>
-      <button type="button" className={styles.backdrop} style={popoverBackdropStyle(position)} tabIndex={-1} aria-label={closeLabel}
+      <Backdrop under="menu" className={styles.backdrop} style={popoverBackdropStyle(position)}
         data-phone-menu={phone ? "true" : undefined} onClick={onClose} />
       <div ref={menuRef} className={`${styles.menu} ${styles.contextMenu}${headed ? ` ${rowStyles.headed}` : ""}`} style={style}
         data-row-menu-variant={variant} data-phone-menu={phone ? "true" : undefined} aria-label={label}
@@ -329,6 +332,7 @@ function RowOrPageMenu({
     },
   } : givenPageStyle;
   const [notifyLevel, setNotifyLevel] = useState<DatabaseRowNotificationLevel | null>(null);
+  const [notifyLevels, setNotifyLevels] = useState<readonly DatabaseRowNotificationLevel[] | undefined>(undefined);
   const [notifyBusy, setNotifyBusy] = useState(false);
   const { notify } = useProductToast();
   // A row comes named by its kind (useRowDisplayTitle); only a template's or a
@@ -342,8 +346,8 @@ function RowOrPageMenu({
     if (!notifications) return;
     const controller = new AbortController();
     setNotifyReadFailed(false);
-    void notifications.read(controller.signal).then((level) => {
-      if (!controller.signal.aborted) setNotifyLevel(level);
+    void notifications.read(controller.signal).then((preference) => {
+      if (!controller.signal.aborted) { setNotifyLevel(preference.level); setNotifyLevels(preference.levels); }
     }).catch(() => {
       // The row says it couldn't load, and reads again when chosen.
       if (!controller.signal.aborted) setNotifyReadFailed(true);
@@ -371,18 +375,23 @@ function RowOrPageMenu({
   });
   const pageMenu = useDatabaseRowPageMenu({
     page, query: actionQuery, busy, readOnly, archived, pageStyle, lock, suggesting,
-    notifyLevel, notifyBusy, onNotifyLevel: notifications ? (level) => void changeNotifyLevel(level) : undefined,
+    notifyLevel, notifyLevels, notifyBusy, onNotifyLevel: notifications ? (level) => void changeNotifyLevel(level) : undefined,
     onNotifyRetry: notifyReadFailed ? () => setNotifyAttempt((current) => current + 1) : undefined,
     moveTargets, searchMoveTargets, onMove, onPreviewMove, onOpenMove, onCopyLink, onDuplicate, onArchive, onTrash,
     onImport, onExport, onAnalytics, onHistory, onCustomizeLayout, onClose,
   });
+
+  // An open row page's body is counted as its foot shows, not while drawn ahead; a long one once painted (usePageBodyWords).
+  const body = foot?.body;
+  const bodyWords = usePageBodyWords(() => body?.read() ?? NO_BODY, Boolean(body) && !ahead && (!page || pageMenuShowsEditedFoot(!readOnly)),
+    body?.of ?? "");
 
   if (moveAt !== undefined && moveSubject) {
     return <DatabaseRowMovePopover subject={moveSubject} anchor={moveAt} onClose={onClose} />;
   }
 
   const footDrawn = (marker: string) => foot ? <RowMenuEditedFoot name={foot.name ?? ""} editorId={foot.editorId} via={foot.via} at={foot.at} counts={foot.counts}
-    words={foot.words} activity={foot.activity} marker={marker} /> : undefined;
+    words={foot.words ?? (body && bodyWords ? body.label(bodyWords) : undefined)} activity={foot.activity} marker={marker} /> : undefined;
   // A row's menu on a phone, its long press's, is Notion's "작업" sheet for a row (seen 2026-11-25 on the A90; DatabaseRowPhoneSheet).
   if (phone && !page) return (
     <DatabaseRowPhoneSheet onClose={onClose} actions={{
@@ -399,7 +408,6 @@ function RowOrPageMenu({
   const surface = (
     <>
       <PlacedRowMenu menuRef={menuRef} place={place} anchor={anchor} phone={phone} headed={headed} onClose={onClose}
-        closeLabel={t("aria.closeDatabaseRowActions")}
         variant={page ? "page" : "row"} label={t("aria.databaseRowActionsFor", { title: visibleTitle })} onPointerMove={page ? pageMenu.onPointerMove : rowMenu.onPointerMove}>
         <NativeActionMenu aria-label={t("aria.databaseRowActionsFor", { title: visibleTitle })}
           nothingFound={<p className={styles.menuEmpty}>{t("noResults")}</p>}>

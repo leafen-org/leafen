@@ -12,6 +12,7 @@ import { valueAsRead } from "./valueAsRead";
 import { useCellText } from "./cellText";
 import { PropertySelectPicker } from "./PropertySelectPicker";
 import { readOnlyStop, useCellReadOnly } from "./cellReadOnly";
+import { ownWords } from "@/lib/textDirection";
 
 /**
  * A select's, a multi-select's or a status's cell: its chosen options and
@@ -86,7 +87,7 @@ export function PropertySelectCell({
         onClick={(event) => openEditorFromCellBackground(event, openMenu)}
       >
         {selected.length > 0 && <span className={styles.valueMark}>{selected.map((o) => (
-          <span key={o.id} className={styles.chip} style={chipStyle(o.color)} data-status-chip={status ? "" : undefined}>
+          <span key={o.id} className={styles.chip} style={chipStyle(o.color)} {...ownWords()} data-status-chip={status ? "" : undefined}>
             <span className={styles.chipText}>{o.name}</span>
           </span>
         ))}</span>}

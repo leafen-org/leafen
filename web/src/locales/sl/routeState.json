@@ -16,6 +16,7 @@
   "noAccessAccount": "Prijavljeni kot <name>{{account}}</name>",
   "noAccessAddAccount": "Dodaj račun",
   "requestAccess": "Zahtevajte dostop",
+  "noAccessInviteHint": "Ste prišli po povezavi za povabilo gosta? Odpre se samo v celoti: odprite jo celotno, z delom od »#invitation=« naprej, ali pa jo znova zahtevajte.",
   "accessRequestSentTitle": "Zahteva poslana!",
   "accessRequestSentBody": "Ko bo vaša prošnja za dostop odobrena, boste prejeli obvestilo.",
   "noAccessBackToContent": "Nazaj na mojo vsebino",

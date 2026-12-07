@@ -185,14 +185,18 @@ function storedLanguagePreference(userId = ""): string | undefined {
   }
 }
 
+/**
+ * This device's language: the first the browser asks for that Leafen speaks,
+ * else English. The page's own <html lang> is no request of the person's —
+ * it names the language the page starts in — so a browser asking only for
+ * languages Leafen lacks reads English (Catalan alone read Korean, the
+ * language the page was written with, 2026-12-07).
+ */
 export function browserLanguage(): string {
   const requested: string[] = [];
   if (typeof navigator !== "undefined") {
     if (Array.isArray(navigator.languages)) requested.push(...navigator.languages);
     if (navigator.language) requested.push(navigator.language);
-  }
-  if (typeof document !== "undefined" && document.documentElement.lang) {
-    requested.push(document.documentElement.lang);
   }
   return resolveSupportedLanguage(requested.length > 0 ? requested : ["en"]);
 }
@@ -409,7 +413,8 @@ export function cacheLanguagePreference(userId: string, pref: string): boolean {
 /**
  * Once no account is signed in here, the sign-in screen speaks this device's
  * language, as a fresh load does, not the signed-out account's (2026-11-07:
- * the next person on a shared device met the last one's language). A server
+ * the next person on a shared device met the last one's language); the
+ * sign-in page asks it as it opens, however that sign-in ended. A server
  * not set up yet has had nobody sign in on it, so its setup screen does too,
  * whatever account this browser remembers from an earlier server at the same
  * address (2026-11-18); it waits for the words before drawing. A language

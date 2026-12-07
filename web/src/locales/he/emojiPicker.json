@@ -71,7 +71,18 @@
     },
     "chooseEachTime": "לשאול בכל פעם",
     "noColor": "ללא צבע",
-    "colorChoicesLabel": "צבעי הסמל {{name}}"
+    "colorChoicesLabel": "צבעי הסמל {{name}}",
+    "groupsLabel": "קבוצות סמלים",
+    "groups": {
+      "people": "אנשים",
+      "nature": "בעלי חיים וטבע",
+      "food": "מזון ושתייה",
+      "activity": "פעילות",
+      "travel": "נסיעות ומקומות",
+      "objects": "אובייקטים",
+      "shapes": "חצים וצורות",
+      "symbols": "סמלים ובקרות"
+    }
   },
   "custom": {
     "uploadFailed": "לא ניתן היה להעלות את התמונה הזו",
@@ -107,5 +118,8 @@
   },
   "pageIconCard": {
     "title": "סמל הדף"
+  },
+  "propertyIconCard": {
+    "title": "סמל"
   }
 }

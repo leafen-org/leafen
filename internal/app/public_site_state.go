@@ -128,3 +128,23 @@ func unpublishPublicMutationSite(
 	}
 	return err
 }
+
+// projectPublicMutationSite is a site as its share window's "게시" tab reads it.
+func projectPublicMutationSite(app core.App, site storedPublicMutationSite) (*publicMutationSite, error) {
+	navigation := []string{}
+	if err := json.Unmarshal([]byte(site.NavigationPageIDs), &navigation); err != nil {
+		return nil, err
+	}
+	preview, err := loadPublicSitePreview(app, site.ID)
+	if err != nil {
+		return nil, err
+	}
+	return &publicMutationSite{
+		ID: site.ID, Slug: site.Slug, Title: site.Title, Description: site.Description,
+		Theme: site.Theme, ShowBreadcrumbs: site.ShowBreadcrumbs, ShowSearch: site.ShowSearch,
+		ShowBranding: site.ShowBranding, NavigationPageIDs: navigation, Published: site.Published,
+		PreviewImageFileID: preview.PreviewImageFileID, FaviconFileID: preview.FaviconFileID,
+		GoogleAnalyticsID: preview.GoogleAnalyticsID, AllowIndexing: preview.AllowIndexing, AllowDuplicate: preview.AllowDuplicate,
+		ShowShare: preview.ShowShare,
+	}, nil
+}

@@ -16,6 +16,7 @@
   "noAccessAccount": "Έχετε συνδεθεί ως <name>{{account}}</name>",
   "noAccessAddAccount": "Προσθήκη λογαριασμού",
   "requestAccess": "Αίτημα πρόσβασης",
+  "noAccessInviteHint": "Ήρθατε από σύνδεσμο πρόσκλησης επισκέπτη; Ανοίγει μόνο ολόκληρος: ανοίξτε τον ολόκληρο, μαζί με το τμήμα από το «#invitation=» και μετά, ή ζητήστε τον ξανά.",
   "accessRequestSentTitle": "Το αίτημα στάλθηκε!",
   "accessRequestSentBody": "Μόλις εγκριθεί το αίτημά σας για πρόσβαση, θα λάβετε ειδοποίηση.",
   "noAccessBackToContent": "Επιστροφή στο περιεχόμενό μου",

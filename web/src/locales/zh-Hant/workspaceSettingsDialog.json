@@ -56,8 +56,8 @@
   "auditAllEvents": "所有活動",
   "auditDetailActor": "執行者：{{value}}",
   "auditDetailEnabled": "已啟用：{{value}}",
-  "auditRequestLogRetentionUpdate": "要求記錄保留期限已變更（天）",
-  "auditRequestLogSuccessfulUpdate": "要求記錄的成功要求已變更",
+  "auditRequestLogRetentionUpdate": "請求記錄保留期限已變更（天）",
+  "auditRequestLogSuccessfulUpdate": "請求記錄的成功請求已變更",
   "auditReadLogUpdate": "讀取記錄已開啟或關閉",
   "auditBackupsUpdate": "已開啟或關閉排程備份",
   "auditBackupPlaceUpdate": "備份位置已變更",
@@ -1044,6 +1044,9 @@
   "emailMissing": "此地址已不在這個帳號中。",
   "emailChanged": "你的電子郵件地址已在其他地方變更。請查看目前的清單，然後再試一次。",
   "emailAdded": "已新增電子郵件地址！",
+  "emailUnverified": "未驗證",
+  "emailProveDescription": "輸入我們寄到此地址的驗證碼，確認這是你的地址。",
+  "emailVerified": "電子郵件地址已驗證",
   "emailSendFailed": "無法傳送驗證碼。請確認伺服器已設定電子郵件傳送功能。",
   "emailUpdateFailed": "無法更新你的電子郵件地址。請重新整理並再試一次。",
   "emailSecondaryPolicy": "允許的次要電子郵件地址",
@@ -1967,6 +1970,7 @@
       "placeHidden": "{{address}}（位於 Docker 網路之外；實際位址已隱藏）",
       "placeUnknown": "未知的位址",
       "effect": "它會以你的身分運作，並可在你所有的工作空間中，做你在 Leafen 能做的所有事。它會保持連接直到 {{date}}，除非你先在 Leafen 的「{{screen}}」中解除連接。",
+      "effectGuest": "它會以你的身分（訪客）運作：僅限與你共用的頁面，並依你在該處的權限讀取和編輯。連線會持續到 {{date}}，除非你先在 Leafen 的「{{screen}}」中斷連線。",
       "own": "只有在你自己於另一台電腦上開始這個連接時，才允許。"
     },
     "connectorHint": "在 Claude（自訂 → 連接器 → 新增 → 新增自訂連接器）或 ChatGPT（外掛程式 → + → 新增自訂 MCP 伺服器）中，以這個位址新增連接器，然後在系統要求時登入 Leafen。",
@@ -2910,5 +2914,8 @@
   "auditSettingOthers_other": "其他 {{count}} 項設定",
   "emailRemove": "移除",
   "emailRemoved": "已移除電子郵件地址",
-  "auditOutwardConnectionsUpdate": "外部連接已開啟或關閉"
+  "auditOutwardConnectionsUpdate": "外部連接已開啟或關閉",
+  "auditCommercialLicenseUpdate": "商業授權檔案變更",
+  "auditCommercialLicenseRevokedUpdate": "商業授權撤銷狀態變更",
+  "auditDetailRevoked": "已撤銷：{{value}}"
 }

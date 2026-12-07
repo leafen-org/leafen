@@ -366,6 +366,8 @@
     "inlinePlacement": "inline",
     "label": "Database",
     "unavailable": "Database niet beschikbaar",
+    "noAccess": "Geen toegang",
+    "noAccessBody": "Alleen mensen die de database kunnen openen die deze weergave toont, kunnen zien wat erin staat.",
     "duplicating": "Dupliceren…",
     "duplicateFailed": "Kan de blokken niet dupliceren",
     "turnFailed": "Kan de database niet omzetten",

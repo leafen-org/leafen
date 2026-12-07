@@ -56,7 +56,7 @@ func agentFolderConnectNext(app core.App, origin, code, exchangeURL, clientName,
 		"another person's, which stays. A new Claude Code session in "+
 		"that folder then reaches all its person's workspaces; the folder's own rules (its CLAUDE.md) say which one it works in. For another program, "+
 		"the same exchange with \"answer\": \"codex\" gives Codex's table, and with no answer the key, kept out of the conversation by "+
-		"`leafen mcp secret`. The code lasts ten minutes.", shell, powerShell)
+		"`%s`. The code lasts ten minutes.", shell, powerShell, leafenCommand("mcp secret"))
 }
 
 // The operations list says what the road does (native_operation_does.go).
@@ -64,9 +64,12 @@ func init() {
 	nativeOperationDoesNames["POST /mcp/connection-codes"] = mcpWords{
 		"이 폴더나 다른 프로그램을 리펜에 연결하기(다른 컴퓨터에서도): 폴더 연결 코드 만들기",
 		"Connect this folder or another program to Leafen, from another computer too: make a folder connection’s code"}
-	nativeOperationNotes[nativeOperationShape("POST /mcp/connection-codes")] = "Sent with your own connection’s key, it makes a " +
-		"one-time code (clientName: your program, such as Claude Code; Leafen lists it with the computer and folder the command runs in) for an agent connection — its person’s in all their workspaces —, and its next gives the one " +
-		"command that, run in the folder to connect, puts that folder’s Claude Code on Leafen, the key never showing — `leafen connect " +
-		"--this-folder` where Leafen’s program isn’t; the folder’s own rules say which workspace it works in. Claude Code’s own login " +
-		"(/mcp) is for a person already on that screen."
+	// It names the program as it is typed where it runs (nativeOperationNoteMakers).
+	nativeOperationNoteMakers[nativeOperationShape("POST /mcp/connection-codes")] = func() string {
+		return "Sent with your own connection’s key, it makes a " +
+			"one-time code (clientName: your program, such as Claude Code; Leafen lists it with the computer and folder the command runs in) for an agent connection — its person’s in all their workspaces —, and its next gives the one " +
+			"command that, run in the folder to connect, puts that folder’s Claude Code on Leafen, the key never showing — `" +
+			leafenCommand("connect --this-folder") + "` where Leafen’s program isn’t; the folder’s own rules say which workspace it works in. Claude Code’s own login " +
+			"(/mcp) is for a person already on that screen."
+	}
 }

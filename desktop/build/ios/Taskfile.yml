@@ -135,7 +135,8 @@ tasks:
           cp "{{.PROVISIONING_PROFILE}}" "{{.BIN_DIR}}/{{.APP_NAME}}.app/embedded.mobileprovision"
         fi
       - |
-        # Compile asset catalog and embed icons in the app bundle
+        # Compile the asset catalogs: the generated icons, and the launch
+        # screen's color (Launch.xcassets, named in Info.plist's UILaunchScreen)
         APP_BUNDLE="{{.BIN_DIR}}/{{.APP_NAME}}.app"
         AC_IN="build/ios/xcode/main/Assets.xcassets"
         if [ -d "$AC_IN" ]; then
@@ -149,7 +150,7 @@ tasks:
             --target-device iphone \
             --target-device ipad \
             --output-partial-info-plist "$APP_BUNDLE/assetcatalog_generated_info.plist" \
-            "$AC_IN"
+            "$AC_IN" build/ios/Launch.xcassets
           if [ -f "$TMP_AC/Assets.car" ]; then
             cp -f "$TMP_AC/Assets.car" "$APP_BUNDLE/Assets.car"
           fi
@@ -286,12 +287,22 @@ tasks:
     sources:
       - build/config.yml
       - build/appicon.png
+      - build/ios/Launch.xcassets/**/*
     generates:
       - build/ios/xcode/main/main.m
       - build/ios/xcode/main/Assets.xcassets/**/*
       - build/ios/xcode/project.pbxproj
     cmds:
       - wails3 ios xcode:gen -outdir build/ios/xcode -config build/config.yml
+      - |
+        # The generated project names the template's launch storyboard, with
+        # its words; it takes Leafen's plain launch screen instead, the same
+        # color (Launch.xcassets) the Taskfile's own bundles have.
+        cp -R build/ios/Launch.xcassets/LaunchBackground.colorset build/ios/xcode/main/Assets.xcassets/
+        PLIST=build/ios/xcode/main/Info.plist
+        /usr/libexec/PlistBuddy -c "Delete :UILaunchStoryboardName" "$PLIST" 2>/dev/null || true
+        /usr/libexec/PlistBuddy -c "Delete :UILaunchScreen" "$PLIST" 2>/dev/null || true
+        /usr/libexec/PlistBuddy -c "Add :UILaunchScreen dict" -c "Add :UILaunchScreen:UIColorName string LaunchBackground" "$PLIST"
 
   run:
     summary: Run the application in iOS Simulator
@@ -306,7 +317,8 @@ tasks:
       - cp "{{.BIN_DIR}}/{{.APP_NAME | lower}}" "{{.BIN_DIR}}/{{.APP_NAME}}.dev.app/{{.APP_NAME | lower}}"
       - cp build/ios/Info.dev.plist "{{.BIN_DIR}}/{{.APP_NAME}}.dev.app/Info.plist"
       - |
-        # Compile asset catalog and embed icons for dev bundle
+        # Compile the asset catalogs for the dev bundle: the generated icons,
+        # and the launch screen's color (Launch.xcassets)
         APP_BUNDLE="{{.BIN_DIR}}/{{.APP_NAME}}.dev.app"
         AC_IN="build/ios/xcode/main/Assets.xcassets"
         if [ -d "$AC_IN" ]; then
@@ -320,7 +332,7 @@ tasks:
             --target-device iphone \
             --target-device ipad \
             --output-partial-info-plist "$APP_BUNDLE/assetcatalog_generated_info.plist" \
-            "$AC_IN"
+            "$AC_IN" build/ios/Launch.xcassets
           if [ -f "$TMP_AC/Assets.car" ]; then
             cp -f "$TMP_AC/Assets.car" "$APP_BUNDLE/Assets.car"
           fi

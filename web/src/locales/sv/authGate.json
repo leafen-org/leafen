@@ -3,6 +3,7 @@
   "pageWallTitle": "Du är nästan klar!",
   "pageWall": "Logga in för att se den här sidan i <name>{{workspace}}</name>",
   "pageWallShareHint": "Om någon har delat den här sidan på webben kan du be dem om länken de fick via ”Kopiera länk” i delningsfönstret.",
+  "pageWallInviteHint": "En gästinbjudningslänk öppnas bara i sin helhet, med delen från \"#invitation=\" och framåt.",
   "providerNotReady": "Leverantören för social inloggning är inte redo",
   "signupRestricted": "Registreringen på den här servern är stängd enligt administratörens policy. För att få en inbjudan kan du be en administratör eller personen som berättade om den här servern om en.",
   "signupClosedWhoMay": "Registreringen på den här servern är stängd: endast en inbjuden adress eller en tillåten företagsadress kan skapa ett konto. För att få en inbjudan kan du be administratören om en.",
@@ -26,7 +27,8 @@
   "nameInvitationExpired": "Den här inbjudan har gått ut efter 7 dagar. Be den som bjöd in dig om en ny.",
   "nameInvitationUnknown": "Den här inbjudan kan inte hittas. Kontrollera att hela länken kopierades, eller be den som bjöd in dig om en ny.",
   "inviteLinkOff": "Den här inbjudningslänken har stängts av. Be den som skickade den om en ny.",
-  "inviteLinkUnknown": "Den här inbjudningslänken kan inte hittas. Den kan ha ersatts av en ny länk: be den som skickade den om den aktuella länken.",
+  "inviteLinkUnknown": "Den här inbjudningslänken hittades inte. Kontrollera att hela länken kopierades. Den kan också ha ersatts av en ny: be den som skickade den om den aktuella länken.",
+  "inviteLinkCut": "Den här adressen är en inbjudningslänk utan delen efter \"#\". En inbjudningslänk öppnas bara i sin helhet: öppna hela länken du fick, eller be den som skickade den att skicka den igen.",
   "invitationWorkspaceDeleted": "Arbetsytan för den här inbjudan har raderats.",
   "invitationMemberAddsStopped": "Den här servern tillåter inte att arbetsytor lägger till medlemmar just nu, så den här inbjudan kan inte användas. Kontakta serverns administratör.",
   "sessionEnded": "Din inloggning har gått ut eller avslutats. Logga in igen för att komma tillbaka till där du var.",
@@ -144,7 +146,7 @@
     "agentIntro": "<client>{{client}}</client> vill ansluta till Leafen som du",
     "access": "I de valda arbetsytorna kan den göra allt du kan, som du: läsa, redigera och, om du är administratör, hantera. Arbetsytor du inte väljer förblir dolda.",
     "agentAccess": "Den agerar som du, med allt du kan göra i Leafen, i alla dina arbetsytor – läsa, redigera och, om du är administratör, hantera – och ditt namn står på det den ändrar. Du kan koppla bort den när som helst i Leafens inställningar.",
-    "agentAccessGuest": "Det arbetar som du, en gäst här: bara på sidor som delas med dig, läser och redigerar i den mån du får, och ditt namn står på det det ändrar. För att koppla från det ber du det att koppla från.",
+    "agentAccessGuest": "Den fungerar som du, en gäst här: bara på sidor som delas med dig, läser och redigerar så långt du får och sätter ditt namn på det den ändrar. Du kan koppla från den när som helst i Leafens inställningar.",
     "agentRefusedGuest": "Du är gäst här, och organisationen som delade sidor med dig har inaktiverat gästers agenter, så en av dina agenter kan inte ansluta. En administratör där kan aktivera dem igen.",
     "workspacesLegend": "Arbetsytor att ansluta",
     "moreWorkspaces": "Visa fler arbetsytor",
@@ -409,6 +411,8 @@
   "setupRestorePlaceUnreadable": "Det gick inte att läsa den platsen. Kontrollera adressen eller sökvägen och inloggningsuppgifterna.",
   "setupRestorePlaceInvalid": "Ange platsen där säkerhetskopiorna finns. En mapp anges med sin fullständiga sökväg.",
   "setupRestoreUnavailable": "Säkerhetskopian kan inte öppnas eller innehåller inte det som listan anger.",
+  "setupRestorePrimarySending": "Den gamla servern som skriver den här replikan skickar fortfarande ändringar till den, så den har inte tagits över. När den har tagits över sparar servern inga fler ändringar. Stoppa den först och försök igen, eller välj \"Ta över ändå\".",
+  "setupRestoreTakeOverAnyway": "Ta över ändå",
   "setupRestoreEarlierLeafen": "Säkerhetskopian är från en tidigare version av Leafen, som den här versionen inte kan öppna. Börja om här i stället och flytta sedan över dess arbetsytor en i taget: skapa en ny arbetsyta här och starta den med ”Flytta från en annan server” och klistra sedan in koden i den tidigare versionens arbetsyteinställningar, under Flytta den här arbetsytan.",
   "setupRestoreNewerLeafen": "Säkerhetskopian är från en nyare version av Leafen än den här. Installera den versionen eller en senare och återställ den sedan.",
   "setupRestoreAgentOpen": "Låt en agent sköta det",
@@ -500,5 +504,15 @@
   "twoStepConfirmCta": "Bekräfta och fortsätt",
   "twoStepRecoveryTitle": "Spara de här reservkoderna",
   "twoStepRecoveryBody": "Om du förlorar autentiseringsappen kan du logga in en gång med varje kod i stället för appens kod. Förvara dem någon annanstans än på den här enheten.",
-  "twoStepContinue": "Fortsätt"
+  "twoStepContinue": "Fortsätt",
+  "providerChoice": {
+    "title": "Ett konto har den här adressen",
+    "body": "Ett konto på den här servern har {{email}}, men adressen har ännu inte bekräftats tillhöra det.",
+    "account": "Logga in på det kontot",
+    "accountHelp": "Om det är ditt loggar du in på det en gång med dess kod, lösenord eller passkey. Sättet du just använde kopplas till det, och dess andra enheter förblir inloggade.",
+    "newAccount": "Skapa ett nytt konto",
+    "newAccountHelp": "Det andra kontot förblir som det är; bara den här adressen flyttas till det nya.",
+    "signInNotice": "Logga in på kontot med {{email}}. När du gör det kopplas sättet du just använde till det.",
+    "otherAccount": "Det är ett annat konto. Logga in på kontot med {{email}} eller skapa ett nytt konto."
+  }
 }

@@ -129,8 +129,12 @@
     "repliesAndMentions": "Απαντήσεις και @αναφορές",
     "allUpdates": "Όλες οι ενημερώσεις",
     "shortAll": "Σχόλια",
+    "shortAllUpdates": "Όλα",
     "shortMentions": "Αναφορές",
     "allUpdatesHint": "Όλα τα σχόλια και οι αλλαγές ιδιοτήτων",
+    "importantUpdates": "Σημαντικές ενημερώσεις",
+    "shortImportant": "Σημαντικά",
+    "importantUpdatesHint": "Όλα τα σχόλια και οι αλλαγές σε κατάσταση, υπεύθυνο ή ημερομηνία λήξης",
     "loadFailed": "Δεν ήταν δυνατή η φόρτωση"
   },
   "moveConfirm": {

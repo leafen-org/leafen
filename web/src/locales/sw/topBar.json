@@ -1,6 +1,7 @@
 {
   "canComment": "Anaweza kutoa maoni",
   "canEdit": "Anaweza kuhariri",
+  "canEditContent": "Inaweza kuhariri maudhui",
   "canView": "Anaweza kuona",
   "closePageMenu": "Funga menyu ya ukurasa",
   "closeSidebar": "Funga upau wa kando",
@@ -20,6 +21,9 @@
   "hiddenBreadcrumbPages": "Kurasa zilizofichwa za njia",
   "crumbMenuRest_one": "{{count}} zaidi",
   "crumbMenuRest_other": "{{count}} zaidi",
+  "crumbMenuViews": "Mionekano",
+  "crumbMenuDatabasePages": "Kurasa zingine za {{name}}",
+  "crumbMenuMorePages": "Kurasa zaidi",
   "verified": "Imethibitishwa",
   "availableOffline": "Inapatikana nje ya mtandao",
   "updatesAndAnalytics": "Masasisho na uchanganuzi",
@@ -134,6 +138,7 @@
   "emailNoLink": "Barua pepe haina kiungo",
   "fullAccessDescription": "Kuhariri, kupendekeza, kutoa maoni na kushiriki",
   "canEditDescription": "Kuhariri, kupendekeza na kutoa maoni",
+  "canEditContentDescription": "Badilisha safu na thamani zake, si mionekano au sifa.",
   "canCommentDescription": "Kupendekeza na kutoa maoni",
   "youMark": "(Wewe)",
   "generalAccess": "Ufikiaji wa jumla",
@@ -357,6 +362,7 @@
     "listHead": "Vipengee unavyoweza kuvipa ufikiaji wa kusoma",
     "allow": "Toa ufikiaji wa kusoma",
     "ok": "Sawa",
+    "allowed": "Kila mtu uliyemwalika sasa anaweza kusoma vipengee vilivyounganishwa.",
     "refused": "Baadhi ya vipengee havikuweza kufunguliwa kwao."
   },
   "shareOffline": {

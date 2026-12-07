@@ -102,7 +102,7 @@ func instanceProductExportPolicyDefinitions() map[string]instanceProductExportTa
 		"leafen_workspace_search_daily",
 		"leafen_page_favorites", "leafen_database_favorites", "leafen_sidebar_layouts", "leafen_my_task_sources", "leafen_form_favorites", "leafen_my_task_views", "leafen_workspace_people_databases", "leafen_workspace_people_rows", "leafen_people_database_moves", "leafen_page_visits", "leafen_page_lock_unlocks", "leafen_page_lock_records", "leafen_page_history_checkpoints", "leafen_page_history_events", "leafen_page_history_versions",
 		"leafen_page_history_bookmarks",
-		"leafen_page_permissions", "leafen_page_share_unlinks", "leafen_page_teamspace_roles", "leafen_database_row_page_permissions", "leafen_public_mutation_states",
+		"leafen_page_permissions", "leafen_database_shares", "leafen_page_share_unlinks", "leafen_page_teamspace_roles", "leafen_database_row_page_permissions", "leafen_public_mutation_states",
 		// The tables areas were kept in are carried where a server holds
 		// them still: migration 835 takes them away where it holds none
 		// (schema_area_retirement.go).
@@ -132,6 +132,7 @@ func instanceProductExportPolicyDefinitions() map[string]instanceProductExportTa
 	add(instanceProductExportIncluded, "who each imported person was mapped to, for a Notion migration's run again", "leafen_imported_people_pairs")
 	add(instanceProductExportIncluded, "who wrote a moved comment, of the people a move didn't pair", "leafen_imported_comment_authors")
 	add(instanceProductExportIncluded, "the members who own a workspace beside the owner it names", workspaceOwnerMembersTable)
+	add(instanceProductExportIncluded, "the commercial license file the server holds, which is the company's, not the server's", commercialLicenseTable)
 	filePolicy := definitions["leafen_files"]
 	filePolicy.OmittedColumns = map[string]struct{}{"blob": {}}
 	definitions["leafen_files"] = filePolicy
@@ -157,11 +158,11 @@ func instanceProductExportPolicyDefinitions() map[string]instanceProductExportTa
 		dataDatabaseToolTables...)
 	add(instanceProductExportExcluded, "PocketBase internal or authentication authority",
 		"_authOrigins", "_collections", "_externalAuths", "_mfas", "_migrations", "_otps", "_params",
-		"_superusers", "users", "leafen_account_emails", "leafen_unproven_account_emails", "leafen_signup_invitations", "leafen_account_email_challenges", "leafen_passkeys", "leafen_passkey_registrations", "leafen_account_password_state", "leafen_account_preferences", "leafen_account_display_preferences",
+		"_superusers", "users", "leafen_account_emails", "leafen_unproven_account_emails", "leafen_workspace_trusted_account_emails", "leafen_signup_invitations", "leafen_account_email_challenges", "leafen_passkeys", "leafen_passkey_registrations", "leafen_account_password_state", "leafen_account_preferences", "leafen_account_display_preferences",
 		"leafen_account_profile_state", "leafen_account_profile_receipts", "leafen_account_photos", "leafen_switcher_keys",
 		"leafen_administrators", "leafen_administrator_account_states", "leafen_account_joins", "leafen_organization_user_suspensions", "leafen_auth_audit_events", "leafen_auth_messages",
 		"leafen_auth_mfa_challenges", "leafen_auth_mfa_factors", "leafen_auth_mfa_recovery_codes",
-		"leafen_auth_provider_exchanges", "leafen_auth_provider_identities", "leafen_auth_provider_redirects", "leafen_auth_provider_states",
+		"leafen_auth_provider_exchanges", "leafen_auth_provider_choices", "leafen_auth_provider_identities", "leafen_auth_provider_redirects", "leafen_auth_provider_states",
 		"leafen_auth_sessions", "leafen_saml_assertions", "leafen_saml_completions", "leafen_saml_domains",
 		"leafen_notion_oauth_authorization_codes", "leafen_notion_oauth_grant_resources",
 		"leafen_notion_oauth_grants", "leafen_notion_oauth_refresh_tokens",

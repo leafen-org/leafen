@@ -13,6 +13,7 @@ import { PageHistoryProperties, pageHistoryShowsNothing, pageHistoryValueEmpty, 
   type PageHistoryProperty } from "./PageHistoryProperties";
 import styles from "./PageHistoryWikiProperties.module.css";
 import type { PageHistoryWikiBar } from "./usePageHistoryProperties";
+import { ownWords } from "@/lib/textDirection";
 
 type HistoryValues = NonNullable<PageHistorySnapshotResponse["values"]>;
 
@@ -56,7 +57,7 @@ export function PageHistoryWikiProperties({ wiki, properties, values, pageId, ti
           data-width={width === "line" ? "line" : undefined} style={width === "line" ? undefined : { maxWidth: width }}>
           <div className={barStyles.label}>
             <PropertyIcon property={property} size="small" />
-            <span>{property.name}</span>
+            <span {...ownWords()}>{property.name}</span>
           </div>
           <div className={`${barStyles.value} ${sheet.rowPinnedValue} ${changeMarks.value}`} data-history-changed={changed?.has(property.id) ? "true" : undefined}
             style={changed?.has(property.id) && changeColor ? { "--history-change-color": changeColor } as CSSProperties : undefined}>

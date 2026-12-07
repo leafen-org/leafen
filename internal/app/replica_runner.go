@@ -182,10 +182,18 @@ func replicationStatusOf(app core.App) replicationStatus {
 	return replicationStatus{State: replicationStateOff}
 }
 
+// setStatus changes the replica's status. A state that moves (failing, going
+// again) reaches the administrators' open screens at once, whose band then
+// says it rather than at its next read (server_settings_follow.go).
 func (runner *replicationRunner) setStatus(change func(*replicationStatus)) {
 	runner.mu.Lock()
-	defer runner.mu.Unlock()
+	was := runner.status.State
 	change(&runner.status)
+	moved := runner.status.State != was
+	runner.mu.Unlock()
+	if moved {
+		noteServerSettingsChangedSoon(runner.app)
+	}
 }
 
 func (runner *replicationRunner) run(ctx context.Context, done chan struct{}) {
@@ -424,7 +432,7 @@ func (runner *replicationRunner) observe(session *replicationSession, tickErr er
 		if since := replicationStatusOfRunner(runner).BehindSince; now.Sub(since) < replicaFailingAfter {
 			return
 		}
-		err = errors.New("the replica stays behind")
+		err = errReplicaStaysBehind
 	}
 	runner.failed(err)
 }

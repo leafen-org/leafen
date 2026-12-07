@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko" data-leafen-generation="2">
+<html lang="en" data-leafen-generation="2">
   <head>
     <meta charset="UTF-8" />
     <!-- What every browser knows; the keys that depend on the browser (a
@@ -22,7 +22,9 @@
     <link rel="manifest" href="/manifest.webmanifest" data-light="/manifest.webmanifest" data-dark="/manifest-dark.webmanifest" />
     <title>Leafen</title>
     <!-- The person's light or dark look before anything is drawn: the app
-         sets it only once its code runs, so a dark screen began light. The
+         sets it only once its code runs, so a dark screen began light. And
+         the page's language, the one the app will start in, in place of the
+         English above, which stands only where the script can't run. The
          build puts the script's text here (scripts/page-own-parts.mjs): a
          file asked for failed with the rest when the network went right
          after the page. -->
@@ -52,26 +54,39 @@
     </style>
     <!-- The mark's size where the screen asks for another than 48px, by one
          rule the page's loading screen and the app's (ProductLoadingScreen.tsx)
-         both follow. On a phone — a touch screen under 600px on its short
-         side, as the bar strips below take it — it is twice as large, 96px,
-         drawn from the 192px icon (the offline worker keeps it), so Leafen's
-         mark is plainly seen on the small screen; the lines under it stay 18px
-         below. Opened as an installed app on a touch screen, but an iPhone's,
-         the page comes after the launch screen Android's Chrome draws first:
-         the app's icon in the middle of the window at Android's launch-screen
-         size, 240dp, cut to the launcher's shape, which shows the middle of
-         the maskable icon (three quarters of it on a Galaxy's rounded square).
-         The mark carries on from it there, as large, in the same place and cut
-         the same way (seen on a Galaxy A90, One UI 4, Chrome 158: the icon 616
-         device px wide, the 48px mark centred on it; a Galaxy Fold's showed
-         the same). The offline worker keeps that icon too. -->
+         both follow. A phone keeps the 48px mark of every other screen, in a
+         browser tab, on an iPhone's home screen and in the phone apps: Notion's
+         loading sign is one size on every screen, its 22px spinner the same on
+         a phone as on a computer (seen 2026-12-06 on a Galaxy A90 in Chrome
+         and in Notion's Android app, 58 device px at 2.625), where a mark twice
+         as large weighed on the small screen. Opened as an installed app on a
+         touch screen, but an iPhone's, the page comes after the launch screen
+         Android's Chrome draws first: the app's maskable icon in the middle of
+         the window at Android's launch-screen size, cut to the launcher's
+         shape. The maskable icons hold the picture at three eighths of their
+         side on the launch screen's own ground (the light manifest's and the
+         dark one's), so that screen shows the picture alone at a modest size
+         rather than a 240dp square of it, and the mark carries on from it as
+         large and in the same place, so nothing jumps when the page takes over
+         (seen on a Galaxy A90, One UI 4, Chrome 158: the picture 276 device px
+         wide on the launch screen, the 105px mark 274, both centred at 1175).
+         The home screen's icon is the same maskable icon, the picture inside
+         the launcher's shape. The offline worker keeps that icon too. -->
     <style>
-      @media (hover:none) and (pointer:coarse) and (max-width:599px),(hover:none) and (pointer:coarse) and (max-device-width:599px),(hover:none) and (pointer:coarse) and (max-device-height:599px){
-        img[data-launch-mark],#boot-screen img[data-launch-mark]{width:96px;height:96px;content:url(/icon-192.png)}
-      }
       @media (display-mode:standalone) and (hover:none) and (pointer:coarse){@supports not (-webkit-touch-callout:none){
-        img[data-launch-mark],#boot-screen img[data-launch-mark]{width:240px;height:240px;content:url(/icon-maskable-512.png);object-fit:cover;object-view-box:inset(12.5%);border-radius:35%}
+        img[data-launch-mark],#boot-screen img[data-launch-mark]{width:105px;height:105px;content:url(/icon-512.png)}
       }}
+    </style>
+    <!-- The window unit every vh and dvh length of the app's styles is
+         written in (postcss.config.mjs): the dvh, but the svh in an app
+         installed outside iOS, where nothing of the browser's shows to fold
+         away. Chrome on Android once measured 100dvh 56px past such an app's
+         837px window, its 100svh and innerHeight the window: the first setup
+         screen scrolled, and the app's loading mark came 28px under this
+         page's, which sits in the middle of the window. An iPhone's home screen
+         app keeps the dvh, its window's height. -->
+    <style>
+      @media (display-mode:standalone){@supports not (-webkit-touch-callout:none){:root{--window-vh:1svh}}}
     </style>
     <!-- A phone's status bar and the toolbar at its foot keep Leafen's soft
          ground, as Notion's in every screen (seen 2026-11-10, iPhone Safari:
@@ -99,7 +114,8 @@
          or more of a ground fixed there, not with 4px or a clear one): there
          the top strip stays, 6px of the soft ground over the top of each
          screen — 8px cut the settings' title — and the status bar keeps that
-         ground. -->
+         ground. Leafen's Android app colours its bars itself and shows no
+         strips (theme-init.js, data-app-bars). -->
     <style>
       .bar-ground{display:none}
       @media (hover:none) and (pointer:coarse) and (max-width:599px),(hover:none) and (pointer:coarse) and (max-device-width:599px),(hover:none) and (pointer:coarse) and (max-device-height:599px){
@@ -107,6 +123,7 @@
         html[data-theme=dark] .bar-ground{background:#202020}
         .bar-ground[data-edge=top]{top:0}
         .bar-ground[data-edge=bottom]{bottom:0;animation-name:bar-ground-down}
+        html[data-app-bars] .bar-ground{display:none}
       }
       @supports (-webkit-touch-callout:none){@media (display-mode:standalone){.bar-ground[data-edge=top]{height:6px;animation:none}}}
       @keyframes bar-ground-up{to{transform:translateY(-100vh)}}

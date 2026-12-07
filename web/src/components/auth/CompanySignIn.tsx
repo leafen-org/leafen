@@ -7,7 +7,7 @@ import { signInThroughApp } from "@/lib/appSignIn";
 import { authWords, type AuthLine, type AuthText } from "@/lib/authLine";
 import { fieldFocusOnOpen } from "@/lib/screenKind";
 import { leaveForSignInProvider } from "@/lib/reauthReturnPath";
-import type { Session } from "@/types";
+import type { ProviderResult, ProviderReturn } from "./useProviderSignIn";
 import styles from "../AuthGate.module.css";
 
 /**
@@ -23,7 +23,8 @@ export function useCompanySignIn(options: {
   setBusy(value: boolean): void;
   setError(value: AuthText): void;
   setNotice(value: AuthText): void;
-  acceptSession(session: Session): Promise<void>;
+  /** Its sign-in come back: a session, or the choice it asks for first (useProviderSignIn.ts). */
+  finish(result: ProviderResult, from: ProviderReturn): Promise<void>;
   failure(caught: unknown): AuthLine;
   /** Opens this step. */
   open(): void;
@@ -75,7 +76,8 @@ export function useCompanySignIn(options: {
       options.setNotice("");
       if (!returned) return;
       options.setBusy(true);
-      await options.acceptSession(await api.exchangeSAMLCompletion(returned.code, returned.verifier));
+      const result = await api.exchangeSAMLCompletion(returned.code, returned.verifier) as ProviderResult;
+      await options.finish(result, { saml: true, code: returned.code, verifier: returned.verifier });
     } catch (caught) {
       options.setNotice("");
       options.setBusy(false);

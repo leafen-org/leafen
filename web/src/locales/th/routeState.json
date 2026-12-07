@@ -16,6 +16,7 @@
   "noAccessAccount": "เข้าสู่ระบบในฐานะ <name>{{account}}</name>",
   "noAccessAddAccount": "เพิ่มบัญชี",
   "requestAccess": "ขอสิทธิเข้าถึง",
+  "noAccessInviteHint": "มาจากลิงก์คำเชิญผู้ใช้ชั่วคราวใช่ไหม? ลิงก์จะเปิดได้ต่อเมื่อมาครบทั้งลิงก์ เปิดให้ครบรวมส่วนที่ต่อจาก “#invitation=” หรือขอลิงก์มาใหม่",
   "accessRequestSentTitle": "ส่งคำขอแล้ว!",
   "accessRequestSentBody": "เมื่อคำขอเข้าถึงของคุณได้รับอนุมัติแล้ว คุณจะได้รับการแจ้งเตือน",
   "noAccessBackToContent": "กลับไปที่เนื้อหาของฉัน",

@@ -4,7 +4,6 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
-  useMemo,
   useRef,
   useState,
   type CSSProperties,
@@ -23,7 +22,8 @@ import { TimelineBar, type TimelineBarFrame, type TimelineBarWays } from "./Time
 import { useLiveWays, useSteadyFrame } from "./memoizedViewItems";
 import { useKeyedRefs } from "@/lib/useKeyedRefs";
 import styles from "./databaseSheet";
-import { TimelineDependencyArrows } from "./TimelineDependencyArrows";
+import { TimelineDependencyArrows, useTimelineArrows, type TimelineBarRect } from "./TimelineDependencyArrows";
+import { TimelineDependencyDrawing } from "./TimelineDependencyDrawing";
 import { useTimelineSuccessorChoice } from "./useTimelineSuccessorChoice";
 import { barShowsPageIcon } from "./CardTitleIcon";
 import { TimelineGroupLanes, type TimelineGroupActions } from "./TimelineGroupLanes";
@@ -37,7 +37,7 @@ import { useOwnPageViewFill } from "./useOwnPageViewFill";
 import { useTextWidthsVersion } from "@/lib/textWidth";
 import { timelineBarNarrow } from "./timelineBarFit";
 import { arrowAlongRow, inlineScrolled, readsRightToLeft } from "@/lib/readingDirection";
-import { scrollInlineTo, useTimelineHeldPlace } from "./timelineHeldPlace";
+import { useTimelineHeldPlace } from "./timelineHeldPlace";
 import { TimelineDayHeads } from "./TimelineDayHeads";
 import { TimelineCreateLane } from "./TimelineCreateLane";
 import { TimelineUndatedLanes, type TimelineUndatedLane } from "./TimelineUndatedLanes";
@@ -48,10 +48,10 @@ import { fieldEnter } from "@/lib/fieldKeyBoundary";
 import { inlineInto, TimelineSubitemGhostLane } from "./TimelineSubitemGhostLane";
 import type { TimelineDropLine } from "./useTimelineRowReorder";
 
-// The time at the middle of the shown days.
-function shownCenter(scroller: HTMLElement, days: readonly Date[], dayWidth: number) {
+// The time at the middle of the shown days, this far along them (useTimelineHeldPlace middle).
+function shownCenter(distance: number, days: readonly Date[], dayWidth: number) {
   if (days.length < 2) return null;
-  const middle = (inlineScrolled(scroller) + scroller.clientWidth / 2) / dayWidth;
+  const middle = distance / dayWidth;
   const at = Math.max(0, Math.min(days.length - 2, Math.floor(middle)));
   const start = days[at].getTime(), step = days[at + 1].getTime() - start;
   return start + (middle - at) * step;
@@ -62,7 +62,6 @@ function shownCenter(scroller: HTMLElement, days: readonly Date[], dayWidth: num
 // either end drawn again, 1000 not), and nearer where its window is short.
 const NEAR_END = 1000;
 
-type BarRect = { left: number; right: number; midY: number };
 const NO_AWAY: readonly TimelineAwayLane[] = [];
 
 export type TimelineCanvasPreview = {
@@ -145,8 +144,8 @@ export type TimelineCanvasProps = {
   onNearEnd?(center: number): boolean;
   /** Draws the window again with a row dated past it this far (px) from the shown middle, its end or start. */
   onBringAway?(item: TimelineAwayLane, fromMiddle: number): void;
-  /** A row from "+ 새로 만들기", a group's in it, its bar from that column `newBarColumns` on (TimelineCreateLane); a day's label pointed at says `dayTip` (TimelineDayHeads). */
-  onCreateRow?(firstColumn: number, durationColumns: number, groupKey?: string): void;
+  /** A row from "+ 새로 만들기", a group's in it, its bar from that column `newBarColumns` on, following the bar `after` names (TimelineCreateLane); a day's label pointed at says `dayTip` (TimelineDayHeads). */
+  onCreateRow?(firstColumn: number, durationColumns: number, groupKey?: string, after?: string): void;
   newBarColumns?: number; dayTip?(day: Date): string; /** Undated rows' lines beside the table and the dates a press there gives (TimelineUndatedLanes). */ undated?: TimelineUndatedLane[]; onDateRow?(row: Page, first: number, columns: number): void;
   /** Adds a sub-item: with a column, a bar from there; without, a row with no date. */
   onCreateSubitem?(parentId: string, first?: number): void;
@@ -171,7 +170,7 @@ export function TimelineCanvas(props: TimelineCanvasProps) {
   const autoScrollKeyRef = useRef("");
   // Its window asked to be drawn again around the shown days (onNearEnd).
   const recentering = useRef(false);
-  const [barRects, setBarRects] = useState<Record<string, BarRect>>({});
+  const [barRects, setBarRects] = useState<Record<string, TimelineBarRect>>({});
   const latest = useRef(props); latest.current = props;
   const successor = useTimelineSuccessorChoice(scrollRef, (successorId, predecessorId) => latest.current.createDependency(successorId, predecessorId));
   useEffect(() => {
@@ -201,18 +200,19 @@ export function TimelineCanvas(props: TimelineCanvasProps) {
     const column = Math.floor((inlineScrolled(scroller) + covered) / current.dayWidth);
     const day = current.days[Math.max(0, Math.min(current.days.length - 1, column))];
     if (day) current.onViewportStart(day);
-    const center = shownCenter(scroller, current.days, current.dayWidth);
+    const center = shownCenter(held.middle(scroller), current.days, current.dayWidth);
     if (current.onViewportCenter && center !== null) current.onViewportCenter(center);
-  }, []);
+  }, [held]);
   // Scrolled near an end of its window once it has been placed, it asks to
   // be drawn again around the time in its middle (onNearEnd).
   const scrolled = useCallback(() => {
     const scroller = scrollRef.current, current = latest.current;
     if (!scroller || held.restore(scroller)) return;
+    held.follow(scroller);
     reportShownDay();
     if (!current.onNearEnd || recentering.current || !autoScrollKeyRef.current) return;
     const before = inlineScrolled(scroller), room = scroller.scrollWidth - scroller.clientWidth;
-    const center = shownCenter(scroller, current.days, current.dayWidth);
+    const center = shownCenter(held.middle(scroller), current.days, current.dayWidth);
     if (center !== null && Math.min(before, room - before) < Math.min(NEAR_END, room / 3)) recentering.current = current.onNearEnd(center);
   }, [held, reportShownDay]);
   // Drawn again around its middle, that time stays where it was, before the page is drawn.
@@ -236,8 +236,8 @@ export function TimelineCanvas(props: TimelineCanvasProps) {
   // the screen, as Notion's (seen 2026-11-11: today's column at 822 either
   // way), and as much where its page lays it out across itself only after it
   // opened (a page's layout tab, seen 2026-11-12: today at 834 with the table
-  // and without). Measured a frame on, once the page-wide width has been laid out.
-  const scrollerEdgeRef = useRef<number | null>(null);
+  // and without). Its box moved or resized otherwise, the time at its middle stays there (useTimelineHeldPlace settle).
+  // Measured a frame on, once the page-wide width has been laid out.
   // Opened where its viewer left it (focusOffset), that time stays in its middle as its box settles (useTimelineHeldPlace).
   const keepOpenedCenter = useCallback((scroller: HTMLElement) => {
     if (!held.keepOpened(scroller, !!latest.current.showTable)) return false;
@@ -245,18 +245,13 @@ export function TimelineCanvas(props: TimelineCanvasProps) {
     return true;
   }, [held, reportShownDay]);
   useLayoutEffect(() => {
-    let frame = 0;
+    let frame = 0; held.table(!!latest.current.showTable);
     const keep = () => {
       window.cancelAnimationFrame(frame);
       frame = window.requestAnimationFrame(() => {
         const scroller = scrollRef.current;
-        if (!scroller) return;
-        const rect = scroller.getBoundingClientRect(), edge = readsRightToLeft(scroller) ? -rect.right : rect.left;
-        const before = scrollerEdgeRef.current;
-        scrollerEdgeRef.current = edge;
-        if (keepOpenedCenter(scroller) || before === null || Math.abs(edge - before) < 0.5) return;
-        held.put(scroller, inlineScrolled(scroller) + edge - before);
-        reportShownDay();
+        if (!scroller || keepOpenedCenter(scroller)) return;
+        if (held.settle(scroller, !!latest.current.showTable)) reportShownDay();
       });
     };
     keep();
@@ -264,11 +259,12 @@ export function TimelineCanvas(props: TimelineCanvasProps) {
     const root = scrollRef.current?.closest<HTMLElement>("[data-timeline-root]");
     const marked = root && typeof MutationObserver !== "undefined" ? new MutationObserver(keep) : null;
     if (root) marked?.observe(root, { attributes: true, attributeFilter: ["data-page-wide"] });
-    // Its width changing alone (its page's scrollbar) moves its middle: the
-    // opened time is put back there, else the time now there is told.
+    // Its width changing alone (its page's scrollbar, the window, the sidebar) keeps the time at its middle there: the
+    // opened time put back, else the one there before (useTimelineHeldPlace settle).
     const scroller = scrollRef.current;
     const resized = scroller && typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => {
       if (!autoScrollKeyRef.current || keepOpenedCenter(scroller)) return;
+      held.settle(scroller, !!latest.current.showTable);
       reportShownDay();
     }) : null;
     if (scroller) resized?.observe(scroller);
@@ -321,7 +317,7 @@ export function TimelineCanvas(props: TimelineCanvasProps) {
     // Measured along the reading direction (DependencyArrows turns them over
     // where the screen reads from the right): its start, then its end.
     const base = lanes.getBoundingClientRect(), rtl = readsRightToLeft(lanes);
-    const next: Record<string, BarRect> = {};
+    const next: Record<string, TimelineBarRect> = {};
     barElements.current.forEach((element, rowId) => {
       const rect = element.getBoundingClientRect();
       next[rowId] = {
@@ -364,11 +360,10 @@ export function TimelineCanvas(props: TimelineCanvasProps) {
     const target = props.focusOffset !== undefined ? props.focusOffset - scroller.clientWidth / 2
       : focusIndex === props.todayIndex && props.nowOffset !== undefined ? props.nowOffset - scroller.clientWidth / 2
       : focusIndex * props.dayWidth - (scroller.clientWidth - props.dayWidth) / 2;
-    scrollInlineTo(scroller, target);
+    held.put(scroller, target);
     held.placed(scroller, props.focusOffset !== undefined ? { offset: props.focusOffset, showTable: !!props.showTable } : null);
-    // Its days placed where its box stands now, they keep their places should its page widen it after (above).
-    const box = scroller.getBoundingClientRect();
-    scrollerEdgeRef.current = readsRightToLeft(scroller) ? -box.right : box.left;
+    // Its days placed where its box stands now: should its box move or resize after, their middle stays (above).
+    held.mark(scroller, !!props.showTable);
     reportShownDay();
   }), [props.anchor, props.dayWidth, props.items, props.rangeDays, props.todayIndex, props.focusIndex, props.focusOffset, props.viewportIdentity]);
   // Weekends a shade darker under the dates, two days in seven, as Notion's;
@@ -380,17 +375,7 @@ export function TimelineCanvas(props: TimelineCanvasProps) {
     "--timeline-weekend-at": `${firstSaturday * props.dayWidth}px`,
   } as CSSProperties : undefined;
 
-  const arrows = useMemo(() => props.dependencyPairs.flatMap(([successorId, predecessorId]) => {
-    const successor = barRects[successorId];
-    const predecessor = barRects[predecessorId];
-    return successor && predecessor ? [{
-      key: `${predecessorId}->${successorId}`, predecessor: predecessorId, successor: successorId,
-      x1: predecessor.right,
-      y1: predecessor.midY,
-      x2: successor.left,
-      y2: successor.midY,
-    }] : [];
-  }), [barRects, props.dependencyPairs]);
+  const arrows = useTimelineArrows(barRects, props.dependencyPairs);
 
   function openKey(item: TimelineRenderedRow, event: React.KeyboardEvent<HTMLElement>) {
     const e = event;
@@ -446,7 +431,7 @@ export function TimelineCanvas(props: TimelineCanvasProps) {
 
   const nowShown = props.nowOffset !== undefined && props.todayIndex >= 0 && props.todayIndex < props.rangeDays;
   const range = useTimelineRangePill({ items: props.items, preview: props.preview, dayWidth: props.dayWidth, days: props.days, onTick: !!props.dayLabelOnTick });
-  const newBarColumns = props.newBarColumns ?? 4,
+  const newBarColumns = props.newBarColumns ?? 4, createHere = (first: number, columns: number, after?: string) => props.onCreateRow?.(first, columns, undefined, after),
     newBar = { dayWidth: props.dayWidth, rangeDays: props.rangeDays, columns: newBarColumns,
       cover: newBarColumns + (barFrame.hourColumns === null ? 1 : 0), label: props.t("timelineView:toolbar.createInCanvas") };
   return (
@@ -515,6 +500,7 @@ export function TimelineCanvas(props: TimelineCanvasProps) {
           {props.dropLine ? <div className={styles.timelineDropLine} data-side={props.dropLine.side} style={{ gridRow: props.dropLine.lane + 1 }} aria-hidden="true" /> : null}
           <TimelineDependencyArrows arrows={arrows} markerId={props.arrowMarkerId} choosing={successor.from !== null}
             onDelete={props.canonicalDependencyGraphActive && !props.readOnly ? props.deleteDependency : undefined} />
+          <TimelineDependencyDrawing drawing={successor.drawing} successorUnder={successor.successorUnder} markerId={`${props.arrowMarkerId}-drawing`} />
           {/* With no bar at all its lanes stay empty to one who may not add, as Notion's (seen 2026-11-18 as a guest who may only read). */}
           {props.items.length === 0 && !away.length && !props.laneCount && !props.onCreateRow && props.earliestDate && (
             <div className={styles.timelineLanesEmpty}>
@@ -522,7 +508,7 @@ export function TimelineCanvas(props: TimelineCanvasProps) {
             </div>
           )}
         </div>
-        {props.onCreateRow && !grouped && <TimelineCreateLane {...newBar} labelled={!props.showTable} onCreate={props.onCreateRow} onPoint={range.ghost} />}
+        {props.onCreateRow && !grouped && <TimelineCreateLane {...newBar} labelled={!props.showTable} linked onCreate={createHere} onPoint={range.ghost} />}
       </div>
     </div><OwnPageViewBar scrollRef={scrollRef} onMove={viewerMoves} /></>
   );

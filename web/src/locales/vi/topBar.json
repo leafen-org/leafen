@@ -1,6 +1,7 @@
 {
   "canComment": "Có thể bình luận",
   "canEdit": "Có thể chỉnh sửa",
+  "canEditContent": "Có thể chỉnh sửa nội dung",
   "canView": "Có thể xem",
   "closePageMenu": "Đóng menu trang",
   "closeSidebar": "Đóng thanh bên",
@@ -18,6 +19,9 @@
   "hiddenBreadcrumbCount_other": "{{count}} mục khác",
   "hiddenBreadcrumbPages": "Trang ẩn trong chuỗi điều hướng",
   "crumbMenuRest_other": "{{count}} nữa",
+  "crumbMenuViews": "Chế độ xem",
+  "crumbMenuDatabasePages": "Các trang khác trong {{name}}",
+  "crumbMenuMorePages": "Trang khác",
   "verified": "Đã xác minh",
   "availableOffline": "Có thể sử dụng ngoại tuyến",
   "updatesAndAnalytics": "Cập nhật và phân tích",
@@ -130,6 +134,7 @@
   "emailNoLink": "Email không có liên kết",
   "fullAccessDescription": "Chỉnh sửa, đề xuất, bình luận và chia sẻ",
   "canEditDescription": "Chỉnh sửa, đề xuất và bình luận",
+  "canEditContentDescription": "Thay đổi hàng và giá trị của hàng, không đổi chế độ xem hay thuộc tính",
   "canCommentDescription": "Đề xuất và bình luận",
   "youMark": "(Bạn)",
   "generalAccess": "Quyền truy cập chung",
@@ -344,6 +349,7 @@
     "listHead": "Bạn có thể cấp quyền đọc cho",
     "allow": "Cấp quyền đọc",
     "ok": "OK",
+    "allowed": "Giờ đây tất cả những người bạn đã mời đều có thể đọc các mục được liên kết.",
     "refused": "Không thể cấp quyền đọc cho một số mục."
   },
   "shareOffline": {

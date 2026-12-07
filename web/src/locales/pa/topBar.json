@@ -1,6 +1,7 @@
 {
   "canComment": "ਟਿੱਪਣੀ ਕਰ ਸਕਦੇ ਹਨ",
   "canEdit": "ਸੰਪਾਦਿਤ ਕਰ ਸਕਦੇ ਹਨ",
+  "canEditContent": "ਸਮੱਗਰੀ ਸੋਧ",
   "canView": "ਦੇਖ ਸਕਦੇ ਹਨ",
   "closePageMenu": "ਪੇਜ ਮੀਨੂ ਬੰਦ ਕਰੋ",
   "closeSidebar": "ਸਾਈਡਬਾਰ ਬੰਦ ਕਰੋ",
@@ -20,6 +21,9 @@
   "hiddenBreadcrumbPages": "ਲੁਕੇ ਹੋਏ ਬਰੈੱਡਕ੍ਰੰਬ ਪੇਜ",
   "crumbMenuRest_one": "{{count}} ਹੋਰ",
   "crumbMenuRest_other": "{{count}} ਹੋਰ",
+  "crumbMenuViews": "ਵਿਊ",
+  "crumbMenuDatabasePages": "{{name}} ਵਿੱਚ ਹੋਰ ਪੰਨੇ",
+  "crumbMenuMorePages": "ਹੋਰ ਪੰਨੇ",
   "verified": "ਪ੍ਰਮਾਣਿਤ",
   "availableOffline": "ਆਫਲਾਈਨ ਉਪਲਬਧ",
   "updatesAndAnalytics": "ਅੱਪਡੇਟ ਅਤੇ ਵਿਸ਼ਲੇਸ਼ਣ",
@@ -134,6 +138,7 @@
   "emailNoLink": "ਈਮੇਲ ਵਿੱਚ ਲਿੰਕ ਨਹੀਂ ਹੈ",
   "fullAccessDescription": "ਸੋਧੋ, ਸੁਝਾਅ ਦਿਓ, ਟਿੱਪਣੀ ਕਰੋ ਅਤੇ ਸਾਂਝਾ ਕਰੋ",
   "canEditDescription": "ਸੋਧੋ, ਸੁਝਾਅ ਦਿਓ ਅਤੇ ਟਿੱਪਣੀ ਕਰੋ",
+  "canEditContentDescription": "ਕਤਾਰਾਂ ਅਤੇ ਉਨ੍ਹਾਂ ਦੇ ਮੁੱਲ ਬਦਲੋ, ਵਿਊ ਜਾਂ ਪ੍ਰਾਪਰਟੀਆਂ ਨਹੀਂ।",
   "canCommentDescription": "ਸੁਝਾਅ ਦਿਓ ਅਤੇ ਟਿੱਪਣੀ ਕਰੋ",
   "youMark": "(ਤੁਸੀਂ)",
   "generalAccess": "ਆਮ ਪਹੁੰਚ",
@@ -357,6 +362,7 @@
     "listHead": "ਤੁਸੀਂ ਇਨ੍ਹਾਂ ਨੂੰ ਪੜ੍ਹਨ ਦੀ ਪਹੁੰਚ ਦੇ ਸਕਦੇ ਹੋ",
     "allow": "ਪੜ੍ਹਨ ਦੀ ਪਹੁੰਚ ਦਿਓ",
     "ok": "ਠੀਕ ਹੈ",
+    "allowed": "ਹੁਣ ਤੁਹਾਡੇ ਵੱਲੋਂ ਸੱਦੇ ਗਏ ਸਾਰੇ ਲੋਕ ਲਿੰਕ ਕੀਤੀਆਂ ਆਈਟਮਾਂ ਪੜ੍ਹ ਸਕਦੇ ਹਨ।",
     "refused": "ਉਨ੍ਹਾਂ ਲਈ ਕੁਝ ਆਈਟਮਾਂ ਨਹੀਂ ਖੋਲ੍ਹੀਆਂ ਜਾ ਸਕੀਆਂ।"
   },
   "shareOffline": {

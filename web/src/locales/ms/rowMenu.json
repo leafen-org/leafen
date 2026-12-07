@@ -128,8 +128,12 @@
     "repliesAndMentions": "Balasan dan @sebutan",
     "allUpdates": "Semua kemas kini",
     "shortAll": "Komen",
+    "shortAllUpdates": "Semua",
     "shortMentions": "Sebutan",
     "allUpdatesHint": "Semua komen dan perubahan sifat",
+    "importantUpdates": "Kemas kini penting",
+    "shortImportant": "Penting",
+    "importantUpdatesHint": "Semua komen, serta perubahan pada status, penerima tugas atau tarikh akhir",
     "loadFailed": "Tidak dapat memuatkan"
   },
   "moveConfirm": {

@@ -42,6 +42,11 @@
     },
     "quoteSize": "引用大小",
     "quoteLarge": "大",
+    "clickEffect": "点击效果",
+    "clickEffects": {
+      "confetti": "五彩纸屑",
+      "none": "无"
+    },
     "turnIntoPage": "转换成页面",
     "turnIntoInline": "转换成行内数据库",
     "turnIntoDatabase": "转换成数据库",

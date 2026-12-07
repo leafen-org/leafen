@@ -14,44 +14,44 @@
       "description": "বিদ্যমান পৃষ্ঠায় লিংক করুন"
     },
     "heading_1": {
-      "label": "শিরোনাম ১",
+      "label": "শিরোনাম 1",
       "description": "বড় সেকশন শিরোনাম",
-      "placeholder": "শিরোনাম ১"
+      "placeholder": "শিরোনাম 1"
     },
     "toggle_heading_1": {
-      "label": "টগল শিরোনাম ১",
+      "label": "টগল শিরোনাম 1",
       "description": "বড় শিরোনামের ভিতরে কনটেন্ট লুকান",
-      "placeholder": "শিরোনাম ১"
+      "placeholder": "শিরোনাম 1"
     },
     "heading_2": {
-      "label": "শিরোনাম ২",
+      "label": "শিরোনাম 2",
       "description": "মাঝারি সেকশন শিরোনাম",
-      "placeholder": "শিরোনাম ২"
+      "placeholder": "শিরোনাম 2"
     },
     "toggle_heading_2": {
-      "label": "টগল শিরোনাম ২",
+      "label": "টগল শিরোনাম 2",
       "description": "মাঝারি শিরোনামের ভিতরে কনটেন্ট লুকান",
-      "placeholder": "শিরোনাম ২"
+      "placeholder": "শিরোনাম 2"
     },
     "heading_3": {
-      "label": "শিরোনাম ৩",
+      "label": "শিরোনাম 3",
       "description": "ছোট সেকশন শিরোনাম",
-      "placeholder": "শিরোনাম ৩"
+      "placeholder": "শিরোনাম 3"
     },
     "toggle_heading_3": {
-      "label": "টগল শিরোনাম ৩",
+      "label": "টগল শিরোনাম 3",
       "description": "ছোট শিরোনামের ভিতরে কনটেন্ট লুকান",
-      "placeholder": "শিরোনাম ৩"
+      "placeholder": "শিরোনাম 3"
     },
     "heading_4": {
-      "label": "শিরোনাম ৪",
+      "label": "শিরোনাম 4",
       "description": "আরও ছোট সেকশন শিরোনাম",
-      "placeholder": "শিরোনাম ৪"
+      "placeholder": "শিরোনাম 4"
     },
     "toggle_heading_4": {
-      "label": "টগল শিরোনাম ৪",
+      "label": "টগল শিরোনাম 4",
       "description": "আরও ছোট শিরোনামের ভিতরে কন্টেন্ট লুকান",
-      "placeholder": "শিরোনাম ৪"
+      "placeholder": "শিরোনাম 4"
     },
     "to_do": {
       "label": "করণীয় তালিকা",
@@ -140,20 +140,20 @@
       "description": "আপনার পৃষ্ঠায় সাধারণ টেবিল আকারের কন্টেন্ট যোগ করুন"
     },
     "column_list_2": {
-      "label": "২টি কলাম",
-      "description": "ব্লক দিয়ে ২টি কলাম তৈরি করুন"
+      "label": "2টি কলাম",
+      "description": "ব্লক দিয়ে 2টি কলাম তৈরি করুন"
     },
     "column_list_3": {
-      "label": "৩টি কলাম",
-      "description": "ব্লক দিয়ে ৩টি কলাম তৈরি করুন"
+      "label": "3টি কলাম",
+      "description": "ব্লক দিয়ে 3টি কলাম তৈরি করুন"
     },
     "column_list_4": {
-      "label": "৪টি কলাম",
-      "description": "ব্লক দিয়ে ৪টি কলাম তৈরি করুন"
+      "label": "4টি কলাম",
+      "description": "ব্লক দিয়ে 4টি কলাম তৈরি করুন"
     },
     "column_list_5": {
-      "label": "৫টি কলাম",
-      "description": "ব্লক দিয়ে ৫টি কলাম তৈরি করুন"
+      "label": "5টি কলাম",
+      "description": "ব্লক দিয়ে 5টি কলাম তৈরি করুন"
     },
     "code_mermaid": {
       "label": "কোড - Mermaid",

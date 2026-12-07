@@ -17,6 +17,7 @@ import { ListNotice } from "./SettingsRowNotice";
 import { AppSelect } from "@/components/AppSelect";
 import { PendingCheckbox } from "@/components/PendingCheckbox";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
+import { ownWords } from "@/lib/textDirection";
 
 /**
  * The "관리" tab's "사용 권한 관리하기", as Notion's (seen 2026-10-02): who
@@ -130,7 +131,7 @@ export function WorkspaceConnectionPoliciesSection({ session, workspace, heading
                         : [...policies.personalAccessTokenGroups, group.id],
                     })}
                   />
-                  <span>{group.name}</span>
+                  <span {...ownWords()}>{group.name}</span>
                 </label>
               );
             })}

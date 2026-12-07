@@ -16,6 +16,7 @@
   "noAccessAccount": "Вы вошли как <name>{{account}}</name>",
   "noAccessAddAccount": "Добавить аккаунт",
   "requestAccess": "Запросить доступ",
+  "noAccessInviteHint": "Вы пришли по ссылке-приглашению гостя? Она открывается только целиком: откройте её полностью, начиная с «#invitation=», или запросите ссылку заново.",
   "accessRequestSentTitle": "Запрос отправлен!",
   "accessRequestSentBody": "Когда запрос на доступ одобрят, вы получите уведомление.",
   "noAccessBackToContent": "Назад к моему контенту",

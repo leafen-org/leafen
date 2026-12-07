@@ -22,9 +22,12 @@ function inContainerFolder(folder: string, containerFolder: string) {
  * A path in the container's folder refused still gets the plain refusal,
  * which says the folder it goes in must be there. On a phone's own server a
  * folder is picked, not typed: its help says where to pick one, and a
- * refused one was there but took no file (2026-11-21).
+ * refused one was there but took no file (2026-11-21). The example is a path
+ * as the server's system writes one: a Windows path on a Windows server
+ * (`windowsFolders`), whatever the browser it is set from (2026-12-06: the
+ * Windows app gave a Mac path as its example).
  */
-export function scheduledBackupFolderWords(t: Translate, containerFolder: string, noKeptFolder = false) {
+export function scheduledBackupFolderWords(t: Translate, containerFolder: string, noKeptFolder = false, windowsFolders = false) {
   if (pickedFoldersOnly()) {
     const refusal = t("schedule.folderInvalidDevice");
     return { placeholder: "", help: t("schedule.helpDevice"), refusals: [refusal], refusal: () => refusal };
@@ -35,7 +38,7 @@ export function scheduledBackupFolderWords(t: Translate, containerFolder: string
     return { placeholder: "", help: t("schedule.helpNoKeptFolder"), refusals: [plainRefusal], refusal: () => plainRefusal };
   }
   if (!containerFolder) {
-    return { placeholder: t("schedule.folderPlaceholder"), help: t("schedule.help"),
+    return { placeholder: t(windowsFolders ? "schedule.folderPlaceholderWindows" : "schedule.folderPlaceholder"), help: t("schedule.help"),
       refusals: [plainRefusal], refusal: () => plainRefusal };
   }
   const containerRefusal = t("schedule.folderInvalidContainer", { folder: containerFolder });

@@ -7,6 +7,7 @@
 package commandline
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"strings"
@@ -19,11 +20,23 @@ import (
 // and time before it ("2026/11/19 04:51:56 no account on this server has
 // the name nobody"), while the desktop program on the app's own data wrote
 // the words alone (2026-11-19). An agent reports the message as it is
-// (docs/install.md).
+// (docs/install.md). A command whose end another program said (Exited)
+// ends with that program's exit code, saying nothing more.
 func Failed(err error) int {
+	var exited Exited
+	if errors.As(err, &exited) {
+		return int(exited)
+	}
 	fmt.Fprintln(os.Stderr, err)
 	return 1
 }
+
+// Exited is a command that ended as a program it ran ended, which said
+// why itself: a server on Windows started anew to finish a restore
+// (internal/app server_restart_windows.go).
+type Exited int
+
+func (code Exited) Error() string { return fmt.Sprintf("exit status %d", int(code)) }
 
 // speaksProtocol says whether a command line's standard streams carry a
 // protocol another program reads, which takes them as they are: `mcp`'s

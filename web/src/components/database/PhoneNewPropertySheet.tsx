@@ -1,0 +1,105 @@
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import type { PropertyType } from "@/lib/types";
+import { Search } from "@/icons/leafen";
+import { PhoneSheet, PhoneSheetGroup } from "../shell/PhoneSheet";
+import { BuiltInIconGlyph } from "../page/PageIcon";
+import { parseNativeIconValue } from "../page/nativeIcons";
+import type { IconPickerAnchor } from "../page/AnchoredEmojiPicker";
+import { propertyNameButtonClass, PropertyTypeIcon } from "./PropertyTypeIcon";
+import { PropertyIconPicker, propertyIconPickerAnchor } from "./PropertyIconPicker";
+import { PropertyTypeSearchToggle } from "./PropertyTypeSearchToggle";
+import { menuIconButtonProps } from "./menuIconButton";
+import { useNewPropertyTypeRule } from "./newPropertyTypeRule";
+import { propertyTypeFound, propertyTypeLabel } from "./propertyTypes";
+import type { NewPropertySource } from "./tableAddPropertyModel";
+import { useEnglishAlsoRead } from "@/i18n/englishAlsoRead";
+import { fieldFocusOnOpen } from "@/lib/screenKind";
+import styles from "./PageLayoutAddMenu.module.css";
+import phoneStyles from "./PhonePageLayoutBuilder.module.css";
+import menuStyles from "./TablePropertyMenu.module.css";
+import sheetStyles from "./PageLayoutNewPropertySheet.module.css";
+
+/**
+ * A new property on a phone, Notion's "새 속성" sheet wherever one is made by
+ * name and type — a database page's "속성 추가" and a layout's title or
+ * property group's (seen 2026-12-05 and 2026-12-06 on the A90's Chrome at 411,
+ * in two tabs at different times each; the page's sheet over the whole screen
+ * as the layout's): the name's row starts with the boxed button that picks its
+ * icon, then "유형" with its 🔍 over the types, their marks bare. The name
+ * waits for a tap, no keyboard raised over the types, and none rises once an
+ * icon is picked either, the focus left where the card found it
+ * (PageIconPicker). A type picked makes the property named as typed, else for
+ * its type, with the icon picked; the ID type is dimmed where the database has
+ * one (useNewPropertyTypeRule).
+ */
+export function PhoneNewPropertySheet({ label, types, source, onCreate, onClose, data }: {
+  label: string;
+  /** The types offered, in Notion's order for where it opens. */
+  types: readonly PropertyType[];
+  /** The data source, whose ID property dims "ID" and Verification leaves it out. */
+  source?: NewPropertySource;
+  onCreate(type: PropertyType, name: string, icon?: string): void;
+  onClose(): void;
+  data: Record<`data-${string}`, string>;
+}) {
+  const { t } = useTranslation(["pageLayout", "tableView"]);
+  const [name, setName] = useState("");
+  const [icon, setIcon] = useState<string | null>(null);
+  const [iconAnchor, setIconAnchor] = useState<IconPickerAnchor | null>(null);
+  const [typeQuery, setTypeQuery] = useState<string | null>(null);
+  const { leftOut, idDimmed } = useNewPropertyTypeRule(source, Boolean(source));
+  // The types' English names (propertyTypeFound), asked for as a search is typed: it is drawn again as they come.
+  useEnglishAlsoRead(Boolean(typeQuery?.trim()));
+  const shown = types.filter((type) => !leftOut.includes(type) && (!typeQuery || propertyTypeFound(type, typeQuery)));
+  const chosenIcon = icon ? parseNativeIconValue(icon) : undefined;
+  return (
+    <PhoneSheet title={label} onClose={onClose} data={data}>
+      <PhoneSheetGroup>
+        <div className={`${phoneStyles.searchRow} ${sheetStyles.nameRow}`}>
+          <button type="button" className={`${menuStyles.headIcon} ${propertyNameButtonClass} ${sheetStyles.iconButton}`}
+            {...menuIconButtonProps(t("tableView:changePropertyIcon"), iconAnchor !== null)} data-new-property-icon-button
+            onClick={(event) => setIconAnchor(propertyIconPickerAnchor(event.currentTarget))}>
+            {chosenIcon ? <BuiltInIconGlyph icon={chosenIcon} size={18} /> : <PropertyTypeIcon type="rich_text" size="regular" />}
+          </button>
+          <input autoFocus={fieldFocusOnOpen()} className={phoneStyles.search} value={name} placeholder={t("propertyName")} aria-label={t("propertyName")}
+            onChange={(event) => setName(event.target.value)} data-layout-new-property-name />
+        </div>
+      </PhoneSheetGroup>
+      <PhoneSheetGroup label={(
+        <div className={styles.typeHeadPhone}>
+          <span>{t("propertyType")}</span>
+          <PropertyTypeSearchToggle label={t("searchTypes")} open={typeQuery !== null}
+            onClick={() => setTypeQuery((current) => current === null ? "" : null)} data={{ "data-layout-type-search-button": "" }} />
+        </div>
+      )}>
+        {typeQuery === null ? null : (
+          <label className={phoneStyles.searchRow}>
+            <Search size="page" aria-hidden="true" />
+            <input autoFocus={fieldFocusOnOpen()} className={phoneStyles.search} value={typeQuery} placeholder={t("searchingTypes")} aria-label={t("searchTypes")}
+              onChange={(event) => setTypeQuery(event.target.value)} data-layout-type-search />
+          </label>
+        )}
+        {shown.map((type) => {
+          const dimmed = idDimmed && type === "unique_id";
+          return (
+            <button key={type} type="button" className={`${phoneStyles.addRow} ${sheetStyles.typeRow}`} aria-disabled={dimmed || undefined}
+              onClick={() => { if (!dimmed) onCreate(type, name, icon ?? undefined); }} data-layout-add-type={type}>
+              <span className={sheetStyles.typeMark} aria-hidden="true"><PropertyTypeIcon type={type} size="regular" /></span>
+              <span className={phoneStyles.addText}><span>{propertyTypeLabel(type)}</span></span>
+            </button>
+          );
+        })}
+      </PhoneSheetGroup>
+      {shown.length === 0 ? <p className={phoneStyles.empty}>{t("noResults")}</p> : null}
+      {iconAnchor ? (
+        <PropertyIconPicker anchor={iconAnchor} marker="new-property-icon-picker" onClose={() => setIconAnchor(null)}
+          picker={{
+            label: t("tableView:changePropertyIcon"),
+            onPickBuiltInIcon: (picked) => { setIcon(picked); setIconAnchor(null); },
+            onRemove: () => { setIcon(null); setIconAnchor(null); },
+          }} />
+      ) : null}
+    </PhoneSheet>
+  );
+}

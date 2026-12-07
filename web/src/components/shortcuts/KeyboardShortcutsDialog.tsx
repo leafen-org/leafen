@@ -7,7 +7,7 @@ import { detectKeyboardShortcutPlatform, type KeyboardShortcutPlatform } from "@
 import { SHORTCUTS_HELP, shortcutsHelpCaps, type ShortcutsHelpSection, type ShortcutsHelpSectionId } from "@/lib/keyboardShortcutsHelp";
 import { Search, XCircleIcon } from "@/icons/leafen";
 import { keyCameLast } from "@/lib/lastPress";
-import { useOverlayLayer } from "@/lib/overlayLayer";
+import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { ShortcutsTabRow } from "./ShortcutsTabRow";
 import { useEnglishAlsoRead } from "@/i18n/englishAlsoRead";
 import styles from "./KeyboardShortcutsDialog.module.css";
@@ -199,7 +199,7 @@ export function KeyboardShortcutsDialog({
 
   return (
     <div className={styles.overlay} style={{ zIndex }} data-keyboard-shortcuts-overlay>
-      <button type="button" className={styles.backdrop} tabIndex={-1} aria-label={t("closeBackdrop")} onClick={close} />
+      <Backdrop className={styles.backdrop} onClick={close} />
       <div ref={dialogRef} className={styles.dialog} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} data-keyboard-shortcuts-dialog>
         <h1 id={titleId} className={styles.title}>{t("title")}</h1>
         <div className={styles.head}>

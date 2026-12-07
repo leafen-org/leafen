@@ -644,8 +644,8 @@ function GroupedBoardView({ snapshot, operations, readOnly = false }: { snapshot
         onGroupKeyDown={(groupId, direction) => void moveGroupByKeyboard(groupId, direction)} onGroupMenu={openGroupMenu}
         onMoveCardByKeyboard={(rowId, groupKey, index, direction,
           lane) => void moveCardByKeyboard(rowId, groupKey, index, direction, lane)}
-        onOpenRow={openRow} onOpenRowContextMenu={(rowId,
-          event) => operations.openRowContextMenu(rowId, event, selection.copyHere(event.currentTarget, rowId))}
+        onOpenRow={openRow} onOpenRowContextMenu={(rowId, event) => {
+          selection.menuChoose(event.currentTarget); operations.openRowContextMenu(rowId, event, selection.copyHere(event.currentTarget, rowId)); }}
         onOpenRowContextMenuFromElement={(rowId,
           element) => {
             selection.choose(cardLine(element) ?? rowId);

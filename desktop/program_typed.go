@@ -20,14 +20,25 @@ import (
 // Microsoft Store's app is typed by its alias, its name alone, from any
 // folder: Windows runs no program inside a package by its path.
 func typedProgram() string {
+	if program, err := os.Executable(); err == nil && runtime.GOOS == "windows" && !packagedApp() {
+		if here, err := os.Getwd(); err == nil && strings.EqualFold(filepath.Clean(here), filepath.Dir(program)) {
+			return `.\` + desktopProgram
+		}
+	}
+	return typedProgramAnywhere()
+}
+
+// typedProgramAnywhere is the app's program as a terminal in any folder
+// types it: what the app's own server tells an agent on this computer, whose
+// terminal is in a folder of its own (2026-12-06: the window's server gave
+// agents `leafen connect` and `leafen mcp secret`, which no terminal on a
+// Mac or Windows finds) — typedProgram without its own folder's shortcut.
+func typedProgramAnywhere() string {
 	program, err := os.Executable()
 	if err != nil || runtime.GOOS == "windows" && packagedApp() {
 		return desktopProgram
 	}
 	if runtime.GOOS == "windows" {
-		if here, err := os.Getwd(); err == nil && strings.EqualFold(filepath.Clean(here), filepath.Dir(program)) {
-			return `.\` + desktopProgram
-		}
 		program = strings.TrimSuffix(program, filepath.Ext(program))
 		if commandline.PowerShellPlainPath(program) {
 			return program

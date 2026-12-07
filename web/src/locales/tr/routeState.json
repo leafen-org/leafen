@@ -16,6 +16,7 @@
   "noAccessAccount": "<name>{{account}}</name> olarak giriş yapıldı",
   "noAccessAddAccount": "Hesap ekle",
   "requestAccess": "Erişim iste",
+  "noAccessInviteHint": "Konuk davet bağlantısından mı geldiniz? Bağlantı yalnızca bütün olarak açılır: tamamını, “#invitation=” ile başlayan kısım dahil açın veya bağlantıyı yeniden isteyin.",
   "accessRequestSentTitle": "İstek gönderildi!",
   "accessRequestSentBody": "Erişim isteğiniz onaylandığında bildirim alırsınız.",
   "noAccessBackToContent": "İçeriğime dön",

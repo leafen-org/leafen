@@ -81,6 +81,23 @@ export function printedFieldHtml(spans: TextSpan[]) {
  */
 export const liveCellField = liveField;
 
+/** Words a thread was left on under a press, and every thread on them, innermost last. */
+export function pressedCommentMark(target: EventTarget | null): { ids: string[]; mark: HTMLElement } | null {
+  const mark = target instanceof Element ? target.closest<HTMLElement>("[data-comment-id]") : null;
+  const ids = mark?.dataset.commentId?.split(" ").filter(Boolean) ?? [];
+  return mark && ids.length ? { ids, mark } : null;
+}
+
+/** The same under a point in `root`, where the words take no press themselves (a cell only showing its value). */
+export function commentMarkAt(root: Element, x: number, y: number): { ids: string[]; mark: HTMLElement } | null {
+  let under: HTMLElement | null = null;
+  // In the page's order a mark inside another comes after it: the last under the point is the innermost.
+  for (const mark of root.querySelectorAll<HTMLElement>("[data-comment-id]")) {
+    if ([...mark.getClientRects()].some((box) => x >= box.left && x <= box.right && y >= box.top && y <= box.bottom)) under = mark;
+  }
+  return under ? pressedCommentMark(under) : null;
+}
+
 /** A table's title or text value as its words, until it is edited (above). */
 export function RichTextCellShown(props: {
   spans: readonly TextSpan[] | undefined;
@@ -155,6 +172,8 @@ export function RichTextCellShown(props: {
       onPointerDownCapture={(event) => {
         hoverWake.current?.();
         hoverWake.current = null;
+        // A press on its marked words wakes it alone, as any press does: the
+        // thread opens at a press in its woken editor (RichTextCellEditor).
         pressed.current = event.button === 0;
       }}
       onFocus={(event) => {

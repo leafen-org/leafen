@@ -3,6 +3,7 @@
   "pageWallTitle": "Ci sei quasi!",
   "pageWall": "Accedi per visualizzare questa pagina in <name>{{workspace}}</name>",
   "pageWallShareHint": "Se qualcuno ha condiviso questa pagina sul web, chiedigli il link che ha ricevuto da «Copia link» nella finestra di condivisione.",
+  "pageWallInviteHint": "Un link di invito per ospiti si apre solo per intero, con la sua parte da “#invitation=” in poi.",
   "providerNotReady": "Quel provider di accesso social non è pronto",
   "signupRestricted": "La registrazione su questo server è chiusa per la politica dell'amministratore. Per ricevere un invito, chiedi a un amministratore o a chi ti ha parlato di questo server.",
   "signupClosedWhoMay": "La registrazione su questo server è chiusa: solo un indirizzo invitato o un indirizzo aziendale consentito può creare un account. Per ricevere un invito, chiedi all'amministratore.",
@@ -26,7 +27,8 @@
   "nameInvitationExpired": "Sono passati i 7 giorni di validità di questo invito. Chiedi un nuovo invito a chi ti ha invitato.",
   "nameInvitationUnknown": "Impossibile trovare questo invito. Verifica di aver copiato il link per intero o chiedi un nuovo invito a chi ti ha invitato.",
   "inviteLinkOff": "Questo link di invito è stato disattivato. Chiedi un nuovo link a chi te l'ha inviato.",
-  "inviteLinkUnknown": "Impossibile trovare questo link di invito. Potrebbe essere stato sostituito da uno nuovo: chiedi il link attuale a chi te l'ha inviato.",
+  "inviteLinkUnknown": "Impossibile trovare questo link di invito. Controlla di aver copiato il link per intero. Potrebbe anche essere stato sostituito da uno nuovo: chiedi a chi te l'ha inviato il link attuale.",
+  "inviteLinkCut": "Questo indirizzo è un link di invito a cui manca la parte dopo “#”. Un link di invito si apre solo per intero: apri il link completo che hai ricevuto oppure chiedi a chi te l'ha inviato di inviartelo di nuovo.",
   "invitationWorkspaceDeleted": "Lo spazio di lavoro di questo invito è stato eliminato.",
   "invitationMemberAddsStopped": "Al momento questo server non consente agli spazi di lavoro di aggiungere membri, quindi questo invito non può essere utilizzato. Rivolgiti all'amministratore del server.",
   "sessionEnded": "Il tuo accesso è scaduto o è stato terminato. Accedi di nuovo per tornare a dove eri.",
@@ -146,7 +148,7 @@
     "agentIntro": "<client>{{client}}</client> chiede di connettersi a Leafen come te",
     "access": "Negli spazi di lavoro selezionati può fare tutto ciò che puoi fare tu, come te: leggere, modificare e, se sei un amministratore, gestire. Gli spazi di lavoro che non selezioni restano nascosti.",
     "agentAccess": "Agisce come te, con tutto ciò che puoi fare in Leafen, in tutti i tuoi spazi di lavoro — leggere, modificare e, se sei un amministratore, gestire — e il tuo nome resta su ciò che cambia. Puoi disconnetterlo in qualsiasi momento nelle impostazioni di Leafen.",
-    "agentAccessGuest": "Lavora come te, che qui sei un ospite: solo sulle pagine condivise con te, legge e modifica per quanto ti è consentito e ciò che cambia porta il tuo nome. Per disconnetterlo, chiedi all'agente di farlo.",
+    "agentAccessGuest": "Funziona come te, che qui sei ospite: solo sulle pagine condivise con te, leggendo e modificando per quanto ti è consentito, con il tuo nome su ciò che cambia. Puoi disconnetterlo in qualsiasi momento nelle impostazioni di Leafen.",
     "agentRefusedGuest": "Qui sei un ospite e l'organizzazione che ha condiviso le pagine con te ha disattivato gli agenti degli ospiti, quindi un tuo agente non può connettersi. Un amministratore di quell'organizzazione può riattivarli.",
     "workspacesLegend": "Spazi di lavoro da collegare",
     "moreWorkspaces": "Mostra altri spazi di lavoro",
@@ -415,6 +417,8 @@
   "setupRestorePlaceUnreadable": "Impossibile leggere quella posizione. Controlla l'indirizzo o il percorso e i dettagli di accesso.",
   "setupRestorePlaceInvalid": "Indica il luogo in cui si trovano i backup. Per una cartella, indica il percorso completo.",
   "setupRestoreUnavailable": "Impossibile aprire questo backup o il suo contenuto non corrisponde all'elenco.",
+  "setupRestorePrimarySending": "Impossibile subentrare: il vecchio server che scrive questa replica le sta ancora inviando modifiche. Dopo il subentro, quel server non salverà più modifiche. Arrestalo prima e riprova, oppure scegli “Subentra comunque”.",
+  "setupRestoreTakeOverAnyway": "Subentra comunque",
   "setupRestoreEarlierLeafen": "Quel backup proviene da una versione precedente di Leafen, che questa versione non apre. Inizia da zero qui, poi sposta gli spazi di lavoro uno alla volta: crea qui un nuovo spazio di lavoro e avvialo con “Sposta da un altro server”, poi incolla il suo codice nelle impostazioni dello spazio di lavoro del Leafen precedente, sotto Sposta questo spazio di lavoro.",
   "setupRestoreNewerLeafen": "Quel backup proviene da una versione di Leafen più recente di questa. Installa quella versione o una successiva, poi ripristinalo.",
   "setupRestoreAgentOpen": "Lascia fare a un agente",
@@ -508,5 +512,15 @@
   "twoStepConfirmCta": "Conferma e continua",
   "twoStepRecoveryTitle": "Conserva questi codici di recupero",
   "twoStepRecoveryBody": "Se perdi l'app di autenticazione, ogni codice ti fa accedere una volta al posto del codice dell'app. Conservali in un posto diverso da questo dispositivo.",
-  "twoStepContinue": "Continua"
+  "twoStepContinue": "Continua",
+  "providerChoice": {
+    "title": "Un account ha questo indirizzo",
+    "body": "Un account su questo server ha {{email}}, ma non è ancora stato verificato che l'indirizzo sia il suo.",
+    "account": "Accedi a quell'account",
+    "accountHelp": "Se è il tuo, accedi una volta con il suo codice, la password o la passkey. Il metodo che hai appena usato viene collegato a quell'account e gli altri suoi dispositivi restano connessi.",
+    "newAccount": "Crea un nuovo account",
+    "newAccountHelp": "L'altro account resta com'è; solo questo indirizzo passa al nuovo.",
+    "signInNotice": "Accedi all'account con {{email}}. Una volta effettuato l'accesso, il metodo che hai appena usato verrà collegato a quell'account.",
+    "otherAccount": "Hai effettuato l'accesso a un account diverso. Accedi all'account con {{email}} oppure crea un nuovo account."
+  }
 }

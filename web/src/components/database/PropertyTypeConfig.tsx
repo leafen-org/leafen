@@ -61,6 +61,7 @@ export function PropertyTypeConfig({
   prop,
   snapshot,
   cellForm = false,
+  viewsNote = true,
 }: {
   context: PropertyTypeConfigContext;
   onClose?: () => void;
@@ -68,6 +69,8 @@ export function PropertyTypeConfig({
   snapshot: PropertyTypeConfigSnapshot;
   /** Opened from an empty cell: a rollup's small form rather than its rows. */
   cellForm?: boolean;
+  /** A number display's note that every view showing the property follows; a page layout's settings have none. */
+  viewsNote?: boolean;
 }) {
   const pageNames = usePageNames();
   const { t } = useTranslation(["propertyTypeConfig", "propertyCell", "common"]);
@@ -272,7 +275,7 @@ export function PropertyTypeConfig({
   }
 
   if (prop.type === "number") {
-    return <NumberPropertyConfig prop={prop} onConfig={(config) => updateProperty(prop.id, { config })} />;
+    return <NumberPropertyConfig prop={prop} viewsNote={viewsNote} onConfig={(config) => updateProperty(prop.id, { config })} />;
   }
 
   if (prop.type === "person") {
@@ -404,7 +407,7 @@ export function PropertyTypeConfig({
           </>
         )}
         {rollupNumbers && (
-          <NumberPropertyConfig prop={prop} onConfig={(config) => updateProperty(prop.id, { config })}
+          <NumberPropertyConfig prop={prop} viewsNote={viewsNote} onConfig={(config) => updateProperty(prop.id, { config })}
             shows={rollupNumbers === "format" ? "all" : PERCENT_ROLLUPS.has(selectedRollupFunction) || rollupStatusGroup ? "percent display" : "display"} />
         )}
       </div>
@@ -445,7 +448,7 @@ export function PropertyTypeConfig({
           />
         ) : null}
       </div>
-      {numberSettings ? <NumberPropertyConfig prop={prop} shows={numberSettings}
+      {numberSettings ? <NumberPropertyConfig prop={prop} shows={numberSettings} viewsNote={viewsNote}
         onConfig={(config) => updateProperty(prop.id, { config })} /> : null}
       </>
     );

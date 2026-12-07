@@ -19,6 +19,7 @@ import { isActiveServerOrigin, serverUrl } from "@/lib/serverOrigin";
 import styles from "./AppFileOpener.module.css";
 import { DocumentPreviewFailedCard } from "./DocumentPreviewFailedCard";
 import { DocumentSheetTabs, useDocumentSheets } from "./DocumentSheetTabs";
+import { ownWords } from "@/lib/textDirection";
 
 // Leafen's own preview of a Word, Excel or PowerPoint file (and an uploaded
 // HTML file's embed, in its frame with no origin), as Notion's file
@@ -135,7 +136,7 @@ function DocumentPreview({ file, onClose }: { file: DocumentPreviewFile; onClose
         <header className={styles.header}>
           {/* Notion's preview head names nothing (2026-11-06); the window's label does, and an Office file's name starts it.
               A plain-table sheet's tabs start it, after the name (2026-11-15). */}
-          {office ? <span className={styles.fileName} title={file.name} data-document-preview-name>{file.name}</span> : null}
+          {office ? <span className={styles.fileName} title={file.name} data-document-preview-name {...ownWords()}>{file.name}</span> : null}
           <DocumentSheetTabs names={sheets.names} at={sheets.at} onPick={sheets.pick} label={t("file.previewSheets")} />
           {/* User HTML is marked wherever it is drawn, as its embed's head. */}
           {file.kind === "html" ? <span className={styles.htmlMark} title={t("htmlEmbed.markHint")}>{t("htmlEmbed.mark")}</span> : null}

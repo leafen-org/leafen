@@ -2,7 +2,8 @@ import { useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Pencil, X } from "@/icons/leafen";
-import { useOverlayLayer } from "@/lib/overlayLayer";
+import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
+import { fieldFocusOnOpen } from "@/lib/screenKind";
 import styles from "./MyTaskPersonalDatabaseDialog.module.css";
 import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
 
@@ -22,7 +23,7 @@ export function MyTaskPersonalDatabaseDialog({ userName, onCreate, onClose }: { 
   const { zIndex } = useOverlayLayer(true, { kind: "dialog", ref: dialogRef, modalOwned: () => [overlayRef.current], onEscape: onClose });
   return createPortal(
     <div ref={overlayRef} className={styles.overlay} style={{ zIndex }} data-my-task-personal-database>
-      <div className={styles.backdrop} onClick={onClose} />
+      <Backdrop className={styles.backdrop} onClick={onClose} />
       <form ref={dialogRef} className={styles.dialog} role="dialog" aria-modal="true" aria-labelledby={titleId} onSubmit={(event) => {
         event.preventDefault();
         if (busy || !name.trim()) return;
@@ -33,7 +34,7 @@ export function MyTaskPersonalDatabaseDialog({ userName, onCreate, onClose }: { 
         <button type="button" className={styles.close} aria-label={t("close")} onClick={onClose}><X size="small" aria-hidden="true" /></button>
         <Pencil size="large" className={styles.art} aria-hidden="true" />
         <h2 id={titleId} className={styles.title}>{t("namePersonalDatabase")}</h2>
-        <input className={styles.field} autoFocus value={name} placeholder={userName ? t("personalDatabasePlaceholder", { name: userName }) : undefined} aria-labelledby={titleId}
+        <input className={styles.field} autoFocus={fieldFocusOnOpen()} value={name} placeholder={userName ? t("personalDatabasePlaceholder", { name: userName }) : undefined} aria-labelledby={titleId}
           onChange={(event) => setName(event.target.value)} data-my-task-personal-name />
         {failed ? <p className={styles.error} role="alert">{failed}</p> : null}
         <button type="submit" className={styles.create} data-my-task-personal-create>{t("createDatabase")}</button>

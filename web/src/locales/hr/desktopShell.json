@@ -77,8 +77,11 @@
   },
   "update": {
     "noConnection": "Nije moguće doći do poslužitelja za ažuriranja. Provjerite internetsku vezu pa pokušajte ponovno malo kasnije.",
+    "checkFailed": "Nije moguće provjeriti ima li nove verzije. Poslužitelj za ažuriranje nije poslao odgovor koji ova aplikacija može koristiti. Pokušajte ponovno malo kasnije.",
     "latest": "Ova kopija programa Leafen je najnovija verzija.",
     "downloading": "Novija verzija programa Leafen preuzima se u pozadini. Kad bude spremna, izbornik aplikacije nudi ponovno pokretanje u novoj verziji.",
+    "moveToApplications": "Leafen pokrenut s disk slike ili iz mjesta preuzimanja ne može se sam ažurirati. Premjestite ga u mapu Aplikacije i ponovno ga otvorite.",
+    "folderLocked": "Ovaj korisnik ne može promijeniti mapu u kojoj se Leafen nalazi pa se aplikacija ne može sama ažurirati. Preuzmite novu verziju i njome zamijenite Leafen u mapi Aplikacije.",
     "available": "Dostupna je nova verzija programa Leafen. Ažurirajte je iz Microsoft Storea ili preuzmite novu zip datoteku.",
     "openDownloadPage": "Otvoriti stranicu za preuzimanje?"
   },
@@ -96,6 +99,7 @@
   },
   "tabs": {
     "newTab": "Novi tab",
+    "newTabTip": "Nova kartica",
     "back": "Natrag",
     "forward": "Naprijed",
     "openSidebar": "Otvori bočnu traku",

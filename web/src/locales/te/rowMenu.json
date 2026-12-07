@@ -129,8 +129,12 @@
     "repliesAndMentions": "ప్రత్యుత్తరాలు మరియు @మెన్షన్లు",
     "allUpdates": "అన్ని నవీకరణలు",
     "shortAll": "వ్యాఖ్యలు",
+    "shortAllUpdates": "అన్నీ",
     "shortMentions": "మెన్షన్లు",
     "allUpdatesHint": "అన్ని వ్యాఖ్యలు మరియు ప్రాపర్టీ మార్పులు",
+    "importantUpdates": "ముఖ్యమైన అప్‌డేట్‌లు",
+    "shortImportant": "ముఖ్యమైనవి",
+    "importantUpdatesHint": "అన్ని వ్యాఖ్యలు, అలాగే స్థితి, కేటాయించిన వ్యక్తి లేదా గడువు తేదీలోని మార్పులు",
     "loadFailed": "లోడ్ కాలేదు"
   },
   "moveConfirm": {

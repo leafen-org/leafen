@@ -34,6 +34,7 @@ import { requestSourceFirstView } from "@/lib/viewTabRequests";
 import { useHoverTip } from "../IconTipButton";
 import { viewLimitRefusal } from "./databaseViewLimit";
 import { EXISTING_COUNTED, existingSourcesShown, useSourceListLimit } from "./linkableSources";
+import { ownWords } from "@/lib/textDirection";
 
 // Manage data sources lists the sources a database owns, each of which can
 // move to a page or another database or to trash, and the sources it links
@@ -98,7 +99,7 @@ function CandidateSearch({
             data-data-source-candidate={result.candidate.dataSourceId}
             onClick={() => choose(result.candidate)}>
             <DataSourceMark source={result.candidate} />
-            <span>{result.title}</span>
+            <span {...ownWords()}>{result.title}</span>
             <small>{result.detail}</small>
             <span />
           </button>
@@ -364,7 +365,7 @@ export function DatabaseDataSourcesPanel({
       {notice && <p className={styles.notice} role="status">{notice}</p>}
       {refusalTip.tip}
       {menuFor ? <SidebarActionMenu button={menuButton} label={labels.dataSourceOptions(titleOf(menuFor))} width={200}
-        rows={sourceMenu(menuFor)} backdropLabel={t("common:actions.close")} close={() => setMenuFor(null)} /> : null}
+        rows={sourceMenu(menuFor)} close={() => setMenuFor(null)} /> : null}
       {moving && surface.session ? <BlockMoveToDialog blockId={surface.databaseId} sourcePageId={surface.pageId}
         workspaceId={surface.workspaceId} pages={pages ? [...pages] : []} session={surface.session} sourcePage="always" databases
         // The database it is in is no choice, nor a full-page one's own page (Notion's suggestions leave it out, seen 2026-11-11).

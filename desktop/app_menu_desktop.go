@@ -4,6 +4,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"os/exec"
 	"runtime"
 
@@ -86,14 +87,21 @@ func updateLine() (string, int) {
 }
 
 // checkForUpdates looks for a newer version now and says what it found, as
-// Notion's app says it for its own: the latest or the list out of reach
-// here, a newer version by its system (updateFound).
+// Notion's app says it for its own: the latest here, a newer version by its
+// system (updateFound), or that it couldn't tell. A list out of reach asks
+// for the connection to be looked at; a list that came and didn't hold — an
+// answer other than the list, a signature or a form that doesn't hold —
+// says only that this answer can't be used: the connection was fine, and
+// pointing at it sent the person the wrong way (the Windows VM, 2026-12-06).
 func (background *Background) checkForUpdates(words shellWords) {
 	current := app.ReleaseVersion()
 	release, err := runningUpdater.checkNow(context.Background())
+	var unreachable updateUnreachable
 	switch {
-	case err != nil:
+	case errors.As(err, &unreachable):
 		background.showUpdateResult(words.say("update.noConnection"), err.Error())
+	case err != nil:
+		background.showUpdateResult(words.say("update.checkFailed"), err.Error())
 	case release != nil:
 		background.updateFound(words, current, release)
 	default:

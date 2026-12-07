@@ -42,6 +42,11 @@
     },
     "quoteSize": "اقتباس کا سائز",
     "quoteLarge": "بڑا",
+    "clickEffect": "کلک کا اثر",
+    "clickEffects": {
+      "confetti": "کنفیٹی",
+      "none": "کوئی نہیں"
+    },
     "turnIntoPage": "صفحے میں تبدیل کریں",
     "turnIntoInline": "ان لائن ڈیٹا بیس میں تبدیل کریں",
     "turnIntoDatabase": "ڈیٹا بیس میں تبدیل کریں",

@@ -8,14 +8,14 @@ import { accessRequestErrorCodes, type PageGuestLink, type PageGuestLinkInput } 
 import { X } from "@/icons/leafen";
 import { useCopyNotice } from "@/lib/copyNotice";
 import { LeafenApiError } from "@/apiTransport";
-import { activeDateLocale } from "@/lib/i18n";
+import { activeDateLocale, shortTimeFields } from "@/lib/i18n";
 import { isPageBusyRefusal } from "@/lib/pageBusy";
 import { usePageNames } from "@/lib/pageNames";
 import { untitledPageDisplayTitle } from "@/lib/pageTitle";
 import { serverUrl } from "@/lib/serverOrigin";
 import { userErrorText } from "@/lib/settingsErrors";
 import type { Session } from "@/types";
-import { sharePermissionLabel } from "./TopBarSharePermissionPicker";
+import { inviteStartRole, sharePermissionLabel } from "./TopBarSharePermissionPicker";
 import own from "./TopBarShareGuestLinks.module.css";
 import { errorField } from "@/lib/errorField";
 
@@ -52,7 +52,8 @@ function GuestLinks({ session, workspaceId, pageId, disabled, guestsAllowed, sta
   const body = useRef<HTMLDivElement>(null);
   useEffect(() => { if (startMaking) body.current?.scrollIntoView({ block: "nearest" }); }, [startMaking]);
   const [chosen, setChosen] = useState<string[]>([pageId]);
-  const [role, setRole] = useState<Role>("edit");
+  // A new link starts at read and for one person, as an invite does (inviteStartRole): anything wider is picked.
+  const [role, setRole] = useState<Role>(inviteStartRole);
   const [days, setDays] = useState<number>(7);
   const [once, setOnce] = useState(true);
   const [picking, setPicking] = useState(false);
@@ -130,7 +131,7 @@ function GuestLinks({ session, workspaceId, pageId, disabled, guestsAllowed, sta
       if (gone) void load();
     }
   }
-  const until = (at: number) => new Intl.DateTimeFormat(activeDateLocale(), { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).format(new Date(at));
+  const until = (at: number) => new Intl.DateTimeFormat(activeDateLocale(), { month: "short", day: "numeric", ...shortTimeFields() }).format(new Date(at));
   if (!guestsAllowed) return <p className={own.note} data-share-guest-links-off>{t("guestsTurnedOff")}</p>;
   return <div ref={body} className={own.body} data-share-guest-links>
     <p className={own.note}>{t("guestLinksNote")}</p>

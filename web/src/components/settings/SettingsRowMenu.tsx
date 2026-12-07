@@ -1,5 +1,4 @@
 import { useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
 
 import { SidebarActionMenu, type SidebarMenuRow } from "@/components/sidebar/SidebarActionMenu";
 import { DotsHorizontal } from "@/icons/leafen";
@@ -14,7 +13,6 @@ import groupStyles from "./WorkspaceGroups.module.css";
 export function SettingsRowMenu({ label, rows, width = 220, data, disabled = false }: {
   label: string; rows: SidebarMenuRow[]; width?: number; data?: Record<string, string>; disabled?: boolean;
 }) {
-  const { t } = useTranslation("common");
   const button = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   if (!rows.length) return null;
@@ -28,8 +26,7 @@ export function SettingsRowMenu({ label, rows, width = 220, data, disabled = fal
         <DotsHorizontal size="regular" aria-hidden="true" />
       </button>
       {open && !disabled ? (
-        <SidebarActionMenu button={button} rows={closing} width={width} label={label}
-          backdropLabel={t("actions.close")} close={() => setOpen(false)} />
+        <SidebarActionMenu button={button} rows={closing} width={width} label={label} close={() => setOpen(false)} />
       ) : null}
     </>
   );

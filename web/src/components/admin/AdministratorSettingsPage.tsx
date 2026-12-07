@@ -7,6 +7,7 @@ import { AdministratorServerIdentity } from "./AdministratorServerIdentity";
 import { AdministratorServerUsage } from "./AdministratorServerUsage";
 import { BackupOffLine } from "./BackupOffLine";
 import { AdministratorServerBuild } from "./AdministratorServerBuild";
+import { AdministratorCommercialLicense } from "./AdministratorCommercialLicense";
 import { SettingSwitch } from "./AdministratorSettingRows";
 import { useTranslation } from "react-i18next";
 import { api } from "../../api";
@@ -255,6 +256,7 @@ export function AdministratorSettingsContent({
           <AdministratorServerIdentity serverId={settings.serverId} name={draft.serverName ?? ""} alias={settings.serverAlias} busy={busy}
             onNameChange={(serverName) => setDraft((current) => ({ ...current, serverName }))} />
           <AdministratorServerUsage key={session.user.id} session={session} />
+          <AdministratorCommercialLicense key={`license-${session.user.id}`} session={session} />
         </>) : section === "updates" ? (<>
           <AdministratorUpdateSettings
             status={settings.updates}

@@ -34,6 +34,8 @@ var userKeyAdminRules = slices.Concat(
 		"POST /admin/backups/schedule/suggestion/dismiss",
 		"DELETE /admin/backups/standby", "PUT /admin/backups/standby/auto", "POST /admin/backups/standby/code",
 		"DELETE /admin/backups/standby/join",
+		// The commercial license file, put in or taken out, and its number checked.
+		"PUT /admin/commercial-license", "DELETE /admin/commercial-license", "POST /admin/commercial-license/check",
 		// The server's address, proxy and request log, and a server moving here.
 		"PUT /admin/network-proxy", "PUT /admin/outward-connections", "PUT /admin/request-log",
 		"DELETE /admin/server-move/in",

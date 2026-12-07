@@ -11,7 +11,7 @@ import { pushRoute } from "@/lib/router";
 import { archivesPages, useWorkspaceGuest } from "@/lib/pageReaderChrome";
 import { useOptionalProductToast, type useProductToast } from "@/lib/productToast";
 import { BlockMoveToDialog } from "./editor/BlockMoveToDialog";
-import { useInlineDatabaseAlone, type InlineDatabaseAlone } from "./editor/inlineDatabaseAlone";
+import { useInlineDatabaseAlone, useInlineDatabaseHistory, type InlineDatabaseAlone } from "./editor/inlineDatabaseAlone";
 import { type MovePopoverAnchor, movePopoverAnchorOf } from "./movePopoverPlacement";
 import { moveRefusalWords } from "@/lib/moveRefusalWords";
 
@@ -83,12 +83,14 @@ export function useRowMenuDatabaseBlock({ blockId, canEdit, menuRef, onClose, no
   notify: Notify;
 }) {
   const { t } = useTranslation(["rowMenu", "pageArchive", "blockItem"]);
-  const alone = useInlineDatabaseAlone(blockId);
+  const alone = useInlineDatabaseAlone(blockId), history = useInlineDatabaseHistory(blockId);
   const imports = useProductPagesSelect((pages) => Boolean(pages?.openImport)), pagesNow = useProductPagesNow();
   const [moveAnchor, setMoveAnchor] = useState<MovePopoverAnchor | null | undefined>(undefined);
   // A guest archives no database (archivesPages), on a phone's sheet as in the menu.
   const archives = archivesPages(useWorkspaceGuest(alone?.workspaceId));
-  if (!alone || !canEdit) return null;
+  // One shared alone with its reader to edit, the page around it not theirs, opens its own history alone.
+  if (!alone) return history && canEdit ? { lockedForMe: false, moving: false, title: history.title, groups: undefined, phone: undefined, history, dialog: null } : null;
+  if (!canEdit) return null;
   const duplicate = (withoutContent: boolean) => {
     onClose();
     void alone.duplicate(withoutContent).then((copy) => {
@@ -116,22 +118,30 @@ export function useRowMenuDatabaseBlock({ blockId, canEdit, menuRef, onClose, no
     onClose();
     pagesNow()?.openImport?.({ pageId: alone.pageId, title: alone.title, format: "csv", mergeIntoPage: true, mergeDataSourceId: alone.dataSourceId });
   } : undefined;
+  // Shared with its reader alone to edit, it is changed in itself: no copy beside it, no archive, and its move and trash
+  // dimmed, as Notion's; to edit its content alone, no lock, move, merge, layout or trash either (seen 2026-12-06, a
+  // guest given edit and one given content edit on databases of a page closed to them, two tabs at different times).
+  const { holder, contentOnly } = alone, shaped = !contentOnly;
+  const archiveRow = holder && !alone.views ? archive : undefined;
   return {
     lockedForMe: alone.locked,
     moving: moveAnchor !== undefined,
+    title: alone.title,
     /** What the menu's rows do to the database in place of its page. */
     groups: {
-      lockKind: alone.views ? "views" as const : "database" as const, locked: alone.locked, onLock,
-      onDuplicate: () => duplicate(false), onDuplicateWithoutContent: alone.views ? undefined : () => duplicate(true),
-      onDuplicateToPrivate: undefined, onMove: onMove ?? (() => {}), onTrash: trash, onMergeCSV,
-      archiveState: alone.archived ? "archived" as const : "active" as const, onArchive: alone.views ? undefined : archive,
+      lockKind: alone.views ? "views" as const : "database" as const, locked: alone.locked, onLock: shaped ? onLock : undefined,
+      onDuplicate: holder ? () => duplicate(false) : undefined, onDuplicateWithoutContent: holder && !alone.views ? () => duplicate(true) : undefined,
+      onDuplicateToPrivate: undefined, onMove: !shaped ? undefined : holder ? onMove ?? (() => {}) : () => {}, onTrash: shaped ? trash : undefined, onMergeCSV: shaped ? onMergeCSV : undefined,
+      archiveState: alone.archived ? "archived" as const : "active" as const, onArchive: archiveRow,
+      ...(holder ? {} : { canMove: false, trashDimmed: true, onReadLog: undefined, ...(shaped ? {} : { onCustomizeLayout: undefined }) }),
     },
     /** The same on a phone's sheet. */
     phone: {
-      onDuplicate: () => duplicate(false), onDuplicateWithoutContent: alone.views ? undefined : () => duplicate(true), onDuplicateToPrivate: undefined,
-      move: onMove ? { onPress: onMove } : undefined, onTrash: trash,
-      lock: { on: alone.locked, label: lockLabel, onToggle: onLock },
-      archive: alone.views || alone.locked || !archives ? undefined : { label: t(alone.archived ? "rowMenu:actions.unarchive" : "rowMenu:actions.archive"), onToggle: archive },
+      onDuplicate: holder ? () => duplicate(false) : undefined, onDuplicateWithoutContent: holder && !alone.views ? () => duplicate(true) : undefined, onDuplicateToPrivate: undefined,
+      move: !shaped ? undefined : holder ? onMove && { onPress: onMove } : { onPress: () => {} }, onTrash: shaped ? trash : undefined,
+      lock: shaped ? { on: alone.locked, label: lockLabel, onToggle: onLock } : undefined,
+      archive: !archiveRow || alone.locked || !archives ? undefined : { label: t(alone.archived ? "rowMenu:actions.unarchive" : "rowMenu:actions.archive"), onToggle: archive },
+      ...(holder ? {} : { moveDisabled: true, trashDisabled: true, onReadLog: undefined, ...(shaped ? {} : { onCustomizeLayout: undefined }) }),
     },
     /** Its own version history, which "버전 기록" opens in place of its page's. */
     history: { pageId: alone.pageId, workspaceId: alone.workspaceId, blockId: alone.blockId, sourceId: alone.dataSourceId, title: alone.title },

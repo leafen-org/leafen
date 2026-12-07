@@ -18,7 +18,7 @@ import { errorField } from "@/lib/errorField";
 // The desktop app's "This computer" settings, beside its server accounts:
 // keeping on behind its last window once it is closed (Notion's app's
 // "백그라운드에서 계속 실행", its Windows tray's 시작 설정), opening at login,
-// keeping the computer awake while it serves (allowed at install), and the
+// keeping the computer awake while it serves (on until turned off), and the
 // command search, as Notion's app's "명령어 검색 사용", its key ("명령어 검색
 // 단축키") and on a Mac "메뉴 모음에 Notion 표시". Only in the desktop app. A
 // switch turns as it is pressed and the app is told behind it; one it

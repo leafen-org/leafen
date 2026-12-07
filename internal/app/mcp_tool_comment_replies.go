@@ -59,14 +59,16 @@ func authorizeMCPReplyTarget(
 // characters alone is told to give the whole ID: told only there was no
 // such comment "that you can reach here", under a refusal of reach, an
 // agent that sent a comment's first eight characters took it for a
-// permission it lacked (2026-12-03). One it can't reach is still answered
-// as one that isn't there.
+// permission it lacked (2026-12-03). A whole ID that names none is answered
+// under the comment's not-found code, as every ID a tool finds nothing by
+// is (mcpFoundNone); one it can't reach is still answered as one that isn't
+// there.
 func mcpReplyTargetMissing(id, kind string) error {
 	if mcpIDCutShort(id) {
 		return mcpInvalid("%q is the start of a %s's ID, not all of it: give its whole ID, 36 characters with the dashes, "+
 			"as notion-get-comments lists it", id, kind)
 	}
-	return mcpDenied("There's no %s with ID: %s that you can reach here; check that you can open it and that this is its workspace: notion-get-comments lists a page's discussions.", kind, id)
+	return mcpFoundNone(errorCodeCommentNotFound, "There's no %s with ID: %s that you can reach here; check that you can open it and that this is its workspace: notion-get-comments lists a page's discussions.", kind, id)
 }
 
 // mcpIDCutShort says whether what was written is the start of an ID cut

@@ -8,7 +8,7 @@
   "keepRunningHelp": "Verberg Leafen in plaats van het af te sluiten wanneer je het laatste venster sluit, zodat Zoekopdracht en het delen met andere apparaten blijven werken.",
   "openAtLogin": "Openen bij inloggen",
   "openAtLoginHelp": "Terwijl deze computer zijn workspace met andere apparaten deelt, opent Leafen wanneer je inlogt.",
-  "openAtLoginApproval": "Sta Leafen toe in Systeeminstellingen → Algemeen → Inlogonderdelen.",
+  "openAtLoginApproval": "Geef Leafen toestemming in Systeeminstellingen → Algemeen → Inlogobjecten en -extensies.",
   "openAtLoginApprovalWindows": "Schakel Leafen in bij Instellingen → Apps → Opstarten.",
   "keepAwake": "Deze computer wakker houden tijdens het delen",
   "keepAwakeHelp": "De computer gaat niet in slaap terwijl hij zijn workspace met andere apparaten deelt. Het scherm wordt wel uitgeschakeld.",

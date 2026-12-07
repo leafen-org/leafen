@@ -92,11 +92,11 @@ export function copiesOnServer(graph: ContentGraph, blockIds: readonly string[])
   return editorSelectionRoots(graph, blockIds).some((block) => isPageBlock(block)) || editorSelectionOwnsDatabase(graph, blockIds);
 }
 
-/** Whether operations make, move, delete or bring back page blocks of a graph. */
+/** Whether operations make, move, delete or bring back page blocks of a graph (each block's children read once: asked of every block for each, 3,000 lines an Undo took back took 117 ms of its key at CPU ×2). */
 function operationsChangePages(graph: ContentGraph, operations: readonly GraphOperation[]) {
-  const byId = new Map(graph.blocks.map((block) => [block.id, block]));
-  const pageBelow = (id: string): boolean => isPageBlock(byId.get(id))
-    || graph.blocks.some((block) => block.parentId === id && pageBelow(block.id));
+  const byId = new Map(graph.blocks.map((block) => [block.id, block])), below = new Map<string, string[]>();
+  for (const block of graph.blocks) if (block.parentId) (below.get(block.parentId) ?? below.set(block.parentId, []).get(block.parentId)!).push(block.id);
+  const pageBelow = (id: string): boolean => isPageBlock(byId.get(id)) || (below.get(id) ?? []).some(pageBelow);
   return operations.some((operation) => {
     if (operation.kind === "upsertBlock") return isPageBlock(operation.block) || isPageBlock(byId.get(operation.block.id));
     if (operation.kind === "moveBlock") return isPageBlock(byId.get(operation.move.blockId));

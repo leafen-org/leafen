@@ -71,7 +71,18 @@
     },
     "chooseEachTime": "Fråga varje gång",
     "noColor": "ingen färg",
-    "colorChoicesLabel": "Färger för ikonen {{name}}"
+    "colorChoicesLabel": "Färger för ikonen {{name}}",
+    "groupsLabel": "Ikongrupper",
+    "groups": {
+      "people": "Personer",
+      "nature": "Djur och natur",
+      "food": "Mat och dryck",
+      "activity": "Aktivitet",
+      "travel": "Resor och platser",
+      "objects": "Objekt",
+      "shapes": "Pilar och former",
+      "symbols": "Symboler och kontroller"
+    }
   },
   "custom": {
     "uploadFailed": "Det gick inte att ladda upp bilden",
@@ -107,5 +118,8 @@
   },
   "pageIconCard": {
     "title": "Sidikon"
+  },
+  "propertyIconCard": {
+    "title": "Ikon"
   }
 }

@@ -120,6 +120,10 @@ func decideRowPageRole(
 	if principalID == "" || minimum <= pageAccessRoleNone {
 		return pageAuthorization{}, false, permissionDenied()
 	}
+	// One decision asks its questions once even in a write, as a page's
+	// (authorizePageAccessRoleWithOwnedCopy): whether its sharing is unlinked
+	// is asked by its own rule and again of its database's shares.
+	app = withAccessMemo(app)
 	if err := workspaceMoveFence(app, rowPage.GetString("workspace"), minimum); err != nil {
 		return pageAuthorization{}, false, err
 	}
@@ -148,6 +152,26 @@ func decideRowPageRole(
 	containerRole := pageAccessRoleNone
 	if err == nil {
 		containerRole = container.AccessRole
+	}
+	// Its database's own shares give its rows what they give it, above the
+	// page holding it (database_share_access.go).
+	if containerRole < pageAccessRoleFullAccess {
+		database, err := rowSharedDatabase(app, rowPage.Id, rowPage.GetString("data_source_id"), containerID)
+		if err != nil {
+			return pageAuthorization{}, false, err
+		}
+		if database.ContainerID != "" {
+			shared, err := authorizeInlineDatabase(app, principalID, containerID, database.ContainerID, pageAccessRoleView)
+			if err != nil && !isPermissionDenied(err) {
+				return pageAuthorization{}, false, err
+			}
+			if err == nil && shared.AccessRole > containerRole {
+				if containerRole == pageAccessRoleNone {
+					container.Workspace = shared.Workspace
+				}
+				containerRole = shared.AccessRole
+			}
+		}
 	}
 	grantRole := pageAccessRoleNone
 	workspace := container.Workspace

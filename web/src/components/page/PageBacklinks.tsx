@@ -6,8 +6,10 @@ import { useTranslation } from "react-i18next";
 import { useRouter } from "@/lib/router";
 import { parseStored, personValue, storePersonValue } from "@/lib/browserStorage";
 import {
+  BACKLINKS_PAGE_LIMIT,
   mergedBlocks,
   pageReferenceHits,
+  shownBacklinkCount,
   type BlocksResult,
   type PageReferenceHit,
 } from "@/lib/backlinks";
@@ -35,8 +37,6 @@ function backlinkHref(hit: PageReferenceHit) {
   if (sourceRow) return `${pageHref(sourceRow.containerPageId, new URLSearchParams({ p: hit.page.id, pm: "f" }))}${at}`;
   return `${pageHref(hit.page.id)}${at}`;
 }
-
-const BACKLINKS_PAGE_LIMIT = 50;
 
 // The count each page last showed on this browser, the latest 200: a page
 // opened again by its address shows it from its first paint, before its
@@ -288,10 +288,9 @@ export function PageBacklinks({
       { targetPageId: pageId },
     );
   }, [currentRemote.blocks, display, effectivePagesById, loadedSourcePages, localSourceBlocksByPage, pageId]);
-  // As in Notion, private sources show beside readable backlinks and
-  // nothing shows when every backlink is private.
-  const privateCount = backlinks.length > 0 ? currentRemote.privateSources : 0;
-  const backlinkCount = backlinks.length + privateCount;
+  // Private sources show beside readable backlinks, none when every one is private (shownBacklinkCount).
+  const backlinkCount = shownBacklinkCount(backlinks.length, currentRemote.privateSources);
+  const privateCount = backlinkCount - backlinks.length;
   // Notion's popover lists each source page once, opening the block of it
   // that links here last edited (seen 2026-10-29); the count is every link.
   const sources = useMemo(() => {

@@ -8,7 +8,7 @@
   "keepRunningHelp": "Sembunyikan Leafen alih-alih menutupnya saat Anda menutup jendela terakhirnya, sehingga Command Search dan layanan ke perangkat lain tetap berjalan.",
   "openAtLogin": "Buka saat login",
   "openAtLoginHelp": "Selama komputer ini melayani ruang kerjanya untuk perangkat lain, Leafen akan terbuka saat Anda login.",
-  "openAtLoginApproval": "Izinkan Leafen di Pengaturan Sistem → Umum → Item Login.",
+  "openAtLoginApproval": "Izinkan Leafen di Pengaturan Sistem → Umum → Item Login & Ekstensi.",
   "openAtLoginApprovalWindows": "Aktifkan Leafen di Pengaturan Windows → Aplikasi → Startup.",
   "keepAwake": "Jaga komputer ini agar tidak tidur saat melayani",
   "keepAwakeHelp": "Komputer tidak akan tidur saat melayani ruang kerjanya untuk perangkat lain. Layar tetap akan mati.",

@@ -14,14 +14,17 @@ const headingLevels: Readonly<Record<string, 1 | 2 | 3 | 4>> = {
   toggle_heading_1: 1, toggle_heading_2: 2, toggle_heading_3: 3, toggle_heading_4: 4,
 };
 
+// Each parent's blocks, in the graph's order; put in order only as they are
+// read (pageOutlineHeadings reads the page's top and its containers alone).
+// Copied for each block, and every parent's put in order, a page's 30,000
+// lines in one toggle took 0.3 s of its opening at CPU ×1 (2026-12-06).
 function childrenByParent(blocks: readonly GraphBlock[]) {
   const children = new Map<string, GraphBlock[]>();
   for (const block of blocks) {
     const parent = block.parentId ?? "";
-    children.set(parent, [...(children.get(parent) ?? []), block]);
-  }
-  for (const siblings of children.values()) {
-    siblings.sort(compareGraphOrder);
+    const siblings = children.get(parent);
+    if (siblings) siblings.push(block);
+    else children.set(parent, [block]);
   }
   return children;
 }
@@ -48,7 +51,7 @@ export function pageOutlineHeadings(blocks: readonly GraphBlock[]): PageOutlineH
   // The headings the next one may sit under, by their own level and the level shown.
   const above: Array<{ level: number; shown: PageOutlineHeading["level"] }> = [];
   const visit = (parentId: string) => {
-    for (const block of children.get(parentId) ?? []) {
+    for (const block of children.get(parentId)?.sort(compareGraphOrder) ?? []) {
       if (seen.has(block.id)) continue;
       seen.add(block.id);
       const level = headingLevels[block.type];

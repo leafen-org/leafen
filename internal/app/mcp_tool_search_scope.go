@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -23,19 +24,30 @@ import (
 // to search Leafen: what applies as one tool is called is that tool's,
 // mcp_instructions.go).
 //
-// Every workspace isn't searched at once: a call searches
-// mcpSearchWorkspacesPerCall of them, those its person used last first
-// (their page visits), and next_cursor goes on to the others once those run
-// out, as a search reads its matches a few at a time
-// (workspace_search_tiers.go) — tens of workspaces each searched for one
-// common word would be one call's whole load. The answer says how many of
-// the workspaces asked have been searched, of how many the connection
-// reaches, and its results by workspace. notion-search, which keeps
-// Notion's answer, searches the same way and says in a notice what is left
-// and that leafen_search chooses.
+// A call searches the workspaces one after another, those its person used
+// last first (their page visits), for as long as mcpSearchAcrossBudget, and
+// next_cursor goes on to the others once those run out, as a search reads
+// its matches a batch at a time (workspace_search_tiers.go): tens of
+// workspaces each searched for one common word would be one call's whole
+// load. Time, not a count, decides how far a call goes, so the six or ten
+// workspaces a person commonly has are searched in one call, and a call
+// over tens of them costs the server about what a call over those few does.
+// A count cut a connection reaching one more than it into two calls every
+// time, and an agent that learns searching all isn't sure narrows to where
+// it guesses the pages are — the miss searching all is there to prevent. The
+// answer says how many of the workspaces asked have been searched, of how
+// many the connection reaches, and its results by workspace. notion-search,
+// which keeps Notion's answer, searches the same way and says in a notice
+// what is left and that leafen_search chooses.
 
-// mcpSearchWorkspacesPerCall is how many workspaces one call searches.
-const mcpSearchWorkspacesPerCall = 5
+// mcpSearchAcrossBudget is how long one call goes on starting workspaces:
+// none starts after it, the first always does. On a NAS-class server a
+// workspace's search for a common word takes about 15 to 50 ms, its
+// matches read only as a page takes them (mcpSearchTakenRows): ten
+// workspaces are searched in one call with room to spare — with 300 ms one
+// of ten was now and then left to the next call — and a call over fifty
+// answers in about 0.6 s, where one over five of them took 0.35 to 0.6 s.
+const mcpSearchAcrossBudget = 400 * time.Millisecond
 
 // leafenMCPSearchWorkspaces are the workspaces a leafen_search asks for:
 // those named, else every one the connection reaches that it may search

@@ -43,6 +43,9 @@ type setupRestoreInput struct {
 	Password string `json:"password"`
 	// What to restore: "replica", or a snapshot's name.
 	Choice string `json:"choice"`
+	// TakeOver takes the replica over even from a server still sending to
+	// it (replica_restore_watch.go).
+	TakeOver bool `json:"takeOver"`
 }
 
 type setupRestorePlace struct {
@@ -294,7 +297,7 @@ func stageSetupRestore(ctx context.Context, app core.App, input setupRestoreInpu
 	progress := startBackupProgress(app, backupProgressStoreKey, backupProgressKindRestore, "")
 	defer endBackupProgress(app, backupProgressStoreKey, progress)
 	if choice == setupRestoreChoiceReplica {
-		return stageSetupReplicaRestore(withBackupProgress(ctx, progress), app, store, place, input.secret(), work)
+		return stageSetupReplicaRestore(withBackupProgress(ctx, progress), app, store, place, input.secret(), input.TakeOver, work)
 	}
 	source, err := openScheduledBackupSnapshotWith(store, scheduledBackupRootName,
 		scheduledBackupStoreJoin(scheduledBackupRootName, scheduledBackupSnapshotsName, choice), "", input.secret())
@@ -324,10 +327,10 @@ func stageSetupRestore(ctx context.Context, app core.App, input setupRestoreInpu
 }
 
 // stageSetupReplicaRestore puts the place's replica together, takes it over
-// and leaves the note, as a replica restore asked for in the app does
-// (replica_restore.go).
+// — from a server still sending to it, only when asked to — and leaves the
+// note, as a replica restore asked for in the app does (replica_restore.go).
 func stageSetupReplicaRestore(ctx context.Context, app core.App, store scheduledBackupStore, place storedScheduledBackup,
-	secret scheduledBackupSecret, work string) error {
+	secret scheduledBackupSecret, takeOver bool, work string) error {
 	source, err := readReplicaSource(store, secret)
 	if err != nil {
 		return refuseSetupRestore(http.StatusServiceUnavailable, errorCodeScheduledBackupFolderUnavailable, "Couldn't read the backup place.", nil)
@@ -337,6 +340,10 @@ func stageSetupReplicaRestore(ctx context.Context, app core.App, store scheduled
 	}
 	if !source.readable {
 		return refuseSetupRestore(http.StatusUnprocessableEntity, errorCodeReplicaUnavailable, "The backup password doesn't open this replica.", nil)
+	}
+	var watch *replicaPrimaryWatch
+	if !takeOver {
+		watch = watchReplicaPrimary(ctx, source, "")
 	}
 	staged := filepath.Join(work, restoreStagedName)
 	if err := errors.Join(os.RemoveAll(staged), os.MkdirAll(staged, 0o700)); err != nil {
@@ -358,6 +365,13 @@ func stageSetupReplicaRestore(ctx context.Context, app core.App, store scheduled
 			_ = os.RemoveAll(staged)
 			return refuseSetupRestore(http.StatusInternalServerError, errorCodeScheduledBackupRestoreFailed, "Couldn't put the replica together.", err)
 		}
+	}
+	if err := watch.refuseIfSending(ctx); err != nil {
+		_ = os.RemoveAll(staged)
+		if errors.Is(err, errReplicaPrimarySending) {
+			return refuseSetupRestore(http.StatusConflict, errorCodeReplicaPrimarySending, replicaPrimarySendingMessage, nil)
+		}
+		return refuseSetupRestore(http.StatusInternalServerError, errorCodeScheduledBackupRestoreFailed, "Couldn't put the replica together.", err)
 	}
 	if err := source.takeOver(app.DataDir(), replicaPlace(place)); err != nil {
 		_ = os.RemoveAll(staged)

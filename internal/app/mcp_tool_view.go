@@ -160,7 +160,7 @@ func createMCPView(
 	formAudience := ""
 	if form.present() {
 		formAudience = nextNotionViewFormAudience(storedFormLink{}, false, form)
-		if encodedConfig, err = withNotionViewFormAudience(encodedConfig, formAudience, form.access); err != nil ||
+		if encodedConfig, err = withNotionViewFormAudience(app, dataSourceID, encodedConfig, formAudience, form); err != nil ||
 			json.Unmarshal(encodedConfig, &config) != nil {
 			return nil, notionMCPViewOutput{}, failedBecause(errMCPToolFailed, err)
 		}
@@ -454,7 +454,7 @@ func loadMCPViewLocationWhere(app core.App, viewID, sourceShown string) (mcpView
 		WHERE [[view]].[[id]] = {:id} AND ` + sourceShown + `
 	`).Bind(dbx.Params{"id": viewID}).One(&location)
 	if errors.Is(err, sql.ErrNoRows) {
-		return mcpViewLocation{}, mcpDenied("that view is gone")
+		return mcpViewLocation{}, mcpFoundNone(errorCodePageNotFound, "that view is gone")
 	}
 	return location, err
 }

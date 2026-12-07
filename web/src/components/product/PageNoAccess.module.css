@@ -153,6 +153,14 @@
   font-size: 12px;
 }
 
+/* The guest invite link's line, quieter than the request it sits under. */
+.card .inviteHint {
+  margin-top: 16px;
+  color: var(--text-tertiary);
+  font-size: 12px;
+  line-height: 16px;
+}
+
 /* Centred in the band between the 50px head and the 108px foot, as Notion's
    "페이지 찾지 못함" (seen 2026-11-06: its title 345px down an 873px window). */
 .notFound {

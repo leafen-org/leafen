@@ -171,6 +171,12 @@ func bootstrapPageChanges(app core.App, principalID, workspaceID string, since i
 	if response.DatabaseFavorites, err = bootstrapDatabaseFavorites(app, principalID, listed); err != nil {
 		return nil, false, err
 	}
+	// A page closed to them keeps its databases shared with them alone (database_share_paths.go).
+	if aloneOn, err := bootstrapDatabasesSharedAlone(app, principalID, unlisted); err != nil {
+		return nil, false, err
+	} else {
+		response.DatabaseFavorites = append(response.DatabaseFavorites, aloneOn...)
+	}
 	if response.InlineDatabases, response.PageLinks, err = bootstrapSidebarBodies(app, principalID, listed); err != nil {
 		return nil, false, err
 	}

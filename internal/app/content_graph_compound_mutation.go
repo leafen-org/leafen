@@ -183,7 +183,7 @@ func applyContentGraphPageTitle(
 		func(page *core.Record, _ int64) { setPageTitle(page, *input.PageTitle, nil) },
 		func(app core.App, page *core.Record) error {
 			return markSearchPageFieldsDirty(context.Background(), app, page)
-		}, false,
+		}, pageMetadataKeepNothing,
 	)
 	if err != nil {
 		return nil, err

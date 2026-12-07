@@ -141,6 +141,9 @@
     "filesRetry": "Les renvoyer",
     "filesRetrying": "Renvoi en cours…",
     "filesAllIn": "Les fichiers qui n’avaient pas été importés sont désormais à leur place.",
+    "someFailed_one": "{{failed}} sur {{total}} n’a pas été importé.",
+    "someFailed_many": "{{failed}} sur {{total}} n’ont pas été importés.",
+    "someFailed_other": "{{failed}} sur {{total}} n’ont pas été importés.",
     "unfinished": "L’importation de « {{names}} » ne s’est pas terminée — {{imported}} sur {{total}} importés. Sélectionnez à nouveau les mêmes fichiers au même endroit pour importer les {{remaining}} restants.",
     "unfinishedSending": "L’importation de « {{names}} » ne s’est pas terminée — l’envoi s’est arrêté à {{imported}} sur {{total}}, donc rien n’a encore été importé. Sélectionnez à nouveau les mêmes fichiers pour le même emplacement afin d’envoyer les {{remaining}} fichiers restants et de les importer.",
     "endedShort": "{{imported}} sur {{total}} importés. Sélectionnez à nouveau les mêmes fichiers pour le même emplacement afin d’importer les {{remaining}} restants.",
@@ -504,7 +507,10 @@
     "dayOrderHint": "Avec un format de date Jour/mois/année ou Mois/jour/année, les dates sont lues dans cet ordre.",
     "numbersUnread_one": "{{count}} cellule de « {{column}} » n’est pas reconnue comme un nombre : elle restera vide.",
     "numbersUnread_many": "{{count}} cellules de « {{column}} » ne sont pas reconnues comme des nombres : elles resteront vides.",
-    "numbersUnread_other": "{{count}} cellules de « {{column}} » ne sont pas reconnues comme des nombres : elles resteront vides."
+    "numbersUnread_other": "{{count}} cellules de « {{column}} » ne sont pas reconnues comme des nombres : elles resteront vides.",
+    "automationsNotRun_one": "Ce fichier CSV contient plus de {{count}} ligne, donc les automatisations de la base de données ne s’exécuteront pas pour les lignes qu’il ajoute.",
+    "automationsNotRun_many": "Ce fichier CSV contient plus de {{count}} lignes, donc les automatisations de la base de données ne s’exécuteront pas pour les lignes qu’il ajoute.",
+    "automationsNotRun_other": "Ce fichier CSV contient plus de {{count}} lignes, donc les automatisations de la base de données ne s’exécuteront pas pour les lignes qu’il ajoute."
   },
   "tabs": {
     "browse": "Découvrir",

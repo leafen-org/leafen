@@ -42,6 +42,11 @@
     },
     "quoteSize": "Saiz petikan",
     "quoteLarge": "Besar",
+    "clickEffect": "Kesan klik",
+    "clickEffects": {
+      "confetti": "Konfeti",
+      "none": "Tiada"
+    },
     "turnIntoPage": "Tukar kepada halaman",
     "turnIntoInline": "Tukar kepada pangkalan data sebaris",
     "turnIntoDatabase": "Tukar kepada pangkalan data",

@@ -104,7 +104,7 @@ export function WorkspaceGuestPagesButton({ session, workspace, guestKey, name, 
         rows={[...rows, ...(actions ?? []).map((row, index) => ({ ...row, separatorBefore: index === 0 }))]}
         data={{ "data-workspace-guest-pages-menu": "" }} />
     ) : open ? (
-      <SidebarActionMenu button={trigger} rows={rows} width={300} gap={0} backdropLabel={t("common:actions.close")}
+      <SidebarActionMenu button={trigger} rows={rows} width={300} gap={0}
         label={t("ariaGuestPages", { name })} close={() => setOpen(false)} data={{ "data-workspace-guest-pages-menu": "" }} />
     ) : null}
   </>;

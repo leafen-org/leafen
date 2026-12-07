@@ -34,6 +34,12 @@ export type ServerReach = {
   situation: "closed" | "tailscale" | "ok";
   /** The server looks like a company's, which is offered its own address first (server_tunnel_company.go). */
   company?: boolean;
+  /**
+   * The way the measure sends a first open to, the server's one decision (setup_address_way.go), which the
+   * agents' texts follow too: the person's own Tailscale, a company's own address, a company address on a closed
+   * network, or an address of one's own where Tailscale can't be used.
+   */
+  way: "tailscale" | "company" | "closed" | "own";
   /** The server's outside connections are off: a closed network by its setting, nothing measured (server_tunnel_reach.go). */
   outwardOff?: boolean;
   /** What an own domain's DNS record and port forward take, and what the router's outside address tells (server_address_own_domain.go). */
@@ -66,8 +72,8 @@ export function remoteAddressPrompt(t: TFunction, reach: ServerReach): string {
   const yes = t("serverConsole:remoteChoice.prompt.yes");
   const no = t("serverConsole:remoteChoice.prompt.no");
   const unknown = t("serverConsole:remoteChoice.prompt.unknown");
-  const closed = reach.situation === "closed";
-  const company = reach.situation === "ok" && reach.company === true;
+  const closed = reach.way === "closed";
+  const company = reach.way === "company";
   const lines = [
     t(closed ? "serverConsole:remoteChoice.prompt.closedIntro" : company ? "serverConsole:remoteChoice.prompt.companyIntro" : "serverConsole:remoteChoice.prompt.ownIntro"),
     "",

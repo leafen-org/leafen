@@ -115,6 +115,7 @@ func mcpPageDiscussions(
 		return nil, mcpDiscussionPlaces{}, err
 	}
 	result := make([]notionMCPDiscussion, 0, len(roots)-start)
+	originals := &notionCommentOriginals{}
 	for _, root := range roots[start:] {
 		thread := append([]commentRecord{root}, replies[root.ID]...)
 		sort.SliceStable(thread[1:], func(left, right int) bool { return earlier(thread[1+left], thread[1+right]) })
@@ -126,8 +127,13 @@ func mcpPageDiscussions(
 			discussion.Context = "block"
 			anchor := commentQuoteAnchor{}
 			if json.Unmarshal(root.Body, &anchor) == nil && strings.TrimSpace(anchor.Quote) != "" {
-				// One on the block itself keeps its context with the block's words (onWords).
-				discussion.TextContext = anchor.Quote
+				// One on the block itself keeps its context with the block's words
+				// (onWords); its mentions read as the agent may read them.
+				_, mentions, _, err := originals.quoteMentionsFor(app, target.Authorization.Target.ID, root)
+				if err != nil {
+					return nil, mcpDiscussionPlaces{}, failedBecause(errMCPToolFailed, err)
+				}
+				discussion.TextContext = mcpCommentQuoteWords(app, authority, anchor.Quote, mentions)
 				if anchor.onWords() {
 					discussion.Context = places.context(root, asked)
 				}

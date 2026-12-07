@@ -18,6 +18,8 @@
     "storeSecurity": "Leafen {{version}} güvenlik güncellemesi yayınlandı. Güncelleme {{store}}'a ulaştığında mağaza bu uygulamayı günceller.",
     "openStore": "{{store}}'u aç",
     "rolledBack": "Leafen {{version}} başlatılamadı; bu nedenle uygulama önceki sürüme ve güncellemeden önceki verilere geri döndü.",
+    "moveToApplications": "Leafen {{version}} yayınlandı. Disk görüntüsünden veya indirildiği yerden açılan Leafen kendini güncelleyemez: uygulamayı Uygulamalar klasörüne taşıyıp yeniden açın.",
+    "folderLocked": "Leafen {{version}} yayınlandı. Bu kullanıcı Leafen'in bulunduğu klasörü değiştiremez; bu yüzden yeni sürümü indirip onun yerine koyun.",
     "dismiss": "Kapat"
   },
   "serverKeyChanged": {
@@ -103,6 +105,8 @@
     "damagedBody": "Veritabanı açılmıyor.",
     "diskFullTitle": "Disk dolu",
     "diskFullBody": "Leafen'in verilerinin bulunduğu diskte boş alan gerekiyor. Biraz yer açıp yeniden deneyin.",
+    "newerTitle": "Daha yeni bir Leafen bu verileri güncelledi",
+    "newerBody": "Leafen'in bu sürümü verileri açamadığı için veriler olduğu gibi bırakıldı. Daha yeni Leafen'i yeniden açın veya Leafen'i en son sürüme güncelleyin.",
     "failedTitle": "Leafen başlatılamadı",
     "failedBody": "Yeniden deneyin. Sorun sürerse günlüğü kaydedip Leafen konusunda size yardımcı olan kişiye gönderin.",
     "backup": "Son yedekleme {{when}} alındı. Geri yüklendiğinde mevcut veriler bir sonraki yedeklemeye kadar (en fazla 7 gün) ayrı tutulur, böylece geri yükleme geri alınabilir.",

@@ -34,7 +34,14 @@ func readPageBlockLastEdit(event *core.RequestEvent) error {
 		return apiError(event, http.StatusBadRequest, errorCodePageHistoryInvalid, "Check the blocks.")
 	}
 	if _, err := authorizePage(event.App, user.Id, pageID, permissionWorkspaceRead); err != nil {
-		return writePageHistoryResult(event, nil, err, "block-last-edit")
+		// A database of the page read alone by its own shares names its own
+		// last edit to them, its menu's foot and bar's (database_share_access.go).
+		if len(ids) != 1 || !isPermissionDenied(err) || pageAccessHeld(err) != "" {
+			return writePageHistoryResult(event, nil, err, "block-last-edit")
+		}
+		if _, aloneErr := authorizeInlineDatabase(event.App, user.Id, pageID, ids[0], pageAccessRoleView); aloneErr != nil {
+			return writePageHistoryResult(event, nil, err, "block-last-edit")
+		}
 	}
 	response, err := pageBlockLastEdit(event.App, pageID, ids)
 	return writePageHistoryResult(event, response, err, "block-last-edit")

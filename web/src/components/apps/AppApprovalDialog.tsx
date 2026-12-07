@@ -6,7 +6,7 @@ import type { AppApprovalField } from "@/appPlatformWire.generated";
 import { appText } from "@/components/admin/administratorAppsApi";
 import { formatNumberValue } from "@/components/database/numberFormat";
 import { closedMentionLabel, isClosedMentionText, titleWithClosedMentions } from "@/lib/closedMentions";
-import { useOverlayLayer } from "@/lib/overlayLayer";
+import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import styles from "./AppApprovalDialog.module.css";
 
 export type AppApprovalAnswer = "decline" | "once" | "hour";
@@ -116,7 +116,7 @@ function AppApprovalDialog({ appName, actionName, risk, fields, allowHour, onAns
   });
   return (
     <div className={styles.overlay} style={{ zIndex }}>
-      <button type="button" className={styles.backdrop} tabIndex={-1} aria-label={t("appHost.approvalDecline")} onClick={() => onAnswer("decline")} />
+      <Backdrop className={styles.backdrop} onClick={() => onAnswer("decline")} />
       <section ref={dialogRef} className={styles.dialog} role="alertdialog" aria-modal="true" aria-labelledby={titleId} data-app-approval-dialog>
         <h2 id={titleId} className={styles.message}>{t("appHost.approval", { app: appName, action: actionName })}</h2>
         <AppApprovalFields fields={fields} />

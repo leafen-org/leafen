@@ -17,6 +17,7 @@ import type { DatabaseFilterSnapshot } from "./databaseFilterSnapshot";
 import { databaseViewLabels } from "./databaseViewLabels";
 import { useMultiSourceEdit } from "./dashboardMultiSourceEdit";
 import styles from "./DatabaseQuickFilterSheet.module.css";
+import { ownWords } from "@/lib/textDirection";
 
 const PEOPLE_TYPES = new Set(["person", "created_by", "last_edited_by"]);
 
@@ -136,7 +137,7 @@ export function QuickFilterSheet({ filter, property: sourceProperty, properties,
           {named ? <span className={styles.lead} data-quick-filter-name>{sourceProperty.name}</span> : null}
           <button type="button" className={styles.condition} aria-label={labels.filterCondition} data-quick-filter-condition
             onClick={() => setConditions(true)}>
-            {signs ? <span className={styles.name}>{property.name}</span> : null}
+            {signs ? <span className={styles.name} {...ownWords()}>{property.name}</span> : null}
             <span>{filterOperatorLabel(operator, property)}</span>
             {/* Notion's chevron at 14px, 4px after the condition (its phone, Galaxy A90 Chrome 411, 2026-11-15: "수 = ⌄"). */}
             <span className={styles.chevron} aria-hidden="true"><SidebarChevronDown size="tiny" /></span>

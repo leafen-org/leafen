@@ -289,7 +289,11 @@
 .menuFoot:has(.menuFootPerson) {
   padding-block: 8px;
 }
-.menuFootPerson ~ * {
+/* Named by its foot: "anything after the name" alone was tried on every
+   element the browser styled, each walking back over all its earlier
+   siblings, and a 30,000-line toggle's lines restyled with the page put to
+   the trash took a minute at that (2026-12-06). */
+.menuFoot > .menuFootPerson ~ * {
   margin-block-start: -2px;
 }
 

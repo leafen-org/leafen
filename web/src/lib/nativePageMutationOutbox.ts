@@ -15,6 +15,7 @@ import { formattedOutboxEntry, keptOutboxEntry } from "./nativeOutboxEntryFormat
 import { answerWaitMs } from "./serverAnswers";
 import { createKeepsOnTheirWay, createNativeLaneAnswers, keepUnansweredWith, laneAnswerReached, type NativeLaneAnswers } from "./nativeLaneKeeping";
 import { createNativeLaneSending, MAX_LANE_STEPS } from "./nativeLaneSending";
+import { createLaneDropsBehind } from "./nativeLaneDropsBehind";
 
 export { createNativeLaneAnswers, type NativeLaneAnswers } from "./nativeLaneKeeping";
 
@@ -281,6 +282,7 @@ export function createNativePageMutationOutbox<TResult>(options: {
     // A store another tab keeps past the wait leaves the entry, which the
     // server takes again by its mutation: what it answered still stands.
     const settled = (receipt: NativePageMutationReceipt) => keepsOnTheirWay.drop(receipt).catch(() => false);
+    const drops = createLaneDropsBehind(settled);
     let committed = 0;
     let refused = 0;
     let unsettled = false;
@@ -326,11 +328,8 @@ export function createNativePageMutationOutbox<TResult>(options: {
         // One a turn answered already, kept again by its writer meanwhile, doesn't go again.
         const answered = answers.answered(item.entry.entryKey);
         if (answered) {
-          unsettled ||= !(await settled(item.receipt)) && !(ownTarget && targetGoing);
-          if (ownTarget) {
-            reached = laneAnswerReached(answered);
-            break;
-          }
+          unsettled ||= !(await drops.drop(item.receipt, ownTarget)) && !(ownTarget && targetGoing);
+          if (ownTarget) { reached = laneAnswerReached(answered); break; }
           continue;
         }
         if (graphWaiting) {
@@ -356,7 +355,7 @@ export function createNativePageMutationOutbox<TResult>(options: {
             }
             continue;
           }
-          unsettled ||= !(await settled(item.receipt)) && !(ownTarget && targetGoing);
+          unsettled ||= !(await drops.drop(item.receipt, ownTarget)) && !(ownTarget && targetGoing);
           if (entry.kind === "graph") graphLane({ kind: "answered", mutationId: entry.mutationId, pageId: entry.pageId, refused: true });
           // The writer hears its own refusal as an error, and so does one here awaiting it (NativeLaneAnswers): none sends it again.
           const awaited = answers.refuse(item.entry.entryKey, error);
@@ -366,7 +365,7 @@ export function createNativePageMutationOutbox<TResult>(options: {
           continue;
         }
         answers.remember(item.entry.entryKey, result);
-        unsettled ||= !(await settled(item.receipt)) && !(ownTarget && targetGoing);
+        unsettled ||= !(await drops.drop(item.receipt, ownTarget)) && !(ownTarget && targetGoing);
         committed += 1;
         if (!ownTarget && entry.kind === "graph" && result && typeof result === "object" && Reflect.get(result, "mergedBlockContent") === true) {
           graphLane({ kind: "merged", pageId: entry.pageId });
@@ -406,6 +405,7 @@ export function createNativePageMutationOutbox<TResult>(options: {
       // One a newer text of its page replaced goes with nothing to read back.
       if (went) committed += 1;
     }
+    unsettled ||= !(await drops.settled());
     const last = !takenOver && (reached === null || page.items.at(-1)?.entry.entryKey === target);
     const graphDrained = !graphWaiting && last && page.nextAfterSeq === null && !unsettled;
     if (graphDrained && !targetGoing) graphLane({ kind: "drained" });

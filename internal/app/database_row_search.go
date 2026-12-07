@@ -131,6 +131,10 @@ func buildSearchRowProjection(app core.App, dirty storedSearchDirty, closed sear
 		if text == "" {
 			continue
 		}
+		// An ID is one word of the index (database_unique_id_search.go).
+		if value.Type == graphValueTypeUniqueID {
+			text = searchUniqueIDWord(text)
+		}
 		// A value, as a block, is one line of the item's search text
 		// (workspace_search_passage.go).
 		parts = append(parts, searchBlockText(text))
@@ -245,14 +249,15 @@ func validateSearchRowChildLinesRequeued(app core.App) error {
 func databaseRowSearchIndexesType(propertyType string) bool {
 	switch propertyType {
 	case graphValueTypeTitle, graphValueTypeRichText, graphValueTypeURL, graphValueTypeEmail, graphValueTypePhone,
-		graphValueTypeNumber, graphValueTypeSelect, graphValueTypeStatus, graphValueTypeMultiSelect:
+		graphValueTypeNumber, graphValueTypeSelect, graphValueTypeStatus, graphValueTypeMultiSelect, graphValueTypeUniqueID:
 		return true
 	}
 	return false
 }
 
 // databaseRowSearchValueText is the searchable text of a property value:
-// text as written, numbers as digits, and the names of chosen options.
+// text as written, numbers as digits, the names of chosen options and an ID
+// as its table shows it (database_unique_id_search.go).
 func databaseRowSearchValueText(value databaseRowSearchValue) string {
 	raw := json.RawMessage(value.Value)
 	switch value.Type {
@@ -266,6 +271,8 @@ func databaseRowSearchValueText(value databaseRowSearchValue) string {
 		if json.Unmarshal(raw, &number) == nil {
 			return strconv.FormatFloat(number, 'f', -1, 64)
 		}
+	case graphValueTypeUniqueID:
+		return databaseUniqueIDSearchText(value)
 	case graphValueTypeSelect, graphValueTypeStatus, graphValueTypeMultiSelect:
 		ids := []string{}
 		if value.Type == graphValueTypeMultiSelect {

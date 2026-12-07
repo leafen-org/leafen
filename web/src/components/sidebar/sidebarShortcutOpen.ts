@@ -2,6 +2,7 @@ import { pageHref } from "@/lib/navigation";
 import { pagePeekHref } from "@/lib/pagePeek";
 import { pushRoute } from "@/lib/router";
 import { collectContentGraphToFirstRow } from "@/lib/authenticatedContentGraph";
+import { graphEditsDatabase } from "@/lib/databaseEditableAlone";
 import { holdTypingForField, holdTypingWhile, requestPageTitleFocus } from "@/lib/pageTitleFocus";
 import type { Page, Session } from "@/types";
 import type { SidebarLayoutShortcut, SidebarOpenMode } from "@/workspaceMembershipWire.generated";
@@ -67,7 +68,7 @@ export async function openSidebarShortcut(shortcut: SidebarLayoutShortcut, actio
       const view = sidebarShortcutView(shortcut);
       const held = actions.workspaceId ? heldSidebarGraph(session, view.pageId, view.dataSourceId) : undefined;
       const read = held ?? await collectContentGraphToFirstRow(session, view.pageId, view.dataSourceId).catch(() => null);
-      if (!read?.canEdit) return false;
+      if (!read || !graphEditsDatabase(read, view.dataSourceId)) return false;
       const here = held && actions.workspaceId ? { workspaceId: actions.workspaceId, shown: () => {} } : undefined;
       const made = await createSidebarViewRow(session, view, read.graph, here, true).catch(() => null);
       // One kept for a server out of reach waits to be sent; its page can't open meanwhile.

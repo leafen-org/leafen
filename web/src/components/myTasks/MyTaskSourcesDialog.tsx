@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { PageIconGlyph } from "@/components/page/PageIcon";
 import { MinusIcon, Plus, X } from "@/icons/leafen";
-import { useOverlayLayer } from "@/lib/overlayLayer";
+import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { untitledPageDisplayTitle } from "@/lib/pageTitle";
 import { databaseToolbarConfigBounds, type DatabaseMyTaskSource } from "@/databaseToolbarConfigWire.generated";
 import styles from "./MyTaskSourcesDialog.module.css";
@@ -69,7 +69,7 @@ export function MyTaskSourcesDialog({ candidates, picked: initial, onSave, onClo
 
   const dialog = (
     <div ref={overlayRef} className={styles.overlay} style={{ zIndex }}>
-      <button type="button" className={styles.backdrop} tabIndex={-1} aria-label={t("close")} onClick={onClose} />
+      <Backdrop className={styles.backdrop} onClick={onClose} />
       <section ref={dialogRef} className={styles.dialog} role="dialog" aria-modal="true" aria-labelledby={titleId} data-my-task-sources>
         <button type="button" className={styles.close} aria-label={t("close")} onClick={onClose}><X size="small" aria-hidden="true" /></button>
         <h2 id={titleId} className={styles.title}>{t("sourcesTitle")}</h2>

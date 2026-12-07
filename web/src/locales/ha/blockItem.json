@@ -366,6 +366,8 @@
     "inlinePlacement": "cikin layi",
     "label": "Rumbun bayanai",
     "unavailable": "Babu rumbun bayanai",
+    "noAccess": "Babu damar shiga",
+    "noAccessBody": "Mutane da za su iya buɗe tarin bayanan da wannan kallo ke nunawa ne kawai za su iya ganin abin da ke cikinsa.",
     "duplicating": "Ana kwafi…",
     "duplicateFailed": "An kasa kwafa tubalan",
     "turnFailed": "An kasa canza rumbun bayanai",

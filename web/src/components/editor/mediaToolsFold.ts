@@ -1,6 +1,7 @@
 import { type RefObject, useLayoutEffect, useState } from "react";
 import type { ContentGraph, GraphBlock } from "@/contentGraph";
 import { columnRatio } from "./columnLayoutModel";
+import { editorBlockById } from "./editorBlockIndex";
 import { embedBoxWidth } from "./blockFileMenuModel";
 import { BLOCK_INSET, FIGURE_INSET, keptBlockWidth, keptSized } from "./frameKeptWidth";
 
@@ -47,25 +48,15 @@ function widthSource(mode: MediaToolsMode, block: GraphBlock, room: MediaToolsRo
   return null;
 }
 
-// Each graph's blocks by id, made once for its blocks (they are never changed
-// in place once read; one pushed to since is told by its length), so every
-// media block of a long page finds its column without a pass over the page.
-const blockIndexes = new WeakMap<readonly GraphBlock[], { length: number; byId: Map<string, GraphBlock> }>();
-function blockById(graph: ContentGraph, id: string) {
-  let index = blockIndexes.get(graph.blocks);
-  if (!index || index.length !== graph.blocks.length) {
-    index = { length: graph.blocks.length, byId: new Map(graph.blocks.map((candidate) => [candidate.id, candidate])) };
-    blockIndexes.set(graph.blocks, index);
-  }
-  return index.byId.get(id);
-}
-
-/** The ratio of the column `block` stands in, the nearest one above it; none outside a column or where it keeps none. */
+/**
+ * The ratio of the column `block` stands in, the nearest one above it; none outside a column or where it keeps none.
+ * Every media block of a long page finds its column through the graph's ID index, without a pass over the page.
+ */
 export function mediaColumnRatio(graph: ContentGraph, block: GraphBlock): number | undefined {
   const seen = new Set<string>();
   for (let id = block.parentId; id && !seen.has(id); ) {
     seen.add(id);
-    const parent = blockById(graph, id);
+    const parent = editorBlockById(graph, id);
     if (!parent || parent.type === "child_page") return undefined;
     if (parent.type === "column") return columnRatio(parent);
     id = parent.parentId;

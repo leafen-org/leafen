@@ -1,0 +1,13 @@
+/* A select's or status's "+", unseen but for the keyboard, lies over its
+   value — a page's property line, a table's cell, a pinned line each place
+   it, keeping no room — at the value's start while the keys' focus is not on
+   it: the tools the pointer brings stand at the value's end, and a press on
+   the "+" by its name (an assistive tool, a test's click) landed on their
+   "댓글" (2026-12-05). The keys' focus brings it to the end, ringed, as
+   before. A press on it opens the value's picker, as a press anywhere on the
+   value does; Notion's draws no such "+" (the value is pressed anywhere).
+   Weighed over each place's own rule, a table cell's the heaviest. */
+.chips > .propertyCellEditTrigger.propertyCellEditTrigger:not(:focus-visible) {
+  inset-inline-start: 0;
+  inset-inline-end: auto;
+}

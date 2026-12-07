@@ -18,10 +18,10 @@ import { blockRun, type BlockRun } from "./blockRun";
  * decorations: a set of them over a long page was carried through each
  * change and handed down to every block as the page was drawn again
  * (2026-11-15: 422 marks in a 1,031-block page, some 5 ms of a paste of six
- * lines with a picture chosen at CPU ×2). A block's view marks itself as it
- * is made (marksItsRun); after a change, the blocks it touched and their
- * neighbours are marked again; the whole page, block by block, as the view
- * starts.
+ * lines with a picture chosen at CPU ×2). A block's view made in a change is
+ * marked as the change is drawn (marksItsRun); after a change, the blocks it
+ * touched and their neighbours are marked again; the whole page, block by
+ * block, as the view starts.
  */
 const key = new PluginKey<Unmarked>("nativeBlockRuns");
 
@@ -174,21 +174,67 @@ function markChanged(view: EditorView, unmarked: Unmarked) {
 // are marked then, in one walk, rather than each counting its way there).
 const marking = new WeakSet<EditorView>();
 
+// The blocks' views made in a view since it last drew a change, by the block
+// each was made for, in the order made: their boxes, and how each finds its
+// place. The engine makes a block's view anew when it can't draw the block in
+// the one it had, wherever that is.
+type Made = { box: Element; place: () => number | undefined };
+const madeSince = new WeakMap<EditorView, Map<ProseNode, Made[]>>();
+// Views made in one change up to this many each count their way to their
+// place; more are found in one walk of the page. Counting is a walk of the
+// page's blocks before it each: 30,000 lines pasted, or a page of them
+// opened, counted for seconds, some 15% of the page's drawing (2026-12-07).
+const COUNTED_EACH_MOST = 16;
+
 /**
- * A block's view marks its own box as it is made, by its neighbours in the
- * page it is made for: the engine makes a block's view anew when it can't
- * draw the block in the one it had, wherever that is.
+ * A block's view marks its own box by its neighbours in the page it is made
+ * for, as the change that made it is drawn, before it shows (markMade).
  */
 export function marksItsRun(renderer: NodeViewRenderer): NodeViewRenderer {
   return (props) => {
     const made = renderer(props);
-    const at = marking.has(props.view) ? props.getPos() : undefined;
-    if (typeof at === "number" && made.dom instanceof Element) {
-      const place = props.view.state.doc.resolve(at), index = place.index();
-      if (place.parent.maybeChild(index) === props.node) markBox(made.dom, place.parent, index);
+    if (marking.has(props.view) && made.dom instanceof Element) {
+      let views = madeSince.get(props.view);
+      if (!views) madeSince.set(props.view, views = new Map());
+      const same = views.get(props.node);
+      const one = { box: made.dom, place: () => props.getPos() };
+      if (same) same.push(one);
+      else views.set(props.node, [one]);
     }
     return made;
   };
+}
+
+/** Marks the boxes of `holder`'s blocks made meanwhile, and of the blocks inside them, taking each off `made`. */
+function markFound(holder: ProseNode, made: Map<ProseNode, Made[]>) {
+  for (let index = 0; index < holder.childCount && made.size; index++) {
+    const block = holder.child(index);
+    const found = made.get(block);
+    if (found) {
+      markBox(found.shift()!.box, holder, index);
+      if (!found.length) made.delete(block);
+    }
+    const held = heldBy(block);
+    if (held) markFound(held, made);
+  }
+}
+
+/** Marks the blocks' views made in `view` since the change before, by their neighbours in its page now. */
+function markMade(view: EditorView) {
+  const made = madeSince.get(view);
+  if (!made?.size) return;
+  madeSince.delete(view);
+  let count = 0;
+  for (const views of made.values()) count += views.length;
+  if (count > COUNTED_EACH_MOST) return markFound(view.state.doc, made);
+  for (const [node, views] of made) {
+    for (const { box, place } of views) {
+      const at = place();
+      if (typeof at !== "number") continue;
+      const found = view.state.doc.resolve(at), index = found.index();
+      if (found.parent.maybeChild(index) === node) markBox(box, found.parent, index);
+    }
+  }
 }
 
 export const NativeTiptapBlockRuns = Extension.create({
@@ -209,13 +255,14 @@ export const NativeTiptapBlockRuns = Extension.create({
         marking.add(made);
         return {
           update(view) {
+            markMade(view);
             if (view.state.doc === page) return;
             page = view.state.doc;
             const unmarked = key.getState(view.state);
             // A page not changed from the one marked last (a state put back) is marked anew.
             markChanged(view, unmarked && !unmarked.marked ? unmarked : { places: null, marked: false });
           },
-          destroy() { marking.delete(made); },
+          destroy() { marking.delete(made); madeSince.delete(made); },
         };
       },
     })];

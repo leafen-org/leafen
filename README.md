@@ -15,11 +15,11 @@
 
 <p align="center"><img src="assets/readme/leafen-demo.gif" alt="Leafen in use: slash menu, a team home page, table, board, calendar and gallery views, search, comments, a chart, a form, dark mode, version history and twelve languages" width="800" /></p>
 
-Leafen is an early release (0.7). My company has run its daily work on it for
-several weeks, and a few friends use it too. If something breaks or gets in
-your way, tell the agent you connected to Leafen: "report this as an issue." It
-writes the report with made-up data and shows it to you; once you say yes, it
-files the issue, or gives you a link to file it yourself.
+My company has run its daily work on Leafen for several months, and a few
+friends use it too. If something breaks or gets in your way, tell the agent you
+connected to Leafen: "report this as an issue." It writes the report with
+made-up data and shows it to you; once you say yes, it files the issue, or
+gives you a link to file it yourself.
 
 ## Get started
 
@@ -58,9 +58,10 @@ I looked at open-source alternatives too, and kept seeing them move features
 behind a paid plan later, or make self-hosting the harder path so their
 hosting would sell. That wasn't the open source I had hoped for.
 
-So I rebuilt Notion as open source: the same way of working, with the data
-kept where I hold it, **and every feature in what you download**. I hope it
-can keep your precious records the same way.
+So I rebuilt Notion as open source: the same way of working, with the data kept
+where I hold it, **and every feature in what you download**. No hosted version,
+so there's no reason to make running it yourself harder. I hope it can keep
+your precious records the same way.
 
 ## Works like Notion
 
@@ -104,7 +105,7 @@ More in [Differences from Notion](docs/guide/differences-from-notion.md).
 
 ## Where it is now
 
-This is the 0.7.3 release. My company already runs on it: its Notion
+This is the 0.8.0 release. My company already runs on it: its Notion
 workspace came in through Leafen's Notion import, its staff use it, and
 agents work in it over MCP.
 
@@ -113,16 +114,14 @@ The table says how far each area has been finished, and what comes next:
 | | |
 | --- | --- |
 | Finished | Editing pages and blocks, files and media, getting around (sidebar, search, links), databases (properties, views, filters and sorts, forms, templates, automations, task management) |
-| Built, being finished for 1.0 | Setup and accounts, members and teamspaces, Notion import, API and MCP connections and permissions, sharing and publishing |
-| Built, being finished after 1.0 | Offline, organization features, apps, document apps, many tabs and dropped connections |
+| Being finished for 1.0 | Setup and accounts, members and teamspaces, Notion import, API and MCP connections and permissions, sharing and publishing |
+| Being finished after 1.0 | Offline, organization features, apps, document apps, many tabs and dropped connections |
 | Next | Phone apps (iOS, Android) and the other app store releases (Mac App Store, Snap Store) |
 
 - It runs as a desktop app (macOS, Windows) and in Docker; on Linux, run it in
   Docker and use it in a browser. The Mac app is signed and notarized by
   Apple, and the Windows app is in the Microsoft Store; the Windows zip in the
   releases isn't signed, so Windows warns the first time you open it.
-- Areas not yet finished may have places that look or behave differently from
-  Notion.
 - What Leafen promises of itself — the core path, data carried over from the
   published versions, backup and restore, the MCP and API contracts,
   permissions and sharing, imports, first setup, and the web screens in a

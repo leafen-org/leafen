@@ -36,11 +36,13 @@ import (
 	"os"
 	"path/filepath"
 	"unsafe"
+
+	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
 // chooseSavePath makes the file in the app's own place for files on their
 // way to the share sheet, emptied of earlier ones.
-func chooseSavePath(name string) (string, error) {
+func chooseSavePath(name string, _ application.Window) (string, error) {
 	directory := filepath.Join(os.TempDir(), "leafen-saved")
 	_ = os.RemoveAll(directory)
 	if err := os.MkdirAll(directory, 0o700); err != nil {

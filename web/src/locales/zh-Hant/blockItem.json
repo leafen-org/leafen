@@ -350,6 +350,8 @@
     "inlinePlacement": "內嵌",
     "label": "資料庫",
     "unavailable": "資料庫無法使用",
+    "noAccess": "沒有存取權限",
+    "noAccessBody": "只有能開啟此瀏覽模式所顯示資料庫的人員，才能看到其中的內容。",
     "duplicating": "複製中...",
     "duplicateFailed": "無法為區塊建立副本",
     "turnFailed": "無法轉換資料庫",

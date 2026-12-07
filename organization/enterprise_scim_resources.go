@@ -21,14 +21,22 @@ import (
 func findOrCreateSCIMUser(app core.App, email string, name string, unknown *leafen.PreparedPassword) (*core.Record, error) {
 	user, err := leafen.FindAccountByEmail(app, email)
 	if err == nil {
-		// The organization proves the address it provisions; an account that
-		// held it unproven becomes its owner's (account_email_proof.go).
-		if err := leafen.ClaimUnprovenAddress(app, user, email); err != nil {
+		// The organization proves the address it provisions: a sign-up that
+		// never confirmed it becomes its owner's under the name the directory
+		// gives (account_email_proof.go); one holding it unproven, with no
+		// one here to choose, keeps itself and only loses the address to the
+		// account made for it below.
+		err = leafen.ClaimUnprovenAddress(app, user, email, name)
+		if !errors.Is(err, leafen.ErrAddressHeldUnproven) {
+			if err != nil {
+				return nil, err
+			}
+			return user, nil
+		}
+		if err := leafen.ReleaseUnprovenAddress(app, user.Id, email); err != nil {
 			return nil, err
 		}
-		return user, nil
-	}
-	if !errors.Is(err, sql.ErrNoRows) {
+	} else if !errors.Is(err, sql.ErrNoRows) {
 		return nil, err
 	}
 	collection, err := app.FindCollectionByNameOrId("users")
@@ -46,7 +54,7 @@ func findOrCreateSCIMUser(app core.App, email string, name string, unknown *leaf
 	user.SetEmail(email)
 	leafen.SetPreparedPassword(*unknown, user)
 	user.SetVerified(true)
-	user.Set("name", strings.TrimSpace(name))
+	user.Set("name", leafen.ProvenAccountName(name, email))
 	if err := app.Save(user); err != nil {
 		return nil, err
 	}
@@ -67,6 +75,23 @@ func scimUnknownPassword(app core.App, email string) *leafen.PreparedPassword {
 		return nil
 	}
 	return &password
+}
+
+// scimDisplayName is the name a user's attributes give, in the order SCIM's
+// core schema describes them for display: displayName, else name.formatted,
+// else name.givenName with name.familyName; "" for none, where the account
+// takes the name any proof of its address gives (leafen.ProvenAccountName).
+func scimDisplayName(attributes scim.ResourceAttributes) string {
+	if name, ok := scimStringAttribute(attributes, "displayName"); ok {
+		return name
+	}
+	parts, _ := attributes["name"].(map[string]interface{})
+	if formatted, ok := scimStringAttribute(parts, "formatted"); ok {
+		return formatted
+	}
+	given, _ := scimStringAttribute(parts, "givenName")
+	family, _ := scimStringAttribute(parts, "familyName")
+	return strings.TrimSpace(given + " " + family)
 }
 
 func scimStringAttribute(attributes scim.ResourceAttributes, key string) (string, bool) {

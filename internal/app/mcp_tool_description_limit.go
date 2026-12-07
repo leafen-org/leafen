@@ -28,11 +28,11 @@ import (
 const mcpToolDescriptionLimit = mcpInstructionsLimit
 
 // mcpListedDescriptionLongest is the longest a tool's description comes to
-// on a connection's list.
+// on a connection's list, naming the server's program (asServerProgram).
 func mcpListedDescriptionLongest(tool *mcp.Tool) int {
 	properties, _ := mcpToolSchemaArguments(tool)
 	_, takesWorkspace := properties["workspace_id"]
-	length := utf16Length(tool.Description)
+	length := utf16Length(asServerProgram(tool.Description))
 	if !takesWorkspace && !mcpWorkspaceChoosingTools[tool.Name] {
 		length += utf16Length(mcpHeldWorkspaceLine)
 	}

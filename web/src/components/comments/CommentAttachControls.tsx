@@ -124,7 +124,7 @@ function PendingFileCard({ name, size, uploading, waiting, failed, remove }: {
       aria-label={failed ? t("attachments.uploadFailed", { name }) : uploading ? t("attachments.uploading", { name }) : name}>
       <span className={styles.chipIconBox}><FileText size="regular" aria-hidden="true" /></span>
       <span className={styles.chipText}>
-        <HoverTip label={name} placement="top" className={styles.chipName}>{name}</HoverTip>
+        <HoverTip label={name} placement="top" className={styles.chipName} personWords>{name}</HoverTip>
         {failed
           ? <span className={`${styles.chipSize} ${styles.chipFailed}`} role="alert">{t("attachments.failed")}</span>
           : <span className={styles.chipSize} {...(waiting ? { role: "status" } : {})}>{waiting ? waitingNoteText() : formatFileSize(size)}</span>}

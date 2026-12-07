@@ -1084,6 +1084,9 @@
   "emailMissing": "Anwani hii haipo tena kwenye akaunti hii.",
   "emailChanged": "Anwani zako za barua pepe zimebadilishwa mahali pengine. Angalia orodha ilivyo sasa, kisha ujaribu tena.",
   "emailAdded": "Anwani ya barua pepe imeongezwa!",
+  "emailUnverified": "Haijathibitishwa",
+  "emailProveDescription": "Weka msimbo tulioutuma kwa anwani hii ili kuonyesha kuwa ni yako.",
+  "emailVerified": "Anwani ya barua pepe imethibitishwa",
   "emailSendFailed": "Imeshindwa kutuma msimbo. Hakikisha seva imesanidiwa kutuma barua pepe.",
   "emailUpdateFailed": "Imeshindwa kusasisha anwani zako za barua pepe. Pakia upya na ujaribu tena.",
   "emailSecondaryPolicy": "Barua pepe za ziada zinazoruhusiwa",
@@ -2026,6 +2029,7 @@
       "placeHidden": "{{address}} (nje ya mtandao wa Docker; anwani halisi imefichwa)",
       "placeUnknown": "anwani isiyojulikana",
       "effect": "Hufanya kazi kama wewe, na inaweza kufanya kila kitu unachoweza kufanya ndani ya Leafen, katika nafasi zako zote za kazi. Hubaki imeunganishwa hadi {{date}}, isipokuwa ukikata muunganisho wake mapema katika “{{screen}}” ya Leafen.",
+      "effectGuest": "Inafanya kazi kwa jina lako, ukiwa mgeni: tu kwenye kurasa zilizoshirikiwa nawe, ikisoma na kuhariri kadiri unavyoruhusiwa hapo. Inabaki imeunganishwa hadi {{date}}, isipokuwa ukiitenganisha mapema katika “{{screen}}” ya Leafen.",
       "own": "Ruhusu tu ikiwa umeanzisha muunganisho huu mwenyewe kwenye kompyuta yako nyingine."
     },
     "connectorHint": "Ongeza kiunganishi kwa anwani hii katika Claude (Binafsisha → Viunganishi → Ongeza → Ongeza kiunganishi maalum) au ChatGPT (Programu jalizi → + → Ongeza seva maalum ya MCP), kisha ingia kwenye Leafen inapokuuliza.",
@@ -2995,5 +2999,8 @@
   "auditSettingOthers_other": "Mipangilio mingine {{count}}",
   "emailRemove": "Ondoa",
   "emailRemoved": "Anwani ya barua pepe imeondolewa",
-  "auditOutwardConnectionsUpdate": "Miunganisho ya nje yamewashwa au kuzimwa"
+  "auditOutwardConnectionsUpdate": "Miunganisho ya nje yamewashwa au kuzimwa",
+  "auditCommercialLicenseUpdate": "Faili ya leseni ya kibiashara imebadilishwa",
+  "auditCommercialLicenseRevokedUpdate": "Hali ya ubatilishaji wa leseni ya kibiashara imebadilishwa",
+  "auditDetailRevoked": "Imebatilishwa: {{value}}"
 }

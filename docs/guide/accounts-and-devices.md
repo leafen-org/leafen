@@ -152,13 +152,38 @@ logins" and offers **Log in another way**.
 ### With email and password
 
 **Log in with email** takes the account's email and password. **Forgot your
-password?** mails a reset link when the server sends mail; the link works once,
-for 1 hour, and a new password logs every device out. A server that sends no
+password?** mails a reset link when the server sends mail: to an address
+verified as the account's, or to the one you signed up with on a server that
+doesn't ask new accounts to confirm their email, even while it shows **Not
+verified**; another address that shows **Not verified** gets none. The
+link works once, for 1 hour, and a new password logs every device out. A server that sends no
 mail says so and first offers the ways in that need no password, **Log in with
 a code** from another logged-in device and **Log in with AI**; with neither,
 turn to an administrator, who resets your password, which logs every device
 and agent connection out, and gives you a link to choose a new one, as for a
 new account.
+
+An account signed up but not yet confirmed by its mail becomes the account of
+whoever then logs in with its address through a **Continue with …** button or
+their company account: the password chosen at sign-up stops working, any
+2-step verification set up on it goes, and so do other addresses added to
+it, since whoever chose them never showed the address was theirs. The
+account takes the name the provider gives, or the part of the address before
+the @, with no photo. **Add password** in the settings sets a new password,
+and 2-step verification and more addresses can be added again there.
+
+An account that has the address but never showed it was theirs (it came
+from an invitation link copied from the screen, or was added while the
+server sent no mail) is never handed to whoever logs in with that address
+through a **Continue with …** button or their company account. The screen
+asks first. **Log in to that account** opens the ways in, the address
+filled: logging in to it once, with its code from a logged-in device, its
+password or its passkey, joins the provider's login to it and verifies the
+address, and its other devices stay logged in. **Make a new account** makes
+one with the address, and the other account keeps everything but the
+address. Only the ways the server allows are shown. An organization's
+directory (SCIM) that adds a person with such an address makes a new
+account the same way.
 
 Five wrong passwords for one account within 15 minutes make its next
 password login wait 1 minute; each wrong password after a wait doubles it
@@ -178,7 +203,15 @@ Under **Account security** → **Backup login**:
 
 - **Email**: **Manage emails** adds addresses you log in with; one is
   **Primary** and gets account notices. Adding one sends a code to it, unless
-  the server sends no mail. Up to 5 more addresses besides the primary one.
+  the server sends no mail. The code makes the address yours even where
+  another account was made with it but never showed it was theirs (no code
+  reached it): that account keeps everything else. An address of yours no
+  code confirmed (added while the server sent no mail, or given by an
+  invitation link copied from the screen) shows **Not verified**: it doesn't
+  bring you invitations sent to it, let you into a workspace by its domain or
+  get a password reset link.
+  Once the server sends mail, **Verify email** on its row sends it a code
+  that confirms it. Up to 5 more addresses besides the primary one.
 - **Passkeys**: **Add passkey** logs you in with the device's fingerprint,
   face or screen lock. Up to 5 passkeys. Passkeys work only when the server
   has an https address.
@@ -192,7 +225,9 @@ Under **Account security** → **Backup login**:
 
 **Local data lock** locks the copy of your pages kept on this device for
 offline use with a passphrase. A forgotten passphrase loses the offline edits
-that have not synced yet.
+that have not synced yet. Once it is on, a new tab asks for the passphrase;
+the tab that turned it on or changed it does not ask again when reloaded, and
+the other tabs already open ask once.
 
 ### Devices
 

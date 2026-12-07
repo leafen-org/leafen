@@ -11,7 +11,7 @@ import { placeAround, popoverPlacementStyle, popoverRectAt, popoverRectOf, usePo
 import { keepLinkedViewWindowPlace } from "@/lib/linkedViewWindowPlace";
 import { noteDatabaseStartPanelShown, noteLinkedFromStartPanel, takeStartPanelPageStep } from "@/lib/databaseStartPanel";
 import { blockPeekedAlone, shownBlockElement } from "@/lib/shownBlockCopy";
-import { keepLayerKeys, useOverlayLayer } from "@/lib/overlayLayer";
+import { Backdrop, keepLayerKeys, useOverlayLayer } from "@/lib/overlayLayer";
 import { ArrowUpRightIcon, ImportIcon, Plus, X } from "@/icons/leafen";
 import type { EditorDatabaseStartActions } from "@/components/editor/editorRuntimeTypes";
 import { inlineDatabasePlaceholderTitle } from "@/components/editor/databaseTitles";
@@ -412,11 +412,10 @@ function LinkList({ searchRef, busy, failed, load, own, onBlank, onClose, onChoo
 
 /** A suggestion's customize step, in the add window's frame. */
 function StarterWindow({ label: ariaLabel, onClose, children }: { label: string; onClose(): void; children: React.ReactNode }) {
-  const { t } = useTranslation("common");
   const windowRef = useRef<HTMLElement>(null), overlayRef = useRef<HTMLDivElement>(null);
   const { zIndex } = useOverlayLayer(true, { kind: "dialog", ref: windowRef, modalOwned: () => [overlayRef.current], onEscape: onClose });
   return createPortal(<div ref={overlayRef} className={windowStyles.overlay} style={{ zIndex }} onKeyDown={keepLayerKeys}>
-    <button className={windowStyles.backdrop} type="button" tabIndex={-1} aria-label={t("actions.close")} onClick={onClose} />
+    <Backdrop className={windowStyles.backdrop} onClick={onClose} />
     <section ref={windowRef} role="dialog" aria-modal="true" aria-label={ariaLabel} className={windowStyles.window} data-database-start-template>{children}</section>
   </div>, document.body);
 }

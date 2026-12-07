@@ -22,14 +22,24 @@ import (
 // still stages is indexed once it is published.
 
 // writeDatabasePropertyRecordFound writes a property, and marks for search
-// the rows holding an option it renames.
+// the rows holding an option it renames, or an ID whose prefix it changes
+// (database_unique_id_search.go).
 func writeDatabasePropertyRecordFound(app core.App, owner, workspaceID, pageID string, property graphProperty, now int64) error {
 	renamed, err := databasePropertyOptionsRenamed(app, property)
 	if err != nil {
 		return err
 	}
+	prefixed, err := databaseUniqueIDPrefixChanged(app, property)
+	if err != nil {
+		return err
+	}
 	if err := writeDatabasePropertyRecord(app, owner, workspaceID, pageID, property, now); err != nil {
 		return err
+	}
+	if prefixed {
+		if err := markDatabaseUniqueIDRowsSearchDirty(app, workspaceID, property.ID); err != nil {
+			return err
+		}
 	}
 	return markDatabaseOptionRowsSearchDirty(app, workspaceID, property.ID, renamed)
 }

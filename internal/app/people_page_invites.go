@@ -47,7 +47,7 @@ func enforcePersonPageShare(app core.App, authorization pageAuthorization, input
 	case publicMutationPrincipalUser:
 		grantee = input.PrincipalID
 	case publicMutationPrincipalEmail:
-		account, err := pageShareEmailAccount(app, input.PrincipalID)
+		account, err := pageShareEmailAccount(app, authorization.Workspace.WorkspaceID, input.PrincipalID)
 		if err != nil {
 			return err
 		}

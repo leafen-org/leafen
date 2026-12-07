@@ -66,7 +66,7 @@ func stripCSSHeight() float64 { return float64(stripHeight()) / desktopTabs.zoom
 func tabsZoom(change int) {
 	tabsAsk(func(t *windowTabs, _ *tabFrame, _ *appTab) {
 		t.zoom = nextZoom(t.zoomFactor(), change)
-		for _, each := range t.allTabs() {
+		for _, each := range t.pageTabs() {
 			if each.window != nil {
 				setTabZoom(each.window, t.zoom)
 			}
@@ -85,7 +85,7 @@ func (t *windowTabs) zoomStrip(frame *tabFrame) {
 	}
 	setTabZoom(frame.window, t.zoomFactor())
 	frame.lights = adoptFrameView(frame.window)
-	if tab := frame.active; tab != nil && tab.window != nil && tab.host == frame {
+	if tab := frame.shown; tab != nil && tab.window != nil && tab.host == frame {
 		showTabView(frame, tab, false)
 	}
 	t.drawStrip(frame)

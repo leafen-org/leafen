@@ -51,7 +51,7 @@ func (p *pocketBaseYgoPersistence) changeDatabaseRowTrash(
 				if authority.ContainerPageID != preliminary.ContainerPageID {
 					return pageAuthorization{}, errDatabaseRowPageConflict
 				}
-				return authorizePageBody(txApp, principalID, authority.ContainerPageID, permissionWorkspaceWrite)
+				return authorizeRowDatabase(txApp, principalID, authority, permissionWorkspaceWrite)
 			},
 			ResolveRequestHash: func(_ core.App, _ pageAuthorization, _ *crdt.Doc) (string, error) {
 				return databaseRowPageActionRequestHash(action, rowID, input), nil

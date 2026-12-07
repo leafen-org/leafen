@@ -13,7 +13,7 @@ import styles from "./editorStyles.generated.module.css";
 import { usePressRehearsal } from "@/lib/pressRehearsal";
 import { NativeMenuItem, useNativeMenu, useNativeSubmenu, useOpenedFromKeyboard } from "@/lib/nativeMenu";
 import { BlockMenuList, BlockMenuSearch } from "./BlockMenuSearchHead";
-import { routeOverlayKeyDown, useOverlayLayer } from "@/lib/overlayLayer";
+import { Backdrop, routeOverlayKeyDown, useOverlayLayer } from "@/lib/overlayLayer";
 import { useSidebarLayout } from "@/components/shell/AppShell";
 import { PhoneMenuHeader } from "./PhoneMenuHeader";
 import phoneStyles from "./PhoneMenu.module.css";
@@ -231,9 +231,8 @@ export function BlockActionMenu(props: BlockActionMenuProps) {
     if (expanded) picker.rootTrigger.closeSubmenu(expanded, 0);
   };
   const menu = <>
-    <button type="button" tabIndex={-1} className={`${styles.menuBackdrop} ${styles.blockMenuBackdrop}`}
-      style={{ ...popoverBackdropStyle(placed), zIndex: (layer.zIndex ?? 2000) - 1 }}
-      aria-label={t("blockHandle:buttons.closeBlockActions")} onClick={onClose} />
+    <Backdrop under="menu" className={`${styles.menuBackdrop} ${styles.blockMenuBackdrop}`}
+      style={{ ...popoverBackdropStyle(placed), zIndex: (layer.zIndex ?? 2000) - 1 }} onClick={onClose} />
     <div {...picker.menuProps} ref={menuRef} className={`${styles.blockMenu} ${phone ? phoneStyles.menu : head ? styles.blockMenuHead : ""}`} data-block-menu-panel={panel}
       data-turn-inline-confirm={panel === "turnInline" || undefined}
       role={panel === "turnInline" ? "alertdialog" : "menu"}

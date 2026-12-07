@@ -147,6 +147,10 @@ func loadWorkspaceImportBatchItemsInState(app core.App, jobID, state string, lim
 
 // settleWorkspaceImportBatchChildren records the documents whose imports
 // ended, whose job records then leave with them, and gives those still going.
+// One that ended on its page deleted for good and waits out the page's 30
+// days to take out what it put in (workspace_import_cleanup_deleted.go) has
+// ended too, as its own answer shows it: its row says so, and its record
+// stays for that cleanup.
 func (r *durableJobRunner) settleWorkspaceImportBatchChildren(job storedJob) ([]storedWorkspaceImportBatchItem, error) {
 	active, err := loadWorkspaceImportBatchItemsInState(r.app, job.ID, workspaceImportBatchItemImporting, workspaceImportBatchDocumentsAtOnce*2)
 	if err != nil {
@@ -162,8 +166,22 @@ func (r *durableJobRunner) settleWorkspaceImportBatchChildren(job storedJob) ([]
 		case err != nil:
 			return nil, err
 		case child.Status == durableJobStatusQueued:
-			going = append(going, item)
-			continue
+			childPayload, decodeErr := decodeWorkspaceImportPayload(child)
+			waits := false
+			if decodeErr == nil {
+				if waits, err = workspaceImportCleanupBehindDeletion(r.app, child, childPayload); err != nil {
+					return nil, err
+				}
+			}
+			if !waits {
+				going = append(going, item)
+				continue
+			}
+			if workspaceImportEndedStatus(childPayload) == workspaceImportStatusCancelled {
+				state = workspaceImportBatchItemCancelled
+			} else {
+				code, detail = childPayload.TerminalErrorCode, childPayload.TerminalErrorDetail
+			}
 		case child.Status == durableJobStatusCompleted:
 			state = workspaceImportBatchItemImported
 		case child.Status == durableJobStatusCanceled:

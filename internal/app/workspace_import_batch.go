@@ -113,9 +113,9 @@ func (r *durableJobRunner) createWorkspaceImportBatch(event *core.RequestEvent) 
 		return workspaceImportRefused(event, problem)
 	}
 	requestHash := workspaceImportBatchRequestHash(workspaceID, input)
-	jobID, duplicate, reused := "", false, false
+	jobID, duplicate, reused, ended := "", false, false, false
 	err = event.App.RunInTransaction(func(txApp core.App) error {
-		if _, err := authorizeWorkspaceImportAdmission(txApp, user.Id, workspaceID, "", false, input.DataSourceID); err != nil {
+		if _, err := authorizeWorkspaceImportAdmission(txApp, user.Id, workspaceID, "", false, input.DataSourceID, ""); err != nil {
 			return err
 		}
 		// A place held for a while takes the batch's files once that is done (workspace_import_held.go).
@@ -131,7 +131,8 @@ func (r *durableJobRunner) createWorkspaceImportBatch(event *core.RequestEvent) 
 				return nil
 			}
 			jobID, duplicate = existing.ID, true
-			return r.reopenWorkspaceImportBatch(txApp, existing)
+			ended, err = r.reopenWorkspaceImportBatch(txApp, existing)
+			return err
 		}
 		if !errors.Is(err, sql.ErrNoRows) {
 			return err
@@ -170,31 +171,41 @@ func (r *durableJobRunner) createWorkspaceImportBatch(event *core.RequestEvent) 
 	if err != nil {
 		return workspaceImportBatchRefusal(event, err, "batch-create")
 	}
+	if ended {
+		if err := removeWorkspaceImportBatchText(r.app.DataDir(), jobID); err != nil {
+			r.app.Logger().Warn("workspace import batch text not let go", "jobId", jobID, "error", err)
+		}
+	}
 	r.notify()
 	return r.respondWorkspaceImportBatch(event, jobID, user.Id, workspaceID, duplicate)
 }
 
 // reopenWorkspaceImportBatch takes a batch that ended before all its files
 // were in for the same files chosen again: what came in stays, and the rest
-// comes again and goes in as if for the first time. One that went on, or one
-// with all its files in, stays as it is.
-func (r *durableJobRunner) reopenWorkspaceImportBatch(txApp core.App, job storedJob) error {
+// comes again and goes in as if for the first time. One that went on stays
+// as it is; one that doesn't go on (workspaceImportBatchGoesOn) answers as it
+// ended, for the files to be imported anew, one still taking its files ended
+// first, and reports whether it did so.
+func (r *durableJobRunner) reopenWorkspaceImportBatch(txApp core.App, job storedJob) (bool, error) {
 	payload, err := decodeWorkspaceImportPayload(job)
 	if err != nil {
-		return err
+		return false, err
 	}
 	if payload.Format != workspaceImportFormatFileBatch {
-		return workspaceImportStateErrorAt("batch-request")
+		return false, workspaceImportStateErrorAt("batch-request")
 	}
 	now := r.clock.now().UnixMilli()
-	if job.Status == durableJobStatusQueued {
-		if payload.Phase != workspaceImportPhaseBatchUpload {
-			return nil
-		}
-		return r.keepWorkspaceImportBatchOpen(txApp, job.ID, now)
+	if job.Status == durableJobStatusQueued && payload.Phase != workspaceImportPhaseBatchUpload {
+		return false, nil
 	}
-	if job.Status == durableJobStatusCompleted && job.Processed >= job.Total {
-		return nil
+	if goesOn, err := workspaceImportBatchGoesOn(txApp, job); err != nil || !goesOn {
+		if err == nil && job.Status == durableJobStatusQueued {
+			return true, endWorkspaceImportBatchTaking(txApp, job, payload, now)
+		}
+		return false, err
+	}
+	if job.Status == durableJobStatusQueued {
+		return false, r.keepWorkspaceImportBatchOpen(txApp, job.ID, now)
 	}
 	if _, err := txApp.DB().NewQuery(`
 		UPDATE {{leafen_workspace_import_batch_items}}
@@ -202,14 +213,14 @@ func (r *durableJobRunner) reopenWorkspaceImportBatch(txApp core.App, job stored
 			[[sha256]] = '', [[child_job_id]] = '', [[error_code]] = '', [[message]] = '', [[details]] = ''
 		WHERE [[job_id]] = {:jobId} AND [[state]] NOT IN ('imported', 'skipped')
 	`).Bind(dbx.Params{"jobId": job.ID}).Execute(); err != nil {
-		return err
+		return false, err
 	}
 	payload.Phase = workspaceImportPhaseBatchUpload
 	payload.CancelRequested = false
 	payload.TerminalErrorCode, payload.TerminalErrorDetail = "", ""
 	encoded, err := json.Marshal(payload)
 	if err != nil {
-		return err
+		return false, err
 	}
 	_, err = txApp.DB().NewQuery(`
 		UPDATE {{leafen_jobs}}
@@ -222,7 +233,7 @@ func (r *durableJobRunner) reopenWorkspaceImportBatch(txApp core.App, job stored
 		"id": job.ID, "payload": string(encoded), "now": now,
 		"notBefore": now + workspaceImportBatchUploadIdle.Milliseconds(),
 	}).Execute()
-	return err
+	return false, err
 }
 
 func (r *durableJobRunner) keepWorkspaceImportBatchOpen(txApp core.App, jobID string, now int64) error {
@@ -411,6 +422,9 @@ func (r *durableJobRunner) listWorkspaceImportBatchItems(event *core.RequestEven
 		limit = workspaceImportBatchItemsPerRequest
 	}
 	items, more, err := readWorkspaceImportBatchItems(r.app, jobID, after, limit, false)
+	if err == nil { // a row's page deleted for good has nothing to open (workspace_import_pages_in_sight.go)
+		err = dropWorkspaceImportItemPagesOutOfSight(r.app, workspaceID, items)
+	}
 	if err != nil {
 		return workspaceImportAPIError(event, err, "batch-list-read")
 	}

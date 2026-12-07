@@ -150,16 +150,16 @@
     },
     "administratorRequestLog": {
       "read": {
-        "operation": "載入要求記錄設定",
-        "deniedEffect": "要求記錄設定未載入，未變更任何設定。",
-        "uncertainEffect": "Leafen 無法確認目前的要求記錄設定。",
-        "stateCheckAction": "變更要求記錄設定前，請先重新載入。"
+        "operation": "載入請求記錄設定",
+        "deniedEffect": "請求記錄設定未載入，未變更任何設定。",
+        "uncertainEffect": "Leafen 無法確認目前的請求記錄設定。",
+        "stateCheckAction": "變更請求記錄設定前，請先重新載入。"
       },
       "save": {
-        "operation": "儲存要求記錄設定",
-        "deniedEffect": "要求記錄設定未變更。",
-        "uncertainEffect": "Leafen 無法確認要求記錄設定是否已儲存。",
-        "stateCheckAction": "請重新載入要求記錄設定，確認目前生效的設定後再儲存。"
+        "operation": "儲存請求記錄設定",
+        "deniedEffect": "請求記錄設定未變更。",
+        "uncertainEffect": "Leafen 無法確認請求記錄設定是否已儲存。",
+        "stateCheckAction": "請重新載入請求記錄設定，確認目前生效的設定後再儲存。"
       }
     },
     "administratorNetworkProxy": {
@@ -650,6 +650,20 @@
         "deniedEffect": "外部連接維持不變。",
         "uncertainEffect": "Leafen 無法確認變更是否已儲存。",
         "stateCheckAction": "再次變更前，請重新載入設定，確認外部連接是否已開啟。"
+      }
+    },
+    "administratorCommercialLicense": {
+      "read": {
+        "operation": "載入商業授權",
+        "deniedEffect": "商業授權未載入；未進行任何變更。",
+        "uncertainEffect": "Leafen 無法確認此伺服器所持的是哪個授權檔案。",
+        "stateCheckAction": "變更授權之前，請先重新載入。"
+      },
+      "save": {
+        "operation": "新增、替換、移除或核對授權檔案",
+        "deniedEffect": "授權檔案維持不變。",
+        "uncertainEffect": "Leafen 無法確認變更是否已儲存。",
+        "stateCheckAction": "重新嘗試之前，請先重新載入授權，確認目前生效的檔案。"
       }
     }
   },

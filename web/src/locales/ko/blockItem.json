@@ -356,6 +356,8 @@
     "inlinePlacement": "인라인",
     "label": "데이터베이스",
     "unavailable": "데이터베이스를 사용할 수 없습니다",
+    "noAccess": "사용 권한 없음",
+    "noAccessBody": "이 보기가 보여 주는 데이터베이스를 열 수 있는 사람만 내용을 볼 수 있습니다.",
     "duplicating": "복제 중",
     "duplicateFailed": "블록을 복제하지 못했습니다",
     "turnFailed": "데이터베이스를 전환하지 못했습니다",

@@ -8,7 +8,7 @@
   "keepRunningHelp": "Skjul Leafen i stedet for å avslutte appen når du lukker det siste vinduet, slik at kommandosøk og betjening fortsetter.",
   "openAtLogin": "Åpne ved pålogging",
   "openAtLoginHelp": "Mens denne datamaskinen betjener arbeidsområdet sitt for andre enheter, åpnes Leafen når du logger inn.",
-  "openAtLoginApproval": "Tillat Leafen i Systeminnstillinger → Generelt → Påloggingselementer.",
+  "openAtLoginApproval": "Tillat Leafen i Systeminnstillinger → Generelt → Innloggingselementer og utvidelser.",
   "openAtLoginApprovalWindows": "Slå på Leafen i Windows-innstillinger → Apper → Oppstart.",
   "keepAwake": "Hold denne datamaskinen våken under betjening",
   "keepAwakeHelp": "Datamaskinen går ikke i dvale mens den betjener arbeidsområdet sitt for andre enheter. Skjermen slås fortsatt av.",

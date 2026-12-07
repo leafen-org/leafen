@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { request } from "@/apiTransport";
 import { appPlatformOperations, type AppDataRead, type AppDataReads } from "@/appPlatformWire.generated";
 import { activeDateLocale } from "@/lib/i18n";
-import { useOverlayLayer } from "@/lib/overlayLayer";
+import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { settingsErrorMessage } from "@/lib/settingsErrors";
 import type { Session } from "@/types";
 import dialogStyles from "../admin/AdministratorApps.module.css";
@@ -78,7 +78,7 @@ export function AppDataReadsDialog({ session, installId, name, onClose }: {
     : new Date(item.lastDay).toLocaleDateString(activeDateLocale(), { timeZone: "UTC" });
   return createPortal(
     <div ref={overlayRef} className={dialogStyles.overlay} style={{ zIndex }} data-app-data-reads>
-      <button type="button" className={dialogStyles.backdrop} tabIndex={-1} aria-label={t("actions.close")} onClick={onClose} />
+      <Backdrop className={dialogStyles.backdrop} onClick={onClose} />
       <section ref={dialogRef} className={dialogStyles.dialog} role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <h2 id={titleId} className={dialogStyles.dialogTitle}>{t("appHost.reads.title", { name })}</h2>
         <p className={dialogStyles.note}>{t("appHost.reads.body")}</p>

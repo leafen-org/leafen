@@ -89,15 +89,27 @@ func apiErrorDetails(event *core.RequestEvent, status int, code, message string)
 	}
 	named, _ := event.Get(apiErrorNamedKey).(apiErrorNamed)
 	event.Set(apiErrorNamedKey, nil)
-	target, fields := named.target, named.fields
+	// A copy: a route's fields may be a refusal's own, kept for every answer.
+	target, fields := named.target, slices.Clone(named.fields)
 	if target == nil && status == http.StatusNotFound {
 		target = apiNotFoundTarget(event, code, message)
 	}
-	// What the body shows beside what the route named.
+	// What the body shows beside what the route named. A field the route
+	// named that the body left out, and its operation needs, is named
+	// required whatever else the route said of it — its message says what
+	// the field takes (2026-12-06: a page turned into a teamspace sent empty
+	// had requestId named only by its form, so an agent read nothing missing).
 	if !named.only && (status == http.StatusBadRequest || status == http.StatusNotFound || status == http.StatusUnprocessableEntity) {
 		for _, field := range apiErrorFields(event) {
-			if !slices.ContainsFunc(fields, func(given apiErrorField) bool { return given.Name == field.Name }) {
+			at := slices.IndexFunc(fields, func(given apiErrorField) bool { return given.Name == field.Name })
+			switch {
+			case at < 0:
 				fields = append(fields, field)
+			case field.Problem == apiErrorFieldMissing:
+				fields[at].Problem = apiErrorFieldMissing
+				if len(fields[at].Allowed) == 0 {
+					fields[at].Allowed = field.Allowed
+				}
 			}
 		}
 	}

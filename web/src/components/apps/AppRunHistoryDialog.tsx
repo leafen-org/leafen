@@ -10,7 +10,7 @@ import { newId } from "@/lib/ids";
 import { appText } from "@/components/admin/administratorAppsApi";
 import { pageHistoryRevertStatus } from "@/components/PageHistoryRevertButtons";
 import { activeDateLocale } from "@/lib/i18n";
-import { useOverlayLayer } from "@/lib/overlayLayer";
+import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { listPageHistoryVersions, revertPageHistoryChanges } from "@/lib/pageHistoryService";
 import { settingsErrorMessage } from "@/lib/settingsErrors";
 import type { Session } from "@/types";
@@ -155,7 +155,7 @@ export function AppRunHistoryDialog({ session, usable, name, onClose }: {
   };
   return createPortal(
     <div ref={overlayRef} className={dialogStyles.overlay} style={{ zIndex }} data-app-run-history>
-      <button type="button" className={dialogStyles.backdrop} tabIndex={-1} aria-label={t("actions.close")} disabled={Boolean(busy)} onClick={onClose} />
+      <Backdrop className={dialogStyles.backdrop} disabled={Boolean(busy)} onClick={onClose} />
       <section ref={dialogRef} className={dialogStyles.dialog} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-busy={Boolean(busy) || undefined}>
         <h2 id={titleId} className={dialogStyles.dialogTitle}>{t("appHost.did.title", { name })}</h2>
         {runs?.length ? <p className={dialogStyles.note}>{t("appHost.did.body")}</p> : null}

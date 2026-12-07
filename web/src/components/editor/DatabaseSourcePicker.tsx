@@ -23,6 +23,8 @@ import { foundDatabaseSourcePlace, placeText } from "@/lib/pagePath";
 import { useProductPages } from "@/components/product/productPagesContext";
 import { dataSourceDisplayTitle } from "./databaseTitles";
 import { focusOpenedField } from "./openedFieldCaret";
+import { ownWords } from "@/lib/textDirection";
+import { Backdrop } from "@/lib/overlayLayer";
 
 const DATABASE_SOURCE_MENU_WIDTH = 360;
 const DATABASE_SOURCE_MENU_GAP = 24;
@@ -116,13 +118,10 @@ export function DatabaseSourcePicker({
 
   const picker = (
     <>
-      <button
-        type="button"
+      <Backdrop under="menu"
         className={`${styles.menuBackdrop} ${styles.editorFloatingBackdrop}`}
         style={popoverBackdropStyle(place)}
         onClick={onClose}
-        tabIndex={-1}
-        aria-label={blockItemText("databaseSource.closePicker")}
       />
       <div
         ref={pickerRef}
@@ -183,8 +182,8 @@ export function DatabaseSourcePicker({
                   aria-hidden="true"
                 ><DataSourceMark source={result.source} /></span>
                 <span className={styles.databaseSourceText}>
-                  <span {...labelProps} className={styles.databaseSourceTitle}>{result.title}</span>
-                  <span {...descriptionProps} className={styles.databaseSourcePath}>{result.description}</span>
+                  <span {...labelProps} className={styles.databaseSourceTitle} {...ownWords()}>{result.title}</span>
+                  <span {...descriptionProps} className={styles.databaseSourcePath} {...ownWords()}>{result.description}</span>
                 </span>
                 </>}
               </NativePickerOption>

@@ -1,4 +1,5 @@
 import { safeUrl } from "./richtext";
+import { bareNameLinks, writtenBare } from "./autoLinkRule";
 import type { PastedBlock } from "./markdownPaste";
 import type { BlockType, TextSpan } from "@/lib/types";
 import { spansToPlainText } from "@/lib/types";
@@ -189,8 +190,10 @@ export function findTypedAutoLinkShortcut(textBeforeCaret: string) {
 
   const urlText = token.replace(/[.,;:!?]+$/u, "");
   // Typed text links only a web address (a scheme or a domain); a pasted
-  // "/path" or "#anchor" may link, but typed "/word " and "#tag " stay text.
-  if (!urlText || /^[/#]/u.test(urlText)) return null;
+  // "/path" or "#anchor" may link, but typed "/word " and "#tag " stay text,
+  // and a bare name only by its top-level domain ("notes.txt " stays words —
+  // bareNameLinks).
+  if (!urlText || /^[/#]/u.test(urlText) || (writtenBare(urlText) && !bareNameLinks(urlText, "typed"))) return null;
   const url = normalizePastedLink(urlText);
   if (!url) return null;
   return {

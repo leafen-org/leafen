@@ -105,6 +105,8 @@
     "damagedBody": "Its database won’t open.",
     "diskFullTitle": "The disk is full",
     "diskFullBody": "Leafen needs room on the disk its data is on. Free some up, then try again.",
+    "newerTitle": "A newer Leafen updated this data",
+    "newerBody": "This version of Leafen can’t open it, so the data is left as it is. Open the newer Leafen again, or update Leafen to the latest version.",
     "failedTitle": "Leafen couldn’t start",
     "failedBody": "Try again. If it keeps happening, save the log and send it to whoever helps you with Leafen.",
     "backup": "The last backup was made {{when}}. Restoring it keeps the current data aside until the next backup, for up to 7 days, so the restore can be undone.",

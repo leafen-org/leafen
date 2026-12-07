@@ -112,14 +112,29 @@ type publicShownFiles struct {
 }
 
 func (shown publicShownFiles) displays(reference publicFileReference) (bool, error) {
+	// A database published alone shows its own block's, sources' and rows'
+	// files on its page, and nothing else of that page's
+	// (public_database_root.go); its rows' as far as its views show them, as
+	// a published page's database shows its rows'.
+	alone := shown.authorization.databasesAlone(reference.PageID) != nil
+	if alone {
+		own, err := publicDatabaseRootShowsFile(shown.app, shown.authorization, reference)
+		if err != nil || !own || !publicDatabaseRootRowFile(reference.Kind) {
+			return own, err
+		}
+	}
 	pages, err := shown.pagesDisplaying(reference)
 	if err != nil {
 		return false, err
 	}
 	for _, pageID := range pages {
-		opens, err := shown.opens(pageID)
-		if err != nil {
-			return false, err
+		// The page holding a database published alone opens as that
+		// database, whose views list its rows.
+		opens := alone && pageID == reference.PageID
+		if !opens {
+			if opens, err = shown.opens(pageID); err != nil {
+				return false, err
+			}
 		}
 		if !opens {
 			continue

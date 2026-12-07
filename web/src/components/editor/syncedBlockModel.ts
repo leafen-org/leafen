@@ -1,6 +1,7 @@
 import type { ContentGraph, GraphBlock } from "@/contentGraph";
 import { keptOutOfSyncedBlocks } from "@/lib/blockSemantics";
 import { insertEditorBlock, insertEditorChildBlock } from "./editorGraphModel";
+import { editorBlockById } from "./editorBlockIndex";
 
 export type SyncedBlockSource = {
   /** The original synced block. */
@@ -65,10 +66,10 @@ export function syncedLoneDuplicate(block: GraphBlock, pageId: string, pageBlock
  */
 export function syncedBlockKeepingOut(graph: ContentGraph, holderId: string | null, types: Iterable<string>): GraphBlock | null {
   if (![...types].some(keptOutOfSyncedBlocks)) return null;
-  const byId = new Map(graph.blocks.map((block) => [block.id, block]));
   const seen = new Set<string>();
   let outer: GraphBlock | null = null;
-  for (let at = holderId ? byId.get(holderId) : undefined; at && !seen.has(at.id); at = at.parentId ? byId.get(at.parentId) : undefined) {
+  // Read through the graph's ID index: a block menu asks this for each chosen block.
+  for (let at = holderId ? editorBlockById(graph, holderId) : undefined; at && !seen.has(at.id); at = at.parentId ? editorBlockById(graph, at.parentId) : undefined) {
     seen.add(at.id);
     if (at.type === "synced_block") outer = at;
   }

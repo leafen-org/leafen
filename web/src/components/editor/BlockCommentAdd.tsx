@@ -165,7 +165,7 @@ export function BlockCommentAdd({ row, adapter, block, onComment }: {
   }, [row]);
   if (!drawn || wordless) return null;
   return (
-    <span ref={place} className={styles.blockCommentAdd} contentEditable={false}>
+    <span ref={place} className={styles.blockCommentAdd} contentEditable={false} data-edit-control>
       <button type="button" tabIndex={-1} className={styles.blockCommentAddButton} aria-label={blockItemText("comments.add")}
         onClick={onComment}><CommentAddIcon size="small" aria-hidden="true" /></button>
     </span>

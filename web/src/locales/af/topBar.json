@@ -1,6 +1,7 @@
 {
   "canComment": "Kan kommentaar lewer",
   "canEdit": "Kan wysig",
+  "canEditContent": "Kan inhoud wysig",
   "canView": "Kan sien",
   "closePageMenu": "Sluit bladsymenu",
   "closeSidebar": "Sluit sybalk",
@@ -20,6 +21,9 @@
   "hiddenBreadcrumbPages": "Versteekte kruimelpadbladsye",
   "crumbMenuRest_one": "nog {{count}}",
   "crumbMenuRest_other": "nog {{count}}",
+  "crumbMenuViews": "Aansigte",
+  "crumbMenuDatabasePages": "Ander bladsye in {{name}}",
+  "crumbMenuMorePages": "Meer bladsye",
   "verified": "Geverifieer",
   "availableOffline": "Vanlyn beskikbaar",
   "updatesAndAnalytics": "Opdaterings en analise",
@@ -134,6 +138,7 @@
   "emailNoLink": "E-pos het geen skakel nie",
   "fullAccessDescription": "Wysig, stel voor, lewer kommentaar en deel",
   "canEditDescription": "Wysig, stel voor en lewer kommentaar",
+  "canEditContentDescription": "Wysig rye en hul waardes, nie aansigte of eienskappe nie.",
   "canCommentDescription": "Stel voor en lewer kommentaar",
   "youMark": "(Jy)",
   "generalAccess": "Algemene toegang",
@@ -357,6 +362,7 @@
     "listHead": "Jy kan leestoegang gee aan",
     "allow": "Gee leestoegang",
     "ok": "OK",
+    "allowed": "Almal wat jy uitgenooi het, kan nou die gekoppelde items lees.",
     "refused": "Sommige items kon nie vir hulle oopgemaak word nie."
   },
   "shareOffline": {

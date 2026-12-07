@@ -12,13 +12,10 @@ import { LeafenApiError } from "../../apiTransport";
 import dialogStyles from "../WorkspaceCreateDialog.module.css";
 import { styles as settingsStyles } from "../account/accountSettingsStyles";
 import { displayDateTime } from "@/lib/displayDate";
-import { formatFileSize } from "../database/files";
-import { useOverlayLayer } from "../../lib/overlayLayer";
+import { Backdrop, useOverlayLayer } from "../../lib/overlayLayer";
 import { canRestartPackagedServer, restartPackagedServer } from "../../lib/packagedServerRestart";
-import { openRestoredAfresh } from "@/lib/restoredPlace";
-import { serverPath } from "@/lib/serverOrigin";
+import { awaitRestoredServer, stopAwaitingRestoredServer } from "@/lib/restoredPlace";
 import { focusWhenFree } from "@/lib/focusThroughWaits";
-import { dataEpochFor, noteRestoreChosenHere, readServerDataEpoch } from "@/lib/dataEpoch";
 import type { Session } from "../../types";
 import styles from "./AdministratorSettingsPage.module.css";
 import dataStyles from "./AdministratorDataManagement.module.css";
@@ -26,13 +23,10 @@ import { BackupOpener } from "./BackupProtection";
 import { ReadFailed } from "../ReadFailed";
 import { BackupFolderRestoreCommand, type RestoreWay } from "./BackupRestoreCommand";
 import { BackupProgressLine } from "./BackupProgress";
+import { BackupSnapshotList, backupSnapshotLabel } from "./BackupSnapshotList";
 import { listMessage, restoreMessage } from "./backupRestoreMessages";
 import { backupFailureDetails } from "./scheduledBackupFailure";
 
-// After the server starts itself again to restore, the screen waits for it
-// to answer, then opens the restored server afresh.
-const RESTART_POLL_MS = 1000;
-const RESTART_LIMIT_MS = 5 * 60 * 1000;
 // While a backup is put together, its window looks at how far it has got this often.
 const PROGRESS_POLL_MS = 1500;
 
@@ -119,6 +113,7 @@ export function AdministratorBackupRestore({
         if (result.schedule.restorePending) {
           settle(result.schedule);
         } else if (result.schedule.lastRestore?.errorCode) {
+          stopAwaitingRestoredServer();
           setError(restoreMessage(new LeafenApiError(result.schedule.lastRestore.errorCode, 422, "", ""), result.schedule.target, t));
           const last = result.schedule.lastRestore;
           setErrorReason(backupFailureDetails(last.errorReason, last.errorCause, last.errorCode, t));
@@ -176,38 +171,6 @@ export function AdministratorBackupRestore({
     return () => controller.abort();
   }, [session, place, schedule.replication.enabled, schedule.replication.state, schedule.replication.lastSyncAt, opened]);
 
-  // The server starts again: wait until it answers, then open it afresh.
-  useEffect(() => {
-    if (!restarting) return undefined;
-    const deadline = Date.now() + RESTART_LIMIT_MS;
-    let timer = 0;
-    let wentAway = false;
-    // A server that starts again in place may never be seen away (2026-11-05:
-    // the screen stayed on "다시 시작하는 중"): its data's new epoch tells it too.
-    const before = dataEpochFor(session.user.id);
-    const look = () => {
-      // At the server's address: an app window's own page answers every path (2026-11-23).
-      fetch(serverPath("/api/leafen/v1/health"), { cache: "no-store" }).then(async (response) => {
-        const epoch = response.ok ? (await response.json().catch(() => null) as { dataEpoch?: unknown } | null)?.dataEpoch : null;
-        // Past the wait, an answering server is opened afresh whatever it is: the page then says how it stands.
-        if (response.ok && (wentAway || Date.now() >= deadline || (before && typeof epoch === "string" && epoch && epoch !== before))) {
-          // This window had it restored: it opens on the new data (lib/dataEpoch.ts),
-          // where it was if that is still there (lib/restoredPlace.ts).
-          noteRestoreChosenHere(session.user.id, typeof epoch === "string" ? epoch : null);
-          void openRestoredAfresh(session);
-          return;
-        }
-        if (!response.ok) wentAway = true;
-        if (Date.now() < deadline) timer = window.setTimeout(look, RESTART_POLL_MS);
-      }).catch(() => {
-        wentAway = true;
-        if (Date.now() < deadline) timer = window.setTimeout(look, RESTART_POLL_MS);
-      });
-    };
-    timer = window.setTimeout(look, RESTART_POLL_MS);
-    return () => window.clearTimeout(timer);
-  }, [restarting, session.user.id]);
-
   async function run(action: () => Promise<{ schedule: Schedule }>) {
     setBusy(true);
     setError("");
@@ -223,6 +186,8 @@ export function AdministratorBackupRestore({
       }
       settle(result.schedule);
     } catch (cause) {
+      // A restore or its undo asked here stopped: the server doesn't start again for it.
+      if (ask) stopAwaitingRestoredServer();
       if (mounted.current) {
         setError(restoreMessage(cause, schedule.target, t));
         // What the place or the system said stays with the restore that stopped.
@@ -239,11 +204,17 @@ export function AdministratorBackupRestore({
   }
 
   // A restore together waits for the next start: the server starts itself
-  // again, or the next step is in sight.
+  // again, which the page waits for beyond this screen and opens afresh once
+  // it answers (lib/restoredPlace.ts), or the next step is in sight.
   function settle(next: Schedule) {
     if (ask) setStepOwed(Boolean(next.restorePending) && next.restoreRestart !== "automatic" && canRestartPackagedServer());
     setAsk(null);
-    if (next.restorePending && next.restoreRestart === "automatic") setRestarting(true);
+    if (next.restorePending && next.restoreRestart === "automatic") {
+      setRestarting(true);
+      awaitRestoredServer(session, "restarting");
+    } else {
+      stopAwaitingRestoredServer();
+    }
   }
 
   async function restartNow() {
@@ -251,10 +222,9 @@ export function AdministratorBackupRestore({
     setError("");
     try {
       await restartPackagedServer();
-      // This window had it restored: it opens on the new data (lib/dataEpoch.ts),
-      // where it was if that is still there (lib/restoredPlace.ts).
-      noteRestoreChosenHere(session.user.id, await readServerDataEpoch().catch(() => null));
-      await openRestoredAfresh(session);
+      // This window had it restored: it opens on the new data, where it was
+      // if that is still there (lib/restoredPlace.ts).
+      awaitRestoredServer(session, "back");
     } catch {
       if (mounted.current) {
         setError(t("restore.restartFailed"));
@@ -265,6 +235,9 @@ export function AdministratorBackupRestore({
 
   const pending = schedule.restorePending;
   const manual = schedule.restoreRestart !== "automatic";
+  // A replica whose server still sends to it was not taken over: pressed
+  // again, the window takes it over all the same.
+  const anyway = ask?.kind === "replica" && error === t("restore.replicaPrimarySending");
   return (
     <section className={styles.section} aria-labelledby="administrator-restore-title" data-backup-restore>
       <div id="administrator-restore-title" className={styles.sectionTitle}>{t("restore.title")}</div>
@@ -335,23 +308,8 @@ export function AdministratorBackupRestore({
       ) : snapshots.length === 0 ? (
         <p className={styles.emailProviderMeta}>{t("restore.none")}</p>
       ) : (
-        <ul className={dataStyles.summary} data-backup-restore-list>
-          {snapshots.map((snapshot) => (
-            <li key={snapshot.name} className={dataStyles.summaryRow}>
-              <span>
-                {backupSnapshotLabel(snapshot, snapshots)}
-                {snapshot.readable
-                  ? ` · ${formatFileSize(snapshot.bytes)}`
-                  : ` · ${t("restore.unreadable")}`}
-              </span>
-              <button type="button" className={styles.secondaryButton}
-                disabled={working || Boolean(pending) || restarting || !snapshot.readable}
-                onClick={() => setAsk({ kind: "restore", snapshot })} data-backup-restore-choose={snapshot.name}>
-                {t("restore.choose")}
-              </button>
-            </li>
-          ))}
-        </ul>
+        <BackupSnapshotList snapshots={snapshots} locked={working || Boolean(pending) || restarting}
+          onChoose={(snapshot) => setAsk({ kind: "restore", snapshot })} />
       )}
       {!schedule.setByEnvironment && !pending && ((replica && !replica.readable) || snapshots?.some((snapshot) => !snapshot.readable)) ? (
         <BackupOpener session={session} onSchedule={(next) => { onSchedule(next); setOpened((count) => count + 1); }} />
@@ -362,6 +320,7 @@ export function AdministratorBackupRestore({
       {ask ? (
         <RestoreDialog
           ask={ask}
+          anyway={anyway}
           label={ask.kind === "restore" ? backupSnapshotLabel(ask.snapshot, snapshots ?? []) : ask.kind === "replica" ? ask.label : ""}
           manual={manual}
           busy={working}
@@ -369,10 +328,15 @@ export function AdministratorBackupRestore({
           error={error}
           reason={errorReason}
           onClose={() => { if (!working) { setAsk(null); setError(""); setErrorReason(""); } }}
-          onConfirm={() => void run(() => (ask.kind === "undo"
-            ? api.undoScheduledBackupRestore(session)
-            : ask.kind === "replica" ? api.restoreReplica(session)
-              : api.restoreScheduledBackup(session, ask.snapshot.name)))}
+          onConfirm={() => {
+            // A server that starts itself again for it is waited for from
+            // now: it may be back before this screen sees it go.
+            if (!manual) awaitRestoredServer(session);
+            void run(() => (ask.kind === "undo"
+              ? api.undoScheduledBackupRestore(session)
+              : ask.kind === "replica" ? api.restoreReplica(session, anyway)
+                : api.restoreScheduledBackup(session, ask.snapshot.name)));
+          }}
         />
       ) : null}
       {/* The command line is folded away: most never need it. Where the
@@ -387,8 +351,10 @@ export function AdministratorBackupRestore({
   );
 }
 
-function RestoreDialog({ ask, label, manual, busy, progress, error, reason, onClose, onConfirm }: {
+function RestoreDialog({ ask, anyway, label, manual, busy, progress, error, reason, onClose, onConfirm }: {
   ask: Ask;
+  /** Its confirmation takes the replica over from a server still sending to it. */
+  anyway: boolean;
   /** The chosen backup as the list names it. */
   label: string;
   manual: boolean;
@@ -414,8 +380,7 @@ function RestoreDialog({ ask, label, manual, busy, progress, error, reason, onCl
   const undo = ask.kind === "undo";
   const dialog = (
     <div ref={overlayRef} className={dialogStyles.overlay} style={{ zIndex }}>
-      <button type="button" className={dialogStyles.backdrop} onClick={onClose} disabled={busy} tabIndex={-1}
-        aria-label={t("common:actions.close")} />
+      <Backdrop className={dialogStyles.backdrop} onClick={onClose} disabled={busy} />
       <section ref={dialogRef} className={dialogStyles.dialog} role="alertdialog" aria-modal="true"
         aria-labelledby={titleId} aria-busy={busy || undefined} tabIndex={-1} data-backup-restore-dialog>
         <header className={dialogStyles.header}>
@@ -425,7 +390,7 @@ function RestoreDialog({ ask, label, manual, busy, progress, error, reason, onCl
           <p className={dialogStyles.message}>{undo
             ? t("restore.undoBody")
             : ask.kind === "replica" ? t("restore.replicaConfirmBody", { name: label })
-              : t("restore.confirmBody", { time: label })}</p>
+              : t(ask.snapshot.otherServer ? "restore.confirmBodyOtherServer" : "restore.confirmBody", { time: label })}</p>
           <p className={dialogStyles.message}>{!manual ? t("restore.restartAutomatic")
             : canRestartPackagedServer() ? t("restore.restartInApp") : t("restore.restartManual")}</p>
           {progress ? <BackupProgressLine progress={progress} /> : null}
@@ -437,7 +402,7 @@ function RestoreDialog({ ask, label, manual, busy, progress, error, reason, onCl
             </button>
             <button type="button" className={settingsStyles.dangerButton} onClick={onConfirm} disabled={busy}
               data-backup-restore-confirm>
-              {busy ? t("restore.preparing") : undo ? t("restore.undoConfirm") : t("restore.confirm")}
+              {busy ? t("restore.preparing") : undo ? t("restore.undoConfirm") : anyway ? t("restore.replicaTakeOverAnyway") : t("restore.confirm")}
             </button>
           </div>
         </div>
@@ -450,15 +415,6 @@ function RestoreDialog({ ask, label, manual, busy, progress, error, reason, onCl
 function formatTime(value: string) {
   // The screen's own way of writing a moment, as everywhere else (lib/displayDate).
   return displayDateTime(value) || value;
-}
-
-// A snapshot reads as the time it was taken, with its name when another
-// was taken in the same second (as when a backup starts and "지금 백업" follows).
-function backupSnapshotLabel(snapshot: { name: string; createdAt?: string }, all: readonly { name: string; createdAt?: string }[]) {
-  if (!snapshot.createdAt) return snapshot.name;
-  const time = formatTime(snapshot.createdAt);
-  const twin = all.some((other) => other.name !== snapshot.name && other.createdAt && formatTime(other.createdAt) === time);
-  return twin ? `${time} (${snapshot.name})` : time;
 }
 
 // The continuous replica as the list names it: whose, and its last change.

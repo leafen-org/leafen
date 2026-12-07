@@ -74,13 +74,12 @@ func (r *durableJobRunner) listWorkspaceImports(event *core.RequestEvent) error 
 		if err != nil {
 			return workspaceImportAPIError(event, err, "list")
 		}
+		// A root deleted for good is left out of the job already, and its row
+		// has nothing to open (workspace_import_pages_in_sight.go).
 		if job.RootPageID != nil {
 			var title string
-			// A page deleted for good is out of everyone's sight, its import's
-			// row too (page_deletion_hold.go).
 			err := r.app.DB().NewQuery(`
 				SELECT [[title]] FROM {{leafen_pages}} WHERE [[id]] = {:id} AND [[workspace]] = {:workspaceId}
-					AND ` + pageOutsideDeletionFenceSQL("{:id}", "{:workspaceId}") + `
 			`).Bind(dbx.Params{"id": *job.RootPageID, "workspaceId": workspaceID}).Row(&title)
 			if err == nil {
 				job.RootPageTitle = &title
@@ -214,10 +213,22 @@ func (r *durableJobRunner) workspaceImportResponse(id, owner, workspaceID string
 		if primary := workspaceImportPrimaryRootPageID(payload); primary != "" {
 			rootPageID = &primary
 		}
+		// Not one deleted for good, which no one opens
+		// (workspace_import_pages_in_sight.go).
+		if rootPageIDs, rootPageID, err = workspaceImportRootsInSight(r.app, workspaceID, rootPageIDs, rootPageID); err != nil {
+			return workspaceImportJob{}, err
+		}
 	}
-	title := ""
+	title, resumable := "", false
 	if payload.Format == workspaceImportFormatFileBatch {
 		title = payload.Title
+		// Whether the same files chosen again go on with it, for one that ended
+		// or still takes its files (workspace_import_batch_goes_on.go).
+		if status != workspaceImportStatusRunning && status != workspaceImportStatusCancelling {
+			if resumable, err = workspaceImportBatchGoesOn(r.app, job); err != nil {
+				return workspaceImportJob{}, err
+			}
+		}
 	}
 	return workspaceImportJob{
 		ID: job.ID, WorkspaceID: job.WorkspaceID, RequestID: job.RequestID, Format: payload.Format, Title: title,
@@ -232,7 +243,7 @@ func (r *durableJobRunner) workspaceImportResponse(id, owner, workspaceID string
 		Warning: strings.Join(slices.DeleteFunc([]string{workspaceImportPlaceWarning(payload),
 			workspaceImportUnreadWarning(payload.CSVUnread), workspaceImportDayOrderWarning(payload.CSVDayOrders)},
 			func(said string) bool { return said == "" }), " "),
-		UnreadCells: payload.CSVUnread,
+		UnreadCells: payload.CSVUnread, Resumable: resumable,
 	}, nil
 }
 

@@ -9,9 +9,22 @@ import type { ShareFieldErrors, ShareSiteField } from "./ShareErrorLine";
 import { SiteStyleEditor } from "./SiteStyleEditor";
 import { TopBarSharePublishInTrash, TopBarSharePublishNeedsAccess, TopBarShareSitePanel } from "./TopBarShareSitePanel";
 import type { SitePreviewSettings } from "./TopBarShareSitePreview";
+import { shareDatabaseOf } from "./useShareRules";
 import {
   defaultSiteSlug, normalizeSiteSlug, shareChangeTook, siteNavigationCandidates, type ShareMutationOutcome, type SharePage,
 } from "./topBarShareModel";
+
+/**
+ * What the "게시" tab publishes: the page, or its database opened on its own,
+ * which is published alone as Notion's is (database_share_publish.go) —
+ * named by its own name, its site first addressed by its own ID, with no
+ * pages under it to list as shortcuts.
+ */
+function publishedSharePage(page: SharePage): SharePage {
+  const database = shareDatabaseOf(page);
+  return database ? { ...page, title: page.shareTitle ?? "", titleSpans: undefined, icon: undefined, iconType: undefined,
+    kind: "database", siteAddressId: database } : page;
+}
 
 const EMPTY_SITE_PREVIEW: SitePreviewSettings = { previewImageFileId: "", faviconFileId: "", googleAnalyticsId: "", allowIndexing: false, allowDuplicate: true, showShare: true };
 
@@ -20,7 +33,8 @@ const EMPTY_SITE_PREVIEW: SitePreviewSettings = { previewImageFileId: "", favico
  * new site's defaults, until a publish sends it. A failed publish from the
  * site editor keeps what is being edited there (the window skips hydrate).
  */
-export function useShareSiteDraft(page: SharePage, untitled: string, onStatus: ProductStatusSink, t: ReturnType<typeof useTranslation>["t"]) {
+export function useShareSiteDraft(sharePage: SharePage, untitled: string, onStatus: ProductStatusSink, t: ReturnType<typeof useTranslation>["t"]) {
+  const page = publishedSharePage(sharePage);
   const [slug, setSlug] = useState(() => defaultSiteSlug(page, untitled));
   // An empty title follows the page's name as it changes (2026-10-16).
   const [title, setTitle] = useState("");
@@ -103,7 +117,7 @@ function publishedSiteHref(state: PublicMutationState | null) {
  * restore there — Notion restores it only from the page's trash band (seen
  * 2026-11-24).
  */
-export function TopBarSharePublishTab({ site, state, session, page, pages, untitled, busy, controlsDisabled, copied, errorCode, setErrorCode,
+export function TopBarSharePublishTab({ site, state, session, page: sharePage, pages, untitled, busy, controlsDisabled, copied, errorCode, setErrorCode,
   onCopy, runMutation, onRestore, inTrash, hydrate, close, closeNow, t }: {
   site: ShareSiteDraft; state: PublicMutationState | null; session: Session; page: SharePage; pages: SharePage[]; untitled: string;
   busy: boolean; controlsDisabled: boolean; copied: boolean; errorCode: string; setErrorCode(next: string): void;
@@ -115,6 +129,7 @@ export function TopBarSharePublishTab({ site, state, session, page, pages, untit
   hydrate(next: PublicMutationState): void; close(): void; closeNow(): void;
   t: ReturnType<typeof useTranslation>["t"];
 }) {
+  const page = publishedSharePage(sharePage);
   const siteLink = typeof window === "undefined" ? "" : publishedSiteHref(state);
   // Where the published panel's last change was made: a refusal of the
   // address row says why under it, any other at the end of the screen it
@@ -127,7 +142,7 @@ export function TopBarSharePublishTab({ site, state, session, page, pages, untit
     site.setFieldErrors(Object.fromEntries(Object.entries(site.fieldErrors).filter(([field]) => !fields.includes(field as ShareSiteField))));
     setErrorCode("");
   };
-  const navigationCandidates = siteNavigationCandidates(
+  const navigationCandidates = page.siteAddressId ? [] : siteNavigationCandidates(
     page,
     pages,
     publicMutationBounds.navigationPages,

@@ -2,6 +2,7 @@ import { type ButtonHTMLAttributes, type ReactNode, useEffect, useId, useState }
 import { useTranslation } from "react-i18next";
 import { api } from "@/api";
 import { loadSession } from "@/lib/authSessionStore";
+import { invitationLinkCut } from "@/lib/signupInvitation";
 import styles from "../AuthGate.module.css";
 import type { AuthGateScreenProps } from "./AuthGateScreen";
 import { AdministratorWayBack } from "./AdministratorWayBack";
@@ -80,9 +81,13 @@ export function SignInWays(props: AuthGateScreenProps) {
   const { t } = useTranslation(["authGate", "common"]);
   const { busy, notice, providers } = props;
   const logCode = useWayBackIn(props);
+  // An invite link opened without its part after "#" says so over the ways
+  // in, where an invite link's own screen would be (lib/signupInvitation.ts).
+  const [cut] = useState(invitationLinkCut);
   return (
     <div className={styles.form} data-auth-sign-in-ways>
-      {notice ? <div className={styles.notice} role="status" aria-live="polite"><p>{notice}</p></div> : null}
+      {notice ? <div className={styles.notice} role="status" aria-live="polite"><p>{notice}</p></div>
+        : cut && !props.inWindow ? <div className={styles.notice} role="status" data-auth-invite-link-cut><p>{t("authGate:inviteLinkCut")}</p></div> : null}
       {props.deviceOwner.available ? (props.deviceOwner.accounts ? (
         <div data-device-owner-accounts>
           <p className={styles.fieldHelp}>{t("authGate:deviceOwnerChoose")}</p>

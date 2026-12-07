@@ -86,7 +86,9 @@ func publicLinkedPdfOf(app core.App, source, key, blockID string, now time.Time)
 	if err != nil {
 		return authorization, "", err
 	}
-	if authorization.Workspace == nil || block.Owner != authorization.Workspace.GetString("owner") {
+	// A database published alone shows no block of its page's but its own.
+	if authorization.Workspace == nil || block.Owner != authorization.Workspace.GetString("owner") ||
+		authorization.databasesAlone(block.PageID) != nil {
 		return authorization, "", errPublicVisibilityNotFound
 	}
 	return authorization, address, nil

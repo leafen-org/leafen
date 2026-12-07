@@ -138,9 +138,7 @@ func focusStrip(frame *tabFrame) {
 	if hwnd := hwndOf(frame.window); hwnd != 0 && isStripView(hwnd, viewWithKeys(hwnd)) {
 		return
 	}
-	if controller := controllerOf(frame.window); controller != nil {
-		controller.call(controllerMoveFocus, 0)
-	}
+	moveKeysInto(frame, controllerOf(frame.window))
 }
 
 // isStripView says whether a child of the frame is the strip's web view:
@@ -180,7 +178,7 @@ func viewWithKeys(hwnd w32.HWND) w32.HWND {
 // frameContentSize is the frame's client's size in pixels at 96 dpi.
 func frameContentSize(frame *application.WebviewWindow) (int, int) {
 	hwnd := hwndOf(frame)
-	client := w32.GetClientRect(hwnd)
+	client := clientRect(hwnd)
 	if hwnd == 0 || client == nil {
 		return 0, 0
 	}

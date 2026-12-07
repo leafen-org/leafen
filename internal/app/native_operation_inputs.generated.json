@@ -8,8 +8,7 @@
      "type": "string"
     }
    ]
-  },
-  "answer": "Session"
+  }
  },
  "LocalOwner.settle": {
   "record": "localOwnerSessionInput",
@@ -20,8 +19,7 @@
      "type": "string"
     }
    ]
-  },
-  "answer": "none"
+  }
  },
  "LocalOwner.waitingPage": {
   "query": [
@@ -301,6 +299,10 @@
     {
      "name": "choice",
      "type": "string"
+    },
+    {
+     "name": "takeOver",
+     "type": "bool"
     }
    ],
    "setupRestoreAgentPlace": [
@@ -1472,6 +1474,10 @@
     {
      "name": "choice",
      "type": "string"
+    },
+    {
+     "name": "takeOver",
+     "type": "bool"
     }
    ],
    "setupRestoreAgentPlace": [
@@ -1562,6 +1568,10 @@
     {
      "name": "choice",
      "type": "string"
+    },
+    {
+     "name": "takeOver",
+     "type": "bool"
     }
    ],
    "setupRestoreAgentPlace": [
@@ -1651,6 +1661,10 @@
     {
      "name": "choice",
      "type": "string"
+    },
+    {
+     "name": "takeOver",
+     "type": "bool"
     }
    ],
    "setupRestoreAgentPlace": [
@@ -2101,6 +2115,9 @@
    ]
   },
   "answer": "workspacePermissionGroupDetail"
+ },
+ "checkCommercialLicenseRevoked": {
+  "answer": "commercialLicenseAnswer"
  },
  "checkMCPServiceRoute": {
   "answer": "mcpServiceAnswer"
@@ -5942,9 +5959,9 @@
   "answer": "Session"
  },
  "exchangeAuthProviderSession": {
-  "record": "AuthProviderExchangeInput",
+  "record": "AuthProviderSignInExchangeInput",
   "records": {
-   "AuthProviderExchangeInput": [
+   "AuthProviderSignInExchangeInput": [
     {
      "name": "code",
      "type": "string",
@@ -5953,10 +5970,19 @@
     {
      "name": "verifier",
      "type": "string"
+    },
+    {
+     "name": "choice",
+     "type": "string",
+     "values": [
+      "account",
+      "new"
+     ],
+     "closed": true
     }
    ]
   },
-  "answer": "AuthMFAChallenge"
+  "answer": "none"
  },
  "exchangeMCPConnectionCode": {
   "record": "MCPConnectionCodeExchangeInput",
@@ -6011,6 +6037,10 @@
     },
     {
      "name": "verifier",
+     "type": "string"
+    },
+    {
+     "name": "choice",
      "type": "string"
     }
    ]
@@ -7763,6 +7793,10 @@
     "type": "string"
    },
    {
+    "name": "database",
+    "type": "string"
+   },
+   {
     "name": "kind",
     "type": "string",
     "values": [
@@ -8174,6 +8208,153 @@
    ]
   },
   "answer": "DatabaseRowPagePermissions"
+ },
+ "mutateDatabaseShare": {
+  "record": "PublicMutationInput",
+  "records": {
+   "PublicMutationInput": [
+    {
+     "name": "requestId",
+     "type": "string",
+     "required": true
+    },
+    {
+     "name": "expectedRevision",
+     "type": "int",
+     "required": true
+    },
+    {
+     "name": "action",
+     "type": "string",
+     "values": [
+      "grant_permission",
+      "publish_site",
+      "remove_permission",
+      "rotate_share_token",
+      "set_web_sharing",
+      "unpublish_site",
+      "update_permission"
+     ],
+     "required": true,
+     "closed": true
+    },
+    {
+     "name": "enabled",
+     "type": "bool"
+    },
+    {
+     "name": "expiresAt",
+     "type": "string"
+    },
+    {
+     "name": "slug",
+     "type": "string"
+    },
+    {
+     "name": "title",
+     "type": "string"
+    },
+    {
+     "name": "description",
+     "type": "string"
+    },
+    {
+     "name": "theme",
+     "type": "string",
+     "values": [
+      "dark",
+      "light",
+      "system"
+     ],
+     "closed": true
+    },
+    {
+     "name": "showBreadcrumbs",
+     "type": "bool"
+    },
+    {
+     "name": "showSearch",
+     "type": "bool"
+    },
+    {
+     "name": "showBranding",
+     "type": "bool"
+    },
+    {
+     "name": "navigationPageIds",
+     "type": "string[]"
+    },
+    {
+     "name": "previewImageFileId",
+     "type": "string"
+    },
+    {
+     "name": "faviconFileId",
+     "type": "string"
+    },
+    {
+     "name": "googleAnalyticsId",
+     "type": "string"
+    },
+    {
+     "name": "allowIndexing",
+     "type": "bool"
+    },
+    {
+     "name": "allowDuplicate",
+     "type": "bool"
+    },
+    {
+     "name": "showShare",
+     "type": "bool"
+    },
+    {
+     "name": "principalType",
+     "type": "string",
+     "values": [
+      "email",
+      "group",
+      "integration",
+      "user",
+      "workspace"
+     ],
+     "required": true,
+     "closed": true
+    },
+    {
+     "name": "principalId",
+     "type": "string",
+     "required": true
+    },
+    {
+     "name": "role",
+     "type": "string",
+     "values": [
+      "comment",
+      "edit",
+      "full_access",
+      "view"
+     ],
+     "closed": true
+    },
+    {
+     "name": "permissionId",
+     "type": "string"
+    },
+    {
+     "name": "inviteMessage",
+     "type": "string"
+    },
+    {
+     "name": "notifyOnAccess",
+     "type": "bool"
+    },
+    {
+     "name": "hideFromSearch",
+     "type": "bool"
+    }
+   ]
+  }
  },
  "mutateDatabaseToolbarConfigWith": {
   "record": "DatabaseToolbarConfigMutationInput",
@@ -8716,7 +8897,160 @@
      "type": "bool"
     }
    ]
+  }
+ },
+ "mutatePublicVisibilityOrDatabase": {
+  "record": "PublicMutationInput",
+  "records": {
+   "PublicMutationInput": [
+    {
+     "name": "requestId",
+     "type": "string",
+     "required": true
+    },
+    {
+     "name": "expectedRevision",
+     "type": "int",
+     "required": true
+    },
+    {
+     "name": "action",
+     "type": "string",
+     "values": [
+      "grant_permission",
+      "publish_site",
+      "remove_permission",
+      "rotate_share_token",
+      "set_web_sharing",
+      "unpublish_site",
+      "update_permission"
+     ],
+     "required": true,
+     "closed": true
+    },
+    {
+     "name": "enabled",
+     "type": "bool"
+    },
+    {
+     "name": "expiresAt",
+     "type": "string"
+    },
+    {
+     "name": "slug",
+     "type": "string"
+    },
+    {
+     "name": "title",
+     "type": "string"
+    },
+    {
+     "name": "description",
+     "type": "string"
+    },
+    {
+     "name": "theme",
+     "type": "string",
+     "values": [
+      "dark",
+      "light",
+      "system"
+     ],
+     "closed": true
+    },
+    {
+     "name": "showBreadcrumbs",
+     "type": "bool"
+    },
+    {
+     "name": "showSearch",
+     "type": "bool"
+    },
+    {
+     "name": "showBranding",
+     "type": "bool"
+    },
+    {
+     "name": "navigationPageIds",
+     "type": "string[]"
+    },
+    {
+     "name": "previewImageFileId",
+     "type": "string"
+    },
+    {
+     "name": "faviconFileId",
+     "type": "string"
+    },
+    {
+     "name": "googleAnalyticsId",
+     "type": "string"
+    },
+    {
+     "name": "allowIndexing",
+     "type": "bool"
+    },
+    {
+     "name": "allowDuplicate",
+     "type": "bool"
+    },
+    {
+     "name": "showShare",
+     "type": "bool"
+    },
+    {
+     "name": "principalType",
+     "type": "string",
+     "values": [
+      "email",
+      "group",
+      "integration",
+      "user",
+      "workspace"
+     ],
+     "required": true,
+     "closed": true
+    },
+    {
+     "name": "principalId",
+     "type": "string",
+     "required": true
+    },
+    {
+     "name": "role",
+     "type": "string",
+     "values": [
+      "comment",
+      "edit",
+      "full_access",
+      "view"
+     ],
+     "closed": true
+    },
+    {
+     "name": "permissionId",
+     "type": "string"
+    },
+    {
+     "name": "inviteMessage",
+     "type": "string"
+    },
+    {
+     "name": "notifyOnAccess",
+     "type": "bool"
+    },
+    {
+     "name": "hideFromSearch",
+     "type": "bool"
+    }
+   ]
   },
+  "query": [
+   {
+    "name": "database",
+    "type": "string"
+   }
+  ],
   "answer": "PublicMutationResponse"
  },
  "mutateTeamspace": {
@@ -9153,6 +9487,10 @@
     {
      "name": "choice",
      "type": "string"
+    },
+    {
+     "name": "takeOver",
+     "type": "bool"
     }
    ]
   }
@@ -13553,6 +13891,17 @@
    ]
   }
  },
+ "postAdminBackupsReplicaRestore": {
+  "record": "AdministratorReplicaRestoreInput",
+  "records": {
+   "AdministratorReplicaRestoreInput": [
+    {
+     "name": "takeOver",
+     "type": "bool"
+    }
+   ]
+  }
+ },
  "postAdminBackupsScheduleRestore": {
   "record": "AdministratorScheduledBackupRestoreInput",
   "records": {
@@ -14332,9 +14681,9 @@
   }
  },
  "postAuthProvidersExchange": {
-  "record": "AuthProviderExchangeInput",
+  "record": "AuthProviderSignInExchangeInput",
   "records": {
-   "AuthProviderExchangeInput": [
+   "AuthProviderSignInExchangeInput": [
     {
      "name": "code",
      "type": "string",
@@ -14343,6 +14692,15 @@
     {
      "name": "verifier",
      "type": "string"
+    },
+    {
+     "name": "choice",
+     "type": "string",
+     "values": [
+      "account",
+      "new"
+     ],
+     "closed": true
     }
    ]
   }
@@ -14383,6 +14741,10 @@
     },
     {
      "name": "verifier",
+     "type": "string"
+    },
+    {
+     "name": "choice",
      "type": "string"
     }
    ]
@@ -15844,28 +16206,6 @@
      "name": "requestId",
      "type": "string",
      "required": true
-    }
-   ]
-  }
- },
- "postLocalOwnerSession": {
-  "record": "localOwnerSessionInput",
-  "records": {
-   "localOwnerSessionInput": [
-    {
-     "name": "code",
-     "type": "string"
-    }
-   ]
-  }
- },
- "postLocalOwnerSettled": {
-  "record": "localOwnerSessionInput",
-  "records": {
-   "localOwnerSessionInput": [
-    {
-     "name": "code",
-     "type": "string"
     }
    ]
   }
@@ -20351,11 +20691,13 @@
       "user",
       "workspace"
      ],
+     "required": true,
      "closed": true
     },
     {
      "name": "principalId",
-     "type": "string"
+     "type": "string",
+     "required": true
     },
     {
      "name": "role",
@@ -21327,6 +21669,10 @@
     {
      "name": "choice",
      "type": "string"
+    },
+    {
+     "name": "takeOver",
+     "type": "bool"
     }
    ]
   }
@@ -21476,6 +21822,10 @@
     {
      "name": "choice",
      "type": "string"
+    },
+    {
+     "name": "takeOver",
+     "type": "bool"
     }
    ],
    "setupRestoreAgentPlace": [
@@ -21565,6 +21915,10 @@
     {
      "name": "choice",
      "type": "string"
+    },
+    {
+     "name": "takeOver",
+     "type": "bool"
     }
    ],
    "setupRestoreAgentPlace": [
@@ -21752,6 +22106,10 @@
     {
      "name": "choice",
      "type": "string"
+    },
+    {
+     "name": "takeOver",
+     "type": "bool"
     }
    ],
    "setupRestoreAgentPlace": [
@@ -21861,6 +22219,10 @@
     {
      "name": "choice",
      "type": "string"
+    },
+    {
+     "name": "takeOver",
+     "type": "bool"
     }
    ]
   }
@@ -24752,6 +25114,18 @@
    ]
   }
  },
+ "putAdminCommercialLicense": {
+  "record": "commercialLicenseFileInput",
+  "records": {
+   "commercialLicenseFileInput": [
+    {
+     "name": "content",
+     "type": "string",
+     "required": true
+    }
+   ]
+  }
+ },
  "putAdminNetworkProxy": {
   "record": "AdministratorNetworkProxyInput",
   "records": {
@@ -24875,6 +25249,19 @@
    ]
   }
  },
+ "putCommercialLicenseFile": {
+  "record": "commercialLicenseFileInput",
+  "records": {
+   "commercialLicenseFileInput": [
+    {
+     "name": "content",
+     "type": "string",
+     "required": true
+    }
+   ]
+  },
+  "answer": "commercialLicenseAnswer"
+ },
  "putDataSourcesPropertiesAccess": {
   "record": "databasePropertyAccessInput",
   "records": {
@@ -24983,21 +25370,19 @@
   "answer": "CommentMutationResponse"
  },
  "putDatabaseRowsNotificationPreference": {
-  "record": "databaseRowNotificationPreferenceResponse",
+  "record": "databaseRowNotificationPreferenceInput",
   "records": {
-   "databaseRowNotificationPreferenceResponse": [
-    {
-     "name": "rowId",
-     "type": "string"
-    },
+   "databaseRowNotificationPreferenceInput": [
     {
      "name": "level",
      "type": "string",
      "values": [
       "all_comments",
       "all_updates",
+      "important_updates",
       "replies_and_mentions"
      ],
+     "required": true,
      "closed": true
     }
    ]
@@ -25831,6 +26216,7 @@
      "values": [
       "all_comments",
       "all_updates",
+      "important_updates",
       "replies_and_mentions"
      ],
      "required": true,
@@ -26870,6 +27256,9 @@
  "readCommentDeletionRoute": {
   "answer": "CommentDeletionResponse"
  },
+ "readCommercialLicense": {
+  "answer": "commercialLicenseAnswer"
+ },
  "readContentGraph": {
   "query": [
    {
@@ -27081,6 +27470,17 @@
    }
   ],
   "answer": "DatabaseRowTrashListResponse"
+ },
+ "readDatabaseShareWindow": {
+  "query": [
+   {
+    "name": "summary",
+    "type": "string",
+    "values": [
+     "1"
+    ]
+   }
+  ]
  },
  "readDatabaseStarterSourceViews": {
   "record": "body",
@@ -27415,6 +27815,10 @@
     "values": [
      "1"
     ]
+   },
+   {
+    "name": "database",
+    "type": "string"
    }
   ],
   "answer": "PageActionAccess"
@@ -27722,11 +28126,41 @@
      "1"
     ]
    }
-  ],
-  "answer": "PublicMutationStateResponse"
+  ]
  },
  "readPublicMutationOperation": {
   "answer": "PublicMutationOperationResponse"
+ },
+ "readPublicMutationStateOrDatabase": {
+  "query": [
+   {
+    "name": "database",
+    "type": "string"
+   },
+   {
+    "name": "people",
+    "type": "string",
+    "values": [
+     "1"
+    ]
+   },
+   {
+    "name": "permissionCursor",
+    "type": "string"
+   },
+   {
+    "name": "principalCursor",
+    "type": "string"
+   },
+   {
+    "name": "summary",
+    "type": "string",
+    "values": [
+     "1"
+    ]
+   }
+  ],
+  "answer": "PublicMutationStateResponse"
  },
  "readPublicRuntimeConfig": {
   "answer": "PublicRuntimeConfig"
@@ -27959,6 +28393,10 @@
     {
      "name": "choice",
      "type": "string"
+    },
+    {
+     "name": "takeOver",
+     "type": "bool"
     }
    ]
   },
@@ -28632,6 +29070,9 @@
   },
   "answer": "none"
  },
+ "removeCommercialLicenseFile": {
+  "answer": "commercialLicenseAnswer"
+ },
  "removeInternalConnectionOwner": {},
  "removeMCPGovernanceClientRoute": {
   "answer": "MCPGovernancePolicy"
@@ -28821,6 +29262,15 @@
   "answer": "AuthAccepted"
  },
  "requestReplicaRestore": {
+  "record": "AdministratorReplicaRestoreInput",
+  "records": {
+   "AdministratorReplicaRestoreInput": [
+    {
+     "name": "takeOver",
+     "type": "bool"
+    }
+   ]
+  },
   "answer": "AdministratorScheduledBackupResult"
  },
  "requestScheduledBackupRestore": {
@@ -28910,6 +29360,10 @@
     {
      "name": "choice",
      "type": "string"
+    },
+    {
+     "name": "takeOver",
+     "type": "bool"
     }
    ]
   },
@@ -29418,21 +29872,19 @@
   "answer": "databaseNotificationPreferenceResponse"
  },
  "saveDatabaseRowNotificationPreference": {
-  "record": "databaseRowNotificationPreferenceResponse",
+  "record": "databaseRowNotificationPreferenceInput",
   "records": {
-   "databaseRowNotificationPreferenceResponse": [
-    {
-     "name": "rowId",
-     "type": "string"
-    },
+   "databaseRowNotificationPreferenceInput": [
     {
      "name": "level",
      "type": "string",
      "values": [
       "all_comments",
       "all_updates",
+      "important_updates",
       "replies_and_mentions"
      ],
+     "required": true,
      "closed": true
     }
    ]
@@ -29821,6 +30273,7 @@
      "values": [
       "all_comments",
       "all_updates",
+      "important_updates",
       "replies_and_mentions"
      ],
      "required": true,

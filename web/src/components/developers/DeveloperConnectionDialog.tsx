@@ -11,7 +11,7 @@ import { newId } from "@/lib/ids";
 import type { PersonalAccessTokenLifetime } from "@/lib/personalAccessTokens";
 import { createInternalConnection, rememberInternalConnectionSecret } from "@/lib/internalConnections";
 import { developerConnectionHref, pushRoute } from "@/lib/router";
-import { useOverlayLayer } from "@/lib/overlayLayer";
+import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { usePromiseKeptOnReadAgain } from "@/lib/readAgainPromise";
 import { serverUrl } from "@/lib/serverOrigin";
 import { settingsErrorMessage, writeUncertainMark } from "@/lib/settingsErrors";
@@ -94,7 +94,7 @@ export function DeveloperConnectionDialog({ session, makeInternal, onCreated, on
   const authorize = serverUrl("/oauth/authorize"), resource = serverUrl("/api/leafen/v1");
   return createPortal(
     <div ref={overlayRef} className={styles.overlay} style={{ zIndex }} data-developer-connection-dialog>
-      <button type="button" className={styles.backdrop} tabIndex={-1} aria-label={t("common:actions.close")} disabled={busy} onClick={onClose} />
+      <Backdrop className={styles.backdrop} disabled={busy} onClick={onClose} />
       <section ref={dialogRef} className={styles.dialog} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-busy={busy || undefined}>
         {/* The title and the line under it stay while the rest scrolls, as Notion's. */}
         <h2 id={titleId} className={styles.dialogTitle}>{t("developerTools.newConnection")}</h2>

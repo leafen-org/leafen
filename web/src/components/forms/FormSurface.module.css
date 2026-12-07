@@ -432,6 +432,7 @@
   border-radius: 3px;
   color: var(--icon-secondary);
 }
+.fileChip[data-form-file-refused] { color: var(--danger); } /* A file that didn't go up, until sent again or taken out. */
 .fileFailed {
   color: var(--danger);
   font-size: 12px;

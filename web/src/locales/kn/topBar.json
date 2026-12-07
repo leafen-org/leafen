@@ -1,6 +1,7 @@
 {
   "canComment": "ಕಾಮೆಂಟ್ ಮಾಡಬಹುದು",
   "canEdit": "ಸಂಪಾದಿಸಬಹುದು",
+  "canEditContent": "ವಿಷಯ ಸಂಪಾದಿಸಬಹುದು",
   "canView": "ವೀಕ್ಷಿಸಬಹುದು",
   "closePageMenu": "ಪುಟ ಮೆನು ಮುಚ್ಚಿ",
   "closeSidebar": "ಸೈಡ್ಬಾರ್ ಮುಚ್ಚಿ",
@@ -20,6 +21,9 @@
   "hiddenBreadcrumbPages": "ಮರೆಮಾಡಿದ ಬ್ರೆಡ್ಕ್ರಂಬ್ ಪುಟಗಳು",
   "crumbMenuRest_one": "ಇನ್ನೂ {{count}}",
   "crumbMenuRest_other": "ಇನ್ನೂ {{count}}",
+  "crumbMenuViews": "ವ್ಯೂಗಳು",
+  "crumbMenuDatabasePages": "{{name}} ನಲ್ಲಿನ ಇತರ ಪುಟಗಳು",
+  "crumbMenuMorePages": "ಇನ್ನಷ್ಟು ಪುಟಗಳು",
   "verified": "ಪರಿಶೀಲಿಸಲಾಗಿದೆ",
   "availableOffline": "ಆಫ್ಲೈನ್ನಲ್ಲಿ ಲಭ್ಯವಿದೆ",
   "updatesAndAnalytics": "ನವೀಕರಣಗಳು ಮತ್ತು ವಿಶ್ಲೇಷಣೆ",
@@ -134,6 +138,7 @@
   "emailNoLink": "ಇಮೇಲ್‌ನಲ್ಲಿ ಲಿಂಕ್ ಇಲ್ಲ",
   "fullAccessDescription": "ಸಂಪಾದಿಸಿ, ಸೂಚಿಸಿ, ಕಾಮೆಂಟ್ ಮಾಡಿ ಮತ್ತು ಹಂಚಿಕೊಳ್ಳಿ",
   "canEditDescription": "ಸಂಪಾದಿಸಿ, ಸೂಚಿಸಿ ಮತ್ತು ಕಾಮೆಂಟ್ ಮಾಡಿ",
+  "canEditContentDescription": "ಸಾಲುಗಳು ಮತ್ತು ಅವುಗಳ ಮೌಲ್ಯಗಳನ್ನು ಬದಲಾಯಿಸಬಹುದು, ಆದರೆ ವ್ಯೂಗಳು ಅಥವಾ ಪ್ರಾಪರ್ಟಿಗಳನ್ನು ಅಲ್ಲ.",
   "canCommentDescription": "ಸೂಚಿಸಿ ಮತ್ತು ಕಾಮೆಂಟ್ ಮಾಡಿ",
   "youMark": "(ನೀವು)",
   "generalAccess": "ಸಾಮಾನ್ಯ ಪ್ರವೇಶ",
@@ -357,6 +362,7 @@
     "listHead": "ನೀವು ಓದುವ ಪ್ರವೇಶ ನೀಡಬಹುದಾದ ಅಂಶಗಳು",
     "allow": "ಓದುವ ಪ್ರವೇಶ ನೀಡಿ",
     "ok": "ಸರಿ",
+    "allowed": "ನೀವು ಆಹ್ವಾನಿಸಿದ ಎಲ್ಲರೂ ಈಗ ಲಿಂಕ್ ಮಾಡಿದ ಐಟಂಗಳನ್ನು ಓದಬಹುದು.",
     "refused": "ಕೆಲವು ಅಂಶಗಳನ್ನು ಅವರಿಗೆ ತೆರೆಯಲಾಗಲಿಲ್ಲ."
   },
   "shareOffline": {

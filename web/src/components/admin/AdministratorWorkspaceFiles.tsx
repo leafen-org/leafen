@@ -13,6 +13,7 @@ import own from "./AdministratorWorkspaceContent.module.css";
 import { displayDate } from "@/lib/displayDate";
 import { titleWithClosedMentions } from "@/lib/closedMentions";
 import { listedPageNameKind, untitledPageDisplayTitle } from "@/lib/pageTitle";
+import { ownWords } from "@/lib/textDirection";
 
 /**
  * A workspace's files for a server administrator: the largest first, or what each person's
@@ -122,7 +123,7 @@ export function AdministratorWorkspaceFiles({ session, workspaceId, onChanged }:
             <div key={file.id} className={own.item} data-admin-file={file.id}>
               <span className={own.itemText}>
                 {/* Its size stays whole however long its name (own.itemName). */}
-                <strong className={own.itemName}><span>{file.name}</span><span>{` · ${formatFileSize(file.size)}`}</span></strong>
+                <strong className={own.itemName}><span {...ownWords()}>{file.name}</span><span>{` · ${formatFileSize(file.size)}`}</span></strong>
                 {/* Its page by name, an untitled one by what its kind is called (untitledPageDisplayTitle). */}
                 <span>{[file.createdByName, file.pageId ? titleWithClosedMentions(file.pageTitle, file.pageTitleSpans)
                   || untitledPageDisplayTitle(listedPageNameKind(file)) : "", date(file.createdAt)].filter(Boolean).join(" · ")}</span>

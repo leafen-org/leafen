@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
-	"runtime"
 	"sort"
 	"strings"
 	"time"
@@ -16,17 +15,17 @@ import (
 )
 
 const (
-	// The server starts itself again where it can (a server on Linux or
-	// macOS); an app's own server, and one on Windows, restores on the next
-	// start the person makes.
+	// A server starts itself again to finish a restore (server_restart.go);
+	// an app's own server restores as its window starts it again, a step the
+	// person takes there.
 	restoreRestartAutomatic = "automatic"
 	restoreRestartManual    = "manual"
 	restoreRestartDelay     = time.Second
 )
 
-// restartForRestore starts the server again to finish a restore; tests put
-// a recorder in its place.
-var restartForRestore = func(app core.App) error { return app.Restart() }
+// restartForRestore starts the server again to finish a restore or a
+// takeover; tests put a recorder in its place.
+var restartForRestore = restartServer
 
 func registerScheduledBackupRestoreRoutes(event *core.ServeEvent) {
 	event.Router.GET(apiRoot+"/admin/backups/schedule/snapshots", listScheduledBackupSnapshots)
@@ -35,17 +34,19 @@ func registerScheduledBackupRestoreRoutes(event *core.ServeEvent) {
 	event.Router.POST(apiRoot+"/admin/backups/schedule/restore/undo", requestScheduledBackupRestoreUndo)
 }
 
-// restoreRestartMode says whether the server can start itself again.
+// restoreRestartMode says whether the server starts itself again to finish
+// a restore, or the app's window does.
 func restoreRestartMode(app core.App) string {
-	if runtime.GOOS == "windows" || app.Store().Has(localOwnerStoreKey) {
+	if app.Store().Has(localOwnerStoreKey) {
 		return restoreRestartManual
 	}
 	return restoreRestartAutomatic
 }
 
 // listScheduledBackupSnapshots lists the backup folder's whole snapshots,
-// newest first: when each was made, how much it holds, and whether it is
-// sealed and opens with the schedule's password.
+// newest first: when each was made, how much it holds, whether it is sealed
+// and opens with the schedule's password, and whether another server made
+// it.
 func listScheduledBackupSnapshots(event *core.RequestEvent) error {
 	if !authorizeAdministratorRequest(event) {
 		return nil
@@ -76,6 +77,11 @@ func listScheduledBackupSnapshots(event *core.RequestEvent) error {
 	if err != nil {
 		apiErrorBecause(event, backupFailureReason(err, secrets...), backupFailureCause(err))
 		return apiErrorFrom(event, http.StatusServiceUnavailable, snapshotListErrorCode(err), "Couldn't read the backups: "+backupFailureReason(err, secrets...)+".", err)
+	}
+	// Another server's backups in the place show apart from this server's
+	// (scheduled_backup_writer.go).
+	if err := markOtherServerSnapshots(event.App, store, snapshots); err != nil {
+		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeAdministratorReadFailed, "Couldn't read the backup schedule.", err)
 	}
 	list.Snapshots = snapshots
 	return event.JSON(http.StatusOK, list)
@@ -180,6 +186,7 @@ func requestScheduledBackupRestore(event *core.RequestEvent) error {
 	if err != nil {
 		return apiError(event, http.StatusNotFound, errorCodeScheduledBackupSnapshotUnavailable, "That backup can't be opened.")
 	}
+	source.writers, _ = scheduledBackupWritersOf(event.App.DataDir())
 	// A key's call asks its person once the backup opens
 	// (user_key_acting_ask.go); whether it holds what its list says shows
 	// only as it is put together.
@@ -365,6 +372,13 @@ func answerRestoreRequest(event *core.RequestEvent, schedule storedScheduledBack
 // how long it can be undone.
 func projectScheduledBackupWithRestore(app core.App, stored storedScheduledBackup) administratorScheduledBackup {
 	projected := projectScheduledBackup(stored)
+	// A folder's count is this server's alone: another server's backups
+	// there aren't among the ones it keeps, and the screen says they are
+	// there, left as they are (scheduled_backup_writer.go).
+	if own, others, read := folderSnapshotsOf(app, stored.Folder); projected.Target == scheduledBackupTargetFolder && read {
+		projected.Snapshots, projected.SnapshotsMissing = own, max(stored.SnapshotCount-own, 0)
+		projected.OtherServerSnapshots = others
+	}
 	// What runs now, as far as it has got (backup_progress.go), and a
 	// restore that stopped after its request was answered.
 	projected.Progress = runningBackupProgress(app, backupProgressStoreKey).snapshot()

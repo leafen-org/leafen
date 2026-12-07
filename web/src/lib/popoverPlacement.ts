@@ -4,6 +4,7 @@ import { flushSync } from "react-dom";
 import { type OverlayLayerOptions, useOverlayLayer } from "./overlayLayer";
 import { PHONE_TOOLS_FOOT_GAP, phoneTools } from "./phoneTools";
 import { placeAgainOn } from "./popoverPlaceAgain";
+import { popoverSteadiness } from "./popoverSteady";
 import { popoverAppears, popoverOrigin, usePopoverAppear } from "./popoverAppear";
 import { usePopoverDrawnAnew } from "./popoverDrawnAnew";
 import { popoverAnchorOf, popoverRectOf, type PopoverAnchor } from "./popoverAnchor";
@@ -126,7 +127,7 @@ export function rowTipStyle(placement: PopoverPlacement | null, owner: PopoverPl
   return { ...popoverPlacementStyle(placement), ...(owner?.zIndex === undefined ? {} : { zIndex: owner.zIndex + 1 }) };
 }
 
-/** The widest its own CSS lets it be (a tip's 240px), apart from the width
+/** The widest its own CSS lets it be (a tip's 300px), apart from the width
  * placing writes on it; Infinity where its CSS sets none in pixels. */
 function ownMaxWidth(element: HTMLElement) {
   const written = element.style.maxWidth;
@@ -366,15 +367,15 @@ export function usePopoverPlacement(ref: RefObject<HTMLElement | null>,
   // What that state was last given: a closed popover's pass, or one landing
   // where it already is, sets nothing (each ran on every dependency change).
   const given = useRef<PopoverPlacement | null>(null);
-  const stillWait = useRef(0);
+  const stillWait = useRef(0), stillNow = useRef(false);
   const give = (next: PopoverPlacement | null) => {
     if (next === null ? given.current === null : samePlacement(given.current, next)) return;
     given.current = next; setPlacement(next);
     window.cancelAnimationFrame(stillWait.current);
-    if (next === null) { setStill(false); return; }
+    if (next === null) { stillNow.current = false; setStill(false); return; }
     // Two frames with no new place: its rows and size have come.
     stillWait.current = window.requestAnimationFrame(() => {
-      stillWait.current = window.requestAnimationFrame(() => { if (given.current === next) setStill(true); });
+      stillWait.current = window.requestAnimationFrame(() => { if (given.current === next) { stillNow.current = true; setStill(true); } });
     });
   };
   useEffect(() => () => window.cancelAnimationFrame(stillWait.current), []);
@@ -403,12 +404,21 @@ export function usePopoverPlacement(ref: RefObject<HTMLElement | null>,
     const opener = initial.anchor.contextElement ?? focused ?? root.ownerDocument.body;
     const reference: VirtualElement = { contextElement: opener,
       getBoundingClientRect: () => referenceBox(placeRef.current?.(naturalSize(element, uncapped), popoverViewport()).anchor ?? initial.anchor) };
+    const steady = popoverSteadiness(root);
     const update = () => {
       if (!live || !root.isConnected || !placeRef.current) return;
-      const turn = ++revision, measured = naturalSize(element, uncapped);
-      const request = holdingSide(placeRef.current(measured, popoverViewport()), heldSide.current);
+      const turn = ++revision, measured = naturalSize(element, uncapped), viewport = popoverViewport();
+      const request = holdingSide(placeRef.current(measured, viewport), heldSide.current);
+      // A part filled in later moves none of its rows once it has held still (popoverSteady.ts).
+      const kept = steady.hold(request, viewport, measured, given.current, stillNow.current, request.options.marginY ?? request.options.margin ?? POPOVER_MARGIN);
+      if (kept) {
+        if (element !== root) { element.style.maxHeight = kept.maxHeight === undefined ? "" : `${kept.maxHeight}px`; element.style.overflowY = "auto"; }
+        flushSync(() => give(kept));
+        return;
+      }
       void resolvePlacement(request, root, element, measured, () => live && revision === turn && root.isConnected, opener).then(next => {
         if (!live || revision !== turn || !root.isConnected) return;
+        steady.placed(request, viewport);
         heldSide.current = next.side;
         if (element !== root) {
           element.style.maxHeight = next.maxHeight === undefined ? "" : `${next.maxHeight}px`;
@@ -424,7 +434,7 @@ export function usePopoverPlacement(ref: RefObject<HTMLElement | null>,
     // It keeps to its opener, to what shows of the page and to its content's size, grown placed in that task (popoverPlaceAgain.ts).
     const stop = placeAgainOn(reference, root, element, update, { layoutShift: typeof IntersectionObserver !== "undefined", shown: true });
     placings.add(update);
-    return () => { live = false; revision++; stop(); placings.delete(update); };
+    return () => { live = false; revision++; stop(); steady.stop(); placings.delete(update); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, ref, drawnAnew.count, ...deps]);
   return useMemo(() => {

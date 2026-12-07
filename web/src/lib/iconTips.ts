@@ -20,12 +20,15 @@
 // as a press outside closed the window keys were typed into (Notion's "필터"
 // after a value typed into its pill, seen 2026-11-15) — not a panel beside the page
 // (Notion, seen 2026-11-01: the page "⋯", a database's filter and sort tip
-// then; its view settings, inbox and comments don't) — nor ever on a touch
-// screen; or on one marked `data-tip-on-focus`, which a window focuses as it
-// opens and Notion tips then (its teamspace window's "…", seen 2026-10-28).
+// then; its view settings, inbox and comments don't) — or on one marked
+// `data-tip-on-focus`, which a window focuses as it opens and Notion tips then
+// (its teamspace window's "…", seen 2026-10-28). A finger's press brings none
+// of these, nor what it leads to: the window a tap opens focuses its first
+// control without a tip, as a touch screen shows no tip (an iPad's teamspace
+// window had its "…" tip cover the member count under it).
 
 import styles from "@/components/IconTipButton.module.css";
-import { focusGivenAsByKeys, keysLedFocus, keysLedToLastPress } from "./lastPress";
+import { focusGivenAsByKeys, keyCameLast, keysLedFocus, keysLedToLastPress, pressedByFinger } from "./lastPress";
 import { topLayerTakesEscape } from "./overlayLayer";
 import { readsRightToLeft } from "./readingDirection";
 import { TIP_EDGE, tipFitsAbove, tipFitsBelow } from "./tipPlacement";
@@ -58,12 +61,14 @@ const WIDE = "data-tip-wide";
 // The same up to 400px, as Notion's on a guest's dimmed "휴지통으로 이동"
 // (seen 2026-11-29: 382 wide, one line): `data-tip-widest`.
 const WIDEST = "data-tip-widest";
-// A sentence wrapped at the tip's own 240px, as Notion's on a dimmed "옮기기"
+// A sentence wrapped at 240px, as Notion's on a dimmed "옮기기"
 // (seen 2026-11-29: 240 wide, two lines): `data-tip-wrapped`.
 const WRAPPED = "data-tip-wrapped";
 // A sentence wrapped at its row's width, as Notion's on a teamspace "…"'s
 // dimmed row (seen 2026-11-11): `data-tip-row-width`.
 const ROW_WIDTH = "data-tip-row-width";
+// Its lines each centred, as Notion's on a table's "+" bars (seen 2026-12-07): `data-tip-centred`.
+const CENTRED = "data-tip-centred";
 // `data-tip-under` names a part of the control the tip goes 6px under, still
 // centred on the whole control: Notion's tip on a red automation card's head
 // stands under the head's 20px row, centred on the card (seen 2026-11-21 in a
@@ -91,6 +96,10 @@ let tabbed = false;
 // tipped; Escape took the tip, the menu stayed, a second Escape closed it; so a restore panel over a page's history,
 // Tab onto a control under it — the first Escape did nothing seen, the second closed the panel).
 let tipTabbed = false;
+// The tip up came with a focus the keys led there: it stays while its control keeps the focus, the pointer gone off it
+// and keys that leave the focus there (a card's "⋯" after its menu closed on Escape, the pointer moved away, a letter or
+// ↓ moving the card chosen; the page's "⋯" so), as Notion's in a front window (seen 2026-12-07 in Edge at 1280).
+let tipHeld = false;
 // The last key was Escape in a menu (not a panel beside the page): the focus
 // that follows came back to what opened it.
 let escapedMenu = false;
@@ -189,9 +198,13 @@ function hide() {
   tip = null;
   owner = null;
   tipTabbed = false;
+  tipHeld = false;
   if (checking) window.clearInterval(checking);
   checking = 0;
 }
+
+// The tip the keys brought, its control still holding the focus.
+const held = () => tipHeld && tip !== null && owner !== null && owner === document.activeElement;
 
 function show(control: HTMLElement) {
   const name = control.getAttribute(NAME);
@@ -247,6 +260,7 @@ function show(control: HTMLElement) {
   if (control.hasAttribute(WIDE)) tip.classList.add(styles.tipWide);
   if (control.hasAttribute(WIDEST)) tip.classList.add(styles.tipWidest);
   if (control.hasAttribute(WRAPPED)) tip.classList.add(styles.tipWrapped);
+  if (control.hasAttribute(CENTRED)) tip.classList.add(styles.tipLinesCentred);
   if (control.hasAttribute(ROW_WIDTH)) {
     tip.classList.add(styles.tipWrapped);
     tip.style.maxWidth = `${control.getBoundingClientRect().width}px`;
@@ -339,7 +353,7 @@ function pointed(event: PointerEvent) {
   const control = controlOf(event.target);
   const near = owner ?? pending;
   if (control) point(control);
-  else if (near && !(event.target instanceof Node && near.contains(event.target))) hide();
+  else if (near && !(event.target instanceof Node && near.contains(event.target)) && !held()) hide();
 }
 
 function left(event: PointerEvent) {
@@ -351,17 +365,19 @@ function left(event: PointerEvent) {
   // the new column come under the pointer in one tab, the pointer away and
   // the table rolled in another).
   const near = owner ?? pending;
-  if (!near || !(event.target instanceof Node && near.contains(event.target))) return;
+  if (!near || !(event.target instanceof Node && near.contains(event.target)) || held()) return;
   if (!(next instanceof Node && near.contains(next))) hide();
 }
 
 function focused(event: FocusEvent) {
   focusedAt = event.timeStamp;
+  if (pressedByFinger() && !keyCameLast()) return;
   const control = controlOf(event.target);
   const byKeys = tabbed || escapedMenu || focusGivenAsByKeys() || (keysLedToLastPress() && !typedInPanel);
   if (control && ((byKeys && keysLedFocus(control)) || control.hasAttribute("data-tip-on-focus"))) {
     show(control);
     tipTabbed = tabbed && tip !== null;
+    tipHeld = byKeys && tip !== null;
   }
 }
 
@@ -374,7 +390,8 @@ function keyed(event: KeyboardEvent) {
   tabbed = event.key === "Tab";
   typedInPanel = event.target instanceof Element && Boolean(event.target.closest(PANEL));
   escapedMenu = (event.key === "Escape" || fieldEnter(event)) && !typedInPanel;
-  hide();
+  // A key the focus stays on keeps the tip the keys brought; one pressing or leaving its control takes it.
+  if (["Escape", "Tab", "Enter", " "].includes(event.key) || !held()) hide();
   // A menu may hand the focus back while the key is still on its way here.
   // Escape with nothing open only rings a control the focus already sat on
   // — given back by a press that closed what it opened — and brings no tip,
@@ -386,7 +403,10 @@ function keyed(event: KeyboardEvent) {
     const menuOpen = topLayerTakesEscape(), keyAt = event.timeStamp;
     window.setTimeout(() => {
       const control = controlOf(document.activeElement);
-      if (escapedMenu && control && keysLedFocus(control) && (menuOpen || focusedAt >= keyAt)) show(control);
+      if (escapedMenu && control && keysLedFocus(control) && (menuOpen || focusedAt >= keyAt)) {
+        show(control);
+        tipHeld = tip !== null;
+      }
     }, 0);
   }
 }

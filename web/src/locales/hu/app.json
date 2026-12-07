@@ -18,6 +18,8 @@
     "storeSecurity": "Megjelent a Leafen {{version}} biztonsági frissítés. Amint a(z) {{store}} áruházban megjelenik, az áruház frissíti ezt az alkalmazást.",
     "openStore": "{{store}} megnyitása",
     "rolledBack": "A Leafen {{version}} nem indult el, ezért az alkalmazás visszaállt az előző verzióra és a frissítés előtti adatokra.",
+    "moveToApplications": "Megjelent a Leafen {{version}}. A lemezképről vagy a letöltés helyéről megnyitott Leafen nem tudja magát frissíteni: mozgasd át az Alkalmazások mappába, és nyisd meg újra.",
+    "folderLocked": "Megjelent a Leafen {{version}}. Ez a felhasználó nem tudja megváltoztatni azt a mappát, amelyben a Leafen van, ezért töltsd le az új verziót, és cseréld le a régit.",
     "dismiss": "Bezárás"
   },
   "serverKeyChanged": {
@@ -103,6 +105,8 @@
     "damagedBody": "Az adatbázisa nem nyílik meg.",
     "diskFullTitle": "A lemez megtelt",
     "diskFullBody": "A Leafennek szabad hely kell azon a lemezen, ahol az adatai vannak. Szabadítson fel helyet, majd próbálja újra.",
+    "newerTitle": "Ezt az adatot a Leafen újabb verziója frissítette",
+    "newerBody": "A Leafen ezen verziója nem tudja megnyitni, ezért az adat úgy maradt, ahogy van. Nyisd meg újra az újabb Leafent, vagy frissítsd a Leafent a legújabb verzióra.",
     "failedTitle": "A Leafen nem tudott elindulni",
     "failedBody": "Próbálja újra. Ha továbbra is előfordul, mentse el a naplót, és küldje el annak, aki segít a Leafennel.",
     "backup": "A legutóbbi biztonsági mentés {{when}} készült. A visszaállítás a jelenlegi adatokat legfeljebb 7 napig, a következő biztonsági mentésig félreteszi, így a visszaállítás visszavonható.",

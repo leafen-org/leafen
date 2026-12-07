@@ -71,7 +71,18 @@
     },
     "chooseEachTime": "प्रत्येक वेळी विचारा",
     "noColor": "रंग नाही",
-    "colorChoicesLabel": "{{name}} आयकॉनचे रंग"
+    "colorChoicesLabel": "{{name}} आयकॉनचे रंग",
+    "groupsLabel": "आयकॉन गट",
+    "groups": {
+      "people": "लोक",
+      "nature": "प्राणी आणि निसर्ग",
+      "food": "अन्न आणि पेय",
+      "activity": "क्रियाकलाप",
+      "travel": "प्रवास आणि ठिकाणे",
+      "objects": "वस्तू",
+      "shapes": "बाण आणि आकार",
+      "symbols": "चिन्हे आणि नियंत्रणे"
+    }
   },
   "custom": {
     "uploadFailed": "ती प्रतिमा अपलोड करता आली नाही",
@@ -107,5 +118,8 @@
   },
   "pageIconCard": {
     "title": "पृष्ठ आयकॉन"
+  },
+  "propertyIconCard": {
+    "title": "आयकॉन"
   }
 }

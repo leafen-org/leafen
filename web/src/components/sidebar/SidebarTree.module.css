@@ -314,11 +314,12 @@ button.disclosure {
   flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
-  padding-inline-end: 0;
+  /* The room for the row's "+" and "⋯", at the frame's end whichever way the title reads (styles.css). */
+  padding-inline: var(--own-words-padding-start, 0px) var(--own-words-padding-end, var(--own-words-end-room));
   font-size: 14px;
   text-overflow: ellipsis;
   white-space: nowrap;
-  transition: padding-inline-end 0.1s;
+  transition: padding-inline-start 0.1s, padding-inline-end 0.1s;
 }
 .treeEmptyChildren {
   display: flex;
@@ -368,7 +369,7 @@ button.disclosure {
 .treeRow:not([data-hover-stale]):hover .treeTitle,
 .treeRow:focus-visible .treeTitle,
 .treeRow[data-keys-within] .treeTitle {
-  padding-inline-end: 50px;
+  --own-words-end-room: 50px;
 }
 /* A marked row's title is as long as its words, the mark right after them;
    the room a hovered row keeps for its "+" and "⋯" comes after the mark. */
@@ -378,7 +379,7 @@ button.disclosure {
 .treeRow:not([data-hover-stale]):hover .treeTitle:has(+ .treeArchive),
 .treeRow:focus-visible .treeTitle:has(+ .treeArchive),
 .treeRow[data-keys-within] .treeTitle:has(+ .treeArchive) {
-  padding-inline-end: 0;
+  --own-words-end-room: 0px;
 }
 .treeRow:not([data-hover-stale]):hover .treeArchive,
 .treeRow:focus-visible .treeArchive,
@@ -439,7 +440,7 @@ button.disclosure {
   pointer-events: auto;
 }
 :global([data-touch="true"]) .treeTitle {
-  padding-inline-end: 50px;
+  --own-words-end-room: 50px;
 }
 /* The chevron takes its own place before the icon, as Notion's phone
    sidebar shows chevron, icon and title together (2026-10-16: the chevron

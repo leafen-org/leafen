@@ -108,6 +108,31 @@ function patchBlock(tr: Transaction, id: string, wanted: Node, at: number) {
   reconcileGroup(tr, id, Array.from({ length: wantedGroup.childCount }, (_, index) => wantedGroup.child(index)));
 }
 
+// The IDs of the blocks a page held as its projection began, read once a block isn't where it was.
+const heldIds = new WeakMap<Node, Set<string>>();
+
+function heldAtStart(doc: Node) {
+  let ids = heldIds.get(doc);
+  if (!ids) {
+    const found = ids = new Set<string>();
+    doc.descendants(node => { const id = nodeId(node); if (id) found.add(id); return !node.isTextblock; });
+    heldIds.set(doc, found);
+  }
+  return ids;
+}
+
+// Where the run of wanted blocks from `index` that the page didn't hold ends (`index` when that block is one it held).
+function newRun(before: Node, wanted: readonly Node[], index: number) {
+  const held = heldAtStart(before), run = new Set<string>();
+  let end = index;
+  for (; end < wanted.length; end += 1) {
+    const id = nodeId(wanted[end]);
+    if (!id || held.has(id) || run.has(id)) break;
+    run.add(id);
+  }
+  return end;
+}
+
 function reconcileGroup(tr: Transaction, parentId: string | null, wanted: readonly Node[]) {
   // The parent is found once and followed through the changes made since,
   // rather than looked up through the page for each child.
@@ -125,6 +150,16 @@ function reconcileGroup(tr: Transaction, parentId: string | null, wanted: readon
     // up every unchanged block through the entire document.
     if (child?.eq(node)) continue;
     if (child && nodeId(child) === id) { patchBlock(tr, id, node, childPosition(group, index)); continue; }
+    // Blocks new to the page go in together, a run of them as one step: one
+    // step each, the 10,000 lines another tab pasted were each looked for
+    // through the page and every plugin mapped its places through all the
+    // steps before, tasks of up to 15 s at CPU ×2 (2026-12-06).
+    const fresh = newRun(tr.before, wanted, index);
+    if (fresh > index) {
+      tr.insert(childPosition(group, index), Fragment.fromArray(wanted.slice(index, fresh)));
+      index = fresh - 1;
+      continue;
+    }
     // Move an existing projection by its stable identity. Its text and child
     // projections are patched separately rather than serializing the page again.
     const existing = findBlock(tr.doc, id);

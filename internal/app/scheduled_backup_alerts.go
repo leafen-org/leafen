@@ -175,3 +175,37 @@ func scheduledBackupAlertReason(code string, korean bool) string {
 	}
 	return reason[0]
 }
+
+// replicationAlertLead is the replication mail's opening: that changes stopped
+// reaching the replica, and why as the band at the top of the app says it
+// (serverConsole replication.*) — the replica not in its place, another
+// server's there — or else as the backup mail says the place's answer. A
+// replica only behind, with nothing failing, needs no more than the opening,
+// as the band's line says only that (2026-12-06: the mail said "the backup
+// couldn't be written" where the band said the replica wasn't there).
+func replicationAlertLead(code string, korean bool) string {
+	opening := [2]string{"Leafen’s changes haven’t reached the replica for over a minute", "리펜의 변경이 1분 넘게 복제본에 반영되지 않고 있습니다"}
+	bands := map[string][2]string{
+		errorCodeReplicaUnavailable: {"This server’s replica isn’t showing at the backup location. Replication goes on automatically once the location " +
+			"comes back as it was; if it was emptied or changed, turn replication off and on to start a new one.",
+			"백업 위치에서 이 서버의 복제본이 보이지 않습니다. 위치가 그대로 돌아오면 자동으로 다시 복제합니다. 위치가 비었거나 바뀌었다면 복제를 껐다 켜서 새로 시작하세요."},
+		errorCodeReplicaOwnedElsewhere: {"Another server’s replica is at this location. Restore from it in Restore and move, or choose another location.",
+			"이 위치에는 다른 서버의 복제본이 있습니다. 복원 및 옮기기에서 그것으로 복원하거나 다른 위치를 선택하세요."},
+	}
+	say := func(pair [2]string) string {
+		if korean {
+			return pair[1]
+		}
+		return pair[0]
+	}
+	band, ok := bands[code]
+	switch {
+	case ok:
+		return say(opening) + ".\r\n" + say(band) + "\r\n"
+	case code == "":
+		return say(opening) + ".\r\n"
+	case korean:
+		return say(opening) + "(" + scheduledBackupAlertReason(code, true) + ").\r\n"
+	}
+	return say(opening) + " (" + scheduledBackupAlertReason(code, false) + ").\r\n"
+}

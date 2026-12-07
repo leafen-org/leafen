@@ -9,3 +9,5 @@ import "ganigeorgiev.com/pocketbase/pocketbase/core"
 func forgetGoneTabPages(core.App) {}
 
 func forgetGoneTabPagesWhenUp(*localServer) {}
+
+func openGoneTabPagesHome(core.App) {}

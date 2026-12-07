@@ -7,7 +7,6 @@ import (
 	"errors"
 	"net/http"
 	"strings"
-	"sync"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -38,38 +37,9 @@ const (
 	formFileCleanupBatch   = 200
 )
 
-// formFileUploadPace keeps one respondent (or one address on the web) to a
-// bounded number of files per form within a window.
-type formFileUploadPace struct {
-	mu    sync.Mutex
-	sends map[string][]time.Time
-}
-
-var formFileUploadPaces = &formFileUploadPace{sends: map[string][]time.Time{}}
-
-func (pace *formFileUploadPace) admit(key string, now time.Time) bool {
-	pace.mu.Lock()
-	defer pace.mu.Unlock()
-	kept := pace.sends[key][:0]
-	for _, at := range pace.sends[key] {
-		if now.Sub(at) < formFileUploadWindow {
-			kept = append(kept, at)
-		}
-	}
-	if len(kept) >= formFileUploadsPerWait {
-		pace.sends[key] = kept
-		return false
-	}
-	pace.sends[key] = append(kept, now)
-	if len(pace.sends) > 4096 {
-		for other, times := range pace.sends {
-			if len(times) == 0 || now.Sub(times[len(times)-1]) >= formFileUploadWindow {
-				delete(pace.sends, other)
-			}
-		}
-	}
-	return true
-}
+// formFileUploadPaces keeps each respondent to a bounded number of files per
+// form within a window (form_respondent_pace.go).
+var formFileUploadPaces = newFormRespondentPace(formFileUploadsPerWait, formFileUploadWindow)
 
 func registerFormFileUploadRoute(event *core.ServeEvent) {
 	event.Router.POST(apiRoot+formPath+"/files", uploadFormFile)
@@ -97,15 +67,6 @@ type formFileGrant struct {
 	link        storedFormLink
 	actorID     string
 	principalID string
-}
-
-// paceKey is the respondent a form's sends are counted for: who is signed
-// in, or the address on the web.
-func (grant formFileGrant) paceKey(event *core.RequestEvent) string {
-	if grant.principalID == "" {
-		return grant.link.ID + "\x00" + event.RealIP()
-	}
-	return grant.link.ID + "\x00" + grant.principalID
 }
 
 // authorizeFormFile checks a form's token lets a file go up for the visible
@@ -240,7 +201,7 @@ func uploadFormFile(event *core.RequestEvent) error {
 	if err != nil {
 		return writeFormError(event, err, "file")
 	}
-	if !formFileUploadPaces.admit(grant.paceKey(event), time.Now()) {
+	if !formFileUploadPaces.admit(grant.paceKeys(event), time.Now()) {
 		return writeFormError(event, errFormRateLimit, "file")
 	}
 	link, actorID := grant.link, grant.actorID

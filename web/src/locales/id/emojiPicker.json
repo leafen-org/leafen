@@ -71,7 +71,18 @@
     },
     "chooseEachTime": "Tanya setiap saat",
     "noColor": "tidak ada warna",
-    "colorChoicesLabel": "Warna ikon {{name}}"
+    "colorChoicesLabel": "Warna ikon {{name}}",
+    "groupsLabel": "Grup ikon",
+    "groups": {
+      "people": "Orang",
+      "nature": "Hewan & alam",
+      "food": "Makanan & minuman",
+      "activity": "Aktivitas",
+      "travel": "Perjalanan & tempat",
+      "objects": "Objek",
+      "shapes": "Panah & bentuk",
+      "symbols": "Simbol & kontrol"
+    }
   },
   "custom": {
     "uploadFailed": "Tidak dapat mengunggah gambar tersebut",
@@ -107,5 +118,8 @@
   },
   "pageIconCard": {
     "title": "Ikon halaman"
+  },
+  "propertyIconCard": {
+    "title": "Ikon"
   }
 }

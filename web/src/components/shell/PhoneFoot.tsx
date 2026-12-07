@@ -1,4 +1,4 @@
-import { useSyncExternalStore, type ReactNode } from "react";
+import { useLayoutEffect, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { usePathname } from "@/lib/router";
 import { softKeyboardShown } from "@/lib/softKeyboard";
@@ -13,6 +13,14 @@ import styles from "./PhoneFoot.module.css";
  * list's end (`inbox`); a page has it over the page (`page`).
  */
 export function PhoneFoot({ place, children }: { place: "inbox" | "page"; children: ReactNode }) {
+  // A page's foot marks the root while it stands, so the page's scroll keeps
+  // its room (PhoneFoot.module.css).
+  useLayoutEffect(() => {
+    if (place !== "page") return undefined;
+    const root = document.documentElement;
+    root.setAttribute("data-phone-page-foot", "");
+    return () => root.removeAttribute("data-phone-page-foot");
+  }, [place]);
   return <div className={styles.foot} data-phone-foot={place} data-inbox-phone-foot={place === "inbox" ? "" : undefined}>{children}</div>;
 }
 

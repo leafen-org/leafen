@@ -20,3 +20,16 @@ export function chosenBlockDrawn(root: Element | null, at: string) {
 export function showChosen(root: Element | null, at: string | undefined, foot = false) {
   if (at) scrollIntoViewNearest(chosenBlockDrawn(root, at), CHOSEN_BLOCK_ROOM, CHOSEN_BLOCK_ROOM, foot);
 }
+
+// The wash every chosen block, table and view draws (EditorBlockSelection.module.css).
+const CHOSEN_WASH = "--bg-block-selected";
+
+/** Chosen blocks kept, keys and all, but not drawn till the choice changes (Editor.tsx draws it again). */
+export function hideChosenWash(root: HTMLElement) {
+  root.style.setProperty(CHOSEN_WASH, "transparent");
+}
+
+/** The chosen blocks drawn again, as the choice changes. */
+export function showChosenWash(root: HTMLElement | null) {
+  if (root?.style.getPropertyValue(CHOSEN_WASH)) root.style.removeProperty(CHOSEN_WASH);
+}

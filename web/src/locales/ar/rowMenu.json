@@ -133,8 +133,12 @@
     "repliesAndMentions": "الردود وإشارات @",
     "allUpdates": "كل التحديثات",
     "shortAll": "التعليقات",
+    "shortAllUpdates": "الكل",
     "shortMentions": "الإشارات",
     "allUpdatesHint": "كل التعليقات وتغييرات الخصائص",
+    "importantUpdates": "تحديثات مهمة",
+    "shortImportant": "هام",
+    "importantUpdatesHint": "كل التعليقات والتغييرات على الحالة أو المُكلّف أو تاريخ الاستحقاق",
     "loadFailed": "تعذَّر التحميل"
   },
   "moveConfirm": {

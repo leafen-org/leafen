@@ -36,8 +36,10 @@ var (
 // a percent without a sign, with no thousands commas — a column of percents
 // shown as percents, and a column of amounts in one currency shown in it
 // (seen 2026-12-01, workspace_import_csv_amounts.go); then a checkbox, an
-// email, a URL (with a scheme or a bare domain) or a date
-// (workspaceImportCSVDateTime) when every value reads as one; else text. An export's files property comes before these
+// email, a URL (with a scheme or a bare domain, workspaceImportCSVBareURL) or a date
+// (workspaceImportCSVDateTime) when every value reads as one; else text, which
+// its callers read again as a select when it holds a few names over and over
+// (workspaceImportCSVOptionsType). An export's files property comes before these
 // (workspace_import_csv_files.go). The CSV window infers its columns itself,
 // with a looser rule (csvImportModel.ts), and sends the types it chose.
 func inferWorkspaceImportCSVType(values []string) (string, string) {
@@ -68,13 +70,31 @@ func inferWorkspaceImportCSVType(values []string) (string, string) {
 	case every(workspaceImportCSVEmailPattern.MatchString):
 		return graphValueTypeEmail, ""
 	case every(func(value string) bool {
-		return workspaceImportCSVSchemeURLPattern.MatchString(value) || workspaceImportCSVBareURLPattern.MatchString(value)
+		return workspaceImportCSVSchemeURLPattern.MatchString(value) || workspaceImportCSVBareURL(value)
 	}):
 		return graphValueTypeURL, ""
 	case every(func(value string) bool { _, ok := workspaceImportCSVDateTime(value); return ok }):
 		return graphValueTypeDate, ""
 	}
 	return graphValueTypeRichText, ""
+}
+
+// workspaceImportCSVBareURL is whether a cell is a web address written
+// without its scheme: a name whose host ends in a top-level domain the web has
+// (graphTopLevelDomain) — "example.com", "x.dev", "archive.zip",
+// "2019-memo.md" — not a file's name whose ending is none ("notes.txt",
+// "report.pdf"), as Notion's CSV import reads a column (seen 2026-12-05,
+// twice; the screen's rule is web/src/lib/csvImportModel.ts).
+func workspaceImportCSVBareURL(value string) bool {
+	if !workspaceImportCSVBareURLPattern.MatchString(value) {
+		return false
+	}
+	host := value
+	if end := strings.IndexAny(host, ":/?#"); end >= 0 {
+		host = host[:end]
+	}
+	dot := strings.LastIndex(host, ".")
+	return dot > 0 && graphTopLevelDomain(strings.ToLower(host[dot+1:]))
 }
 
 // parseWorkspaceImportCSVNumber reads a cell's number: an optional sign,

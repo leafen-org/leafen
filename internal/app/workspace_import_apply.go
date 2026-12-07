@@ -80,6 +80,11 @@ func (r *durableJobRunner) applyWorkspaceImportItems(job storedJob, payload work
 		hooks.AfterApply = workspaceImportMarkdownTextApply(rootPageID, items)
 	}
 	hooks.SuppressNotifications = true
+	// A CSV merge of more rows than this sets off none of the databases'
+	// automations, the rows it adds to a related database's neither, as
+	// Notion's; its CSV window says so before it starts. One of that many
+	// or fewer sets them off for each row it adds.
+	hooks.SetsOffNoAutomations = payload.MergeDataSourceID != "" && payload.MergeRows > workspaceImportCSVMergeAutomationRows
 	input := graphMutationInput{MutationID: mutationID, Operations: operations}
 	if payload.Format == workspaceImportFormatCSV && !payload.AppendToExistingPage {
 		if input.PageKind, err = workspaceImportCSVPageKind(r.app, rootPageID, operations); err != nil {
@@ -312,7 +317,7 @@ func workspaceImportGraphAuthorization(job storedJob, pageID string) func(core.A
 			return authorization, err
 		}
 		if payload.AppendToExistingPage {
-			return authorizeWorkspaceImportTarget(txApp, job.Owner, job.WorkspaceID, pageID)
+			return authorizeWorkspaceImportTarget(txApp, job.Owner, job.WorkspaceID, pageID, payload.MergeDataSourceID)
 		}
 		authorization, err := authorizeWorkspaceImportWriter(txApp, job.Owner, job.WorkspaceID, payload.DataSourceID)
 		if err != nil {

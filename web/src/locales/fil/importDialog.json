@@ -118,7 +118,7 @@
   "batch": {
     "failedTitle": "Nabigo ang pag-import",
     "backToApp": "Bumalik sa Leafen",
-    "archiveRoot": "I-import ang {{name}} {{date}}",
+    "archiveRoot": "Pag-import ng {{name}} {{date}}",
     "failed": "Nabigo",
     "skipped": "Hindi suportado",
     "tooLarge": "Ang file o ang teksto nito ay mas malaki sa 50 MiB.",
@@ -137,6 +137,8 @@
     "filesRetry": "Ipadala muli",
     "filesRetrying": "Ipinapadala muli…",
     "filesAllIn": "Nasa mga puwesto na nila ngayon ang mga file na hindi na-import.",
+    "someFailed_one": "{{failed}} sa {{total}} ang hindi pumasok.",
+    "someFailed_other": "{{failed}} sa {{total}} ang hindi pumasok.",
     "unfinished": "Hindi natapos ang pag-import ng “{{names}}” — {{imported}} sa {{total}} ang na-import. Piliin muli ang parehong mga file para sa parehong lugar upang i-import ang natitirang {{remaining}}.",
     "unfinishedSending": "Hindi natapos ang pag-import ng “{{names}}” — huminto ang pagpapadala sa {{imported}} sa {{total}}, kaya wala pang na-import. Piliin muli ang parehong mga file para sa parehong lugar upang ipadala ang natitirang {{remaining}} at i-import ang mga ito.",
     "endedShort": "{{imported}} sa {{total}} ang na-import. Piliin muli ang parehong mga file para sa parehong lugar upang i-import ang natitirang {{remaining}}.",
@@ -447,7 +449,9 @@
     "monthFirst": "buwan muna",
     "dayOrderHint": "Kapag ang format ng petsa ay Araw/Buwan/Taon o Buwan/Araw/Taon, binabasa ang mga petsa sa ganoong pagkakasunod-sunod.",
     "numbersUnread_one": "Hindi mabasa bilang numero ang {{count}} cell sa “{{column}}”, kaya maiiwan itong blangko.",
-    "numbersUnread_other": "Hindi mabasa bilang numero ang {{count}} na cell sa “{{column}}”, kaya maiiwan silang blangko."
+    "numbersUnread_other": "Hindi mabasa bilang numero ang {{count}} na cell sa “{{column}}”, kaya maiiwan silang blangko.",
+    "automationsNotRun_one": "May higit sa {{count}} row ang CSV na ito, kaya hindi gagana ang mga automation ng database para sa mga row na idaragdag nito.",
+    "automationsNotRun_other": "May higit sa {{count}} row ang CSV na ito, kaya hindi gagana ang mga automation ng database para sa mga row na idaragdag nito."
   },
   "tabs": {
     "browse": "Tuklasin",

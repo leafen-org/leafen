@@ -23,11 +23,12 @@ import (
 // keep the address out left out, the hundred-and-first was never let in).
 const emailAdmissionWindow = 100
 
-// admitEmailShareGuest lets the account that verified the address into the
-// organization as a guest when it isn't in it yet. The share was admitted
-// under the organization's settings as it was made.
-func admitEmailShareGuest(app core.App, organizationID, actorID, email string) error {
-	account, err := pageShareEmailAccount(app, email)
+// admitEmailShareGuest lets the account whose address a page of the
+// workspace is shared with (pageShareEmailAccount) into the organization as
+// a guest when it isn't in it yet. The share was admitted under the
+// organization's settings as it was made.
+func admitEmailShareGuest(app core.App, organizationID, workspaceID, actorID, email string) error {
+	account, err := pageShareEmailAccount(app, workspaceID, email)
 	if err != nil || account == "" {
 		// No one has verified the address yet.
 		return err
@@ -36,8 +37,9 @@ func admitEmailShareGuest(app core.App, organizationID, actorID, email string) e
 }
 
 // admitPendingEmailShareGuests lets an account that has verified its email
-// into each organization that shares a page with that email and still
-// allows guests and emails outside it.
+// into each organization that shares a page with that email where the
+// email counts (account_email_workspace_trust.go) and that still allows
+// guests and emails outside it.
 func admitPendingEmailShareGuests(app core.App, user *core.Record) error {
 	if user == nil {
 		return nil
@@ -50,7 +52,7 @@ func admitPendingEmailShareGuests(app core.App, user *core.Record) error {
 			FROM {{leafen_page_permissions}} [[permission]]
 			JOIN {{leafen_workspaces}} [[workspace]] ON [[workspace]].[[id]] = [[permission]].[[workspace_id]]
 			WHERE [[permission]].[[principal_type]] = 'email'
-				AND lower(trim([[permission]].[[principal_id]])) IN (` + verifiedAccountEmailSQL("userId") + `)
+				AND ` + accountShareEmailSQL("[[permission]]", "userId") + `
 				AND [[workspace]].[[organization]] != '' AND [[workspace]].[[deletion_job_id]] = ''
 				AND [[workspace]].[[organization]] > {:after}
 			ORDER BY [[workspace]].[[organization]] LIMIT {:limit}

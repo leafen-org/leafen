@@ -2,9 +2,10 @@ import { useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { UnlockIcon } from "@/icons/leafen";
-import { useOverlayLayer } from "@/lib/overlayLayer";
+import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import type { ShareLinkedClosedPage, ShareLinkedPrincipal } from "@/lib/shareLinkedClosed";
 import { untitledPageDisplayTitle } from "@/lib/pageTitle";
+import { pageHref } from "@/lib/navigation";
 import { PageIconGlyph } from "./PageIcon";
 import styles from "./ShareLinkedClosedDialog.module.css";
 
@@ -13,9 +14,13 @@ import styles from "./ShareLinkedClosedDialog.module.css";
  * can't open some of the pages it links to, as Notion's does after its
  * share (seen 2026-12-03 in Chrome at 1440, dpr 1, two tabs at two times):
  * a 406 card, an open lock over its heading and why, then the pages the
- * sharer may open to them in a lined box, the blue answer that lets them
- * read each over the outlined one that leaves them as they are. The share
- * itself is done either way. Its words are Leafen's own.
+ * sharer may open to them in a ringed box on the page's ground, the blue
+ * answer that lets them read each over the outlined one that leaves them as
+ * they are. The share itself is done either way; once they may read, a
+ * toast says so (allowLinked). Its words are Leafen's own. Each page's
+ * whole row is a link that opens it in a new tab, the window staying, as
+ * Notion's (seen 2026-12-06 twice, pressing its words and the row's empty
+ * end): a database listed alone opens alone.
  */
 export function ShareLinkedClosedDialog({ names, pages, busy, onAllow, onClose }: {
   /** Who was just invited, as the window names them. */
@@ -34,7 +39,7 @@ export function ShareLinkedClosedDialog({ names, pages, busy, onAllow, onClose }
   if (typeof document === "undefined") return null;
   return createPortal(
     <div className={styles.overlay} style={{ zIndex }} data-react-aria-top-layer="">
-      <button type="button" className={styles.backdrop} tabIndex={-1} aria-label={t("topBar:linkedClosed.ok")} onClick={() => { if (!busy) onClose(); }} />
+      <Backdrop className={styles.backdrop} onClick={() => { if (!busy) onClose(); }} />
       <div ref={ref} className={styles.dialog} role="alertdialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={bodyId}
         onKeyDown={onKeyDown} data-share-linked-closed>
         <span className={styles.icon} aria-hidden="true"><UnlockIcon size="large" /></span>
@@ -43,10 +48,13 @@ export function ShareLinkedClosedDialog({ names, pages, busy, onAllow, onClose }
         <p className={styles.listHead}>{t("topBar:linkedClosed.listHead")}</p>
         <ul className={styles.list}>
           {pages.map((page) => (
-            <li key={page.id} className={styles.page} data-share-linked-closed-page={page.id}>
-              <PageIconGlyph page={{ id: page.id, icon: page.icon, iconType: page.iconType as never, kind: page.kind }} size={20} />
+            <li key={page.id}><a className={styles.page} href={pageHref(page.id)} target="_blank" rel="noopener noreferrer"
+              data-share-linked-closed-page={page.id}>
+              <span className={styles.pageIcon}>
+                <PageIconGlyph page={{ id: page.id, icon: page.icon, iconType: page.iconType as never, kind: page.kind }} size={20} />
+              </span>
               <span className={styles.pageTitle}>{page.title || untitledPageDisplayTitle({ kind: page.kind })}</span>
-            </li>
+            </a></li>
           ))}
         </ul>
         <button ref={allowRef} type="button" className={styles.allow} disabled={busy} onClick={onAllow} data-share-linked-closed-allow>

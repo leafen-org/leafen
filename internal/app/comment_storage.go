@@ -563,7 +563,7 @@ func updateCommentRecordForTarget(
 		if err != nil {
 			return err
 		}
-		if err := attachCommentDetail(txApp, actorID, &record); err != nil {
+		if err := attachAnsweredCommentDetail(txApp, actorID, row, &record); err != nil {
 			return err
 		}
 		response.Comment = record

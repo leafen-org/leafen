@@ -289,10 +289,12 @@ func (g *queryGuard) refusesSourcesNotNamed(t *testing.T) {
 	} {
 		refusedAs(t, g.session, []string{tasks}, fmt.Sprintf(statement, tasks, notes), "LEAFEN_MCP_TOOL_INVALID")
 	}
+	// One that isn't there is not found, under the code a page's ID gets,
+	// as one the connection can't reach would be: not a permission lacked.
 	madeUp := "collection://" + madeUpID(t)
-	refusedAs(t, g.session, []string{madeUp}, fmt.Sprintf(`SELECT * FROM "%s"`, madeUp), "LEAFEN_MCP_SCOPE_DENIED")
+	refusedAs(t, g.session, []string{madeUp}, fmt.Sprintf(`SELECT * FROM "%s"`, madeUp), "LEAFEN_PAGE_NOT_FOUND")
 	refusedAs(t, g.session, []string{tasks, madeUp}, fmt.Sprintf(`SELECT * FROM "%s" JOIN "%s" ON 1 = 1`, tasks, madeUp),
-		"LEAFEN_MCP_SCOPE_DENIED")
+		"LEAFEN_PAGE_NOT_FOUND")
 }
 
 // The server's own tables — its accounts, sessions and keys, and SQLite's

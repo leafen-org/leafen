@@ -2,7 +2,7 @@
 
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { ChevronDown, ChevronUp } from "@/icons/leafen";
+import { ChevronDown, ChevronUp, SidebarChevronDown } from "@/icons/leafen";
 import type { GraphProperty } from "@/contentGraph";
 import type { Page, PropertyType, TextSpan } from "@/lib/types";
 import type { DatabasePropertyEditing } from "./DatabasePropertyEditPanel";
@@ -17,6 +17,7 @@ import { PropertyTextCell } from "./PropertyTextCells";
 import { COMMENTLESS_PROPERTY_TYPES, COPYABLE_PROPERTY_TYPES, PropertyValueTools } from "./PropertyValueTools";
 import { copiedDateForProperty } from "./dateUtils";
 import { RowPageAddProperty } from "./RowPageAddProperty";
+import { placeNewPropertyInSection, type NewPropertyPlace } from "./rowPagePropertyAdd";
 import { pageShowsStatusCheckbox } from "./rowPageStatusDisplay";
 import { TableStatusCheckbox } from "./TableStatusDisplay";
 import { RowPagePropertyMenu } from "./RowPagePropertyMenu";
@@ -34,13 +35,21 @@ import { DragHandleIcon } from "../icons";
 import sheet from "./databaseSheet";
 import rowPageStyles from "./DatabaseRowPage.module.css";
 import nameStyles from "./RowPagePropertyName.module.css";
+import sectionStyles from "./RowPagePropertySections.module.css";
 import layoutStyles from "./RowPageLayout.module.css";
 import { listenForRowPropertiesRedone } from "./rowPropertyRedo";
 import { useRowPropertyTabMove } from "./rowPropertyTabMove";
 import { newPropertySource } from "./tableAddPropertyModel";
+import { caretAtEndOfPressedText } from "./tableCellKeys";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
 import { ownWords } from "@/lib/textDirection";
+import { databaseButtonLabel } from "@/lib/databaseButtonConfig";
+import buttonRead from "./RowPageButtonRead.module.css";
 import { useRowPropertyDiscussion } from "./rowPropertyDiscussion";
+import { ShownValueLine } from "./ReadOnlyValueBox";
+
+/** The part of a layout's property group a property sits in: its section's id, "" before the first section. */
+const partOf = (section?: { id: string }) => section?.id ?? "";
 
 /** A database page's property value as its list draws it, a template's too; what its editors open over (PropertyCellMenu.tsx). */
 export const ROW_PROPERTY_VALUE_CELL = `${rowPageStyles.rowPropertyValue} ${rowPageStyles.rowPropertyValueInset} ${sheet.rowPropertyValue}`;
@@ -90,9 +99,10 @@ export function RowPagePropertyList({
    * A page layout's property group: its order and named sections (a
    * property it leaves out comes last), without the properties the layout
    * places elsewhere, and without their icons where it turns them off;
-   * `all` lists those its pages hide too, unfolded, as a wiki's "⋯" does.
+   * `all` lists those its pages hide too, unfolded, as a wiki's "⋯" does;
+   * with `place`, a property a part's "속성 추가" makes goes in that part for every page (placeNewPropertyInSection).
    */
-  layout?: { items: readonly PageLayoutGroupItem[]; placed: ReadonlySet<string>; icons: boolean; all?: boolean };
+  layout?: { items: readonly PageLayoutGroupItem[]; placed: ReadonlySet<string>; icons: boolean; all?: boolean; place?: NewPropertyPlace };
   /** Shows this property alone, as a layout's module of its own. */
   only?: string;
   /** The values the reader may not see ("사용 권한 없음") or may not change, by the database's property access rules. */
@@ -107,7 +117,8 @@ export function RowPagePropertyList({
 }) {
   const { t } = useTranslation("rowProperties");
   const listRef = useRef<HTMLDListElement>(null);
-  const [showAllProperties, setShowAllProperties] = useState(false);
+  // The parts, by their section's id ("" before the first), whose hidden properties show.
+  const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set());
   const [menu, setMenu] = useState<{ propertyId: string; anchor: PopoverRect; opened?: "new" | "rollupForm" | "redo" } | null>(null);
   // A property's discussion under its line, and a new comment written there (rowPropertyDiscussion.ts).
   const discussions = useRowPropertyDiscussion(listRef, rowId, (id) => comments?.openByProperty.get(id) ?? 0), discussion = discussions.discussion;
@@ -149,30 +160,36 @@ export function RowPagePropertyList({
   );
   // Properties set to hide wait behind "속성 N개 더 보기", which shows them
   // in their places; every other one shows, however many (Notion's, seen
-  // 2026-11-03 with twenty).
-  const hiddenPropertyCount = layout?.all ? 0 : listedProperties.length - displayedProperties.length;
-  const renderedProperties = only || showAllProperties || layout?.all ? listedProperties : displayedProperties;
-  useEffect(() => setShowAllProperties(false), [rowId]);
+  // 2026-11-03 with twenty). Each part of a layout's group — those before its
+  // first section, then each section's — has its own, closing its lines and
+  // showing its own: "속성 추가" then ends it, as it ends a part hiding none
+  // (Notion's, seen 2026-12-06 at 1440 dpr 2 and on the A90's Chrome at 411;
+  // its sprint page's before its first section, seen 2026-11-05), what it adds
+  // landing at that part's end where the layout can place it, else the last part's alone.
+  const hiddenIn = useMemo(() => {
+    const counts = new Map<string, number>();
+    const displayed = new Set(displayedProperties);
+    if (!layout?.all && !only) for (const entry of listedProperties) if (!displayed.has(entry)) counts.set(partOf(entry.section), (counts.get(partOf(entry.section)) ?? 0) + 1);
+    return counts;
+  }, [displayedProperties, layout?.all, listedProperties, only]);
+  const renderedProperties = useMemo(() => only || layout?.all ? listedProperties
+    : listedProperties.filter((entry) => displayedProperties.includes(entry) || expanded.has(partOf(entry.section))), [displayedProperties, expanded, layout?.all, listedProperties, only]);
+  useEffect(() => setExpanded(new Set()), [rowId]);
   // Tab in a value being written opens the next property's (rowPropertyTabMove.ts).
   useRowPropertyTabMove(listRef, (id) => renderedProperties.find(({ property }) => property.id === id)?.presentationProperty.type);
-  // "속성 N개 더 보기" ends the properties before the layout's first section, as Notion's sprint page (seen 2026-11-05).
-  const firstSection = renderedProperties.findIndex(({ section }) => Boolean(section));
-  const hiddenToggle = (
-    <div className={rowPageStyles.rowProperty} key="hidden-properties">
+  const hiddenToggle = (part: string, count: number, open = expanded.has(part)) => (
+    <div className={rowPageStyles.rowProperty} key={`hidden-properties:${part}`} data-row-properties-more-line>
       <dd className={`${rowPageStyles.rowPropertyValue} ${sheet.rowHiddenPropertiesLine}`}>
         <button type="button" className={sheet.rowHiddenProperties}
-          data-row-properties-toggle aria-expanded={showAllProperties}
-          onClick={() => setShowAllProperties((current) => !current)}>
-          {showAllProperties ? (
-            <ChevronUp className={sheet.rowHiddenPropertiesIcon}
-              data-row-properties-toggle-icon="up" size="tiny" aria-hidden="true" />
-          ) : (
-            <ChevronDown className={sheet.rowHiddenPropertiesIcon}
-              data-row-properties-toggle-icon="down" size="tiny" aria-hidden="true" />
-          )}
-          {showAllProperties
-            ? t("fewerProperties", { count: hiddenPropertyCount, n: hiddenPropertyCount })
-            : t("moreProperties", { count: hiddenPropertyCount, n: hiddenPropertyCount })}
+          data-row-properties-toggle aria-expanded={open}
+          onClick={() => setExpanded((current) => {
+            const next = new Set(current);
+            if (!next.delete(part)) next.add(part);
+            return next;
+          })}>
+          <SidebarChevronDown className={sheet.rowHiddenPropertiesIcon}
+            data-row-properties-toggle-icon={open ? "up" : "down"} size="small" trim aria-hidden="true" />
+          {open ? t("fewerProperties", { count, n: count }) : t("moreProperties", { count, n: count })}
         </button>
       </dd>
     </div>
@@ -219,19 +236,36 @@ export function RowPagePropertyList({
   }, { live: true });
 
   const openDiscussion = (propertyId: string) => { if (discussions.open(propertyId)) setMenu(null); };
+  const placeIn = (part: string | undefined, id: string) => { made.current = id; if (part !== undefined && layout?.place) placeNewPropertyInSection(layout.place, id, part || null); };
+  const addRow = (part?: string) => onAddProperty && !only ? (
+    <div className={rowPageStyles.rowProperty} key={`add-property:${part ?? ""}`} data-row-add-property-line>
+      <dd className={`${rowPageStyles.rowPropertyValue} ${nameStyles.addRow}`} data-row-add-property-row>
+        <RowPageAddProperty onAdd={(type, name, icon) => { const id = onAddProperty(type, name, icon); if (id) placeIn(part, id); return Boolean(id); }}
+          onRelationMade={(id) => { placeIn(part, id); setRedoneAt((at) => at + 1); }} relation={propertyEditing?.relationCreation
+          ? { databaseId: propertyEditing.dataSource.id, creation: propertyEditing.relationCreation,
+            takenNames: propertyEditing.properties.filter((property) => property.dataSourceId === propertyEditing.dataSource.id).map((property) => property.name) }
+          : undefined} idSource={propertyEditing ? newPropertySource(propertyEditing.dataSource.id,
+            propertyEditing.properties) : undefined} />
+      </dd>
+    </div>
+  ) : null;
 
   return (<>
     {visitor && !layout ? <div className={layoutStyles.groupLabel} data-row-properties-heading>{t("properties")}</div> : null}
     <dl ref={listRef} className={rowPageStyles.rowProperties} aria-label={t("properties")}
-      data-property-icons={layout && !layout.icons ? "false" : undefined} data-visitor-properties={visitor ? "true" : undefined}>
+      data-property-icons={layout && !layout.icons ? "false" : undefined} data-visitor-properties={visitor ? "true" : undefined}
+      // Three lines or more shown, the hidden ones it shows not counted, start a phone's or a panel's list 8 lower (DatabaseRowPage.module.css).
+      data-many-lines={displayedProperties.length >= 3 || undefined}>
       {/* One flat list keyed by property, so a renamed property that moves keeps its line and its focus, as Notion's (seen 2026-11-07). */}
-      {renderedProperties.flatMap(({ property, presentationProperty, value, section }, index) => {
+      {listedProperties.flatMap((entry, at) => {
+        const { property, presentationProperty, value, section } = entry;
+        const index = renderedProperties.indexOf(entry), part = partOf(section);
         const openThreads = comments?.openByProperty.get(property.id) ?? 0;
         const drafting = discussions.drafting(property.id);
-        // A layout's section heads its properties and folds them away, as Notion's "새 섹션 ⌄".
-        const toggleHere = index === firstSection && hiddenPropertyCount > 0 && !only;
-        const head = section && section.id !== renderedProperties[index - 1]?.section?.id ? (
-          <div className={rowPageStyles.rowPropertySection} key={`section:${section.id}`}>
+        // A layout's section heads its properties and folds them away, as Notion's "새 섹션 ⌄" (RowPagePropertySections.module.css).
+        const head = section && section.id !== listedProperties[at - 1]?.section?.id ? (
+          <div className={sectionStyles.head} key={`section:${section.id}`} data-row-property-section-head
+            data-many-lines={!collapsed.has(section.id) && renderedProperties.filter((entry) => entry.section?.id === section.id).length >= 3 || undefined}>
             <button type="button" aria-expanded={!collapsed.has(section.id)} data-row-property-section={section.id}
               onClick={() => setCollapsed((current) => {
                 const next = new Set(current);
@@ -243,9 +277,11 @@ export function RowPagePropertyList({
             </button>
           </div>
         ) : null;
-        const lead = toggleHere ? hiddenToggle : null;
-        if (section && collapsed.has(section.id)) return [lead, head];
-        return [lead, head, (
+        if (section && collapsed.has(section.id)) return [head];
+        const ends = partOf(listedProperties[at + 1]?.section) !== part || at === listedProperties.length - 1;
+        const tail = ends ? [(at === listedProperties.length - 1 || layout?.place) && (!hiddenIn.get(part) || expanded.has(part)) ? addRow(part) : null,
+          hiddenIn.get(part) ? hiddenToggle(part, hiddenIn.get(part)!) : null] : [];
+        return [head, index < 0 ? null : (
         <div className={rowPageStyles.rowProperty} data-row-property-id={property.id} key={property.id}
           data-property-comments={openThreads > 0 || drafting ? "true" : undefined} {...(movable ? reorder.row(property.id) : {})}
           onFocus={markValueEditing} onBlur={markValueEditing}>
@@ -256,7 +292,8 @@ export function RowPagePropertyList({
             onOpenMenu={propertyEditing || commentable(property.id)
               ? (rect) => setMenu({ propertyId: property.id, anchor: { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom } })
               : undefined} />
-          <dd className={ROW_PROPERTY_VALUE_CELL} data-row-property-value
+          {/* A first press into its text leaves the caret at the end, as a table cell's (caretAtEndOfPressedText). */}
+          <dd className={ROW_PROPERTY_VALUE_CELL} data-row-property-value onPointerDown={caretAtEndOfPressedText}
             data-property-commented={drafting
               ?? ((comments?.wholeValueProperties ? comments.wholeValueProperties.has(property.id) : openThreads > 0) ? "true" : undefined)}
             {...(property.type === "rollup" && propertyEditing?.writable && editableRow && !access?.hidden?.includes(property.id)
@@ -264,7 +301,7 @@ export function RowPagePropertyList({
             {access?.hidden?.includes(property.id) ? <PropertyNoAccessValue /> : (<>
               <RowPagePropertyValue property={property} presentationProperty={presentationProperty} value={value}
                 valueRow={valueRow} editableRow={access?.readOnly?.includes(property.id) ? undefined : editableRow}
-                propertyValueContext={propertyValueContext} onRichTextChange={onRichTextChange} propertyCellEnvironment={propertyCellEnvironment} />
+                propertyValueContext={propertyValueContext} onRichTextChange={onRichTextChange} propertyCellEnvironment={propertyCellEnvironment} shownBox />
               {relationSection ? null : <PropertyValueTools place="line"
                 onConfigure={property.type === "rollup" && propertyEditing?.writable && editableRow ? (button) => {
                   const rect = button.closest<HTMLElement>("[data-row-property-value]")?.getBoundingClientRect();
@@ -284,21 +321,9 @@ export function RowPagePropertyList({
               drafting={Boolean(drafting)} onOpen={() => openDiscussion(property.id)} />
           ) : null}
         </div>
-        )];
+        ), ...tail];
       })}
-      {onAddProperty && !only && (showAllProperties || hiddenPropertyCount === 0) ? (
-        <div className={rowPageStyles.rowProperty}>
-          <dd className={`${rowPageStyles.rowPropertyValue} ${nameStyles.addRow}`} data-row-add-property-row>
-            <RowPageAddProperty onAdd={(type, name, icon) => { const id = onAddProperty(type, name, icon); if (id) made.current = id; return Boolean(id); }}
-              onRelationMade={(id) => { made.current = id; setRedoneAt((at) => at + 1); }} relation={propertyEditing?.relationCreation
-              ? { databaseId: propertyEditing.dataSource.id, creation: propertyEditing.relationCreation,
-                takenNames: propertyEditing.properties.filter((property) => property.dataSourceId === propertyEditing.dataSource.id).map((property) => property.name) }
-              : undefined} idSource={propertyEditing ? newPropertySource(propertyEditing.dataSource.id,
-                propertyEditing.properties) : undefined} />
-          </dd>
-        </div>
-      ) : null}
-      {hiddenPropertyCount > 0 && !only && firstSection < 0 && hiddenToggle}
+      {listedProperties.length ? null : addRow()}
       {menu && menuProperty ? (
         <RowPagePropertyMenu key={`${menu.propertyId}:${menu.opened ?? ""}`} property={menuProperty} anchor={menu.anchor} editing={propertyEditing}
           opened={menu.opened} onCustomizeLayout={onCustomizeLayout}
@@ -351,7 +376,7 @@ function rollupFormOpener(open: (anchor: { left: number; right: number; top: num
 
 /** A database page's property value: edited, as its cell edits it; read, as it shows, an empty one as "비어 있음". */
 export function RowPagePropertyValue({ property, presentationProperty, value, valueRow, editableRow, propertyValueContext,
-  onRichTextChange, propertyCellEnvironment, autoFocus }: {
+  onRichTextChange, propertyCellEnvironment, autoFocus, shownBox = false }: {
   property: GraphProperty;
   presentationProperty: ReturnType<typeof galleryPresentationProperty>;
   value: { value?: unknown } | undefined;
@@ -362,6 +387,8 @@ export function RowPagePropertyValue({ property, presentationProperty, value, va
   propertyCellEnvironment?: PropertyCellEnvironment;
   /** Its editor opens with the caret in it: the box a pinned or wiki value is written in (ValueEditorBox). */
   autoFocus?: boolean;
+  /** Read in a page's list of values, its text pressed opens its box to read (ReadOnlyValueBox). */
+  shownBox?: boolean;
 }) {
   const { t } = useTranslation(["rowProperties", "pageLayout", "propertyCell"]);
   const computed = isComputedProperty(property);
@@ -392,11 +419,17 @@ export function RowPagePropertyValue({ property, presentationProperty, value, va
       />
     ) : templateDate ? (
       <span data-template-value={templateDate}>{t(`propertyCell:templateValue.${templateDate.slice(1)}`)}</span>
+    ) : property.type === "button" ? (
+      // Read, a button is the button its cell draws, where any value read starts, not pressable here and never "비어 있음"
+      // (RowPageButtonRead.module.css).
+      <span className={`${sheet.rowTypedValue} ${buttonRead.line}`} data-row-property-typed-value>
+        <span className={`${sheet.databaseButtonCell} ${buttonRead.read}`} data-row-button-read><span {...ownWords()}>{databaseButtonLabel(presentationProperty)}</span></span>
+      </span>
     ) : pageShowsStatusCheckbox(property) ? (
       // A page nobody here may edit (locked, or read only) shows it so too, its box not pressable (Notion's, seen 2026-11-16 on a locked page).
       <TableStatusCheckbox property={property} value={value?.value} readOnly label={property.name} onChange={() => undefined} />
     ) : (
-      <span className={sheet.rowTypedValue} data-row-property-typed-value>
+      <ShownValueLine boxed={shownBox} page={valueRow} property={presentationProperty} className={sheet.rowTypedValue}>
         <PropValue
           context={propertyValueContext}
           row={valueRow}
@@ -407,7 +440,7 @@ export function RowPagePropertyValue({ property, presentationProperty, value, va
         {property.type !== "checkbox" && (computed || isEmptyRowProperty(valueRow, presentationProperty)) ? (
           <span className={rowPageStyles.rowPropertyEmpty} data-row-property-empty data-computed-hint={computed ? "" : undefined}>{empty}</span>
         ) : null}
-      </span>
+      </ShownValueLine>
     )}
     {editableRow && (computed ? Boolean(propertyCellEnvironment)
       : ROW_PROPERTY_EMPTY_HINT_TYPES.has(property.type) && isEmptyRowProperty(editableRow, presentationProperty)) ? (

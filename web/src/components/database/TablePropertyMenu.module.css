@@ -225,3 +225,41 @@
   max-height: 470px;
 }
 
+/* A name another property has, said in red under the head's icon and name,
+   as Notion's (seen 2026-12-05 in Chrome 1440, dark, a column's menu and a
+   row page's settings): 14px words on 20px lines in the older red it writes
+   out, from 8 past the icon's start to 8 short of the name field's end, their
+   first line 13 under the field, and what follows the head 4 nearer their last
+   than it was to the field (a column's rows 4 under it, a row page's
+   settings 12). The head turns a grid for it, so the words wrap within the
+   head and never widen the menu. */
+.head[data-name-refused] {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  row-gap: 0;
+}
+
+.nameRefused {
+  grid-column: 1 / -1;
+  contain: inline-size;
+  margin-inline: 8px;
+  margin-bottom: -4px;
+  padding-top: 13px;
+  color: var(--older-red);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* On a phone the words stand under the name's white row on the sheet's ground,
+   past the row's line, 16 in from the group's edges, 16px on 22px lines: their
+   first line 8 under that line and the next group 16 under their last, as
+   Notion's sheet (seen 2026-12-05 on the A90's Chrome at 411, light). */
+.head[data-phone] .nameRefused {
+  margin-block: 7px -7px;
+  margin-inline: -8px -16px;
+  padding: 7px 16px 0;
+  border-top: 1px solid var(--border-secondary);
+  background: var(--bg-soft);
+  font-size: 16px;
+  line-height: 22px;
+}

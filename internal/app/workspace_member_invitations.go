@@ -202,8 +202,10 @@ func cancelWorkspaceMemberInvitation(event *core.RequestEvent) error {
 }
 
 // admitVerifiedEmailInvitations brings an account that has verified an
-// address into what the address was invited to: workspaces as a member,
-// then organizations sharing pages with it as a guest.
+// address into what the address was invited to where it counts — anywhere
+// once proven, inside its workspace alone as a copied link gave it
+// (account_email_workspace_trust.go): workspaces as a member, then
+// organizations sharing pages with it as a guest.
 func admitVerifiedEmailInvitations(app core.App, user *core.Record) error {
 	if err := admitPendingWorkspaceInvitations(app, user); err != nil {
 		return err
@@ -297,8 +299,9 @@ func admitPendingWorkspaceInvitations(app core.App, user *core.Record) error {
 }
 
 // readPendingWorkspaceInvitations is a window of the invitations an
-// account's verified addresses are waiting on, oldest first, after the one
-// given.
+// account's addresses are waiting on — proven ones anywhere, one a copied
+// link gave only in its own workspace (account_email_workspace_trust.go) —
+// oldest first, after the one given.
 func readPendingWorkspaceInvitations(app core.App, userID string, after pendingWorkspaceInvitation) ([]pendingWorkspaceInvitation, error) {
 	invitations := []pendingWorkspaceInvitation{}
 	err := app.DB().NewQuery(`
@@ -307,7 +310,8 @@ func readPendingWorkspaceInvitations(app core.App, userID string, after pendingW
 			[[invitation]].[[restricted]], [[invitation]].[[created_at]]
 		FROM {{leafen_workspace_invitations}} [[invitation]]
 		JOIN {{leafen_workspaces}} [[workspace]] ON [[workspace]].[[id]] = [[invitation]].[[workspace_id]]
-		WHERE [[invitation]].[[status]] = 'pending' AND [[invitation]].[[email]] IN (` + verifiedAccountEmailSQL("userId") + `)
+		WHERE [[invitation]].[[status]] = 'pending'
+			AND ` + accountEmailInWorkspaceSQL("[[invitation]].[[email]]", "[[invitation]].[[workspace_id]]", "userId") + `
 			AND [[workspace]].[[deletion_job_id]] = ''
 			AND ({:afterId} = '' OR [[invitation]].[[created_at]] > {:afterAt}
 				OR ([[invitation]].[[created_at]] = {:afterAt} AND [[invitation]].[[id]] > {:afterId}))

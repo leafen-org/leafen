@@ -158,7 +158,7 @@ func notifyPageSharePermissionChange(
 	case publicMutationPrincipalUser:
 		userID = share.PrincipalID
 	case publicMutationPrincipalEmail:
-		account, err := pageShareEmailAccount(app, share.PrincipalID)
+		account, err := pageShareEmailAccount(app, authorization.Workspace.WorkspaceID, share.PrincipalID)
 		if err != nil {
 			return err
 		}

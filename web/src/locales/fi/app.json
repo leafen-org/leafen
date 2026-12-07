@@ -18,6 +18,8 @@
     "storeSecurity": "Turvapäivitys Leafen {{version}} on julkaistu. Kun se saapuu kauppaan {{store}}, kauppa päivittää tämän sovelluksen.",
     "openStore": "Avaa {{store}}",
     "rolledBack": "Leafen {{version}} ei käynnistynyt, joten sovellus palautettiin edelliseen versioon ja päivitystä edeltäviin tietoihin.",
+    "moveToApplications": "Leafen {{version}} on julkaistu. Levykuvasta tai latauspaikastaan avattu Leafen ei voi päivittää itseään: siirrä se Ohjelmat-kansioon ja avaa se uudelleen.",
+    "folderLocked": "Leafen {{version}} on julkaistu. Tämä käyttäjä ei voi vaihtaa kansiota, jossa Leafen on, joten lataa uusi versio ja korvaa sillä nykyinen Leafen.",
     "dismiss": "Hylkää"
   },
   "serverKeyChanged": {
@@ -103,6 +105,8 @@
     "damagedBody": "Sen tietokanta ei avaudu.",
     "diskFullTitle": "Levy on täynnä",
     "diskFullBody": "Leafen tarvitsee tilaa levyltä, jolla sen tiedot ovat. Vapauta tilaa ja yritä uudelleen.",
+    "newerTitle": "Uudempi Leafen päivitti nämä tiedot",
+    "newerBody": "Tämä Leafenin versio ei voi avata sitä, joten tiedot jätettiin ennalleen. Avaa uudempi Leafen uudelleen tai päivitä Leafen uusimpaan versioon.",
     "failedTitle": "Leafenin käynnistys epäonnistui",
     "failedBody": "Yritä uudelleen. Jos ongelma jatkuu, tallenna loki ja lähetä se taholle, joka auttaa sinua Leafenin kanssa.",
     "backup": "Viimeisin varmuuskopio on tehty {{when}}. Palautettaessa nykyiset tiedot pidetään erillään seuraavaan varmuuskopioon asti, enintään 7 päivää, joten palautuksen voi kumota.",

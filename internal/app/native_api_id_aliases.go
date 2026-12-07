@@ -27,7 +27,15 @@ import (
 //   - a data source's or a view's identity made for the API is its own ID;
 //     a data source's place takes every ID the tools give for it, a
 //     database's that shows one data source too
-//     (native_api_data_source_id_aliases.go).
+//     (native_api_data_source_id_aliases.go);
+//   - a database in the trash, /workspaces/{workspaceId}/deleted-databases/
+//     {blockId}/…, is named as the trash lists it, and a source its database
+//     keeps in the trash where it stands by its own ID
+//     (deleted_database_containers.go): there a data source's identity made
+//     for the API is that ID as well, so its restore and its deletion for
+//     good take the ID the Notion-compatible API gave the data source, not
+//     only the trash's (they said it wasn't in the trash before). A
+//     database's own ID is its block's, so nothing else there changes.
 //
 // A path naming a page by its own ID is left as it is, and the key and
 // session checks after this see the ID the route takes. A JSON body's own
@@ -86,6 +94,8 @@ func resolveNativeIDAliases(event *core.RequestEvent) error {
 			value = nativeDatabasePage(event.App, value, underDatabases)
 		case nativeDataSourceIDWildcards[name]:
 			value = nativeDataSourceID(event.App, pathSegments[index])
+		case name == "blockId" && index > 0 && patternSegments[index-1] == "deleted-databases":
+			value = nativeOwnID(event.App, notionObjectIdentityDataSource, value)
 		case kind != "":
 			value = nativeOwnID(event.App, kind, value)
 		}

@@ -15,10 +15,9 @@ import { PropertyIcon } from "./PropertyIcon";
 import { RowPagePropertyValue } from "./RowPagePropertyList";
 import { PinnedPropertyLine } from "./RowPagePinnedProperties";
 import { layoutHasDetailsPanel, RelationLineContext } from "./RowPageLayoutBody";
-import { rowPagePropertyOrder } from "./rowPropertiesModel";
 import { isHiddenRowProperty } from "./rowPropertyShowsNothing";
 import sheet from "./databaseSheet";
-import { propertyGroupItems, relationShownAs, type PageLayoutPlace } from "./pageLayoutModel";
+import { layoutPropertyOrder, pageCardsEnd, propertyGroupBlocks, propertyGroupItems, relationShownAs, type PageLayoutPlace } from "./pageLayoutModel";
 import { usePageLayoutDrag } from "./usePageLayoutDrag";
 import { PageLayoutTabView } from "./PageLayoutTabView";
 import { PageLayoutTabPillContext } from "./pageLayoutTabPill";
@@ -30,7 +29,10 @@ import { CONTENT_TAB_KEY, layoutTabKeys } from "./pageLayoutTabOrder";
 import { PersonAvatar } from "@/components/people/PersonAvatar";
 import { commentFieldToolsShown, PREVIEW_COMMENT_FIELD } from "@/components/comments/commentFieldTools";
 import { RowPageDataTab } from "./RowPageDataTab";
+import { FilesCardStyleContext } from "./filesCardStyle";
+import { fileCardStyle, NumberCardStyleContext, numberCardStyle } from "./pageLayoutCardStyle";
 import { RowPageDiscussionsPreview } from "./RowPageComments";
+import { usePageBacklinkCount } from "../page/usePageBacklinkCount";
 import { ROW_DISCUSSIONS_HEAD, ROW_DISCUSSIONS_HINT } from "./rowDiscussionWords";
 import styles from "./DatabasePageLayoutBuilder.module.css";
 import moduleStyles from "./DatabasePageLayoutModules.module.css";
@@ -43,6 +45,7 @@ import { untitledPageDisplayTitle } from "../../lib/pageTitle";
 import { hasExplicitPageIcon, isPagePictureIcon, PageIconGlyph, type PageIconSource } from "../page/PageIcon";
 import { rowPageIconSize } from "./RowPageHeader";
 import { plainTitleOf } from "@/lib/closedMentions";
+import { ownWords } from "@/lib/textDirection";
 
 // The body's editor stays out of the code until a builder shows a body.
 const PageLayoutContentPreview = lazyScreen(() => import("./PageLayoutContentPreview"));
@@ -125,7 +128,7 @@ export function PageLayoutCanvas({ layout, properties, row, propertyValueContext
    */
   touch?: boolean;
 }) {
-  const { t } = useTranslation(["pageLayout", "commentsPanel"]);
+  const { t } = useTranslation(["pageLayout", "commentsPanel", "pageBacklinks"]);
   const drag = usePageLayoutDrag([...layout.page, ...layout.panel].map((module) => module.id), onDropModule);
   const property = (id: string) => properties.find((candidate) => candidate.id === id);
   // With no page to preview (a grouped view's, an empty database's), the page "새 페이지" would make.
@@ -150,7 +153,7 @@ export function PageLayoutCanvas({ layout, properties, row, propertyValueContext
           {layout.options.propertyIcons ? (
             <span className={rowPageStyles.rowPropertyGlyph} aria-hidden="true"><PropertyIcon property={found} size="regular" /></span>
           ) : null}
-          <span className={nameStyles.label}>{found.name}</span><span className={nameStyles.marks} />
+          <span className={nameStyles.label} {...ownWords()}>{found.name}</span><span className={nameStyles.marks} />
         </span>
         <span className={`${rowPageStyles.rowPropertyValue} ${rowPageStyles.rowPropertyValueInset}`}>{value(id)}</span>
       </div>
@@ -191,7 +194,7 @@ export function PageLayoutCanvas({ layout, properties, row, propertyValueContext
       <span data-relation-section-action><Plus size="small" />{t("propertyCell:addNewPage")}</span>
     </span>
   );
-  const moduleBody = (module: PageLayoutModule): ReactNode => {
+  const moduleBody = (module: PageLayoutModule, place: PageLayoutPlace): ReactNode => {
     switch (module.kind) {
       case "properties": {
         // Those set to hide wait behind "속성 N개 더 보기", in the page's own order, as on the page.
@@ -200,31 +203,48 @@ export function PageLayoutCanvas({ layout, properties, row, propertyValueContext
           return row ? isHiddenRowProperty(row, galleryPresentationProperty(properties[index], index), propertyValueContext)
             : Boolean(properties[index].config?.hideInPagePanel);
         };
-        let more = 0;
-        const ordered = rowPagePropertyOrder(properties.filter((item) => item.type !== "title").map((property) => ({ property })));
-        const lines = propertyGroupItems(layout, ordered.map(({ property }) => property.id)).map((item) => {
-          if (item.kind === "section") return <div key={item.id} className={moduleStyles.section}><span>{item.name || t("newSection")}</span><ChevronDown size="tiny" aria-hidden="true" /></div>;
-          if (!property(item.propertyId)) return null;
-          if (hides(item.propertyId)) { more += 1; return null; }
-          return propertyLine(item.propertyId);
+        // Its parts as the page's: a section's head over its lines, "비어 있음" under one with none, as Notion's card (seen
+        // 2026-12-05 at 1440 in two tabs and in Android Chrome at 411); each part but the last 20px over the next.
+        const order = layoutPropertyOrder(properties).map(({ id }) => id);
+        const parts = propertyGroupBlocks(propertyGroupItems(layout, order));
+        const shown = parts.map((part) => part.rows.flatMap(({ item }) => property(item.propertyId) && !hides(item.propertyId) ? [item.propertyId] : []));
+        // The part whose lines begin 8px down, as Notion's builder (seen 2026-12-06 at 1440 dpr 2, two databases at two
+        // times, and on the A90's Chrome at 411): in the panel's column and in a phone's areas the last part with lines,
+        // whatever else the layout does; in a computer's page column only a part showing every property of the
+        // database, its lines 12px under the head otherwise — while a property is a card of its own (above the group,
+        // under it or in the panel), in another section, or waits behind "속성 N개 더 보기" for the previewed page.
+        // A section of the panel's begins them 8px further down once it shows three or more, whichever part it is, as Notion's
+        // (seen 2026-12-06 at 1440 dpr 1 with three, four and two lines in either of two sections, and on the A90's Chrome at 411).
+        const rest = place === "panel" || phoneArea ? parts.reduce((found, part, index) => part.rows.length ? index : found, -1)
+          : order.length ? shown.findIndex((ids) => ids.length === order.length) : -1;
+        const restAt = (index: number) => place === "panel" && parts[index].section ? shown[index].length >= 3 : index === rest;
+        // Each part closes its lines with its own "속성 N개 더 보기", right under its last line or its section's head, as
+        // Notion's builder (seen 2026-12-06 at 1440 dpr 2 and on the A90's Chrome at 411: one in each section hiding one).
+        return parts.map((part, index) => {
+          const more = part.rows.filter(({ item }) => property(item.propertyId)).length - shown[index].length;
+          return <div key={part.section?.id ?? "lines"} className={moduleStyles.groupPart} data-last={index === parts.length - 1 || undefined}
+            data-rest={restAt(index) || undefined}>
+            {part.section ? <div className={moduleStyles.section}><span>{part.section.name || t("newSection")}</span><ChevronDown size="tiny" aria-hidden="true" /></div> : null}
+            {part.section && !part.rows.length ? <div className={moduleStyles.sectionEmpty} data-layout-preview-empty-section>{t("empty")}</div>
+              : <div className={moduleStyles.groupLines}>{shown[index].map(propertyLine)}{more > 0 ? <div className={rowPageStyles.rowProperty} data-layout-preview-more>
+                <span className={sheet.rowHiddenProperties}><ChevronDown className={sheet.rowHiddenPropertiesIcon} size="tiny" aria-hidden="true" />
+                  {t("rowProperties:moreProperties", { count: more, n: more })}</span>
+              </div> : null}</div>}
+          </div>;
         });
-        return <>{lines}{more > 0 ? (
-          <div className={rowPageStyles.rowProperty} data-layout-preview-more>
-            <span className={sheet.rowHiddenProperties}>
-              <ChevronDown className={sheet.rowHiddenPropertiesIcon} size="tiny" aria-hidden="true" />{t("rowProperties:moreProperties", { count: more, n: more })}
-            </span>
-          </div>
-        ) : null}</>;
       }
       case "property":
         // A relation of its own is a page section as on the page, empty too (Notion's builder, seen 2026-11-13).
         if (property(module.propertyId)?.type === "relation") {
           return <div data-relation-line="section">{propertyLine(module.propertyId)}{sectionFoot}</div>;
         }
-        // Its value alone under the module's name, as Notion's builder shows it (seen 2026-11-12).
+        // Its value alone under the module's name, as Notion's builder shows it (seen 2026-11-12); a files card's tiles in its style.
         return property(module.propertyId) ? (
-          <span className={`${rowPageStyles.rowPropertyValue} ${rowPageStyles.rowPropertyValueInset}`}
-            data-layout-preview-property={module.propertyId} data-layout-preview-value>{value(module.propertyId)}</span>
+          <span className={`${rowPageStyles.rowPropertyValue} ${rowPageStyles.rowPropertyValueInset}`} data-layout-preview-property={module.propertyId} data-layout-preview-value
+            data-number-card={property(module.propertyId)?.type === "number" ? numberCardStyle(module.style) : undefined}>
+            <FilesCardStyleContext.Provider value={property(module.propertyId)?.type === "files" ? { style: fileCardStyle(module.style), preview: true } : null}>
+              <NumberCardStyleContext.Provider value={property(module.propertyId)?.type === "number" ? numberCardStyle(module.style) : null}>
+                {value(module.propertyId)}</NumberCardStyleContext.Provider></FilesCardStyleContext.Provider></span>
         ) : null;
       case "relations": {
         // As the page draws them: "관계형" over the minimized ones' lines, a section under its own name (Notion's, seen 2026-11-06).
@@ -263,18 +283,19 @@ export function PageLayoutCanvas({ layout, properties, row, propertyValueContext
       }
     }
   };
-  // The page's "+" sits after its property group and the relations groups right after it, as Notion's
-  // (seen 2026-11-07: after "관계형 그룹"), or first where the group is in the panel.
-  let addAt = layout.page.findIndex((module) => module.kind === "properties") + 1;
-  while (addAt > 0 && layout.page[addAt]?.kind === "relations") addAt += 1;
+  // The page's "+" closes the run of its property group, relations and property cards, before its discussion and
+  // content, so a card it adds goes last in that run and the "+" stands under it, ready for the next one, as Notion's
+  // (seen 2026-11-07: after "관계형 그룹"; 2026-12-06 on the A90's Chrome at 411 and in Chrome at 1440: two cards
+  // added in turn, the "+" under each, under the last card with one moved above the group, and with the group in the panel).
+  const addAt = pageCardsEnd(layout);
   const slot = (place: PageLayoutPlace, alone = false) => (
     <div key="adder" className={canvasStyles.addSlot} data-alone={alone || undefined} aria-hidden="true" data-layout-add-slot={place} />
   );
-  // A desktop's "+" is Notion's 32px blue circle round a 20px plus (seen 2026-11-12), the panel's as the page's.
+  // Notion's 32px blue circle round a 20px plus (seen 2026-11-12; a phone's too, 2026-12-06), the panel's as the page's.
   const roundAdd = (place: PageLayoutPlace, index: number, data: Record<string, string>) => (
     <div className={moduleStyles.adder} key="adder">
       <button type="button" aria-label={t("addPageModule")} onClick={(event) => onAdd(place, index, event.currentTarget)} {...data}>
-        <Plus size={phoneArea ? "small" : "regular"} aria-hidden="true" />
+        <Plus size="regular" aria-hidden="true" />
       </button>
     </div>
   );
@@ -289,15 +310,22 @@ export function PageLayoutCanvas({ layout, properties, row, propertyValueContext
       <section className={moduleStyles.module} data-selected={selected === module.id ? "true" : "false"} data-layout-module={module.kind}
         data-layout-module-id={module.id} onClick={() => onSelect(module.id)} {...drag.target(module.id)}>
         {head(moduleName(module), menuButton(module), module.id)}
-        <div className={moduleStyles.moduleBody}>{moduleBody(module)}</div>
+        <div className={moduleStyles.moduleBody}>{moduleBody(module, place)}</div>
       </section>
       {place === "page" && index + 1 === addAt ? adder : null}
     </Fragment>
   ));
   const pinned = layout.heading.pinned.filter((id) => property(id));
-  // The previewed page's icon over its backlinks, as its page heads with it (Notion's builder, seen 2026-11-14).
+  // The previewed page's icon over its backlinks, as its page heads with it (Notion's builder, seen 2026-11-14); a
+  // phone's backlinks over the icon, as Notion's phone builder (seen 2026-12-06 on the A90's Chrome at 411, twice).
   const rowIcon: PageIconSource | null = row ? { icon: row.icon ?? "", iconType: row.iconType as PageIconSource["iconType"] } : null;
   const pageIcon = rowIcon && hasExplicitPageIcon(rowIcon) ? rowIcon : null;
+  // Its backlinks counted as its head counts them, "백링크 없음" with none, as Notion's builder (seen 2026-12-06 at 1440 and
+  // on the A90's Chrome at 411: "1개의 백링크" in the head's grey, none in a paler one).
+  const backlinkCount = usePageBacklinkCount(session, row);
+  const backlinks = <div className={moduleStyles.backlinks} data-count={backlinkCount.count > 0 || undefined}>
+    <ArrowDownLeftIcon pixels={phoneArea ? 18 : 16} aria-hidden="true" />{backlinkCount.count > 0
+      ? t(backlinkCount.partial ? "pageBacklinks:toggle.partial" : "pageBacklinks:toggle.count", { count: backlinkCount.count }) : t("noBacklinks")}</div>;
   // "세부 정보 보기" under the title while the panel holds something, as the page shows it and Notion's builder (seen 2026-11-14).
   const details = layoutHasDetailsPanel(layout, properties.filter((item) => item.type !== "title").map((item) => item.id));
   const openTab = phoneTabs ? layout.tabs.find((tab) => tab.id === phoneTabs.openTabId)
@@ -376,12 +404,13 @@ export function PageLayoutCanvas({ layout, properties, row, propertyValueContext
         data-layout-module-id="heading" onClick={() => onSelect("heading")}>
         <div className={moduleStyles.moduleHead}><span>{t("modules.heading")}</span>{bare ? null : menuButton(null)}</div>
         <div className={moduleStyles.moduleBody}>
+          {phoneArea ? <div className={canvasStyles.backlinksLine}>{backlinks}</div> : null}
           {pageIcon ? (
             <span className={canvasStyles.pageIcon} data-icon-picture={isPagePictureIcon(pageIcon) || undefined} aria-hidden="true" data-layout-page-icon>
               <PageIconGlyph page={pageIcon} size={rowPageIconSize(pageIcon)} box={rowPageIconSize(pageIcon)} fallback="none" />
             </span>
           ) : null}
-          <div className={moduleStyles.backlinks}><ArrowDownLeftIcon pixels={phoneArea ? 18 : 16} aria-hidden="true" />{t("noBacklinks")}</div>
+          {phoneArea ? null : backlinks}
           {/* An untitled page's name in the title's placeholder color, as its page and Notion's builder show it (seen 2026-11-14). */}
           <h1 className={`${moduleStyles.title} ${canvasStyles.title}`} data-empty={plainTitleOf(row) ? undefined : "true"}>{plainTitleOf(row) || untitledPageDisplayTitle(row)}</h1>
           {details ? <span className={`${rowLayoutStyles.detailsToggle} ${canvasStyles.detailsToggle}`} data-layout-details-toggle>
@@ -414,9 +443,10 @@ export function PageLayoutCanvas({ layout, properties, row, propertyValueContext
     </>
   );
   const panelCards = layout.panel.filter((module) => module.kind !== "comments" || layout.options.pageComments).length;
-  // The panel's "패널에 추가" pill while it has no card, then its round "+" under its cards, as Notion's (seen 2026-11-12).
+  // The panel's "패널에 추가" pill while it has no card, then its round "+" under its cards, as Notion's (seen 2026-11-12;
+  // a phone's panel area too, seen 2026-12-06 on the A90's Chrome at 411: the page's 32px circle, 12px under the last card).
   const addToPanel = adding === "panel" && !phoneArea ? slot("panel", panelCards === 0)
-    : !phoneArea && panelCards > 0 ? roundAdd("panel", layout.panel.length, { "data-layout-add-to-panel": "" }) : (
+    : panelCards > 0 ? roundAdd("panel", layout.panel.length, { "data-layout-add-to-panel": "" }) : (
     <button type="button" className={styles.addToPanel} onClick={(event) => onAdd("panel", layout.panel.length, event.currentTarget)}
       data-layout-add-to-panel>
       <Plus size="small" aria-hidden="true" />{t("addToPanel")}
@@ -438,7 +468,7 @@ export function PageLayoutCanvas({ layout, properties, row, propertyValueContext
       ) : null}
       <div className={styles.pageColumn} data-layout-page-column><div className={`${styles.modules} ${moduleStyles.modules}`}>{pageColumn}</div></div>
       {panelShown || touch ? (
-        <aside className={styles.panel} aria-label={t("panel")} data-layout-panel>
+        <aside className={styles.panel} aria-label={t("panel")} data-layout-panel><div className={styles.panelBody}>
           {touch ? null : (
             <button type="button" className={styles.panelToggle} aria-label={t("hidePanel")} onClick={() => onPanel(false)} data-layout-panel-toggle>
               <DoubleChevronRight size="small" aria-hidden="true" />
@@ -446,7 +476,7 @@ export function PageLayoutCanvas({ layout, properties, row, propertyValueContext
           )}
           {modules(layout.panel, "panel")}
           {addToPanel}
-        </aside>
+        </div></aside>
       ) : null}
     </div>
   );

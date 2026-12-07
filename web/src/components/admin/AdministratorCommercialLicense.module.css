@@ -1,0 +1,13 @@
+/* The page about the license reads as a link in the line beside it, in its size. */
+.about {
+  color: var(--text-secondary);
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.about:hover,
+.about:focus-visible {
+  color: var(--text-default);
+}
+

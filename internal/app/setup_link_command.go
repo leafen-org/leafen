@@ -106,7 +106,7 @@ func writeSetupLink(out io.Writer, facts setupFacts) {
 			fmt.Fprintln(out, "Whoever opens it first becomes the administrator.")
 		}
 	case !facts.Configured:
-		fmt.Fprintln(out, "Leafen's window sets this one up. From a conversation: leafen setup start --name \"<their name>\" --language <code>")
+		fmt.Fprintln(out, "Leafen's window sets this one up. From a conversation: "+leafenCommand("setup start --name \"<their name>\" --language <code>"))
 	case facts.AdministratorCode != "":
 		fmt.Fprintf(out, "Leafen is set up, and no administrator has it open on a device now. This one-time code logs one device in as "+
 			"%s, once, within %s:\n\n  %s\n\nOn the login page, choose \"Log in with a code\" and type it.\n",
@@ -117,7 +117,7 @@ func writeSetupLink(out io.Writer, facts setupFacts) {
 			address = facts.Here
 		}
 		fmt.Fprintf(out, "Leafen is set up: log in at %s. A device logged in there adds another (the workspace name in the sidebar › "+
-			"Add a device), and an administrator makes a one-time code for anyone (leafen account device-code).\n", address)
+			"Add a device), and an administrator makes a one-time code for anyone (%s).\n", address, leafenCommand("account device-code"))
 	}
 }
 

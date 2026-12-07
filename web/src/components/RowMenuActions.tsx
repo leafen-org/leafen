@@ -47,7 +47,7 @@ export function useRowMenuGroups({
   onArchive, onCopyLink, onCopyContents, onDuplicate, onDuplicateWithoutContent, onDuplicateToPrivate, onExport, onHistory, onAnalytics,
   onReadLog,
   onImport, onMergeCSV, onCustomizeLayout, onPresent, onLock, lockKind = "page", locked = page.isLocked, onMove, notifyLevel, onNotifyLevel, onNotifyRetry,
-  connectionsValue, onConnections, onOffline, onPresentationChange, onTrash, suggesting = false, onSuggesting, onUndo, onWiki, panels = {},
+  connectionsValue, onConnections, onOffline, onPresentationChange, onTrash, trashDimmed = false, suggesting = false, onSuggesting, onUndo, onWiki, panels = {},
 }: {
   /** "inherited" when the page is archived with an archived parent page. */
   archiveState: "active" | "archived" | "inherited";
@@ -109,7 +109,10 @@ export function useRowMenuGroups({
   onConnections?: boolean;
   onOffline(): void;
   onPresentationChange(change: PagePresentationChange): void;
-  onTrash(): void;
+  /** "휴지통으로 이동"; none where nothing is thrown away from here (an inline database edited for its content alone). */
+  onTrash?: () => void;
+  /** The page holding what the menu works on isn't the reader's: "휴지통으로 이동" dimmed, as an inline database's edited alone. */
+  trashDimmed?: boolean;
   /** Suggesting mode is on for this page. */
   suggesting?: boolean;
   /** Turns suggesting mode on or off, where the reader may suggest edits. */
@@ -239,7 +242,7 @@ export function useRowMenuGroups({
   // A guest copies beside the page and throws it away only under a page above they edit (useGuestEditsPageAbove);
   // anyone throws it away only from a page above they edit (usePageLeavesAbove), and moves it by the rule of every menu of the page (usePageMoveRow).
   const editsAbove = useGuestEditsPageAbove(page.parentId, guest), leavesAbove = usePageLeavesAbove(page.id);
-  const move = usePageMoveRow(page, guest, Boolean(canMove)), trashes = editsAbove && leavesAbove;
+  const move = usePageMoveRow(page, guest, Boolean(canMove)), trashes = editsAbove && leavesAbove && !trashDimmed;
   const duplicate = offers("duplicate") && editsAbove && lockRows.duplicate ? (onDuplicateWithoutContent ? {
     // A database's "복제 ›": with its rows or without them (seen 2026-10-17).
     submenu: "duplicate", label: t("rowMenu:actions.duplicate"), icon: <Copy size="regular" aria-hidden="true" />, width: 275,
@@ -309,7 +312,7 @@ export function useRowMenuGroups({
       // Dimmed under a page above they don't edit, it says why beside it (usePageMenuDimmedTips).
       item(visible, "trash", t("rowMenu:actions.moveToTrash"), <Trash size="regular" aria-hidden="true" />,
         onTrash, { disabled: lockedForMe || !trashes, className: styles.dangerOnHover,
-          data: { "data-page-trash-action": "", ...(trashes || lockedForMe ? {} : dimmedTips.trash) } }),
+          data: { "data-page-trash-action": "", ...(trashes || lockedForMe || trashDimmed ? {} : dimmedTips.trash) } }),
     ] : [],
     [more],
   ];

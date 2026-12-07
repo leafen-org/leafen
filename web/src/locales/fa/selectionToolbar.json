@@ -8,10 +8,10 @@
     "multipleTypes": "انواع مختلف",
     "options": {
       "text": "متن",
-      "heading1": "عنوان ۱",
-      "heading2": "عنوان ۲",
-      "heading3": "عنوان ۳",
-      "heading4": "عنوان ۴",
+      "heading1": "عنوان 1",
+      "heading2": "عنوان 2",
+      "heading3": "عنوان 3",
+      "heading4": "عنوان 4",
       "toDoList": "لیست کارها",
       "bulletedList": "لیست نقطه‌ای",
       "numberedList": "لیست شماره‌دار",
@@ -81,7 +81,7 @@
   },
   "linkEditor": {
     "ariaLabel": "ویرایش پیوند",
-    "placeholder": "پیوند را جایگذاری کنید یا صفحه‌ها را جست‌وجو کنید",
+    "placeholder": "پیوند را جای‌گذاری کنید یا صفحه‌ها را جست‌وجو کنید",
     "urlAriaLabel": "URL پیوند",
     "open": "باز کردن پیوند",
     "copy": "کپی پیوند",

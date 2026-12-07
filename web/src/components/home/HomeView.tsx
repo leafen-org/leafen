@@ -84,7 +84,7 @@ export function HomeView({
           </div> : hidden.has("greeting") ? null : <HomeGreeting userId={session?.user.id} />}
           {session && workspaceId ? <HomeWidgetHideProvider value={(widget) => { if (!hidden.has(widget)) toggle(widget); }}>
             <HomeLists session={session} workspaceId={workspaceId} workspaceName={title} hidden={hidden}
-              onCreatePage={guest ? undefined : onCreatePage} canCreatePage={canCreatePage} />
+              samples={!guest && !workspace?.role} onCreatePage={guest ? undefined : onCreatePage} canCreatePage={canCreatePage} />
           </HomeWidgetHideProvider> : null}
         </section>
       </div>
@@ -130,15 +130,17 @@ function HomeGreeting({ userId }: { userId?: string }) {
  * edited last, what is coming up,
  * and the reader's tasks.
  */
-function HomeLists({ session, workspaceId, workspaceName, hidden, onCreatePage, canCreatePage }: {
-  session: Session; workspaceId: string; workspaceName: string; hidden: ReadonlySet<string>; onCreatePage?: () => void; canCreatePage: boolean;
+function HomeLists({ session, workspaceId, workspaceName, hidden, samples, onCreatePage, canCreatePage }: {
+  session: Session; workspaceId: string; workspaceName: string; hidden: ReadonlySet<string>;
+  /** Sample tasks beside the "내 작업" card: its owner's alone (HomeMyTasksStart). */
+  samples: boolean; onCreatePage?: () => void; canCreatePage: boolean;
 }) {
   const tasks = useHomeMyTasks(session, workspaceId);
   return <>
     <HomeRecentVisits session={session} workspaceId={workspaceId} onCreatePage={onCreatePage} canCreatePage={canCreatePage} />
     {hidden.has("recentEdits") ? null : <HomeRecentEdits session={session} workspaceId={workspaceId} />}
     {hidden.has("upcoming") ? null : <HomeUpcoming load={tasks.load} />}
-    {hidden.has("myTasks") ? null : <HomeMyTasks session={session} workspaceId={workspaceId}
+    {hidden.has("myTasks") ? null : <HomeMyTasks session={session} workspaceId={workspaceId} samples={samples}
       workspaceName={workspaceName} onSourcesSaved={tasks.reload} />}
     {hidden.has("database") ? null : <HomeDatabaseWidget session={session} workspaceId={workspaceId} />}
   </>;

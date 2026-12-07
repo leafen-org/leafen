@@ -22,7 +22,8 @@ import {
 import type { CommentFieldHandle } from "./CommentRichField";
 import { useCommentAttachmentDraft } from "./commentAttachmentDraft";
 import { useCommentDraftsKeptOnEnd } from "./commentDraftsKeptOnEnd";
-import { createCommentDraftStore, useCommentDraftStore, type CommentDraftStore } from "./commentDraftStore";
+import { useCommentDraftStore, type CommentDraftStore } from "./commentDraftStore";
+import { keptCommentDraftStore } from "./commentDraftsKept";
 import { commentChangeRefusal, commentReadGone } from "./commentRefusal";
 import {
   discussionPeople,
@@ -96,7 +97,13 @@ export function useCommentsPanelController(input: CommentsPanelControllerInput) 
   // box are kept in stores the fields read (commentDraftStore), not in the
   // state of what holds them: a letter typed redraws its field alone, not
   // every thread of the page.
-  const draftStore = useCommentDraftStore();
+  // A page's own new comment and every reply keep their words when the field
+  // goes (commentDraftsKept.ts); a new one on a block, words or a value is
+  // kept while its page is open (keptDraftQuestion.tsx).
+  const ownDraftStore = useCommentDraftStore(), userId = input.session.user.id;
+  const keepsPageDraft = !input.blockId && !input.property && !input.initialQuote?.trim();
+  const draftStore = useMemo(() => keepsPageDraft ? keptCommentDraftStore(userId, { page: target }) : ownDraftStore,
+    [keepsPageDraft, ownDraftStore, target, userId]);
   // The quote is the words as chosen, spaces at either end too, as the range
   // its mark covers and Notion's text-context (seen 2026-11-22: " 마 글 ");
   // words of spaces alone quote nothing.
@@ -108,7 +115,7 @@ export function useCommentsPanelController(input: CommentsPanelControllerInput) 
   const replyDrafts = useRef(new Map<string, CommentDraftStore>());
   function replyDraftOf(commentId: string): CommentDraftStore {
     let store = replyDrafts.current.get(commentId);
-    if (!store) replyDrafts.current.set(commentId, store = createCommentDraftStore());
+    if (!store) replyDrafts.current.set(commentId, store = keptCommentDraftStore(userId, { reply: commentId }));
     return store;
   }
   const [submittingReply, setSubmittingReply] = useState(false);
@@ -116,7 +123,7 @@ export function useCommentsPanelController(input: CommentsPanelControllerInput) 
   const [commentView, setCommentView] = useState<"open" | "resolved">("open");
   const [filter, setFilter] = useState<DiscussionFilter>(EVERY_DISCUSSION);
   const panelRef = useRef<HTMLElement>(null);
-  const backdropRef = useRef<HTMLButtonElement>(null);
+  const backdropRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const draftRef = useRef<CommentFieldHandle>(null);
   // The box of the reply being written.

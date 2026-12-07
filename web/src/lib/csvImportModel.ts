@@ -6,9 +6,12 @@
  * workspace_import_csv_values.go); and a cell's number, checkbox or day, as
  * the server reads it.
  */
+import { distinctPropertyName } from "@/contentGraph";
+import { bareNameOnTheWeb } from "@/components/editor/autoLinkRule";
 import { asciiDigitsText } from "./typedDigits";
 import { csvAmountsColumn, readCSVAmount } from "./csvAmounts";
 import { csvNumberText } from "./csvNumbers";
+import { csvOptionColumnType, csvOptionSampleText } from "./csvOptionColumns";
 
 import { readCSVExportDateStart } from "./csvExportDates";
 
@@ -120,14 +123,17 @@ export function readCSVRecords(text: string, limit = Number.POSITIVE_INFINITY, d
   return records;
 }
 
-/** The column names the first record gives, with the server's names for blank and repeated ones. */
+/**
+ * The column names the first record gives, with the server's names for blank and repeated ones: a name an
+ * earlier column took takes the first free " 1", " 2", … (distinctPropertyName), as Notion's merge names a
+ * CSV's repeated columns ("Dup", "Dup 1", "Dup 2").
+ */
 export function csvColumnNames(first: readonly string[], width: number, names: { title: string; column: (index: number) => string }) {
-  const used = new Map<string, number>();
+  const taken = new Set<string>();
   return Array.from({ length: width }, (_, index) => {
-    const base = first[index]?.trim() || (index === 0 ? names.title : names.column(index + 1));
-    const count = (used.get(base) ?? 0) + 1;
-    used.set(base, count);
-    return count > 1 ? `${base} ${count}` : base;
+    const name = distinctPropertyName(first[index]?.trim() || (index === 0 ? names.title : names.column(index + 1)), taken);
+    taken.add(name);
+    return name;
   });
 }
 
@@ -314,9 +320,15 @@ export function csvURLValue(value: string) {
  * or a percent without a sign, with no thousands commas — then a checkbox
  * when every value is a checkbox word ("1" and "0" being numbers first); else
  * an email, a URL (with a scheme or a bare domain) or a date (readCSVDateTime)
- * when at least half the values read as one, in that order; else text.
+ * when at least half the values read as one, in that order; then a select or
+ * a multi-select when its first rows hold a few names over and over
+ * (csvOptionColumnType, no name of it longer than longestName); else text. A bare
+ * name is a domain only where its host ends in a top-level domain the web has
+ * (bareNameOnTheWeb): a column of files' names ("notes.txt", "report.pdf") is
+ * text, one of "x.dev", "archive.zip" or "2019-memo.md" a URL, as Notion's
+ * (seen 2026-12-05, twice, in fresh files).
  */
-function inferCSVColumnType(values: readonly string[]): CSVNewDatabaseType {
+function inferCSVColumnType(values: readonly string[], longestName?: number, sample?: readonly string[]): CSVNewDatabaseType {
   const filled = values.map((value) => value.trim()).filter(Boolean);
   if (filled.length === 0) return "rich_text";
   const every = (reads: (value: string) => boolean) => filled.every(reads);
@@ -324,22 +336,37 @@ function inferCSVColumnType(values: readonly string[]): CSVNewDatabaseType {
   if (every((value) => NUMBER.test(value) || PERCENT.test(value)) || csvAmountsColumn(filled)) return "number";
   if (every((value) => readCSVCheckbox(value) !== null)) return "checkbox";
   if (half((value) => EMAIL.test(value))) return "email";
-  if (half((value) => SCHEME_URL.test(value) || BARE_URL.test(value))) return "url";
+  if (half((value) => SCHEME_URL.test(value) || (BARE_URL.test(value) && bareNameOnTheWeb(value)))) return "url";
   if (half((value) => readCSVDateTime(value) !== null)) return "date";
-  return "rich_text";
+  return csvOptionColumnType(values, longestName, sample) ?? "rich_text";
+}
+
+/**
+ * The records a select's names are read from (csvOptionColumns.ts): those
+ * the file's first bytes hold, read with the file's delimiter, the header
+ * among them and the last as far as those bytes reach.
+ */
+export function csvOptionSampleRecords(text: string): string[][] {
+  return readCSVRecords(csvOptionSampleText(text), Number.POSITIVE_INFINITY, csvDelimiter(text));
 }
 
 /**
  * The type each column of a new database takes at first, as Notion's window
  * chooses (seen 2026-11-12): each as its rows read, and the first read as
- * text the title — a number, date, checkbox, email or URL column before it
- * keeps its type. With no column read as text none is the title, and one is
- * chosen before the import can start.
+ * text the title — a number, date, checkbox, email, URL or select column
+ * before it keeps its type (a select's seen 2026-12-05). With no column read as text none is the title, and one is
+ * chosen before the import can start. A merge's new properties read their
+ * columns so too, a select's names no longer than longestName. A select's
+ * names are counted in sample's records (csvOptionSampleRecords), every
+ * other type read from all the rows.
  */
-export function defaultCSVNewDatabaseChoices(records: readonly string[][], width: number): CSVNewDatabaseChoice[] {
+export function defaultCSVNewDatabaseChoices(
+  records: readonly string[][], width: number, longestName?: number, sample: readonly string[][] = records,
+): CSVNewDatabaseChoice[] {
   const rows = records.slice(1);
+  const sampled = sample.slice(1);
   const choices: CSVNewDatabaseChoice[] = Array.from({ length: width }, (_, column) => (
-    inferCSVColumnType(rows.map((row) => row[column] ?? ""))
+    inferCSVColumnType(rows.map((row) => row[column] ?? ""), longestName, sampled.map((row) => row[column] ?? ""))
   ));
   const title = choices.indexOf("rich_text");
   return title < 0 ? choices : choices.map((choice, index) => index === title ? "title" : choice);

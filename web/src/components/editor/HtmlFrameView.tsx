@@ -5,7 +5,7 @@ import styles from "./HtmlEmbedBlock.module.css";
 /** An uploaded HTML file drawn in its ticketed frame (useHtmlFrame), or why it isn't. */
 export function HtmlFrameView({ state, title, className, lazy = false }: { state: HtmlFrameState; title: string; className?: string; lazy?: boolean }) {
   if (state.kind === "ready") {
-    return <iframe src={state.url} title={title} className={className} sandbox="allow-scripts" referrerPolicy="no-referrer"
+    return <iframe src={state.url} title={title} className={className ? `${styles.page} ${className}` : styles.page} sandbox="allow-scripts" referrerPolicy="no-referrer"
       loading={lazy ? "lazy" : undefined} data-html-embed-frame />;
   }
   return (

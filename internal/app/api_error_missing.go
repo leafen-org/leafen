@@ -30,8 +30,14 @@ import (
 
 // apiErrorSaysMissing is a refusal's status, code and message for an
 // agent's request that lacks an input its operation needs, or sends a value
-// or key it doesn't take (api_error_wrong_values.go).
+// or key it doesn't take (api_error_wrong_values.go), and where each input it
+// lacks is read (apiErrorMissingReads).
 func apiErrorSaysMissing(event *core.RequestEvent, status int, code, message string) (int, string, string) {
+	status, code, message = apiErrorSaysMissingInputs(event, status, code, message)
+	return status, code, apiErrorMissingReads(event, status, message)
+}
+
+func apiErrorSaysMissingInputs(event *core.RequestEvent, status int, code, message string) (int, string, string) {
 	if status != http.StatusBadRequest && status != http.StatusConflict && status != http.StatusUnprocessableEntity {
 		return status, code, message
 	}

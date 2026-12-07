@@ -39,7 +39,7 @@ import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
  * given again with them (nativeTableProductAdapter pasteRows).
  */
 export type RowStep = { key: string; kind: "made" | "trashed" | "copied" | "discarded"; rowIds: readonly string[]; made?: GraphRow["values"];
-  from?: readonly string[]; drawn?: readonly GraphRow[]; view?: ViewOrderStep; values?: readonly ValueChange[];
+  from?: readonly string[]; drawn?: readonly GraphRow[]; view?: ViewOrderStep; values?: readonly ValueChange[]; /** A row made's values its making may move (dates by its link). */ moves?: readonly string[];
   /** Rows a press keeps hidden until the server has them in the trash (useDatabaseRowActions): a step of them taken meanwhile lets them go first. */
   letGo?: () => void };
 
@@ -75,6 +75,9 @@ type RowStepOptions = {
 /** Records a step of rows as it shows; what it gives takes the step out again (the save refused). */
 export type RecordRows = (step: RowStep) => (() => void) | void;
 
+/** The key of the step of the page's ⌘Z that made a row (recordRowMade). */
+export const rowMadeStepKey = (rowId: string) => `rows/made/${rowId}`;
+
 /**
  * A row made where it shows is a step of the page's ⌘Z from the press that
  * made it, before what is typed into it next — a title typed at once is
@@ -84,8 +87,8 @@ export type RecordRows = (step: RowStep) => (() => void) | void;
  * and the row was never taken away. The server refusing the row takes the
  * step out again.
  */
-export function recordRowMade(recordRows: RecordRows | undefined, row: GraphRow, saved: Promise<boolean>) {
-  const drop = recordRows?.({ key: `rows/made/${row.id}`, kind: "made", rowIds: [row.id], made: row.values });
+export function recordRowMade(recordRows: RecordRows | undefined, row: GraphRow, saved: Promise<boolean>, moves?: readonly string[]) {
+  const drop = recordRows?.({ key: rowMadeStepKey(row.id), kind: "made", rowIds: [row.id], made: row.values, moves });
   if (drop) void saved.then((ok) => { if (!ok) drop(); });
 }
 
@@ -245,7 +248,7 @@ export function createTableRowSteps({ graph, pageId, persist, rereadGraph, sessi
     if (forward) return moveRows(step, step.rowIds, false, () => chooseStepRows(step.rowIds));
     const shown = graph.rows.find(({ id }) => id === step.rowIds[0]);
     const made = step.made ?? {};
-    const setByPeople = (id: string) => VALUES_SET_BY_PEOPLE.has(graph.properties.find((property) => property.id === id)?.type ?? "");
+    const setByPeople = (id: string) => VALUES_SET_BY_PEOPLE.has(graph.properties.find((property) => property.id === id)?.type ?? "") && !step.moves?.includes(id);
     if (!shown || Object.keys({ ...made, ...shown.values }).filter(setByPeople).some((id) => !sameMade(shown.values[id], made[id]))) {
       setMessage(i18next.t("databaseView:status.undoChanged"), "default");
       return true;

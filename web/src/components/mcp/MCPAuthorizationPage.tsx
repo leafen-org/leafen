@@ -11,6 +11,7 @@ import { ConsentReturnPlace } from "./ConsentReturnPlace";
 import { keysFocusHolder } from "@/lib/lastPress";
 import { errorField } from "@/lib/errorField";
 import { sentenceGap } from "@/lib/sentenceGap";
+import { ownWords } from "@/lib/textDirection";
 
 // A workspace's box the keys' focus is in takes the keyboard's ring (data-keys-within).
 keysFocusHolder(styles.workspace);
@@ -206,8 +207,9 @@ export function MCPAuthorizationPage({ authorizationRequest, session }: MCPAutho
   // Allowing waits for the tick the server asked for, if it asked.
   const untrusted = Boolean(consent?.client.confirmReturn && !trusted);
   // A guest's agent works on the pages shared with them, with the guest's
-  // own access, and is let go by asking it to disconnect (a guest has no
-  // agents' settings); the screen says so for one who is only a guest here.
+  // own access, and is let go in their agents' settings as a member's is;
+  // the screen says so for one who is only a guest here, as the code's
+  // confirm and the agent's question do (the server's agentConnectGuestOnly).
   const guestOnly = agent && workspaces.length > 0 && workspaces.every((place) => place.guest);
   if (answered) {
     return (
@@ -287,7 +289,7 @@ export function MCPAuthorizationPage({ authorizationRequest, session }: MCPAutho
                           checked={selected.includes(workspace.id)}
                           onChange={(event) => toggleWorkspace(workspace.id, event.target.checked)}
                         />
-                        <span>{workspace.name}</span>
+                        <span {...ownWords()}>{workspace.name}</span>
                       </label>
                     ))}
                   </div>

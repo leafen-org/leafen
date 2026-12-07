@@ -16,6 +16,7 @@
   "noAccessAccount": "Accesso effettuato come <name>{{account}}</name>",
   "noAccessAddAccount": "Aggiungi un account",
   "requestAccess": "Richiedi l'accesso",
+  "noAccessInviteHint": "Sei arrivato da un link di invito come ospite? Il link si apre solo se completo: aprilo per intero, inclusa la parte da “#invitation=” in poi, oppure richiedilo di nuovo.",
   "accessRequestSentTitle": "Richiesta inviata!",
   "accessRequestSentBody": "Quando la tua richiesta di accesso sarà approvata, riceverai una notifica.",
   "noAccessBackToContent": "Torna ai miei contenuti",

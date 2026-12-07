@@ -1,5 +1,5 @@
 import { ServerAppsIcon, X } from "@/icons/leafen";
-import { useOverlayLayer } from "@/lib/overlayLayer";
+import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { useCallback, useEffect, useId, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
@@ -55,7 +55,7 @@ export function ToolImportWindow({ usable, source, onClose, session, workspaceId
 
   const window_ = (
     <div className={importStyles.overlay} style={{ zIndex }} data-tool-import-window={`${usable.appId}:${source.key}`}>
-      <button type="button" className={importStyles.backdrop} onClick={onClose} tabIndex={-1} aria-label={t("importDialog:close")} />
+      <Backdrop className={importStyles.backdrop} onClick={onClose} />
       <section ref={dialogRef} className={`${importStyles.dialog} ${windowStyles.window}`} role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <header className={windowStyles.header}>
           <div>

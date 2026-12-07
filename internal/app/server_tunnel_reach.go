@@ -65,6 +65,9 @@ type serverReach struct {
 	// The server looks like a company's, which is offered its own address
 	// first (server_tunnel_company.go); not part of the measure.
 	Company bool `json:"company"`
+	// Way is the way the measure sends a first open to, for the person
+	// asking (serverAddressWay), which the address screen goes by.
+	Way string `json:"way"`
 	// OutwardOff says the server's outside connections are off, so nothing
 	// was measured: the internet and Tailscale it may not reach, and its
 	// router's port mapping, a way in from outside, isn't one it takes.
@@ -91,6 +94,7 @@ func readServerReachRoute(event *core.RequestEvent) error {
 	if user, ok := authenticatedUser(event); ok {
 		reach.Company = companyServer(event.App, user.GetString("email"))
 	}
+	reach.Way = serverAddressWay(reach)
 	return event.JSON(http.StatusOK, reach)
 }
 
@@ -138,6 +142,7 @@ func measureServerReach(ctx context.Context, tunnel *serverTunnel, fresh bool) s
 			reach.Tailscale, reach.TailscaleProblem = false, failure
 		}
 	}
+	reach.OwnDomain.TailscaleUnusable = !reach.Tailscale
 	switch {
 	case !reach.Internet:
 		reach.Situation = reachSituationClosed

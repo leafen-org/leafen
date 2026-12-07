@@ -56,8 +56,10 @@ your access was taken off — your own private page too
 export with its subpages as well.
 
 A **Leafen archive** of a workspace goes into another Leafen through Settings →
-**Import** → **Leafen**, keeping its pages, databases, files and comments. It
-comes in whole into a workspace with no pages. Into one that already has pages
+**Import** → **Leafen**, keeping its teamspaces, pages, databases, files and
+comments. It comes in whole into a workspace with no pages, each teamspace —
+one without pages too — with its settings and the person importing as its
+owner; its members stay behind. Into one that already has pages
 — a page's archive brought into another workspace, say — **Bring it in** moves
 it there as a bundle from another tool moves ([bundle](../bundle.md#moving-from-another-tool)):
 choose the page it goes under and check what moves, and it comes with its

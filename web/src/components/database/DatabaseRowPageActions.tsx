@@ -19,10 +19,11 @@ import { SuggestingPill } from "../page/SuggestingPill";
 import { TopBarEditedTime } from "../page/TopBarEditedTime";
 import { TopBarOffline } from "../page/TopBarOffline";
 import { shareTip, TopBarShareFace } from "../page/TopBarShareFace";
+import { warmPageMenu } from "../page/TopBarPageMenu";
 import { styles as topBarStyles } from "../page/topBarStyles";
 import type { RowPageMenuExtras } from "./DatabaseRowMenu";
 import sheet from "./databaseSheet";
-import type { RowPageDetails } from "./RowPageLayoutBody";
+import { RowPagePanelClose, type RowPageDetails } from "./RowPageLayoutBody";
 import { onRowPageShareRequest } from "./rowPageShareRequest";
 import { RowPageShareMenu } from "./RowPageShareMenu";
 import {
@@ -43,7 +44,10 @@ const styles: Record<string, string> = sheet;
  * are its own; a phone's "작업" sheet and an "@" invite open its share too.
  * Beside its docked updates it keeps share, favorite and more, with no link
  * nor edit time, and "패널 닫기" at the panel's start, as a page's bar
- * (TopBar) and Notion's row page (seen 2026-11-16, 1440 dark).
+ * (TopBar) and Notion's row page (seen 2026-11-16, 1440 dark). Over its open
+ * details panel it has neither link nor edit time either, a peek's "»"
+ * before who is here and "공유" (Notion's, seen 2026-12-06 at 1440 and 1054
+ * in two tabs, beside the page and over its middle).
  */
 export function DatabaseRowPageActions({
   snapshot, title, mode, phone, session, valueRow, topBar, suggesting, canEditPage, onOpenComments, comments, details,
@@ -83,13 +87,16 @@ export function DatabaseRowPageActions({
   const docked = barDockedPanel(topBar?.onClosePanel, topBar?.discussionsDocked), commentsLook = barCommentsLook(docked, discussionsOpen);
   // A guest who may not edit the page has no share nor link, opened whole or peeked, as a page's bar (barOffersShare).
   const shares = barOffersShare(canEditPage, useWorkspaceGuest(snapshot.workspaceId));
+  // Its details panel open beside the page, as a column of the page or of a peek (RowPageLayoutBody).
+  const detailsBeside = details.panel && details.open && !phone;
   return (
     <div className={styles.rowPeekActions} data-row-peek-actions>
       <TopBarOffline active={mode === "full" && !phone} />
       {suggesting.active ? <SuggestingPill compact={mode !== "full"} onStop={() => suggesting.control?.onChange(false)} /> : null}
-      {topBar && mode === "full" && !suggesting.active && barEditedTimeShown(docked)
+      {topBar && mode === "full" && !suggesting.active && barEditedTimeShown(docked) && !detailsBeside
         ? <TopBarEditedTime updatedAt={snapshot.row.updatedAt} onOpenUpdates={opensPageUpdates(canEditPage) ? topBar.onOpenUpdates : undefined}
           activity={session ? { session, page: { ...snapshot.row, workspaceId: snapshot.workspaceId } } : undefined} data-row-peek-edited-time /> : null}
+      {detailsBeside && mode !== "full" ? <RowPagePanelClose onClose={() => details.setOpen(false)} /> : null}
       {session && canEditPage ? <PagePresence pageId={snapshot.row.id} containerPageId={snapshot.row.containerPageId} session={session} /> : null}
       {session && shares ? (
         <span style={{ position: "relative", display: "inline-flex" }}>
@@ -106,7 +113,8 @@ export function DatabaseRowPageActions({
           ) : null}
         </span>
       ) : null}
-      {topBar?.onCopyLink && !topBar.onClosePanel && shares ? <RowPageCopyLink onCopyLink={topBar.onCopyLink} session={session} pageId={snapshot.row.id} onOpenShare={() => setShareOpen(true)} /> : null}
+      {topBar?.onCopyLink && !topBar.onClosePanel && shares && !detailsBeside
+        ? <RowPageCopyLink onCopyLink={topBar.onCopyLink} session={session} pageId={snapshot.row.id} onOpenShare={() => setShareOpen(true)} /> : null}
       {/* As Notion's, the bar offers the page's comments once it has any. */}
       {onOpenComments && comments.any ? (
         <button ref={commentTriggerRef} type="button" className={`${styles.rowPeekIconAction} ${topBarStyles.panelButton}`} data-row-peek-comments
@@ -132,6 +140,8 @@ export function DatabaseRowPageActions({
       {onOpenActions ? (
         <button type="button" className={styles.rowPeekIconAction} data-row-page-actions aria-haspopup="menu" data-focus-return={`page-menu:${snapshot.row.id}`}
           aria-label={t("topBar:pageActionsTip")} title={t("topBar:pageActionsTip")} data-tip-wait="pageMenu"
+          // Reached, its menu is drawn ahead now (RowContextMenuSurface), as a page's bar's "…" (usePageMenuWarm).
+          onPointerEnter={() => warmPageMenu(snapshot.row.id)} onFocus={() => warmPageMenu(snapshot.row.id)}
           onClick={(event) => onOpenActions(event.currentTarget, menuExtras())}>
           <DotsHorizontal size="regular" aria-hidden="true" />
         </button>

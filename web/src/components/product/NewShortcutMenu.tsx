@@ -11,6 +11,8 @@ import styles from "./NewShortcutMenu.module.css";
 import { focusedOpener } from "@/lib/lastPress";
 import { giveFocusBack } from "@/lib/focusGiveBack";
 import { imeComposing } from "@/lib/fieldKeyBoundary";
+import { heldTypingPlaying } from "@/lib/heldTypingPlayback";
+import { Backdrop } from "@/lib/overlayLayer";
 
 type Choice = { key: string; label: string; icon: ReactNode; run(): void };
 
@@ -69,12 +71,15 @@ function NewShortcutMenu({ onPage, onDatabase, close }: { onPage(): void; onData
     onAction: (choice) => choice.run() });
   useMenuEscape(true, () => shut(true));
   // A number key chooses its row, as Notion's ("Press 1"…), unless typed
-  // into a field.
+  // into a field, or typed after keys still being played: ⌘N held for a page
+  // opening in a new tab, played there, opens this menu with the Enter typed
+  // after it still to come, and a title begun with a digit chose that row
+  // ahead of the Enter (newTabTyping.ts).
   const latest = useRef(choices);
   latest.current = choices;
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || imeComposing(event)) return;
+      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || imeComposing(event) || heldTypingPlaying()) return;
       const target = event.target;
       if (target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/u.test(target.tagName))) return;
       const choice = /^[1-9]$/u.test(event.key) ? latest.current[Number(event.key) - 1] : undefined;
@@ -88,7 +93,7 @@ function NewShortcutMenu({ onPage, onDatabase, close }: { onPage(): void; onData
   }, []);
   return createPortal(
     <>
-      <button type="button" className={styles.backdrop} tabIndex={-1} aria-label={t("closeNewMenu")} onClick={() => shut(true)} />
+      <Backdrop under="menu" className={styles.backdrop} onClick={() => shut(true)} />
       <div {...picker.menuProps} ref={menu} className={styles.menu} data-new-shortcut-menu>
         {choices.map((choice, index) => (
           <NativeMenuItem key={choice.key} state={picker.state} itemKey={choice.key} className={styles.row} data-new-shortcut-choice={choice.key}>

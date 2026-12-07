@@ -91,7 +91,8 @@
   #shade { position: fixed; inset: 0; z-index: 10; pointer-events: none; display: none; }
   #shade.on { display: block; }
   /* The Windows app menu's mark, 12px in its 28px button as Notion 7.44.1's
-     Windows app draws its own (measured beside it). */
+     Windows app draws its own (measured beside it); the app serves the page
+     with the leaf's picture in place of mark.png (window_tabs_strip_files.go). */
   .mark { width: 12px; height: 12px; background: currentColor;
     -webkit-mask: url(mark.png) center / 12px 12px no-repeat; mask: url(mark.png) center / 12px 12px no-repeat; }
   /* The inbox's count, as the page's sidebar draws it: 1px over the button, 3px past its end. */
@@ -291,6 +292,7 @@
 <script src="tab_strip_drag.js"></script>
 <script src="tab_strip_edge.js"></script>
 <script src="tab_strip_pointer.js"></script>
+<script src="tab_strip_grips.js"></script>
 <script src="tab_strip_typing.js"></script>
 <script src="tab_strip.js"></script>
 </body>

@@ -186,21 +186,27 @@ export function PageInPicker({
         pointerTreeAction.current = null;
         if (event.defaultPrevented || imeComposing(event)) return;
         const target = choices.find(choice => choice.key === collection.activeKey)?.row;
-        // Tree expansion must precede the combobox's horizontal text keys.
-        if ((event.key === "ArrowRight" || event.key === "ArrowLeft") && target?.expandable
-          && !query) {
+        const opens = event.key === inlineEndKey(event.currentTarget);
+        const back = event.key === inlineStartKey(event.currentTarget);
+        // Tree expansion must precede the combobox's horizontal text keys: a
+        // lit row opens toward the reading direction's end, as its chevron
+        // points, and a lit row opened shuts back. Notion's arrows neither
+        // open nor shut its rows (seen 2026-12-05 in two tabs); here the
+        // keyboard keeps both, and the arrow back on a shut row closes the
+        // window as Notion's does (below).
+        if (!query && target?.expandable && (opens || (back && target.expanded))) {
           event.preventDefault(); event.stopPropagation();
-          // Opening a row is toward the reading direction's end, as its chevron points.
-          if ((event.key === inlineEndKey(event.currentTarget)) !== target.expanded) toggle(target);
-        } else if (event.key === inlineStartKey(event.currentTarget) && !query && !event.shiftKey) {
+          if (opens !== target.expanded) toggle(target);
+        } else if (back && !query && !event.shiftKey) {
           // From its empty search the arrow back toward the reading direction's
           // start closes it, as a submenu's list closes: Notion's, measured
           // 2026-11-29 in Chrome at 1440 (from "/" and from ⋮⋮ › "전환", in two
           // tabs at different times; with words in the search it moves the
-          // caret). Where the keys went next split there: back to the turn
-          // list once, as after Escape; three times nowhere, the next letters
-          // landing in the page's title (the "/" menu going too). Here they go
-          // back where Escape gives them.
+          // caret), and with a page lit as well, its row shut (seen 2026-12-05
+          // in two tabs at different times). Where the keys went next split
+          // there: back to the turn list once, as after Escape; three times
+          // nowhere, the next letters landing in the page's title (the "/"
+          // menu going too). Here they go back where Escape gives them.
           event.preventDefault(); event.stopPropagation(); onClose();
         }
       }} onKeyDown={event => { if (!event.defaultPrevented) event.stopPropagation(); }}>

@@ -119,6 +119,9 @@ type userKeyRule struct {
 	// It asks where its handler acts, after the handler's own checks
 	// (user_key_acting_ask.go).
 	asksWhereItActs bool
+	// It asks where its handler finds a key's call opens a page to more
+	// people (agent_page_opening_ask.go).
+	asksWhereItOpens bool
 }
 
 var (

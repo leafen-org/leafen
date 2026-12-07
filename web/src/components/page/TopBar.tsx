@@ -28,7 +28,7 @@ import type { PagePresenceSnapshot } from "@/lib/pagePresenceView";
 import type { NativePageMetadataChange } from "@/lib/nativePageMetadata";
 import { useProductToast } from "@/lib/productToast";
 import { usePageLinkCopyNotice } from "@/lib/usePageLinkCopyNotice";
-import type { RowMenuDocumentStats } from "@/lib/rowMenuDocumentStats";
+import type { PageBodyReads } from "@/lib/pageBodyStats";
 import type { Page, Session } from "@/types";
 import { PagePresence } from "./PagePresence";
 import { PageEditedTime } from "./TopBarEditedTime";
@@ -148,7 +148,7 @@ export function TopBar({
   ) => Promise<boolean | Page | void>;
   /** Opens the import screen, which imports into the page. */
   onImport?: (page: Page, mode?: "csvMerge") => void;
-  readDocumentStats?: (page: Page) => RowMenuDocumentStats;
+  readDocumentStats?: (page: Page) => PageBodyReads;
   lockForMe?: PageLockForMe;
   /** The reader may change the page; a view-only page offers no changes. */
   canEdit?: boolean;
@@ -168,7 +168,8 @@ export function TopBar({
   const productPages = useProductPages();
   const pageWorkspace = page ? productPages?.workspaces?.find((workspace) => workspace.id === page.workspaceId) : undefined;
   const appManaged = Boolean(pageWorkspace?.appInstallId);
-  const readOnlyGuest = !barOffersShare(canEdit, pageWorkspace?.guest === true); // Its place, edit time, ☆ and "…" alone (pageReaderChrome.ts).
+  const databaseAlone = useInlineDatabaseAlone(inlineDatabase), editsHere = canEdit || Boolean(databaseAlone); // the page, or a database opened alone shared to edit
+  const readOnlyGuest = !barOffersShare(editsHere, pageWorkspace?.guest === true); // Its place, edit time, ☆ and "…" alone (pageReaderChrome.ts).
   // Edit access is asked for in the share window's band alone, by the workspace's own members (shareAsksEdit).
   const asksEdit = shareAsksEdit({ guest: pageWorkspace?.guest === true, restricted: pageWorkspace?.restricted === true, appManaged });
   const { notify } = useProductToast();
@@ -186,7 +187,6 @@ export function TopBar({
   const [moveOpen, setMoveOpen] = useState(false);
   // What opened the move popover, which it hangs under: the private place, else the "…".
   const moveFromRef = useRef<HTMLElement | null>(null);
-  const databaseAlone = useInlineDatabaseAlone(inlineDatabase);
   // An inline database opened alone, moving, has the path of the page it goes to at the press.
   const movingTo = useInlineDatabaseShownIn(inlineDatabase);
   const pathPage = (movingTo && pages?.find(({ id }) => id === movingTo)) || page;
@@ -211,7 +211,7 @@ export function TopBar({
   // peek open, or its own page shown, its row (RowPeekAddTo). Not in the trash (as the page view reads it), nor locked
   // for the reader — the page, or the database opened alone — whose menu has no 옮기기, as Notion's (seen 2026-11-14), nor under a page locked for them (parentLockHolds).
   const inTrash = Boolean(usePageTrashRoot(page, pages ?? (page ? [page] : undefined)));
-  const canMove = Boolean(page && session && onPageChange && !inTrash && canEdit) &&
+  const canMove = Boolean(page && session && onPageChange && !inTrash && canEdit && databaseAlone?.holder !== false) &&
     !(databaseAlone ? aloneLock?.lock.locked && !aloneLock.lock.unlockedForMe :
       (page?.isLocked && !lockForMe?.unlockedForMe) || (page && parentLockHolds(page, pageLookup(pages ?? [page]))));
   useEffect(() => {
@@ -344,7 +344,7 @@ export function TopBar({
     <header className={styles.topbar} data-phone={phone ? "true" : undefined} data-topbar-bar>
       <TopBarSidebarToggle />
       <TopBarPath className={styles.left}>
-        {pathPage && session && !phone ? (
+        {pathPage && session && !phone && !page?.databasesAlone ? (
           <TopBarTeamspaceCrumb page={pathPage} pages={pages ?? [pathPage]} session={session} onOpen={() => {
             setMenuOpen(false);
             setShareOpen(false);
@@ -352,7 +352,7 @@ export function TopBar({
         ) : null}
         {page ? (
           <TopBarBreadcrumbs
-            currentOnly={phone}
+            currentOnly={phone || Boolean(page.databasesAlone)} /* a database shared alone names only itself (database_share_access.go) */
             onRenameCurrent={canEdit && !inTrash && !lockedForMeHere(page) ? (at) => requestPageRename({ pageId: page.id, at }) : undefined}
             page={pathPage ?? page}
             pages={pages ?? [page]}
@@ -393,7 +393,7 @@ export function TopBar({
             {suggesting?.active ? <SuggestingPill onStop={() => suggesting.onChange(false)} /> : null}
             {copyPercent !== null ? <PageCopyPercent percent={copyPercent} /> :
               barEditedTimeShown(docked) && !suggesting?.active ?
-                <PageEditedTime page={page} session={session} canEdit={canEdit} onOpenUpdates={() => {
+                <PageEditedTime page={page} database={inlineDatabase} session={session} canEdit={canEdit} onOpenUpdates={() => {
               setShareOpen(false);
               if (onOpenUpdatesPanel) onOpenUpdatesPanel();
               else setMenuOpen("updates");
@@ -435,7 +435,7 @@ export function TopBar({
                 anchorRef={shareTriggerRef}
                 initialInvite={shareInvite}
                 initialTab={shareTab}
-                page={page}
+                page={inlineDatabase ? { ...page, shareTitle: pageTitle } : page} /* a database opened alone, shared on its own, names its window (shareSubjectOf) */
                 pages={pages ?? [page]}
                 session={session}
                 onStatus={onStatus}
@@ -552,7 +552,7 @@ export function TopBar({
               onImport={onImport}
               readDocumentStats={readDocumentStats}
               lockForMe={lockForMe}
-              canEdit={canEdit}
+              canEdit={editsHere}
               suggesting={suggesting}
               onStatus={onStatus}
               onClose={closeMenu}

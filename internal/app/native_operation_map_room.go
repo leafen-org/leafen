@@ -20,7 +20,8 @@ import (
 // its line in the map (nativeOperationGroupAbout), as many it runs and as
 // many more as the data puts in the group, and the longest grant a
 // connection is given, as the answer writes it (compact JSON, its text
-// unescaped, in UTF-16 units as an agent's client counts). What a group's
+// unescaped, in UTF-16 units as an agent's client counts), naming the
+// server's program (asServerProgram). What a group's
 // own answer opens with isn't in it.
 
 // nativeOperationsMapBudget is the map's budget, in characters.
@@ -40,7 +41,7 @@ func nativeOperationsMapLongest() (int, error) {
 	}
 	widen := ""
 	for _, kind := range []connectionKind{connectionKindAgent, connectionKindToken, connectionKindApp} {
-		if candidate := connectionWiden(kind); utf16Length(candidate) > utf16Length(widen) {
+		if candidate := asServerProgram(connectionWiden(kind)); utf16Length(candidate) > utf16Length(widen) {
 			widen = candidate
 		}
 	}

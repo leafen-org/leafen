@@ -41,7 +41,7 @@ func prepareFormFileUpload(event *core.RequestEvent) error {
 	if err != nil {
 		return writeFormError(event, err, "file")
 	}
-	if !formFileUploadPaces.admit(grant.paceKey(event), time.Now()) {
+	if !formFileUploadPaces.admit(grant.paceKeys(event), time.Now()) {
 		return writeFormError(event, errFormRateLimit, "file")
 	}
 	input := fileUploadPrepareInput{

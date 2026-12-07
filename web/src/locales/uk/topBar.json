@@ -1,6 +1,7 @@
 {
   "canComment": "Може коментувати",
   "canEdit": "Може редагувати",
+  "canEditContent": "Може редагувати вміст",
   "canView": "Може переглядати",
   "closePageMenu": "Закрити меню сторінки",
   "closeSidebar": "Закрити бічну панель",
@@ -24,6 +25,9 @@
   "crumbMenuRest_few": "Ще {{count}}",
   "crumbMenuRest_many": "Ще {{count}}",
   "crumbMenuRest_other": "Ще {{count}}",
+  "crumbMenuViews": "Подання",
+  "crumbMenuDatabasePages": "Інші сторінки в {{name}}",
+  "crumbMenuMorePages": "Більше сторінок",
   "verified": "Підтверджено",
   "availableOffline": "Доступно офлайн",
   "updatesAndAnalytics": "Оновлення й аналітика",
@@ -142,6 +146,7 @@
   "emailNoLink": "У листі немає посилання",
   "fullAccessDescription": "Редагувати, пропонувати, коментувати й ділитися",
   "canEditDescription": "Редагувати, пропонувати й коментувати",
+  "canEditContentDescription": "Змінювати рядки та їхні значення, але не подання й не властивості",
   "canCommentDescription": "Пропонувати й коментувати",
   "youMark": "(Ви)",
   "generalAccess": "Загальний доступ",
@@ -383,6 +388,7 @@
     "listHead": "Можна надати доступ на читання:",
     "allow": "Надати доступ на читання",
     "ok": "OK",
+    "allowed": "Тепер усі, кого ви запросили, можуть читати пов’язані елементи.",
     "refused": "Не вдалося відкрити для них деякі елементи."
   },
   "shareOffline": {

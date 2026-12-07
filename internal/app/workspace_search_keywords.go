@@ -42,10 +42,16 @@ type workspaceSearchKeywords struct {
 	// whole (holdsWordWhole), as Notion's search holds "kravo" of "kravo77"
 	// whole; one of a script written without spaces as ever (partWhole).
 	PartBefore []bool
-	// Joined are the runs of the other words written joined, with no space
-	// between them ("11/23", "2026-11-23"), each run's words in order: a
-	// page holding a run as written comes first (workspace_search_joined.go).
+	// Joined are the runs of the other words side by side, a run for each
+	// part between phrases, joined by marks or spaces ("11/23", "2026-11-23",
+	// "z 드라이브"), each run's words in order: a page holding a run as
+	// written comes first (workspace_search_joined.go).
 	Joined [][]string
+	// UniqueIDs and JoinedUniqueIDs are, for each of Words and of Joined, the
+	// index's word for the database item's ID its field writes ("HQ-2"), or
+	// "" (database_unique_id_search.go).
+	UniqueIDs       []string
+	JoinedUniqueIDs []string
 	// TitleStart is the last of Words when it is the last word typed and a
 	// number's: a title holds it as the start of a word too, as the title is
 	// typed (searchNumberWord).
@@ -70,6 +76,7 @@ func readWorkspaceSearchKeywords(query string) workspaceSearchKeywords {
 			keywords.Words = append(keywords.Words, words...)
 			keywords.PartBefore = append(keywords.PartBefore, before...)
 			keywords.Joined = append(keywords.Joined, workspaceSearchJoinedRuns(part.text)...)
+			keywords.readUniqueIDs(part.text)
 			keywords.TitleStart, keywords.EndsInWord = "", true
 			if last := words[len(words)-1]; searchNumberWord(last) {
 				keywords.TitleStart = last
@@ -326,9 +333,14 @@ func (keywords workspaceSearchKeywords) match(titles ...string) (all, some bool)
 	return keywords.matchTexts(read)
 }
 
-// matchPage judges a page's title and body as the index judges the page.
+// matchPage judges a page's title and body as the index judges the page: a
+// phrase in a line of it (workspace_search_line_phrases.go).
 func (keywords workspaceSearchKeywords) matchPage(title, body string) (all, some bool) {
-	return keywords.matchTexts([]workspaceSearchText{readWorkspaceSearchText(title, true), readWorkspaceSearchText(body, false)})
+	read := []workspaceSearchText{readWorkspaceSearchText(title, true)}
+	for line := range strings.SplitSeq(body, "\n") {
+		read = append(read, readWorkspaceSearchText(line, false))
+	}
+	return keywords.matchTexts(read)
 }
 
 // matchTexts is whether texts hold every keyword, and whether they hold

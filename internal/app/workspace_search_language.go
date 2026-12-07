@@ -216,6 +216,8 @@ func searchTextGrams(text string) string {
 // given back for the next line.
 func searchLineGrams(grams *strings.Builder, line string, run []string) []string {
 	run = run[:0]
+	// A database item's ID is one word of the index alone.
+	line = searchWithoutUniqueIDs(line)
 	flush := func() {
 		for index := 0; index+1 < len(run); index++ {
 			grams.WriteString(run[index])

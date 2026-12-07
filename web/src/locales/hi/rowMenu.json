@@ -129,8 +129,12 @@
     "repliesAndMentions": "जवाब और @उल्लेख",
     "allUpdates": "सभी अपडेट",
     "shortAll": "टिप्पणियाँ",
+    "shortAllUpdates": "सभी",
     "shortMentions": "उल्लेख",
     "allUpdatesHint": "सभी टिप्पणियाँ और प्रॉपर्टी परिवर्तन",
+    "importantUpdates": "महत्वपूर्ण अपडेट",
+    "shortImportant": "महत्वपूर्ण",
+    "importantUpdatesHint": "सभी टिप्पणियाँ, और स्थिति, असाइनी या देय तिथि में बदलाव",
     "loadFailed": "लोड नहीं हो सका"
   },
   "moveConfirm": {

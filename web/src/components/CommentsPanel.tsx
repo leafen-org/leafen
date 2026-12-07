@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 import { X } from "@/icons/leafen";
 import type { NativeComment } from "@/lib/commentService";
 import type { Block } from "@/lib/types";
-import { escapeLayerOver, useOverlayLayer } from "@/lib/overlayLayer";
+import { Backdrop, escapeLayerOver, useOverlayLayer } from "@/lib/overlayLayer";
 import { NativeTab, useNativeTabs } from "@/lib/nativeTabs";
 import type { Session } from "@/types";
 import styles from "./CommentsPanel.module.css";
@@ -317,13 +317,13 @@ function DiscussionsPanel({
     // field empty (Leafen the same).
     // Once the caret is in the card's reply field, new comments don't take it; it waits for the card to be placed.
     if (!input.activeCommentId || (anchored && (linkedCaret.current || chose || (!readSheet && !anchoredPlace)))) return;
-    // A reply under a page's title, drawn as its thread unfolds (CommentCard), is sought a while; at an address, mid-page as Notion's (seen 2026-12-03).
+    // A reply under a page's title, drawn as it unfolds (CommentCard), is sought a while; at an address or notice any comment comes mid-screen, clear of a phone's foot (Notion's, seen 2026-12-03).
     const id = input.activeCommentId, since = performance.now(), list = () => controller.listRef.current;
     let frame = window.requestAnimationFrame(function look() {
       const target = list()?.querySelector<HTMLElement>(`[data-comment-id="${CSS.escape(id)}"]`);
       if (!target) { if (inline && performance.now() - since < 1_000) frame = window.requestAnimationFrame(look); return; }
       const linked = commentsNow.current.find((comment) => comment.id === id);
-      target.scrollIntoView({ block: inline && input.activeQuiet && linked?.parentId ? "center" : "nearest" });
+      target.scrollIntoView({ block: input.activeQuiet ? "center" : "nearest" });
       const reply = anchored && autoFocusRef.current && !linkedCaret.current && linked
         ? list()?.querySelector<HTMLElement>(`[data-comment-id="${CSS.escape(linked.parentId || linked.id)}"] [data-comment-reply-input]`)
         : null;
@@ -387,9 +387,9 @@ function DiscussionsPanel({
 
   const panel = (
     <>
-      {modal && <button ref={controller.backdropRef} type="button" className={`${styles.backdrop} ${sheet ? sheetStyles.shade : ""}`}
+      {modal && <Backdrop ref={controller.backdropRef} className={`${styles.backdrop} ${sheet ? sheetStyles.shade : ""}`}
         style={zIndex === undefined ? undefined : { zIndex: zIndex - 1 }}
-        onClick={close} tabIndex={-1} aria-label={t("commentsPanel:closeAria")} data-comments-backdrop />}
+        onClick={close} data-comments-backdrop />}
       <aside
         ref={controller.panelRef}
         className={`${styles.panel} ${inline || anchored || sheet ? styles.inlinePanel : ""} `

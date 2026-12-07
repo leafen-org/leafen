@@ -350,6 +350,8 @@
     "inlinePlacement": "sebaris",
     "label": "Pangkalan data",
     "unavailable": "Pangkalan data tidak tersedia",
+    "noAccess": "Tiada akses",
+    "noAccessBody": "Hanya orang yang boleh membuka pangkalan data yang ditunjukkan oleh paparan ini dapat melihat kandungannya.",
     "duplicating": "Menduplikasi…",
     "duplicateFailed": "Tidak dapat menduplikasi blok",
     "turnFailed": "Tidak dapat menukar pangkalan data",

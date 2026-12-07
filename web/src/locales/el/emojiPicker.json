@@ -71,7 +71,18 @@
     },
     "chooseEachTime": "Ερώτηση κάθε φορά",
     "noColor": "Χωρίς χρώμα",
-    "colorChoicesLabel": "Χρώματα του εικονιδίου {{name}}"
+    "colorChoicesLabel": "Χρώματα του εικονιδίου {{name}}",
+    "groupsLabel": "Ομάδες εικονιδίων",
+    "groups": {
+      "people": "Άτομα",
+      "nature": "Ζώα και φύση",
+      "food": "Φαγητό και ποτό",
+      "activity": "Δραστηριότητα",
+      "travel": "Ταξίδια και μέρη",
+      "objects": "Αντικείμενα",
+      "shapes": "Βέλη και σχήματα",
+      "symbols": "Σύμβολα και χειριστήρια"
+    }
   },
   "custom": {
     "uploadFailed": "Δεν ήταν δυνατή η μεταφόρτωση αυτής της εικόνας",
@@ -107,5 +118,8 @@
   },
   "pageIconCard": {
     "title": "Εικονίδιο σελίδας"
+  },
+  "propertyIconCard": {
+    "title": "Εικονίδιο"
   }
 }

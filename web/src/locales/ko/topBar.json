@@ -1,6 +1,7 @@
 {
   "canComment": "댓글 허용",
   "canEdit": "편집 허용",
+  "canEditContent": "내용 편집 허용",
   "canView": "읽기 허용",
   "closePageMenu": "페이지 메뉴 닫기",
   "closeSidebar": "사이드바 닫기",
@@ -18,6 +19,9 @@
   "hiddenBreadcrumbCount_other": "추가 {{count}}개",
   "hiddenBreadcrumbPages": "숨겨진 상위 페이지",
   "crumbMenuRest_other": "외 {{count}}개",
+  "crumbMenuViews": "보기",
+  "crumbMenuDatabasePages": "{{name}}의 기타 페이지",
+  "crumbMenuMorePages": "페이지 더 보기",
   "verified": "인증됨",
   "availableOffline": "오프라인에서 사용 가능",
   "updatesAndAnalytics": "업데이트와 애널리틱스",
@@ -130,6 +134,7 @@
   "emailNoLink": "메일에 링크가 없습니다",
   "fullAccessDescription": "편집, 제안, 댓글 달기, 공유",
   "canEditDescription": "편집, 제안, 댓글 달기",
+  "canEditContentDescription": "행과 그 값은 바꿀 수 있고, 보기와 속성은 바꿀 수 없음",
   "canCommentDescription": "제안과 댓글 달기",
   "youMark": "(나)",
   "generalAccess": "일반 사용 권한",
@@ -347,6 +352,7 @@
     "listHead": "읽기 권한을 줄 수 있는 항목",
     "allow": "읽기 권한 주기",
     "ok": "확인",
+    "allowed": "이제 초대한 사람 모두가 연결된 항목을 읽을 수 있습니다.",
     "refused": "일부 항목은 읽기 권한을 주지 못했습니다."
   },
   "shareOffline": {

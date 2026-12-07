@@ -131,8 +131,12 @@
     "repliesAndMentions": "Odpowiedzi i @wzmianki",
     "allUpdates": "Wszystkie aktualizacje",
     "shortAll": "Komentarze",
+    "shortAllUpdates": "Wszystkie",
     "shortMentions": "Wzmianki",
     "allUpdatesHint": "Wszystkie komentarze i zmiany właściwości",
+    "importantUpdates": "Ważne aktualizacje",
+    "shortImportant": "Ważne",
+    "importantUpdatesHint": "Wszystkie komentarze oraz zmiany statusu, osoby przypisanej lub terminu",
     "loadFailed": "Nie udało się wczytać"
   },
   "moveConfirm": {

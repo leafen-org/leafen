@@ -187,7 +187,7 @@ export function WorkspaceOrganizationMembers({
         <div className={styles.emptyState}>{query.trim() ? t("noSearchResults") : t("noOrgMembers")}</div>
       ) : null}
       {openMember ? (
-        <SidebarActionMenu button={trigger} rows={rowsFor(openMember)} backdropLabel={t("common:actions.close")} width={260}
+        <SidebarActionMenu button={trigger} rows={rowsFor(openMember)} width={260}
           label={t("organizationMemberMenu", { name: organizationMemberLabel(openMember, userId, t) })}
           close={() => setOpenId("")} />
       ) : null}

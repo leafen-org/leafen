@@ -23,7 +23,7 @@ import { notePageChangeStep } from "@/components/editor/pageUndo";
 import { presentationBefore, type PagePresentationChange } from "@/components/page/pagePresentation";
 import { duplicateNativePage, shownPageCopy, type PageDuplicationOptions } from "@/lib/pageDuplicationService";
 import { upsertBootstrapPage } from "@/lib/bootstrapPageProjection";
-import { pageBodyStats } from "@/lib/pageBodyStats";
+import { pageBodyReads } from "@/lib/pageBodyStats";
 import type { ContentGraph } from "@/contentGraph";
 import { notePageTitlesFromServer, type PageTitleBase } from "@/lib/pageTitleFollow";
 import type { TextSpan } from "@/lib/types";
@@ -361,7 +361,7 @@ export function usePageMenuActions({
 
   function readDocumentStats(page: Page) {
     latestPages.current.set(page.id, page);
-    return pageBodyStats(readGraph(), document, page.content, (id) => shownPages.current.find((item) => item.id === id)?.title);
+    return pageBodyReads(readGraph(), document, page.content, (id) => shownPages.current.find((item) => item.id === id)?.title);
   }
 
   return {

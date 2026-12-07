@@ -28,6 +28,9 @@ type tabReport struct {
 	Look    *stripLook    `json:"look"`
 	// Drawn says its first screen is drawn whole (window_tabs_start.go).
 	Drawn bool `json:"drawn"`
+	// Went echoes what the spare page was told as it went to a new tab's
+	// page, once drawn there (window_tabs_spare.go).
+	Went string `json:"went"`
 	// Back is how many entries back its history goes (window_tabs_page.go).
 	Back *int `json:"back"`
 	// SignIn is the sign-in it shows, kept with its tab (window_tabs_kept.go).
@@ -47,9 +50,21 @@ func (*WindowTabs) Report(ctx context.Context, report tabReport) bool {
 	}
 	onMain(func() {
 		t := desktopTabs
+		if spare := t.spareOf(caller); spare != nil {
+			t.spareSaid(spare, report)
+			return
+		}
 		frame, tab := t.frameOf(caller)
 		if frame == nil || tab == nil || tab.window == nil || tab.window.ID() != caller.ID() {
 			return
+		}
+		// The spare page a new tab took tells nothing till it has gone to
+		// the tab's page and drawn it there.
+		if tab.going != "" {
+			if report.Went != tab.going {
+				return
+			}
+			tab.going = ""
 		}
 		if strings.HasPrefix(report.Path, "/") && !strings.HasPrefix(report.Path, "//") && len(report.Path) <= maxLinkLength {
 			tab.path = report.Path
@@ -59,12 +74,17 @@ func (*WindowTabs) Report(ctx context.Context, report tabReport) bool {
 		if report.Drawn {
 			t.drawn(tab)
 		}
+		if report.Search && !tab.searchReady {
+			t.spareCheck(frame, tab)
+		}
 		tab.searchReady = report.Search
+		t.searchAskedOf(frame, tab)
 		if report.Back != nil {
 			tab.back = *report.Back
 		}
-		if report.SignIn != nil && len(*report.SignIn) <= maxSignIn {
+		if report.SignIn != nil && len(*report.SignIn) <= maxSignIn && *report.SignIn != tab.signIn {
 			tab.signIn = *report.SignIn
+			t.spareFollows(frame, tab)
 		}
 		if report.Shade != nil && len(*report.Shade) <= 64 {
 			tab.shade = *report.Shade
@@ -114,6 +134,9 @@ func (*WindowTabs) SignIn(ctx context.Context) string {
 		return ""
 	}
 	return application.InvokeSyncWithResult(func() string {
+		if spare := desktopTabs.spareOf(caller); spare != nil {
+			return spare.signIn
+		}
 		_, tab := desktopTabs.frameOf(caller)
 		if tab == nil || tab.window == nil || tab.window.ID() != caller.ID() {
 			return ""
@@ -126,6 +149,15 @@ func (*WindowTabs) SignIn(ctx context.Context) string {
 // for a key the app's own keys can't name (⌃= and ⌃- on Windows,
 // web/src/lib/desktopTabs.ts).
 func (*WindowTabs) Zoom(change int) { tabsZoom(change) }
+
+// Painted hears a tab's page say it has drawn since it came into view
+// (web/src/lib/desktopTabPainted.ts): the page kept under it hides now
+// (tabPagePainted).
+func (*WindowTabs) Painted(ctx context.Context) {
+	if caller, _ := ctx.Value(application.WindowKey).(application.Window); caller != nil {
+		onMain(func() { tabPagePainted(caller) })
+	}
+}
 
 // tabServices are what a tab's page calls (WindowTabs).
 func tabServices() []application.Service {

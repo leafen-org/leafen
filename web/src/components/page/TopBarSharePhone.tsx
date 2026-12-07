@@ -15,6 +15,7 @@ import { SharePersonMark } from "./SharePersonMark";
 import { SelfMark } from "@/components/people/SelfMark";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
 import { nameInitial } from "@/lib/nameInitial";
+import { ownWords } from "@/lib/textDirection";
 
 // A phone's share sheet, as Notion's "공유 설정" (seen 2026-10-27 at 375px):
 // a field that opens the invite screen, the people with their role under
@@ -109,7 +110,7 @@ export function SharePhoneInvite({ query, onQuery, chips, onRemoveChip, candidat
     <div className={inviteCss.screen}>
       <div className={inviteCss.inviteField} data-chips={chips.length ? "true" : undefined}>
         {chips.map(chip => <span key={keyOf(chip)} className={inviteCss.chip} data-share-invite-chip>
-          <span>{chip.label}</span>
+          <span {...ownWords()}>{chip.label}</span>
           <button type="button" aria-label={t("topBar:removeInviteChip", { name: chip.label })} disabled={disabled}
             onClick={() => { onRemoveChip(chip); input.current?.focus(); }}><XMarkIcon size="tiny" aria-hidden="true" /></button>
         </span>)}
@@ -137,7 +138,7 @@ export function SharePhoneInvite({ query, onQuery, chips, onRemoveChip, candidat
           {addressRows ? <EnvelopeLetterIcon size="regular" aria-hidden="true" /> : option.principalType === "user"
             ? <PersonAvatar className={inviteCss.screenAvatar} userId={option.principalId} name={option.label} size={28} />
             : <span className={inviteCss.screenAvatar} aria-hidden="true">{nameInitial(option.label)}</span>}
-          <span className={inviteCss.screenLabelText}>{option.label}
+          <span className={inviteCss.screenLabelText} {...ownWords()}>{option.label}
             {option.principalType === "user" && option.principalId === selfId ? <SelfMark className={inviteCss.screenYou} text={t("topBar:youMark")} /> : null}</span>
           <SharePersonMark owner={option.workspaceOwner} guest={option.guest} restricted={option.restricted} />
         </button>)}

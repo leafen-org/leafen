@@ -145,6 +145,10 @@
     "filesRetry": "Odeslat znovu",
     "filesRetrying": "Znovu se odesílá…",
     "filesAllIn": "Soubory, které nepřišly, jsou teď na svých místech.",
+    "someFailed_one": "{{failed}} z {{total}} se nepodařilo importovat.",
+    "someFailed_few": "{{failed}} z {{total}} se nepodařilo importovat.",
+    "someFailed_many": "{{failed}} z {{total}} se nepodařilo importovat.",
+    "someFailed_other": "{{failed}} z {{total}} se nepodařilo importovat.",
     "unfinished": "Import „{{names}}“ se nedokončil – importováno {{imported}} z {{total}}. Vyberte znovu stejné soubory pro stejné místo a importujte zbývajících {{remaining}}.",
     "unfinishedSending": "Import „{{names}}“ se nedokončil – odesílání se zastavilo na {{imported}} z {{total}}, takže zatím nebylo nic importováno. Vyberte znovu stejné soubory pro stejné místo, odešlete zbývajících {{remaining}} a importujte je.",
     "endedShort": "Importováno {{imported}} z {{total}}. Vyberte znovu stejné soubory pro stejné místo a importujte zbývajících {{remaining}}.",
@@ -561,7 +565,11 @@
     "numbersUnread_one": "{{count}} buňka ve sloupci „{{column}}“ se nečte jako číslo, proto zůstane prázdná.",
     "numbersUnread_few": "{{count}} buňky ve sloupci „{{column}}“ se nečtou jako čísla, proto zůstanou prázdné.",
     "numbersUnread_many": "{{count}} buňky ve sloupci „{{column}}“ se nečte jako číslo, proto zůstane prázdná.",
-    "numbersUnread_other": "{{count}} buněk ve sloupci „{{column}}“ se nečte jako čísla, proto zůstanou prázdné."
+    "numbersUnread_other": "{{count}} buněk ve sloupci „{{column}}“ se nečte jako čísla, proto zůstanou prázdné.",
+    "automationsNotRun_one": "Tento soubor CSV má více než {{count}} řádek, takže se automatizace databáze pro přidané řádky nespustí.",
+    "automationsNotRun_few": "Tento soubor CSV má více než {{count}} řádky, takže se automatizace databáze pro přidané řádky nespustí.",
+    "automationsNotRun_many": "Tento soubor CSV má více než {{count}} řádku, takže se automatizace databáze pro přidané řádky nespustí.",
+    "automationsNotRun_other": "Tento soubor CSV má více než {{count}} řádků, takže se automatizace databáze pro přidané řádky nespustí."
   },
   "tabs": {
     "browse": "Objevit",

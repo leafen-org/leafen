@@ -21,6 +21,7 @@ import cardStyles from "./AccountCardDialog.module.css";
 import emailStyles from "./AccountEmailManagement.module.css";
 import devices from "./AccountDevices.module.css";
 import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
+import { ownWords } from "@/lib/textDirection";
 
 // Deleting one's own account, as Notion's "Delete my account" does: a row
 // under "지원" (seen 2026-10-12) whose button opens a dialog that names the
@@ -209,7 +210,7 @@ function WorkspaceList({ workspaces, count }: {
           <li key={workspace.id}>
             <span className={deletionStyles.workspaceIcon} aria-hidden="true"><WorkspaceIconGlyph icon={workspace.icon} size={20} fallback={workspaceIconLetter(workspace.name)} /></span>
             <span className={deletionStyles.workspaceText}>
-              <span>{workspace.name}</span>
+              <span {...ownWords()}>{workspace.name}</span>
               <small>{t("accountDeletionWorkspaceMembers", { count: workspace.memberCount })}</small>
             </span>
           </li>

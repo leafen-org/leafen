@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { CheckIcon, ChevronDown, DotsHorizontal, FileBlank, LockIcon, ReturnKeyIcon, TableIcon, X } from "@/icons/leafen";
 import { canAddTeamspacePage, type DialogTeamspace } from "@/components/teamspace/teamspaceDialogModel";
 import { teamspaceGlyph } from "@/components/teamspace/KeptIconGlyph";
-import { useOverlayLayer } from "@/lib/overlayLayer";
+import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { placeAround, popoverAnchorOf, popoverPlacementStyle, usePopoverPlacement, type PopoverAnchor } from "@/lib/popoverPlacement";
 import { holdTypingWhile, pressPageBeingMade, requestPageTitleFocus } from "@/lib/pageTitleFocus";
 import type { Page, Workspace } from "@/types";
@@ -174,7 +174,7 @@ export function AddPageWindow({ request, teamspaces, canAddPrivate, onCreate, on
         pressedWhileMaking.current = null;
         if (point && createWork.current) pressPageBeingMade(point);
       }}>
-      <button type="button" className={styles.backdrop} tabIndex={-1} aria-label={t("common:actions.close")}
+      <Backdrop className={styles.backdrop}
         onClick={() => { if (!busy) onClose(); }} />
       <section ref={dialogRef} className={styles.window} role="dialog" aria-modal="true"
         aria-labelledby={template ? undefined : labelId}

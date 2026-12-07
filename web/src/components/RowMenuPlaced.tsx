@@ -1,7 +1,7 @@
 import { type CSSProperties, type MouseEvent, type PointerEventHandler, type ReactNode, type RefObject } from "react";
 import { placeAround, placeAtPoint, popoverBackdropStyle, popoverPlacementStyle, popoverRectAt, popoverRectOf, usePopoverPlacement,
   type PopoverViewport } from "@/lib/popoverPlacement";
-import { keepLayerKeys, useOverlayLayer } from "@/lib/overlayLayer";
+import { Backdrop, keepLayerKeys, useOverlayLayer } from "@/lib/overlayLayer";
 import { PopoverLayer } from "@/lib/popoverLayer";
 import { accessHeldStyle, usePageAccessHold } from "@/lib/pageActionAccessContext";
 import styles from "./RowMenu.module.css";
@@ -44,7 +44,7 @@ export function sidebarMenuCap(viewport: PopoverViewport) {
  * page's body, over whatever holds it (PopoverLayer): from a bar's "…" too,
  * over a panel docked under the bar.
  */
-export function PlacedPageMenu({ menuRef, anchor, hangsFrom, ahead, onClose, initialFocus, backdropLabel, label, variant, accessOf, onPointerMove, after, children }: {
+export function PlacedPageMenu({ menuRef, anchor, hangsFrom, ahead, onClose, initialFocus, label, variant, accessOf, onPointerMove, after, children }: {
   menuRef: RefObject<HTMLDivElement | null>;
   anchor?: { x: number; y: number } | null;
   /** The bar's "…" it hangs from where it opens at no point. */
@@ -52,7 +52,6 @@ export function PlacedPageMenu({ menuRef, anchor, hangsFrom, ahead, onClose, ini
   ahead: boolean;
   onClose: () => void;
   initialFocus: RefObject<HTMLInputElement | null>;
-  backdropLabel: string;
   label: string;
   variant: "page" | "sidebar";
   /** The page whose access its rows follow, while that access is unknown: it shows once they are known (usePageAccessHold). */
@@ -74,8 +73,7 @@ export function PlacedPageMenu({ menuRef, anchor, hangsFrom, ahead, onClose, ini
   const close = (event: MouseEvent) => { event.stopPropagation(); onClose(); };
   return (
     <PopoverLayer>
-      <button type="button" className={styles.backdrop} style={zIndex === undefined ? popoverBackdropStyle(place) : { zIndex: zIndex - 1 }} tabIndex={-1}
-        aria-label={backdropLabel} onClick={close} />
+      <Backdrop under="menu" className={styles.backdrop} style={zIndex === undefined ? popoverBackdropStyle(place) : { zIndex: zIndex - 1 }} onClick={close} />
       <div ref={menuRef} className={`${styles.menu} ${anchor ? styles.contextMenu : styles.hangingMenu}`} style={style} tabIndex={-1} aria-label={label}
         data-row-menu-variant={variant} onClick={(event) => event.stopPropagation()} onKeyDown={keepLayerKeys} onPointerMove={onPointerMove}>
         {children}

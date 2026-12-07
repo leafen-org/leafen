@@ -87,7 +87,7 @@ func workspaceImportBatchLogPlaces(
 func (r *durableJobRunner) writeWorkspaceImportBatchLog(job storedJob, payload workspaceImportJobPayload) error {
 	items := []workspaceImportBatchLogItem{}
 	if err := r.app.DB().NewQuery(`
-		SELECT [[position]],[[parent_position]],[[kind]],[[name]],[[title]],[[page_id]],[[state]],[[message]],[[details]],[[file_id]]
+		SELECT [[position]],[[parent_position]],[[kind]],[[name]],[[title]],[[page_id]],[[state]],[[error_code]],[[message]],[[details]],[[file_id]]
 		FROM {{leafen_workspace_import_batch_items}}
 		WHERE [[job_id]]={:jobId} ORDER BY [[position]]
 	`).Bind(dbx.Params{"jobId": job.ID}).All(&items); err != nil {
@@ -135,12 +135,12 @@ func (r *durableJobRunner) writeWorkspaceImportBatchLog(job storedJob, payload w
 	var body strings.Builder
 	if zipName != "" {
 		var err error
-		if zipLog, err = readWorkspaceImportZipLog(r.app, job.ID, zipName, items); err != nil {
+		if zipLog, err = readWorkspaceImportZipLog(r.app, job.ID, zipName, language, items); err != nil {
 			return err
 		}
 		body.WriteString(workspaceImportZipLogBody(text, zipLog, job.WorkspaceID, job.ID))
 	} else {
-		r.writeWorkspaceImportBatchFileTable(&body, text, items, files, imported, failed)
+		r.writeWorkspaceImportBatchFileTable(&body, text, language, items, files, imported, failed)
 	}
 	pageID, inside := "", false
 	if err := r.app.RunInTransaction(func(tx core.App) error {
@@ -189,7 +189,7 @@ func (r *durableJobRunner) writeWorkspaceImportBatchLog(job storedJob, payload w
 // in a box, then a table without a header row, each file numbered (seen
 // 2026-11-05).
 func (r *durableJobRunner) writeWorkspaceImportBatchFileTable(
-	body *strings.Builder, text map[string]string, items []workspaceImportBatchLogItem, files, imported, failed int,
+	body *strings.Builder, text map[string]string, language string, items []workspaceImportBatchLogItem, files, imported, failed int,
 ) {
 	summary := fmt.Sprintf(text["summary"], files, imported)
 	if failed > 0 {
@@ -222,6 +222,9 @@ func (r *durableJobRunner) writeWorkspaceImportBatchFileTable(
 		page, message := "", item.Message
 		if item.State == "imported" && item.PageID != "" {
 			page = fmt.Sprintf(`<mention-page url="%s"/>`, item.PageID)
+		}
+		if item.State == workspaceImportBatchItemFailed {
+			message = workspaceImportBatchItemReason(language, item)
 		}
 		if item.State == "imported" && strings.TrimSpace(message) == "" {
 			message = text["importedMessage"]

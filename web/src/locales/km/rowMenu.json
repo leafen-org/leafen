@@ -128,8 +128,12 @@
     "repliesAndMentions": "ការឆ្លើយតប និង @ការលើកឡើង",
     "allUpdates": "បច្ចុប្បន្នភាពទាំងអស់",
     "shortAll": "មតិយោបល់",
+    "shortAllUpdates": "ទាំងអស់",
     "shortMentions": "ការលើកឡើង",
     "allUpdatesHint": "មតិយោបល់ និងការផ្លាស់ប្តូរគុណលក្ខណៈទាំងអស់",
+    "importantUpdates": "បច្ចុប្បន្នភាពសំខាន់",
+    "shortImportant": "សំខាន់",
+    "importantUpdatesHint": "មតិយោបល់ទាំងអស់ និងការផ្លាស់ប្តូរស្ថានភាព អ្នកទទួលបន្ទុក ឬកាលបរិច្ឆេទកំណត់",
     "loadFailed": "ផ្ទុកមិនបានទេ"
   },
   "moveConfirm": {

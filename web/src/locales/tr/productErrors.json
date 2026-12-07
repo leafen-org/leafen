@@ -651,6 +651,20 @@
         "uncertainEffect": "Leafen, değişikliğin kaydedilip kaydedilmediğini doğrulayamadı.",
         "stateCheckAction": "Tekrar değiştirmeden önce dış bağlantıların açık olup olmadığını görmek için ayarı yeniden yükleyin."
       }
+    },
+    "administratorCommercialLicense": {
+      "read": {
+        "operation": "Ticari lisansı yükle",
+        "deniedEffect": "Ticari lisans yüklenmedi; hiçbir şey değişmedi.",
+        "uncertainEffect": "Leafen bu sunucuda hangi lisans dosyasının bulunduğunu doğrulayamadı.",
+        "stateCheckAction": "Değiştirmeden önce lisansı yeniden yükleyin."
+      },
+      "save": {
+        "operation": "Lisans dosyasını ekle, değiştir, kaldır veya kontrol et",
+        "deniedEffect": "Lisans dosyası olduğu gibi kaldı.",
+        "uncertainEffect": "Leafen değişikliğin kaydedilip kaydedilmediğini doğrulayamadı.",
+        "stateCheckAction": "Yeniden denemeden önce yürürlükteki dosyayı görmek için lisansı yeniden yükleyin."
+      }
     }
   },
   "correctable": {

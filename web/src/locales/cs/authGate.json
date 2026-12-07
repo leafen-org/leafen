@@ -3,6 +3,7 @@
   "pageWallTitle": "Už jste skoro tam!",
   "pageWall": "Přihlaste se, abyste viděli tuto stránku v <name>{{workspace}}</name>",
   "pageWallShareHint": "Pokud vám někdo tuto stránku nasdílel na webu, požádejte ho o odkaz, který získal přes „Kopírovat odkaz“ v okně sdílení.",
+  "pageWallInviteHint": "Odkaz s pozvánkou pro hosta funguje jen celý, včetně části od „#invitation=“.",
   "providerNotReady": "Tento poskytovatel sociálního přihlášení není připraven",
   "signupRestricted": "Registrace na tomto serveru je uzavřena na základě zásad správce. Chcete-li získat pozvánku, požádejte správce nebo osobu, která vám o tomto serveru řekla.",
   "signupClosedWhoMay": "Registrace na tomto serveru je uzavřena: účet může vytvořit pouze pozvaná adresa nebo povolená firemní adresa. Chcete-li získat pozvánku, požádejte správce.",
@@ -26,7 +27,8 @@
   "nameInvitationExpired": "Platnost této pozvánky (7 dní) vypršela. Požádejte toho, kdo vás pozval, o novou.",
   "nameInvitationUnknown": "Tuto pozvánku nelze najít. Zkontrolujte, zda jste zkopírovali celý odkaz, nebo požádejte toho, kdo vás pozval, o novou.",
   "inviteLinkOff": "Tento pozvánkový odkaz byl vypnut. Požádejte toho, kdo vám jej poslal, o nový.",
-  "inviteLinkUnknown": "Tento pozvánkový odkaz nelze najít. Možná byl nahrazen novým: požádejte toho, kdo vám jej poslal, o aktuální odkaz.",
+  "inviteLinkUnknown": "Tento odkaz s pozvánkou nelze najít. Zkontrolujte, že jste zkopírovali celý odkaz. Mohl být také nahrazen novým: požádejte toho, kdo vám ho poslal, o aktuální odkaz.",
+  "inviteLinkCut": "Tato adresa je odkaz s pozvánkou bez části za „#“. Odkaz s pozvánkou funguje jen celý: otevřete celý odkaz, který jste dostali, nebo požádejte odesílatele, aby vám ho poslal znovu.",
   "invitationWorkspaceDeleted": "Pracovní prostor této pozvánky byl smazán.",
   "invitationMemberAddsStopped": "Tento server momentálně neumožňuje pracovním prostorům přidávat členy, proto tuto pozvánku nelze použít. Obraťte se na správce serveru.",
   "sessionEnded": "Vaše přihlášení vypršelo nebo bylo ukončeno. Přihlaste se znovu, abyste se vrátili tam, kde jste byli.",
@@ -148,7 +150,7 @@
     "agentIntro": "<client>{{client}}</client> se chce připojit k Leafenu jako vy",
     "access": "Ve vybraných pracovních prostorech může dělat vše, co vy, a to jako vy: číst, upravovat, a pokud jste správce, také spravovat. Pracovní prostory, které nevyberete, zůstanou skryté.",
     "agentAccess": "Pracuje jako Vy: může vše, co Vy v Leafenu můžete, ve všech Vašich pracovních prostorech – číst, upravovat, a pokud jste administrátor, i spravovat – a u toho, co změní, je Vaše jméno. Odpojit ho můžete kdykoli v nastavení Leafenu.",
-    "agentAccessGuest": "Pracuje jako vy, tedy jako host: jen na stránkách sdílených s vámi, čte a upravuje v rozsahu vašich oprávnění a u toho, co změní, je vaše jméno. Chcete-li ho odpojit, požádejte ho o to.",
+    "agentAccessGuest": "Pracuje jako vy, host zde: jen na stránkách sdílených s vámi, čte a upravuje v rozsahu, který máte, a u toho, co změní, je vaše jméno. Odpojit ho můžete kdykoli v nastavení Leafenu.",
     "agentRefusedGuest": "Jste tu host a organizace, která s vámi sdílela stránky, má agenty hostů vypnuté, takže se váš agent nemůže připojit. Správce této organizace je může znovu zapnout.",
     "workspacesLegend": "Pracovní prostory k připojení",
     "moreWorkspaces": "Zobrazit další pracovní prostory",
@@ -421,6 +423,8 @@
   "setupRestorePlaceUnreadable": "Nepodařilo se načíst toto umístění. Zkontrolujte jeho adresu nebo cestu a přihlašovací údaje.",
   "setupRestorePlaceInvalid": "Zadejte umístění, kde jsou zálohy. U složky uveďte celou cestu.",
   "setupRestoreUnavailable": "Tuto zálohu nelze otevřít nebo neobsahuje to, co uvádí její seznam.",
+  "setupRestorePrimarySending": "Starý server, který do této repliky zapisuje, do ní stále posílá změny, proto nebyla převzata. Po převzetí už tento server neukládá žádné změny. Nejprve ho zastavte a zkuste to znovu, nebo zvolte „Převzít i tak“.",
+  "setupRestoreTakeOverAnyway": "Převzít i tak",
   "setupRestoreEarlierLeafen": "Tato záloha pochází z dřívější verze Leafen, kterou tato verze neotevře. Začněte zde raději od začátku a potom jeho pracovní prostory přesuňte jeden po druhém: vytvořte zde nový pracovní prostor a spusťte jej pomocí „Přesunout z jiného serveru“, potom vložte jeho kód v nastavení pracovního prostoru dřívější verze Leafen v části „Přesunout tento pracovní prostor“.",
   "setupRestoreNewerLeafen": "Tato záloha pochází z novější verze Leafenu, než je tato. Nainstalujte tu verzi nebo novější a potom zálohu obnovte.",
   "setupRestoreAgentOpen": "Nechat na agentovi",
@@ -516,5 +520,15 @@
   "twoStepConfirmCta": "Potvrdit a pokračovat",
   "twoStepRecoveryTitle": "Uložte si tyto obnovovací kódy",
   "twoStepRecoveryBody": "Pokud přijdete o ověřovací aplikaci, každý kód vás přihlásí jednou místo kódu z aplikace. Uložte je někam jinam než do tohoto zařízení.",
-  "twoStepContinue": "Pokračovat"
+  "twoStepContinue": "Pokračovat",
+  "providerChoice": {
+    "title": "Tato adresa už patří nějakému účtu",
+    "body": "Jeden účet na tomto serveru má adresu {{email}}, ale zatím není prokázáno, že mu tato adresa patří.",
+    "account": "Přihlásit se k tomuto účtu",
+    "accountHelp": "Pokud je váš, přihlaste se k němu jednou jeho kódem, heslem nebo přístupovým klíčem. Způsob, který jste právě použili, se k němu připojí a jeho další zařízení zůstanou přihlášená.",
+    "newAccount": "Vytvořit nový účet",
+    "newAccountHelp": "Druhý účet zůstane tak, jak je; na nový se přesune jen tato adresa.",
+    "signInNotice": "Přihlaste se k účtu s adresou {{email}}. Jakmile to uděláte, způsob, který jste právě použili, se k němu připojí.",
+    "otherAccount": "To je jiný účet. Přihlaste se k účtu s adresou {{email}}, nebo si vytvořte nový účet."
+  }
 }

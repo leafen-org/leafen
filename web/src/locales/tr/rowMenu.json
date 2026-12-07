@@ -129,8 +129,12 @@
     "repliesAndMentions": "Yanıtlar ve @bahsetmeler",
     "allUpdates": "Tüm güncellemeler",
     "shortAll": "Yorumlar",
+    "shortAllUpdates": "Tümü",
     "shortMentions": "Bahsetmeler",
     "allUpdatesHint": "Tüm yorumlar ve özellik değişiklikleri",
+    "importantUpdates": "Önemli güncellemeler",
+    "shortImportant": "Önemli",
+    "importantUpdatesHint": "Tüm yorumlar ve durum, atanan kişi veya son tarih değişiklikleri.",
     "loadFailed": "Yüklenemedi"
   },
   "moveConfirm": {

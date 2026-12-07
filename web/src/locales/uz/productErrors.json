@@ -651,6 +651,20 @@
         "uncertainEffect": "Leafen o‘zgarish saqlanganligini tasdiqlay olmadi.",
         "stateCheckAction": "Yana o‘zgartirishdan oldin tashqi ulanishlar yoqilganligini bilish uchun sozlamani qayta yuklang."
       }
+    },
+    "administratorCommercialLicense": {
+      "read": {
+        "operation": "Tijorat litsenziyasini yuklash",
+        "deniedEffect": "Tijorat litsenziyasi yuklanmadi; hech narsa o‘zgarmadi.",
+        "uncertainEffect": "Leafen bu serverda qaysi litsenziya fayli borligini tasdiqlay olmadi.",
+        "stateCheckAction": "Litsenziyani o‘zgartirishdan oldin uni qayta yuklang."
+      },
+      "save": {
+        "operation": "Litsenziya faylini qo‘shish, almashtirish, olib tashlash yoki tekshirish",
+        "deniedEffect": "Litsenziya fayli o‘z holida qoldi.",
+        "uncertainEffect": "Leafen o‘zgarish saqlanganini tasdiqlay olmadi.",
+        "stateCheckAction": "Yana urinishdan oldin amaldagi faylni ko‘rish uchun litsenziyani qayta yuklang."
+      }
     }
   },
   "correctable": {

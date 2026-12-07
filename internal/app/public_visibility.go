@@ -1,11 +1,13 @@
 package app
 
 import (
+	"cmp"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -17,12 +19,15 @@ var errPublicVisibilityNotFound = errors.New("public visibility not found")
 var publicSiteSlugPattern = regexp.MustCompile(`^[a-z0-9]+(?:-[a-z0-9]+)*$`)
 
 type publicVisibilityAuthorization struct {
-	AuthorityID    string
-	RootPageID     string
-	SiteID         string
-	SourceRevision int
-	Workspace      *core.Record
-	WorkspaceID    string
+	AuthorityID string
+	RootPageID  string
+	// RootContainerID is the database published alone, its page RootPageID
+	// read as that database alone (public_database_root.go).
+	RootContainerID string
+	SiteID          string
+	SourceRevision  int
+	Workspace       *core.Record
+	WorkspaceID     string
 	// ViewerID is, for a view link, the person who made it: the pages its
 	// page links and mentions name are those that person may read, not the
 	// published ones (view_links.go).
@@ -30,12 +35,13 @@ type publicVisibilityAuthorization struct {
 }
 
 type storedPublicShareAuthority struct {
-	LinkID         string `db:"link_id"`
-	WorkspaceID    string `db:"workspace_id"`
-	RootPageID     string `db:"root_page_id"`
-	SiteID         string `db:"site_id"`
-	SourceRevision int    `db:"source_revision"`
-	ExpiresAt      string `db:"expires_at"`
+	LinkID          string `db:"link_id"`
+	WorkspaceID     string `db:"workspace_id"`
+	RootPageID      string `db:"root_page_id"`
+	RootContainerID string `db:"root_container_id"`
+	SiteID          string `db:"site_id"`
+	SourceRevision  int    `db:"source_revision"`
+	ExpiresAt       string `db:"expires_at"`
 }
 
 type storedPublicVisibilityPage struct {
@@ -59,7 +65,7 @@ func authorizePublicSharePages(
 ) (publicVisibilityAuthorization, error) {
 	rows := []storedPublicShareAuthority{}
 	err := app.DB().NewQuery(`
-		SELECT [[id]] AS [[link_id]], '' AS [[site_id]], [[workspace_id]], [[root_page_id]],
+		SELECT [[id]] AS [[link_id]], '' AS [[site_id]], [[workspace_id]], [[root_page_id]], [[root_container_id]],
 			[[source_revision]], [[expires_at]]
 		FROM {{leafen_public_share_links}}
 		WHERE [[token_digest]] = {:tokenDigest} AND [[enabled]] = 1 AND [[web_enabled]] = 1
@@ -101,12 +107,13 @@ func authorizePublicSitePages(
 		return publicVisibilityAuthorization{}, err
 	}
 	// A site whose address was changed still opens at its first one, its
-	// title and its page's id, as Notion's old path does: links people were
-	// given and visitors' open tabs keep working (seen 2026-11-07). An
-	// address another site holds now is that site's.
+	// title and its page's id — a database's published alone, its own — as
+	// Notion's old path does: links people were given and visitors' open tabs
+	// keep working (seen 2026-11-07). An address another site holds now is
+	// that site's.
 	if idPart := publicSitePageIDPart(slug); len(rows) == 0 && idPart != "" {
-		rows, err = loadPublicSiteAuthorities(app,
-			`substr(lower(replace([[site]].[[root_page_id]], '-', '')), 1, 16) = {:idPart}`, dbx.Params{"idPart": idPart})
+		rows, err = loadPublicSiteAuthorities(app, `substr(lower(replace(CASE WHEN [[site]].[[root_container_id]] <> ''
+			THEN [[site]].[[root_container_id]] ELSE [[site]].[[root_page_id]] END, '-', '')), 1, 16) = {:idPart}`, dbx.Params{"idPart": idPart})
 		if err != nil {
 			return publicVisibilityAuthorization{}, err
 		}
@@ -125,12 +132,13 @@ func loadPublicSiteAuthorities(app core.App, where string, params dbx.Params) ([
 	rows := []storedPublicShareAuthority{}
 	err := app.DB().NewQuery(`
 		SELECT [[link]].[[id]] AS [[link_id]], [[site]].[[id]] AS [[site_id]], [[link]].[[workspace_id]],
-			[[link]].[[root_page_id]], [[link]].[[source_revision]], [[link]].[[expires_at]]
+			[[link]].[[root_page_id]], [[link]].[[root_container_id]], [[link]].[[source_revision]], [[link]].[[expires_at]]
 		FROM {{leafen_public_sites}} [[site]]
 		JOIN {{leafen_public_share_links}} [[link]] ON [[link]].[[id]] = [[site]].[[share_link_id]]
 		WHERE ` + where + ` AND [[site]].[[published]] = 1
 			AND [[site]].[[workspace_id]] = [[link]].[[workspace_id]]
 			AND [[site]].[[root_page_id]] = [[link]].[[root_page_id]]
+			AND [[site]].[[root_container_id]] = [[link]].[[root_container_id]]
 			AND [[link]].[[enabled]] = 1
 		LIMIT 2
 	`).Bind(params).All(&rows)
@@ -150,6 +158,12 @@ func authorizePublicVisibilityPages(
 	authority storedPublicShareAuthority,
 	pageIDs []string,
 ) (publicVisibilityAuthorization, error) {
+	// A database published alone shows its page as the database alone, read
+	// at its root; the page asked for by name is not shown
+	// (public_database_root.go).
+	if authority.RootContainerID != "" && slices.Contains(pageIDs, authority.RootPageID) {
+		return publicVisibilityAuthorization{}, errPublicVisibilityNotFound
+	}
 	if len(pageIDs) == 0 {
 		pageIDs = []string{authority.RootPageID}
 	}
@@ -217,6 +231,11 @@ func authorizePublicVisibilityPages(
 	} else if len(trashed) > 0 {
 		return publicVisibilityAuthorization{}, errPublicVisibilityNotFound
 	}
+	if authority.RootContainerID != "" {
+		if live, err := publicDatabaseRootLive(app, authority.RootPageID, authority.RootContainerID); err != nil || !live {
+			return publicVisibilityAuthorization{}, cmp.Or(err, errPublicVisibilityNotFound)
+		}
+	}
 
 	descendants := make([]string, 0, len(requested))
 	for pageID := range requested {
@@ -254,12 +273,13 @@ func authorizePublicVisibilityPages(
 	}
 
 	return publicVisibilityAuthorization{
-		AuthorityID:    authority.LinkID,
-		RootPageID:     authority.RootPageID,
-		SiteID:         authority.SiteID,
-		SourceRevision: authority.SourceRevision,
-		Workspace:      workspace,
-		WorkspaceID:    authority.WorkspaceID,
+		AuthorityID:     authority.LinkID,
+		RootPageID:      authority.RootPageID,
+		RootContainerID: authority.RootContainerID,
+		SiteID:          authority.SiteID,
+		SourceRevision:  authority.SourceRevision,
+		Workspace:       workspace,
+		WorkspaceID:     authority.WorkspaceID,
 	}, nil
 }
 

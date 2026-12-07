@@ -17,6 +17,16 @@ package main
 // (WindowTabs.SignIn); after that its own tab keeps it through the page
 // starting over.
 
+// A tab keeps the sidebar its page last told (stripSidebar), which the
+// strip draws for it till its page tells again: a window brought back as
+// the app starts shows at once, as Notion's app shows the windows it
+// brings back (7.44.1 rehydrateEntireAppInForeground, read 2026-12-06), and
+// its page takes a moment to start. Kept without it, the strip of a window
+// brought back stood with no sidebar part over an empty page until the page
+// drew, about 1.7 s on the Windows VM (2026-12-06); a tab opened again after
+// it was closed, or not yet started and dragged into a new window, drew so
+// too.
+
 // A sign-in as a page tells it is at most this long.
 const maxSignIn = 1024
 
@@ -31,6 +41,15 @@ func savedTabOf(tab *appTab, index int, shown bool) savedTab {
 	if tab.group != nil {
 		kept.Group = tab.group.id
 	}
+	if tab.sidebar != nil {
+		told := *tab.sidebar
+		// A menu open from the head's "새로" is not open as its page
+		// starts again.
+		if told.New == "open" {
+			told.New = "on"
+		}
+		kept.Sidebar = &told
+	}
 	return kept
 }
 
@@ -41,6 +60,10 @@ func (t *windowTabs) tabFromSaved(saved savedTab) *appTab {
 	tab.title, tab.icon, tab.pinned = saved.Title, saved.Icon, saved.Pinned
 	if saved.SignIn != "" && len(saved.SignIn) <= maxSignIn {
 		tab.signIn = saved.SignIn
+	}
+	if saved.Sidebar != nil {
+		told := *saved.Sidebar
+		tab.sidebar = &told
 	}
 	return tab
 }

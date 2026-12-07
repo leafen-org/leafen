@@ -16,6 +16,7 @@
   "noAccessAccount": "<name>{{account}}</name> ретінде кіргенсіз",
   "noAccessAddAccount": "Тіркелгі қосу",
   "requestAccess": "Рұқсат сұрау",
+  "noAccessInviteHint": "Қонақ шақыру сілтемесінен келдіңіз бе? Сілтеме тек толық күйінде ашылады: «#invitation=» бөлігін қоса, толық ашыңыз немесе оны қайтадан сұраңыз.",
   "accessRequestSentTitle": "Сұрау жіберілді!",
   "accessRequestSentBody": "Қатынау сұранысыңыз мақұлданған соң хабарлама аласыз.",
   "noAccessBackToContent": "Мазмұныма оралу",

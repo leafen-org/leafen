@@ -71,7 +71,18 @@
     },
     "chooseEachTime": "በየጊዜው ጠይቅ",
     "noColor": "ቀለም የለም",
-    "colorChoicesLabel": "የ{{name}} አዶ ቀለሞች"
+    "colorChoicesLabel": "የ{{name}} አዶ ቀለሞች",
+    "groupsLabel": "የአይኮን ቡድኖች",
+    "groups": {
+      "people": "ሰዎች",
+      "nature": "እንስሳት እና ተፈጥሮ",
+      "food": "ምግብ እና መጠጥ",
+      "activity": "እንቅስቃሴ",
+      "travel": "ጉዞ እና ቦታዎች",
+      "objects": "እቃዎች",
+      "shapes": "ቀስቶች እና ቅርጾች",
+      "symbols": "ምልክቶች እና መቆጣጠሪያዎች"
+    }
   },
   "custom": {
     "uploadFailed": "ያንን ምስል መስቀል አልተቻለም",
@@ -107,5 +118,8 @@
   },
   "pageIconCard": {
     "title": "የገጽ አዶ"
+  },
+  "propertyIconCard": {
+    "title": "አይኮን"
   }
 }

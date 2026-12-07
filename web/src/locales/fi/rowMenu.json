@@ -129,8 +129,12 @@
     "repliesAndMentions": "Vastaukset ja @maininnat",
     "allUpdates": "Kaikki päivitykset",
     "shortAll": "Kommentit",
+    "shortAllUpdates": "Kaikki",
     "shortMentions": "Maininnat",
     "allUpdatesHint": "Kaikki kommentit ja ominaisuusmuutokset",
+    "importantUpdates": "Tärkeät päivitykset",
+    "shortImportant": "Tärkeät päivitykset",
+    "importantUpdatesHint": "Kaikki kommentit ja muutokset tilaan, määrättyyn henkilöön tai eräpäivään",
     "loadFailed": "Ei voitu ladata"
   },
   "moveConfirm": {

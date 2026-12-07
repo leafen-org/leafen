@@ -3,6 +3,7 @@
   "pageWallTitle": "Már majdnem kész!",
   "pageWall": "Jelentkezzen be, hogy lássa ezt az oldalt a(z) <name>{{workspace}}</name> munkaterületen.",
   "pageWallShareHint": "Ha valaki megosztotta ezt az oldalt a weben, kérje el tőle azt a hivatkozást, amelyet a megosztási ablak „Hivatkozás másolása” gombjával kapott.",
+  "pageWallInviteHint": "A vendégmeghívó link csak teljes egészében, a „#invitation=” utáni résszel együtt nyílik meg.",
   "providerNotReady": "Ez a közösségi bejelentkezési szolgáltató még nem áll készen.",
   "signupRestricted": "Ezen a szerveren az adminisztrátor szabályzata miatt a regisztráció le van zárva. Meghívásért forduljon egy adminisztrátorhoz vagy ahhoz, aki erről a szerverről tájékoztatta.",
   "signupClosedWhoMay": "Ezen a szerveren a regisztráció le van zárva: csak meghívott vagy engedélyezett céges cím hozhat létre fiókot. Meghívásért forduljon az adminisztrátorhoz.",
@@ -26,7 +27,8 @@
   "nameInvitationExpired": "Ennek a meghívónak lejárt a 7 napja. Kérjen újat attól, aki meghívta.",
   "nameInvitationUnknown": "Ez a meghívó nem található. Ellenőrizze, hogy a teljes linket kimásolta-e, vagy kérjen újat attól, aki meghívta.",
   "inviteLinkOff": "Ez a meghívó link ki van kapcsolva. Kérjen újat attól, aki elküldte.",
-  "inviteLinkUnknown": "Ez a meghívó link nem található. Lehet, hogy egy új link váltotta fel: kérje el a jelenlegi linket attól, aki elküldte.",
+  "inviteLinkUnknown": "Ez a meghívó link nem található. Ellenőrizd, hogy a teljes linket kimásoltad-e. Az is lehet, hogy új linkre cserélték: kérd meg a küldőjét, hogy adja meg a jelenlegi linket.",
+  "inviteLinkCut": "Ez a cím egy meghívó link, de hiányzik a „#” utáni része. A meghívó link csak teljes egészében nyílik meg: nyisd meg a teljes kapott linket, vagy kérd meg a küldőjét, hogy küldje el újra.",
   "invitationWorkspaceDeleted": "A meghívó munkaterülete törölve lett.",
   "invitationMemberAddsStopped": "Ez a szerver jelenleg nem engedélyezi, hogy a munkaterületek tagokat vegyenek fel, ezért ez a meghívó nem használható. Forduljon a szerver rendszergazdájához.",
   "sessionEnded": "Lejárt vagy megszakadt a bejelentkezése. Jelentkezzen be újra, hogy visszatérjen oda, ahol volt.",
@@ -144,7 +146,7 @@
     "agentIntro": "<client>{{client}}</client> szeretne a nevében csatlakozni a Leafenhez",
     "access": "A kiválasztott munkaterületeken mindent megtehet, amit te, a te nevedben: olvashat, szerkeszthet, és ha te adminisztrátor vagy, kezelhet is. A ki nem választott munkaterületek rejtve maradnak.",
     "agentAccess": "A te nevedben működik, ugyanazokkal a jogosultságokkal, mint te a Leafenben az összes munkaterületeden – olvashat, szerkeszthet, és ha te rendszergazda vagy, kezelhet –; a módosításain pedig a te neved szerepel. A Leafen beállításaiban bármikor megszakíthatod a kapcsolatot.",
-    "agentAccessGuest": "Mint te, vendégként működik itt: csak azokon az oldalakon, amelyeket megosztottak veled, annyit olvas és szerkeszt, amennyit te is tehetsz, és amit módosít, az a te neved alatt jelenik meg. Ha le szeretnéd választani, kérd meg rá.",
+    "agentAccessGuest": "A te nevedben működik: mivel itt vendég vagy, csak a veled megosztott oldalakon olvas és szerkeszt, amennyire a jogosultságod engedi, és a neved szerepel mindenen, amit módosít. A Leafen beállításaiban bármikor megszakíthatod a kapcsolatot.",
     "agentRefusedGuest": "Vendég vagy itt, és a szervezet, amely oldalakat osztott meg veled, kikapcsolta a vendégek ügynökeit, ezért a te ügynököd nem tud csatlakozni. Az ottani rendszergazda visszakapcsolhatja őket.",
     "workspacesLegend": "Csatlakoztatandó munkaterületek",
     "moreWorkspaces": "További munkaterületek",
@@ -409,6 +411,8 @@
   "setupRestorePlaceUnreadable": "Nem sikerült beolvasni ezt a helyet. Ellenőrizze a címét vagy elérési útját, valamint a bejelentkezési adatait.",
   "setupRestorePlaceInvalid": "Adja meg a biztonsági mentések helyét. Mappánál a teljes elérési utat kell megadni.",
   "setupRestoreUnavailable": "Ez a biztonsági mentés nem nyitható meg, vagy nem tartalmazza azt, amit a listája alapján tartalmaznia kellene.",
+  "setupRestorePrimarySending": "A replikát író régi szerver még mindig küld rá módosításokat, ezért nem történt meg az átvétel. Átvétel után az a szerver már nem ment további módosításokat. Előbb állítsd le, és próbáld újra, vagy válaszd a „Mégis átveszem” lehetőséget.",
+  "setupRestoreTakeOverAnyway": "Mégis átveszem",
   "setupRestoreEarlierLeafen": "Ez a biztonsági mentés egy korábbi Leafenből származik, amelyet ez a verzió nem nyit meg. Helyette kezdje itt újra, majd mozgassa át a munkaterületeit egyenként: hozzon létre itt egy új munkaterületet, és indítsa el az „Áthelyezés másik kiszolgálóról” lehetőséggel, majd illessze be a kapott kódot a korábbi Leafen munkaterület-beállításaiban a „Munkaterület áthelyezése” alatt.",
   "setupRestoreNewerLeafen": "Ez a biztonsági mentés a jelenleginél újabb Leafenből származik. Telepítse azt a verziót vagy egy későbbit, majd állítsa vissza.",
   "setupRestoreAgentOpen": "Bízza az ügynökre",
@@ -500,5 +504,15 @@
   "twoStepConfirmCta": "Megerősítés és folytatás",
   "twoStepRecoveryTitle": "Helyreállítási kódok megőrzése",
   "twoStepRecoveryBody": "Ha elveszíted a hitelesítő alkalmazást, ezekkel a kódokkal egyszer-egyszer be tudsz lépni az app kódja helyett. Tartsd őket máshol, mint ezt az eszközt.",
-  "twoStepContinue": "Tovább"
+  "twoStepContinue": "Tovább",
+  "providerChoice": {
+    "title": "Egy fiók már használja ezt a címet",
+    "body": "Ezen a szerveren van egy fiók {{email}} címmel, de még nem bizonyított, hogy ez a cím hozzá tartozik.",
+    "account": "Jelentkezz be abba a fiókba",
+    "accountHelp": "Ha a tiéd, jelentkezz be egyszer a kódjával, jelszavával vagy jelkulcsával. A most használt belépési mód hozzá kapcsolódik, és a fiók többi eszköze bejelentkezve marad.",
+    "newAccount": "Hozz létre új fiókot",
+    "newAccountHelp": "A másik fiók úgy marad, ahogy van; csak ez a cím kerül át az új fiókba.",
+    "signInNotice": "Jelentkezz be a {{email}} fiókba. Ezután a most használt belépési mód hozzá kapcsolódik.",
+    "otherAccount": "Ez egy másik fiók. Jelentkezz be a {{email}} fiókba, vagy hozz létre új fiókot."
+  }
 }

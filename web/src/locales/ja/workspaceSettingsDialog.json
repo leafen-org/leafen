@@ -1044,6 +1044,9 @@
   "emailMissing": "このアドレスはすでにこのアカウントにありません。",
   "emailChanged": "メールアドレスが別の場所で変更されました。現在のリストを確認してから、もう一度お試しください。",
   "emailAdded": "メールアドレスを追加しました！",
+  "emailUnverified": "未認証",
+  "emailProveDescription": "このアドレスに送ったコードを入力して、ご本人のアドレスであることを確認してください。",
+  "emailVerified": "メールアドレスを確認しました",
   "emailSendFailed": "コードを送信できませんでした。サーバーにメール送信が設定されているか確認してください。",
   "emailUpdateFailed": "メールアドレスを更新できませんでした。ページを再読み込みして、もう一度お試しください。",
   "emailSecondaryPolicy": "許可されたセカンダリメール",
@@ -1967,6 +1970,7 @@
       "placeHidden": "{{address}}（Dockerネットワークの外側のため、実際のアドレスは非表示です）",
       "placeUnknown": "不明なアドレス",
       "effect": "あなたとして動作し、Leafenでできることはすべて、すべてのワークスペースで実行できる可能性があります。{{date}}まで接続は続きます。それより早く切断する場合は、Leafenの「{{screen}}」から行えます。",
+      "effectGuest": "ゲストであるあなたとして動作し、あなたに共有されたページでのみ、そこで許可されている範囲で読み取りと編集を行います。{{date}}まで接続が続きます。それより早くLeafenの「{{screen}}」で切断することもできます。",
       "own": "他のコンピューターでご自身がこの接続を開始した場合にのみ、許可してください。"
     },
     "connectorHint": "Claude（カスタマイズ → コネクター → 追加 → カスタムコネクターを追加）またはChatGPT（プラグイン → + → カスタムMCPサーバーを追加）で、このアドレスを使ってコネクターを追加し、求められたらLeafenにログインしてください。",
@@ -2910,5 +2914,8 @@
   "auditSettingOthers_other": "他{{count}}件の設定",
   "emailRemove": "削除",
   "emailRemoved": "メールアドレスを削除しました",
-  "auditOutwardConnectionsUpdate": "外部接続をオンまたはオフにする"
+  "auditOutwardConnectionsUpdate": "外部接続をオンまたはオフにする",
+  "auditCommercialLicenseUpdate": "商用ライセンスファイルの変更",
+  "auditCommercialLicenseRevokedUpdate": "商用ライセンスの取り消し状況の変更",
+  "auditDetailRevoked": "取り消し：{{value}}"
 }

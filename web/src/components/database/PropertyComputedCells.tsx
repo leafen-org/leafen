@@ -5,6 +5,7 @@ import { useRouter } from "@/lib/router";
 import { buttonResultRequiresConfirmation, type ButtonConfirmationChallenge } from "@/lib/buttonExecutionContract";
 import { buttonActionsRefused, buttonRunNoticeText, buttonTargetMissing, dispatchButtonClientOutcomes } from "@/lib/buttonExecution";
 import { pageHref } from "@/lib/navigation";
+import { databaseButtonLabel } from "@/lib/databaseButtonConfig";
 import { useOptionalProductToast } from "@/lib/productToast";
 import type { DbProperty, Page } from "@/lib/types";
 import { ButtonConfirmationDialog } from "../automation/ButtonConfirmationDialog";
@@ -33,6 +34,7 @@ import { PersonBadge } from "./PersonBadge";
 import { readOnlyStop, useCellReadOnly } from "./cellReadOnly";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
 import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
+import { ownWords } from "@/lib/textDirection";
 
 /**
  * A place shows as it does everywhere (placePropertySummary); pressed, its
@@ -88,7 +90,7 @@ export function DatabaseButtonCell({ row, prop, operations, context }: {
   const readOnly = useCellReadOnly();
   const [challenge, setChallenge] = useState<ButtonConfirmationChallenge | null>(null);
   const document = prop.config?.button;
-  const label = prop.name;
+  const label = databaseButtonLabel(prop);
   const configured = document?.version === 1 && Array.isArray(document.actions) && document.actions.length > 0;
 
   useEffect(() => {
@@ -134,7 +136,8 @@ export function DatabaseButtonCell({ row, prop, operations, context }: {
   return (
     <>
       {/* Notion's (seen 2026-11-02): its name in a ringed 24px button, the
-          same before it has anything to do, when pressing it does nothing. */}
+          same before it has anything to do, when pressing it does nothing —
+          the name its automation's head gave it, else the property's. */}
       <button
         type="button"
         className={styles.databaseButtonCell}
@@ -325,7 +328,7 @@ export function RollupCell({ row, prop, onOpenPage, snapshot, operations, contex
   if (chips) {
     return <span className={styles.chips} data-rollup-options>
       {chips.map(({ key, option, status }) => (
-        <span key={key} className={styles.chip} style={chipStyle(option.color)} data-status-chip={status ? "" : undefined}><span className={styles.chipText}>{option.name}</span></span>
+        <span key={key} className={styles.chip} style={chipStyle(option.color)} {...ownWords()} data-status-chip={status ? "" : undefined}><span className={styles.chipText}>{option.name}</span></span>
       ))}
     </span>;
   }

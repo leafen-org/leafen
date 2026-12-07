@@ -45,9 +45,14 @@ type frameChrome struct {
 	hover, pressed uintptr
 	tracking       bool
 	maximized      bool
-	maximizeOnShow bool
+	// onShow is the state it enters as it first shows
+	// (window_tabs_windows_show.go).
+	onShow frameShow
 	// stripKeys says the strip held the keys as the window went behind.
 	stripKeys bool
+	// altAtFront is the Alt key's state if it was held as the window came in
+	// front, else zero (appMenuByKey).
+	altAtFront uint16
 }
 
 var (
@@ -80,13 +85,6 @@ func takeTitleBar(window *application.WebviewWindow) {
 	placeFrameViews(hwnd)
 }
 
-// maximizeOnShow maximizes a frame kept maximized once it first shows.
-func maximizeOnShow(hwnd w32.HWND) {
-	if chrome := frameChromes[hwnd]; chrome != nil {
-		chrome.maximizeOnShow = true
-	}
-}
-
 // paintFrameChrome draws the frame's buttons again, as the pages' colors
 // change.
 func paintFrameChrome(window *application.WebviewWindow) {
@@ -106,8 +104,26 @@ func resizeBorder(hwnd w32.HWND) int32 {
 	return int32(w32.GetSystemMetricsForDpi(w32.SM_CYSIZEFRAME, dpi) + w32.GetSystemMetricsForDpi(w32.SM_CXPADDEDBORDER, dpi))
 }
 
+var procGetClientRect = windows.NewLazySystemDLL("user32.dll").NewProc("GetClientRect")
+
+// clientRect is a window's client area, or nil once the window is gone.
+// Wails' w32.GetClientRect panics there instead, and what comes to a closed
+// frame late — the caption line's 16ms tick after Ctrl+Shift+W, a page
+// starting, a menu or a move — took the whole app down with it (the Windows
+// VM, 2026-12-06). Every client area the app reads goes through here.
+func clientRect(hwnd w32.HWND) *w32.RECT {
+	var rect w32.RECT
+	if hwnd == 0 {
+		return nil
+	}
+	if done, _, _ := procGetClientRect.Call(uintptr(hwnd), uintptr(unsafe.Pointer(&rect))); done == 0 {
+		return nil
+	}
+	return &rect
+}
+
 func captionRect(hwnd w32.HWND) *w32.RECT {
-	client := w32.GetClientRect(hwnd)
+	client := clientRect(hwnd)
 	if client == nil {
 		return nil
 	}
@@ -234,13 +250,22 @@ func frameWindowProc(hwnd w32.HWND, message uint32, wparam uintptr, pointer unsa
 	case w32.WM_PAINT:
 		paintCaption(hwnd, chrome)
 		return 0
+	case w32.WM_ENTERMENULOOP, w32.WM_ENTERSIZEMOVE, w32.WM_EXITMENULOOP, w32.WM_EXITSIZEMOVE:
+		// No page is started ahead while one is open (inputRested).
+		windowLoop(message == w32.WM_ENTERMENULOOP || message == w32.WM_ENTERSIZEMOVE)
+		return next()
 	case w32.WM_MEASUREITEM, w32.WM_DRAWITEM:
 		// The app's menu's lines (app_menu_windows_drawn.go).
 		if drawnMenuLine(hwnd, message, pointer) {
 			return 1
 		}
 	case w32.WM_SIZE, w32.WM_DPICHANGED:
-		result := next()
+		result := uintptr(0)
+		if message == w32.WM_SIZE && wparam != w32.SIZE_MINIMIZED {
+			result = w32.CallWindowProc(chrome.previous, hwnd, message, wparam, stripSizeParam(hwnd, lparam))
+		} else {
+			result = next()
+		}
 		placeFrameViews(hwnd)
 		w32.InvalidateRect(hwnd, captionRect(hwnd), false)
 		// The strip resizes by its top edge only while not maximized.
@@ -265,7 +290,7 @@ func frameWindowProc(hwnd w32.HWND, message uint32, wparam uintptr, pointer unsa
 		if wparam&0xfff0 == w32.SC_MINIMIZE {
 			chrome.stripKeys = isStripView(hwnd, viewWithKeys(hwnd))
 		}
-		if appMenuByKey(hwnd, wparam, lparam) {
+		if appMenuByKey(chrome, hwnd, wparam, lparam) {
 			return 0
 		}
 	case w32.WM_ACTIVATE:
@@ -275,18 +300,23 @@ func frameWindowProc(hwnd w32.HWND, message uint32, wparam uintptr, pointer unsa
 		if view := viewWithKeys(hwnd); wparam&0xffff == w32.WA_INACTIVE && view != 0 {
 			chrome.stripKeys = isStripView(hwnd, view)
 		}
+		chrome.altAtFront = altHeldComingInFront(wparam)
 		result := next()
 		w32.InvalidateRect(hwnd, captionRect(hwnd), false)
 		return result
+	case w32.WM_STYLECHANGING:
+		keepVisibility(wparam, pointer)
+		return next()
 	case w32.WM_SHOWWINDOW:
-		result := next()
-		if wparam != 0 && chrome.maximizeOnShow {
-			chrome.maximizeOnShow = false
-			w32.PostMessage(hwnd, w32.WM_SYSCOMMAND, w32.SC_MAXIMIZE, 0)
+		// About to show: first off the screen till its strip has drawn, and
+		// in the state it is to enter (aboutToShow).
+		if wparam != 0 && aboutToShow(hwnd, chrome) {
+			return 0
 		}
-		return result
+		return next()
 	case w32.WM_NCDESTROY:
 		forgetCaptionTip(hwnd)
+		forgetCaptionFade(hwnd)
 		result := next()
 		delete(frameChromes, hwnd)
 		return result
@@ -309,6 +339,22 @@ func pressButton(hwnd w32.HWND, hit uintptr) {
 	w32.PostMessage(hwnd, w32.WM_SYSCOMMAND, command, 0)
 }
 
+// stripSizeParam is a frame's WM_SIZE as Wails takes it for the strip's web
+// view, which it sizes to what the message says: the strip's own size, not
+// the whole client. Given the whole client, the strip, in front of the
+// pages, covered them with its ground on each step of a resize until
+// placeFrameViews put it back along the top — the page stood blank under
+// the strip in frame after frame of an edge dragged (the Windows VM,
+// 2026-12-06). A strip grown over the window for its menu takes it all.
+func stripSizeParam(hwnd w32.HWND, lparam uintptr) uintptr {
+	if _, grown := stripRooms[hwnd]; grown {
+		return lparam
+	}
+	width := max(0, int32(lparam&0xffff)-scaled(hwnd, captionWidth))
+	height := scaled(hwnd, stripHeight())
+	return uintptr(uint32(width)&0xffff | (uint32(height)&0xffff)<<16)
+}
+
 // hostedTabs are the tabs whose pages are in the frame.
 func hostedTabs(hwnd w32.HWND) []*appTab {
 	var tabs []*appTab
@@ -325,7 +371,7 @@ func hostedTabs(hwnd w32.HWND) []*appTab {
 // strip the whole window.
 func placeFrameViews(hwnd w32.HWND) {
 	chrome := frameChromes[hwnd]
-	client := w32.GetClientRect(hwnd)
+	client := clientRect(hwnd)
 	if chrome == nil || client == nil || client.Right <= 0 || client.Bottom <= 0 {
 		return
 	}
@@ -334,7 +380,7 @@ func placeFrameViews(hwnd w32.HWND) {
 	}
 	for _, tab := range hostedTabs(hwnd) {
 		if controller := controllerOf(tab.window); controller != nil {
-			putBounds(controller, tabViewRect(hwnd))
+			putBounds(controller, tabViewPlace(hwnd, tab))
 		}
 	}
 }

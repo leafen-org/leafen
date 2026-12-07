@@ -4,6 +4,7 @@ import { rowAsShown } from "@/lib/rowPlaceKept";
 import { propertyAsShown } from "@/lib/propertyBase";
 import { withDeletedDatabaseSourcesMarked } from "@/lib/deletedDatabaseSources";
 import { withoutDeletedProperties } from "@/lib/databaseDeletedProperties";
+import { createPlacedBlocks, placeAt } from "./pendingBlocksPlaced";
 
 function upsert<Item extends { id: string }>(items: readonly Item[], item: Item): Item[] {
   const index = items.findIndex((candidate) => candidate.id === item.id);
@@ -32,13 +33,9 @@ function without<Item extends { id: string }>(items: readonly Item[], id: string
 }
 
 // A block put among its siblings here gives them new places in their order,
-// as the editor does: the places the server gave them ("p" and ten digits)
-// don't sort with one made here (2026-11-13: a line an undo put back after
-// the line above it showed first on the page opened from its copy).
-function placeAt(index: number, id: string) {
-  return `a${String(index).padStart(8, "0")}:${id}`;
-}
-
+// as the editor does (placeAt): the places the server gave them ("p" and ten
+// digits) don't sort with one made here (2026-11-13: a line an undo put back
+// after the line above it showed first on the page opened from its copy).
 function childrenOf(graph: ContentGraph, parentId: string | null) {
   return graph.blocks.filter((block) => (block.parentId ?? null) === parentId).sort(compareGraphOrder);
 }
@@ -96,23 +93,22 @@ const placedFirst = (position: string) => /^a[+-]?\d+$/.test(position) && Number
  * before its, else after the blocks there before them; none goes last. Null
  * puts it first.
  */
-function anchorByPosition(graph: ContentGraph, block: GraphBlock, placing: Placing): string | null {
+function anchorByPosition(siblings: readonly string[], block: GraphBlock, placing: Placing): string | null {
   const parentId = block.parentId ?? null;
-  const siblings = childrenOf(graph, parentId);
   if (STORED_PLACE.test(block.position)) {
     const placedHere = new Set(placing.byPosition.map(({ id }) => id));
     const read = placing.read();
     let before: { id: string; position: string } | undefined;
-    for (const { id } of siblings) {
+    for (const id of siblings) {
       const position = read.get(id);
       if (placedHere.has(id) || position === undefined) continue;
       if (position < block.position && (!before || position > before.position)) before = { id, position };
     }
     return before?.id ?? null;
   }
-  if (block.position === "") return siblings.at(-1)?.id ?? null;
+  if (block.position === "") return siblings.at(-1) ?? null;
   const first = placedFirst(block.position);
-  const here = new Set(siblings.map(({ id }) => id));
+  const here = new Set(siblings);
   const group = placing.byPosition.filter((place) => place.parentId === parentId && here.has(place.id)
     && place.position !== "" && !STORED_PLACE.test(place.position) && placedFirst(place.position) === first);
   let made: Placing["byPosition"][number] | undefined;
@@ -123,7 +119,7 @@ function anchorByPosition(graph: ContentGraph, block: GraphBlock, placing: Placi
   if (made) return made.id;
   if (first) return null;
   const placedAfter = new Set(group.map(({ id }) => id));
-  return siblings.filter(({ id }) => !placedAfter.has(id)).at(-1)?.id ?? null;
+  return siblings.filter((id) => !placedAfter.has(id)).at(-1) ?? null;
 }
 
 /**
@@ -144,7 +140,7 @@ function overlayBlock(graph: ContentGraph, block: GraphBlock, placing: Placing):
     return moveBlock({ ...graph, blocks }, written, parentId, block.afterId);
   }
   if (block.afterId !== null) return placeBlock(graph, block, block.afterId);
-  const afterId = anchorByPosition(graph, block, placing);
+  const afterId = anchorByPosition(childrenOf(graph, parentId).map(({ id }) => id), block, placing);
   placing.byPosition.push({ id: block.id, parentId, position: block.position });
   return placeBlock(graph, block, afterId);
 }
@@ -236,10 +232,29 @@ export function overlayPendingGraphOperations(
   let read: ReadonlyMap<string, string> | undefined;
   const places = () => read ??= new Map(graph.blocks.map(({ id, position }) => [id, position]));
   const each = (Array.isArray(changes[0]) ? changes : [changes]) as readonly (readonly GraphOperation[])[];
-  const overlaid = each.reduce((current, operations) => {
+  // New blocks, and blocks written where they stand, are laid on in place (pendingBlocksPlaced.ts); any other change on the graph so far.
+  const placed = createPlacedBlocks();
+  let overlaid = graph;
+  for (const operations of each) {
     const placing: Placing = { byPosition: [], read: places };
-    return operations.reduce((now, operation) => overlayOne(now, operation, placing), current);
-  }, graph);
+    for (const operation of operations) {
+      if (operation.kind === "upsertBlock") {
+        const { block } = operation, parentId = block.parentId ?? null;
+        const stored = placed.stored(overlaid, block.id);
+        if (!stored) {
+          const afterId = block.afterId !== null ? block.afterId : anchorByPosition(placed.siblingIds(overlaid, parentId), block, placing);
+          if (block.afterId === null) placing.byPosition.push({ id: block.id, parentId, position: block.position });
+          placed.placeNew(overlaid, block, afterId);
+          continue;
+        }
+        if ((stored.parentId ?? null) === parentId) {
+          placed.write(overlaid, { ...block, parentId: stored.parentId, position: stored.position });
+          continue;
+        }
+      }
+      overlaid = overlayOne(placed.settled(overlaid), operation, placing);
+    }
+  }
   // A database a kept change deletes reads in the trash, as the server will read it (deletedDatabaseSources.ts).
-  return withDeletedDatabaseSourcesMarked(graph, overlaid);
+  return withDeletedDatabaseSourcesMarked(graph, placed.settled(overlaid));
 }

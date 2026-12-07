@@ -8,6 +8,7 @@ import { X } from "@/icons/leafen";
 import { pickedFoldersOnly, serverOnThisComputer } from "../../lib/deviceFolder";
 import { followAcrossTabs, tellTabs } from "../../lib/followAcrossTabs";
 import { onWindowReturn } from "../../lib/windowReturn";
+import { onServerSettingsChanged } from "../../lib/serverSettingsEvents";
 import { afterStart } from "../../lib/startSettled";
 import { replicationFailureText, scheduledBackupFailureText } from "./scheduledBackupFailure";
 import styles from "./BackupFailureNotice.module.css";
@@ -97,11 +98,16 @@ export function useBackupNotice(session: Session, administrator: boolean, openSe
       }, { now: true });
     });
     const stopReturn = onWindowReturn(check);
+    // The replica's state moving — failing past a minute behind, or going
+    // again — reaches the administrators' screens at once (lib/serverSettingsEvents.ts),
+    // so the band knows it then (2026-12-06: it waited for its ten-minute read).
+    const stopServer = onServerSettingsChanged(check);
     window.addEventListener(SCHEDULE_SAVED_EVENT, check);
     return () => {
       controller.abort();
       stop();
       stopReturn();
+      stopServer();
       window.removeEventListener(SCHEDULE_SAVED_EVENT, check);
     };
   }, [administrator, failing, session]);

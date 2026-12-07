@@ -1,6 +1,7 @@
 package app
 
 import (
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"strconv"
@@ -57,17 +58,17 @@ func rowPageBodySubPageCopies(
 }
 
 // rowPageSubPageCopySourceBusy says whether a sub-page is being copied
-// elsewhere, which its next copy waits for (admitPageDuplicationWith).
+// elsewhere, or is a copy still being made, which its next copy waits for as
+// its admission refuses it (pageDuplicationSourceBusy).
 func rowPageSubPageCopySourceBusy(app core.App, pageID string) (bool, error) {
-	var busy int
-	err := app.DB().NewQuery(`
-		SELECT EXISTS(SELECT 1 FROM {{leafen_pages}} AS [[page]]
-			WHERE [[page]].[[id]] = {:pageId} AND ([[page]].[[duplication_source_job_id]] != ''
-				OR EXISTS(SELECT 1 FROM {{leafen_page_duplication_jobs}} AS [[copy]]
-					WHERE [[copy]].[[owner_id]] = [[page]].[[owner]] AND [[copy]].[[source_root_page_id]] = [[page]].[[id]]
-						AND [[copy]].[[phase]] NOT IN ('completed','failed'))))
-	`).Bind(dbx.Params{"pageId": pageID}).Row(&busy)
-	return busy != 0, err
+	page, err := app.FindRecordById(pagesCollection, pageID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	return pageDuplicationSourceBusy(app, page, page.GetString("owner"))
 }
 
 // beginRowPageSubPageCopy begins the next sub-page's copy into the job's

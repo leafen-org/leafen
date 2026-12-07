@@ -102,7 +102,7 @@ export function SidebarTeamspaceSectionMenu({
         {customizing ? <SlidersIcon size="small" aria-hidden="true" /> : <DotsHorizontal size="small" aria-hidden="true" />}
       </button>
       {open ? createPortal(<SidebarActionMenu button={button} label={label} rows={rows} contentWidth
-        backdropLabel={t("common:actions.close")} close={close} />, document.body) : null}
+        close={close} />, document.body) : null}
     </>
   );
 }

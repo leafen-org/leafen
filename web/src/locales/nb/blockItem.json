@@ -366,6 +366,8 @@
     "inlinePlacement": "innebygd",
     "label": "Database",
     "unavailable": "Utilgjengelig database",
+    "noAccess": "Ingen tilgang",
+    "noAccessBody": "Bare personer som kan åpne databasen denne visningen viser, kan se innholdet.",
     "duplicating": "Dupliserer ...",
     "duplicateFailed": "Kunne ikke duplisere blokkene",
     "turnFailed": "Kunne ikke gjøre om databasen",

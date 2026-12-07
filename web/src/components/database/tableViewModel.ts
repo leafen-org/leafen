@@ -4,6 +4,7 @@ import type { StatusStage } from "./propertyStatusPolicy";
 import { resizeTableColumn } from "./tableInteractionModel";
 import type { GroupPage } from "./GroupPageGlyph";
 import { orderViewProperties } from "./viewPropertyOrder";
+import { changesQueryAlone } from "./databasePersonalQuery";
 
 export type TablePropertyLike = { id: string; name: string; position: string; type: string };
 export type TableRowLike = { id: string; parentId?: string | null };
@@ -394,3 +395,8 @@ export function tableViewFiltered(config: { quickFilters?: unknown; filterGroup?
   return (Array.isArray(config.quickFilters) && config.quickFilters.length > 0) || Boolean(group?.filters?.length || group?.groups?.length);
 }
 
+
+/** Whether a table's view settings change in its filters and sorts alone, which a locked database still takes (changesQueryAlone). */
+export function tableConfigChangesQueryAlone(before: Record<string, unknown>, after: Record<string, unknown>): boolean {
+  return changesQueryAlone(before, after);
+}

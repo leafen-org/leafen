@@ -7,6 +7,7 @@ import { NativeMenuItem, useNativeMenu } from "@/lib/nativeMenu";
 import { placeAround, popoverAnchorOf, popoverBackdropStyle, popoverPlacementStyle, usePopoverPlacement } from "@/lib/popoverPlacement";
 import { DatabaseTemplateRepeatChooser, templateRepeatLabel } from "./DatabaseTemplateRepeatChooser";
 import menu from "./DatabaseMoreSettingsMenu.module.css";
+import { Backdrop } from "@/lib/overlayLayer";
 
 const MENU_WIDTH = 250;
 
@@ -57,8 +58,7 @@ function RowPageTemplateActions({ anchor, dataSourceId, template, menuRef, onRep
   const place = usePopoverPlacement(menuRef, (size, viewport) => placeAround(anchor, size, viewport, { gap: 4, align: "end" }),
     [anchor], undefined, { kind: "menu", onEscape: onClose, onOutsidePress: onClose });
   return <>
-    <button type="button" className={menu.backdrop} style={popoverBackdropStyle(place)} tabIndex={-1}
-      aria-label={t("templateRowMenu.close")} onClick={onClose} />
+    <Backdrop under="menu" className={menu.backdrop} style={popoverBackdropStyle(place)} onClick={onClose} />
     <div {...picker.menuProps} ref={menuRef} className={menu.menu} data-row-page-template-menu
       style={{ width: MENU_WIDTH, ...popoverPlacementStyle(place) }}>
       {items.map(item => <NativeMenuItem key={item.id} state={picker.state} itemKey={item.id} className={menu.item}

@@ -12,7 +12,7 @@ import { databaseSourcePlace } from "@/lib/pagePath";
 import { usePageNames } from "@/lib/pageNames";
 import { dataSourceDisplayTitle } from "../editor/databaseTitles";
 import { focusOpenedField } from "@/components/editor/openedFieldCaret";
-import { useOverlayLayer } from "@/lib/overlayLayer";
+import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import {
   placeAround, popoverPlacementStyle, popoverRectAt, popoverRectOf, usePopoverPlacement,
   type PopoverRequest, type PopoverSize, type PopoverViewport,
@@ -530,10 +530,8 @@ export function RelationPropertyCreationDialog({
   return createPortal(
     where.kind === "modal" ? (
       <div className={styles.relationCreateOverlay} style={{ zIndex }}>
-        <button
-          type="button"
+        <Backdrop
           className={styles.relationCreateBackdrop}
-          aria-label={t("propertyTypeConfig:cancelRelationCreation")}
           disabled={busy}
           onClick={onCancel}
         />

@@ -3,6 +3,8 @@ import { newId } from "@/lib/ids";
 import type { TimelineViewOperationContext, TimelineViewOperations } from "./TimelineView";
 
 type LinksWindow = { edges: DatabaseDependencyGraphEdge[] };
+/** A link drawn here (`add`), or the links between two rows taken away (`remove`: successor, predecessor). */
+export type TimelineLinkEdit = { add?: DatabaseDependencyGraphEdge; remove?: [string, string] };
 type Run = <Result>(requestKey: string, perform: (context: TimelineViewOperationContext) => Promise<Result>,
   publish?: (result: Result, context: TimelineViewOperationContext) => void, write?: boolean) => Promise<void>;
 
@@ -13,8 +15,9 @@ type Run = <Result>(requestKey: string, perform: (context: TimelineViewOperation
  * under the ID it is sent with, and goes again should the server refuse it;
  * a link taken away (its line's ✕, TimelineDependencyArrows) leaves them,
  * every link between the two rows by its ID, and comes back if refused.
+ * Each is told (`noted`) as it shows, with whether the server took it.
  */
-export function timelineDependencyEdits<Window extends LinksWindow>({ readOnly, pairs, edges, revision, setWindow, run, operations }: {
+export function timelineDependencyEdits<Window extends LinksWindow>({ readOnly, pairs, edges, revision, setWindow, run, operations, noted }: {
   readOnly: boolean;
   /** The links drawn, each [successor, predecessor]. */
   pairs: readonly (readonly [string, string])[];
@@ -23,14 +26,21 @@ export function timelineDependencyEdits<Window extends LinksWindow>({ readOnly, 
   setWindow(update: (current: Window) => Window): void;
   run: Run;
   operations: Pick<TimelineViewOperations, "createDependency" | "deleteDependency">;
+  noted?(edit: TimelineLinkEdit, settled: Promise<boolean>): void;
 }) {
+  const settling = (edit: TimelineLinkEdit) => {
+    let settle: (took: boolean) => void = () => {};
+    noted?.(edit, new Promise<boolean>((resolve) => { settle = resolve; }));
+    return (took: boolean) => settle(took);
+  };
   const between = (successor: string, predecessor: string) => (edge: DatabaseDependencyGraphEdge) =>
     edge.successorRowId === successor && edge.predecessorRowId === predecessor;
   return {
     create(successor: string, predecessor: string) {
       if (readOnly || pairs.some(([currentSuccessor, currentPredecessor]) => currentSuccessor === successor && currentPredecessor === predecessor)) return;
-      const id = newId();
-      setWindow((current) => ({ ...current, edges: [...current.edges, { id, predecessorRowId: predecessor, successorRowId: successor }] }));
+      const id = newId(), edge = { id, predecessorRowId: predecessor, successorRowId: successor };
+      setWindow((current) => ({ ...current, edges: [...current.edges, edge] }));
+      const settle = settling({ add: edge });
       // A write, so a second link drawn onto the same bar while the first is
       // still out goes too; refused or failed, it leaves whatever the timeline
       // shows by then.
@@ -39,10 +49,11 @@ export function timelineDependencyEdits<Window extends LinksWindow>({ readOnly, 
         try {
           kept = await operations.createDependency(successor, predecessor, revision, context, id);
         } finally {
+          settle(kept);
           if (!kept) setWindow((current) => ({ ...current, edges: current.edges.filter((edge) => edge.id !== id) }));
         }
         return kept;
-      }, undefined, true);
+      }, undefined, true).finally(() => settle(false));
     },
     remove(successor: string, predecessor: string) {
       const deleteDependency = operations.deleteDependency;
@@ -50,9 +61,18 @@ export function timelineDependencyEdits<Window extends LinksWindow>({ readOnly, 
       const ids = taken.flatMap((edge) => edge.id ? [edge.id] : []);
       if (readOnly || !deleteDependency || !ids.length) return;
       setWindow((current) => ({ ...current, edges: current.edges.filter((edge) => !between(successor, predecessor)(edge)) }));
-      void run(`dependency:delete:${successor}:${predecessor}`, (context) => deleteDependency(ids, revision, context), (kept) => {
+      const settle = settling({ remove: [successor, predecessor] });
+      void run(`dependency:delete:${successor}:${predecessor}`, async (context) => {
+        let kept = false;
+        try {
+          kept = await deleteDependency(ids, revision, context);
+        } finally {
+          settle(kept);
+        }
+        return kept;
+      }, (kept) => {
         if (!kept) setWindow((current) => ({ ...current, edges: [...current.edges.filter((edge) => !between(successor, predecessor)(edge)), ...taken] }));
-      });
+      }).finally(() => settle(false));
     },
   };
 }

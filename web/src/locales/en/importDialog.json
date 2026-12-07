@@ -137,6 +137,8 @@
     "filesRetry": "Send them again",
     "filesRetrying": "Sending them again…",
     "filesAllIn": "The files that hadn’t come in are in their places now.",
+    "someFailed_one": "{{failed}} of {{total}} didn’t come in.",
+    "someFailed_other": "{{failed}} of {{total}} didn’t come in.",
     "unfinished": "Importing “{{names}}” didn’t finish — {{imported}} of {{total}} imported. Choose the same files for the same place again to import the remaining {{remaining}}.",
     "unfinishedSending": "Importing “{{names}}” didn’t finish — sending stopped at {{imported}} of {{total}}, so nothing has been imported yet. Choose the same files for the same place again to send the remaining {{remaining}} and import them.",
     "endedShort": "{{imported}} of {{total}} imported. Choose the same files for the same place again to import the remaining {{remaining}}.",
@@ -447,7 +449,9 @@
     "monthFirst": "month first",
     "dayOrderHint": "A date format of Day/Month/Year or Month/Day/Year reads them in that order.",
     "numbersUnread_one": "{{count}} cell in “{{column}}” doesn’t read as a number, so it’ll be left empty.",
-    "numbersUnread_other": "{{count}} cells in “{{column}}” don’t read as numbers, so they’ll be left empty."
+    "numbersUnread_other": "{{count}} cells in “{{column}}” don’t read as numbers, so they’ll be left empty.",
+    "automationsNotRun_one": "This CSV has more than {{count}} row, so the database’s automations won’t run for the rows it adds.",
+    "automationsNotRun_other": "This CSV has more than {{count}} rows, so the database’s automations won’t run for the rows it adds."
   },
   "tabs": {
     "browse": "Discover",

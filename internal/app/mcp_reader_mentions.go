@@ -114,12 +114,7 @@ func (reader wordsReader) opens(app core.App, pageIDs []string) (map[string]bool
 	if err != nil || reader.token == nil {
 		return readable, err
 	}
-	for pageID := range readable {
-		if !mcpAuthorityReachesPageID(app, *reader.token, pageID) {
-			delete(readable, pageID)
-		}
-	}
-	return readable, nil
+	return mcpAuthorityKeepReached(app, *reader.token, readable)
 }
 
 // closes is how the mentions the reader reads stand to it: a page or

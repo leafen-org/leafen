@@ -36,7 +36,7 @@ export function SidebarTeamspaceMenu({ teamspace, canCreate, onManage, onAct, at
       <DotsThree size="small" aria-hidden="true" />
     </button>
     {open ? createPortal(<SidebarActionMenu button={button} at={at} label={t("sidebar:manageTeamspace", { name: teamspace.name })}
-      backdropLabel={t("common:actions.close")} close={close} contentWidth
+      close={close} contentWidth
       rows={teamspaceMenuRows({ t, teamspace, canCreate, onManage, onAct, close })} />, document.body) : null}
   </>;
 }

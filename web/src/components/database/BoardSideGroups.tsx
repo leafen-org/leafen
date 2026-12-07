@@ -11,6 +11,7 @@ import type { PropertyValueReadContext } from "./PropValue";
 import type { StatusStage } from "./propertyStatusPolicy";
 import styles from "./databaseSheet";
 import { GroupAddKeepsFocus } from "./ViewGroupAdd";
+import { ownWords } from "@/lib/textDirection";
 
 type SideGroup = {
   key: string; label: string; color?: string; checked?: boolean; page?: GroupPage; statusStage?: StatusStage; statusOption?: boolean; rows: readonly { id: string }[];
@@ -74,7 +75,7 @@ export function BoardSideGroups({ addGroup, pinned, onUnpin, onMoreGroups, previ
                   ) : null}
                   <GroupPageGlyph page={group.page} pixels={18} />
                   {statusGroupTitle(group, group.label)
-                    ?? (group.color ? <span className={styles.chip} style={chipStyle(group.color)}><span className={styles.chipText}>{group.label}</span></span> : <span>{group.label}</span>)}
+                    ?? (group.color ? <span className={styles.chip} style={chipStyle(group.color)}><span className={styles.chipText} {...ownWords()}>{group.label}</span></span> : <span>{group.label}</span>)}
                   {/* Its whole count, never "99+" as a column's (countCap.ts), as Notion's pinned groups (seen 2026-11-30: "A 150"). */}
                   <span className={styles.boardPinnedCount}>{group.rows.length}</span>
                 </button>

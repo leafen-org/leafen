@@ -1124,6 +1124,9 @@
   "emailMissing": "Ova adresa više nije povezana s ovim računom.",
   "emailChanged": "Vaše su se adrese e-pošte promijenile na drugom mjestu. Provjerite trenutačni popis pa pokušajte ponovno.",
   "emailAdded": "Adresa e-pošte je dodana!",
+  "emailUnverified": "Nije potvrđeno",
+  "emailProveDescription": "Unesite kod koji smo poslali na ovu adresu da potvrdite da je vaša.",
+  "emailVerified": "Adresa e-pošte je potvrđena.",
   "emailSendFailed": "Nije moguće poslati kod. Provjerite je li na poslužitelju omogućeno slanje e-pošte.",
   "emailUpdateFailed": "Nije moguće ažurirati vaše adrese e-pošte. Osvježite i pokušajte ponovno.",
   "emailSecondaryPolicy": "Dopuštene sekundarne adrese e-pošte",
@@ -2085,6 +2088,7 @@
       "placeHidden": "{{address}} (izvan Docker mreže; stvarna adresa je skrivena)",
       "placeUnknown": "nepoznate adrese",
       "effect": "Djeluje kao vi i može sve što i vi možete u Leafenu, u svim vašim radnim prostorima. Ostaje povezan do {{date}}, osim ako ga prije prekinete u Leafenovu „{{screen}}“.",
+      "effectGuest": "Radi kao vi, gost: samo na stranicama koje su podijeljene s vama, čitajući i uređujući onoliko koliko tamo smijete. Povezan je do {{date}}, osim ako ga prije prekinete u Leafenovom zaslonu „{{screen}}“.",
       "own": "Dopustite to samo ako ste sami pokrenuli ovu vezu na svom drugom računalu."
     },
     "connectorHint": "Dodajte konektor s ovom adresom u Claudeu (Prilagodba → Konektori → Dodaj → Dodaj prilagođeni konektor) ili ChatGPT-u (Dodaci → + → Dodaj prilagođeni MCP poslužitelj), a zatim se prijavite u Leafen kada to zatraži.",
@@ -3080,5 +3084,8 @@
   "auditSettingOthers_other": "{{count}} drugih postavki",
   "emailRemove": "Ukloni",
   "emailRemoved": "Adresa e-pošte je uklonjena",
-  "auditOutwardConnectionsUpdate": "Vanjske veze uključene ili isključene"
+  "auditOutwardConnectionsUpdate": "Vanjske veze uključene ili isključene",
+  "auditCommercialLicenseUpdate": "Datoteka komercijalne licence promijenjena",
+  "auditCommercialLicenseRevokedUpdate": "Promjena opoziva komercijalne licence",
+  "auditDetailRevoked": "Opozvana: {{value}}"
 }

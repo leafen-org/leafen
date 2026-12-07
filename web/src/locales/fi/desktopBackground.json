@@ -8,7 +8,7 @@
   "keepRunningHelp": "Kun suljet Leafenin viimeisen ikkunan, Leafen piilotetaan sen lopettamisen sijaan, jotta komentohaku ja jakaminen jatkuvat.",
   "openAtLogin": "Avaa kirjautuessa",
   "openAtLoginHelp": "Kun tämä tietokone jakaa työtilaansa muille laitteille, Leafen avautuu kirjautuessasi.",
-  "openAtLoginApproval": "Salli Leafen kohdassa Järjestelmäasetukset → Yleiset → Kirjautumiskohteet.",
+  "openAtLoginApproval": "Salli Leafen kohdassa Järjestelmäasetukset → Yleiset → Kirjautumiskohteet ja laajennukset.",
   "openAtLoginApprovalWindows": "Ota Leafen käyttöön kohdassa Windows-asetukset → Sovellukset → Käynnistys.",
   "keepAwake": "Pidä tietokone hereillä jakamisen aikana",
   "keepAwakeHelp": "Tietokone ei nukahda, kun se jakaa työtilaansa muille laitteille. Näyttö kuitenkin sammuu.",

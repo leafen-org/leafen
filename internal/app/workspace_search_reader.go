@@ -2,7 +2,6 @@ package app
 
 import (
 	"encoding/json"
-	"slices"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -148,26 +147,6 @@ func (reading *workspaceSearchReading) keep(app core.App, candidates []workspace
 		kept = append(kept, candidate)
 	}
 	return kept, nil
-}
-
-// keepRows is keep for results already made, which an agent's narrowed
-// token reads after its person, and shows what it keeps as read.
-func (reading *workspaceSearchReading) keepRows(app core.App, rows []storedWorkspaceSearchResult) ([]storedWorkspaceSearchResult, error) {
-	candidates := make([]workspaceSearchCandidate, 0, len(rows))
-	for _, row := range rows {
-		candidates = append(candidates, workspaceSearchCandidate{PageID: row.PageID, Score: row.Score})
-	}
-	kept, err := reading.keep(app, candidates, len(candidates))
-	if err != nil {
-		return nil, err
-	}
-	keeps := make(map[string]bool, len(kept))
-	for _, candidate := range kept {
-		keeps[candidate.PageID] = true
-	}
-	rows = slices.DeleteFunc(rows, func(row storedWorkspaceSearchResult) bool { return !keeps[row.PageID] })
-	reading.show(app, rows)
-	return rows, nil
 }
 
 // answers is whether a page read again still answers the keywords as it

@@ -77,8 +77,11 @@
   },
   "update": {
     "noConnection": "Yeniləmə serverinə çatmaq mümkün olmadı. İnternet bağlantısını yoxlayın və bir az sonra yenidən cəhd edin.",
+    "checkFailed": "Yeni versiyanı yoxlaya bilmədik. Yeniləmə serveri bu tətbiqin istifadə edə biləcəyi cavab göndərmədi. Bir az sonra yenidən cəhd edin.",
     "latest": "Leafen-in bu nüsxəsi ən yeni versiyadır.",
     "downloading": "Daha yeni Leafen arxa planda yüklənir. Hazır olduqda, tətbiq menyusu onunla yenidən başlatmağı təklif edir.",
+    "moveToApplications": "Disk obrazından və ya yüklədiyi yerdən açılan Leafen özünü yeniləyə bilməz. Onu Proqramlar qovluğuna köçürün və yenidən açın.",
+    "folderLocked": "Bu istifadəçi Leafen-in yerləşdiyi qovluğu dəyişə bilmir, ona görə tətbiq özünü yeniləyə bilmir. Yeni versiyanı endirin və Proqramlar qovluğundakı Leafen-i onunla əvəz edin.",
     "available": "Leafen-in yeni versiyası mövcuddur. Onu Microsoft Store-dan yeniləyin və ya yeni zip faylını yükləyin.",
     "openDownloadPage": "Yükləmə səhifəsi açılsın?"
   },
@@ -96,6 +99,7 @@
   },
   "tabs": {
     "newTab": "Yeni tab",
+    "newTabTip": "Yeni tab",
     "back": "Geri",
     "forward": "İrəli",
     "openSidebar": "Yan paneli aç",

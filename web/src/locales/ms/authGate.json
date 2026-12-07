@@ -3,6 +3,7 @@
   "pageWallTitle": "Anda hampir selesai!",
   "pageWall": "Log masuk untuk melihat halaman ini dalam <name>{{workspace}}</name>",
   "pageWallShareHint": "Jika seseorang berkongsi halaman ini di web, minta pautan yang mereka peroleh daripada “Salin pautan” dalam tetingkap kongsi.",
+  "pageWallInviteHint": "Pautan jemputan tetamu hanya berfungsi apabila dibuka sepenuhnya, termasuk bahagiannya yang bermula daripada “#invitation=” hingga akhir.",
   "providerNotReady": "Penyedia log masuk sosial itu belum bersedia",
   "signupRestricted": "Pendaftaran di pelayan ini ditutup oleh dasar pentadbir. Untuk mendapatkan jemputan, tanya pentadbir atau orang yang memberitahu anda tentang pelayan ini.",
   "signupClosedWhoMay": "Pendaftaran di pelayan ini ditutup: hanya alamat yang dijemput atau alamat syarikat yang dibenarkan boleh mencipta akaun. Untuk mendapatkan jemputan, tanya pentadbir.",
@@ -26,7 +27,8 @@
   "nameInvitationExpired": "Jemputan ini telah melepasi tempoh 7 hari. Minta jemputan baharu daripada orang yang menjemput anda.",
   "nameInvitationUnknown": "Jemputan ini tidak dapat ditemui. Semak sama ada keseluruhan pautan telah disalin, atau minta jemputan baharu daripada orang yang menjemput anda.",
   "inviteLinkOff": "Pautan jemputan ini telah dimatikan. Minta pautan baharu daripada orang yang menghantarnya.",
-  "inviteLinkUnknown": "Pautan jemputan ini tidak dapat ditemui. Ia mungkin telah diganti dengan pautan baharu: minta pautan semasa daripada orang yang menghantarnya.",
+  "inviteLinkUnknown": "Pautan jemputan ini tidak dapat ditemui. Semak sama ada keseluruhan pautan telah disalin. Ia mungkin juga telah diganti dengan pautan baharu: minta pautan semasa daripada orang yang menghantarnya.",
+  "inviteLinkCut": "Alamat ini ialah pautan jemputan tanpa bahagian selepas “#”. Pautan jemputan hanya berfungsi apabila dibuka sepenuhnya: buka keseluruhan pautan yang anda terima, atau minta orang yang menghantarnya menghantar semula.",
   "invitationWorkspaceDeleted": "Ruang kerja jemputan ini telah dipadamkan.",
   "invitationMemberAddsStopped": "Pelayan ini tidak membenarkan ruang kerja menambah ahli buat masa ini, jadi jemputan ini tidak boleh digunakan. Tanya pentadbir pelayan.",
   "sessionEnded": "Log masuk anda telah tamat tempoh atau ditamatkan. Log masuk semula untuk kembali ke tempat anda berada.",
@@ -142,7 +144,7 @@
     "agentIntro": "<client>{{client}}</client> meminta untuk menyambung ke Leafen sebagai anda",
     "access": "Dalam ruang kerja yang dipilih, ia boleh melakukan semua yang anda boleh lakukan, sebagai anda: membaca, mengedit dan, jika anda pentadbir, mengurus. Ruang kerja yang tidak dipilih kekal tersembunyi.",
     "agentAccess": "Ia berfungsi sebagai anda, dengan segala yang boleh anda lakukan dalam Leafen, dalam semua ruang kerja anda — baca, sunting dan, jika anda pentadbir, urus — nama anda tertera pada perkara yang diubahnya. Anda boleh memutuskan sambungannya pada bila-bila masa dalam tetapan Leafen.",
-    "agentAccessGuest": "Ia berfungsi sebagai anda, seorang tetamu di sini: hanya pada halaman yang dikongsi dengan anda, membaca dan menyunting setakat yang anda dibenarkan, dengan nama anda pada perkara yang diubahnya. Untuk memutuskan sambungannya, minta ia berbuat demikian.",
+    "agentAccessGuest": "Ia berfungsi sebagai anda, seorang tetamu di sini: hanya pada halaman yang dikongsi dengan anda, membaca dan menyunting setakat yang anda dibenarkan, dengan nama anda pada perkara yang diubahnya. Anda boleh memutuskan sambungannya pada bila-bila masa dalam tetapan Leafen.",
     "agentRefusedGuest": "Anda ialah tetamu di sini, dan organisasi yang berkongsi halaman dengan anda telah mematikan ejen tetamu, jadi ejen anda tidak boleh menyambung. Pentadbir di sana boleh menghidupkannya semula.",
     "workspacesLegend": "Ruang kerja untuk disambungkan",
     "moreWorkspaces": "Papar ruang kerja lain",
@@ -403,6 +405,8 @@
   "setupRestorePlaceUnreadable": "Tidak dapat membaca lokasi itu. Semak alamat atau laluannya dan butiran log masuknya.",
   "setupRestorePlaceInvalid": "Nyatakan lokasi sandaran. Folder menggunakan laluan penuhnya.",
   "setupRestoreUnavailable": "Sandaran itu tidak boleh dibuka atau kandungannya tidak sepadan dengan senarainya.",
+  "setupRestorePrimarySending": "Pelayan lama yang menulis replika ini masih menghantar perubahan kepadanya, jadi replika ini tidak diambil alih. Setelah diambil alih, pelayan itu tidak akan menyimpan perubahan lagi. Hentikannya dahulu dan cuba lagi, atau pilih “Tetap ambil alih”.",
+  "setupRestoreTakeOverAnyway": "Tetap ambil alih",
   "setupRestoreEarlierLeafen": "Sandaran itu daripada Leafen terdahulu, yang tidak dibuka oleh versi ini. Mulakan dari awal di sini, kemudian pindahkan ruang kerjanya satu demi satu: buat ruang kerja baharu di sini dan mulakannya dengan “Pindah dari pelayan lain”, kemudian tampal kodnya dalam tetapan ruang kerja Leafen terdahulu, di bawah Pindahkan ruang kerja ini.",
   "setupRestoreNewerLeafen": "Sandaran itu daripada Leafen yang lebih baharu daripada versi ini. Pasang versi itu atau versi yang lebih baharu, kemudian pulihkannya.",
   "setupRestoreAgentOpen": "Serahkan kepada ejen",
@@ -492,5 +496,15 @@
   "twoStepConfirmCta": "Sahkan dan teruskan",
   "twoStepRecoveryTitle": "Simpan kod pemulihan ini",
   "twoStepRecoveryBody": "Jika aplikasi pengesah hilang, setiap kod di sini membolehkan log masuk sekali dan menggantikan kod aplikasi. Simpan di tempat lain, bukan pada peranti ini.",
-  "twoStepContinue": "Teruskan"
+  "twoStepContinue": "Teruskan",
+  "providerChoice": {
+    "title": "Ada akaun dengan alamat ini",
+    "body": "Satu akaun pada pelayan ini mempunyai {{email}}, tetapi alamat itu belum disahkan sebagai miliknya.",
+    "account": "Log masuk ke akaun itu",
+    "accountHelp": "Jika itu akaun anda, log masuk ke akaun itu sekali menggunakan kod, kata laluan atau passkey akaun itu. Cara yang baru anda gunakan akan dipautkan kepadanya, dan peranti lain akaun itu kekal log masuk.",
+    "newAccount": "Buat akaun baharu",
+    "newAccountHelp": "Akaun yang satu lagi kekal seperti sedia ada; hanya alamat ini dipindahkan ke akaun baharu.",
+    "signInNotice": "Log masuk ke akaun dengan {{email}}. Selepas anda berbuat demikian, cara yang baru anda gunakan akan dipautkan kepadanya.",
+    "otherAccount": "Itu akaun yang berbeza. Log masuk ke akaun dengan {{email}}, atau buat akaun baharu."
+  }
 }

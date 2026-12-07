@@ -18,6 +18,8 @@
     "storeSecurity": "Leafen {{version}} xavfsizlik yangilanishi chiqdi. U {{store}}ga yetib borgach, do‘kon bu ilovani yangilaydi.",
     "openStore": "{{store}}ni ochish",
     "rolledBack": "Leafen {{version}} ishga tushmadi, shuning uchun ilova oldingi versiyaga va yangilanishdan oldingi ma’lumotlarga qaytarildi.",
+    "moveToApplications": "Leafen {{version}} versiyasi chiqdi. Disk tasviridan yoki yuklab olingan joyidan ochilgan Leafen o‘zini yangilay olmaydi: uni Ilovalar jildiga ko‘chirib, qayta oching.",
+    "folderLocked": "Leafen {{version}} versiyasi chiqdi. Bu foydalanuvchi Leafen joylashgan jildni o‘zgartira olmaydi, shuning uchun yangi versiyani yuklab olib, uni almashtiring.",
     "dismiss": "Yopish"
   },
   "serverKeyChanged": {
@@ -103,6 +105,8 @@
     "damagedBody": "Uning ma’lumotlar bazasi ochilmaydi.",
     "diskFullTitle": "Disk to‘la",
     "diskFullBody": "Leafen ma’lumotlari joylashgan diskda bo‘sh joy kerak. Joy bo‘shating va qayta urinib ko‘ring.",
+    "newerTitle": "Ma’lumotni yangiroq Leafen yangilagan",
+    "newerBody": "Leafenning bu versiyasi uni ocha olmaydi, shuning uchun ma’lumot o‘z holicha qoldi. Yangiroq Leafenni qayta oching yoki Leafenni eng so‘nggi versiyaga yangilang.",
     "failedTitle": "Leafen ishga tusha olmadi",
     "failedBody": "Qayta urinib ko‘ring. Agar bu takrorlansa, logni saqlang va uni Leafen bo‘yicha sizga yordam beradigan kishiga yuboring.",
     "backup": "Oxirgi zaxira nusxa {{when}} yaratilgan. Uni tiklash joriy ma’lumotlarni keyingi zaxira nusxagacha, ko‘pi bilan 7 kun, chetga olib qo‘yadi; shu sababli tiklashni bekor qilish mumkin.",

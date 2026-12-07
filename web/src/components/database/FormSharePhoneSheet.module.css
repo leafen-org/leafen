@@ -1,0 +1,28 @@
+/* "양식 공유" on a phone (FormSharePhoneSheet), as Notion's (seen 2026-12-05 on a Galaxy A90 at 411): a row's choice
+   in grey cut short at its end where it runs long, the row's name giving way to it ("작성 …  링크가 있는 …의 모든
+   사용자 ›"); the link and "폼 링크 복사하기" a 44 line across the sheet under the group; a choice's tag 6 after its name. */
+.value {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Drawn over the window's own link line (FormView.module.css shareLink), so said of its element. */
+div.link {
+  height: 44px;
+  margin: 0;
+}
+
+div.link > input { font-size: 16px; }
+
+div.link > button {
+  background: var(--bg-elevated);
+  font-size: 15px;
+}
+
+.tag { margin-inline-start: 6px; }
+
+/* Who can fill it names its choice whole, its own name cut short before it (Notion's "작성 …"). */
+:global([data-form-share-sheet] [data-form-share-row="audience"]) > span:has(> .value) { max-width: none; }

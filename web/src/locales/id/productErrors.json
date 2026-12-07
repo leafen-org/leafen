@@ -651,6 +651,20 @@
         "uncertainEffect": "Leafen tidak dapat mengonfirmasi apakah perubahan telah disimpan.",
         "stateCheckAction": "Muat ulang pengaturan untuk melihat apakah koneksi eksternal aktif sebelum mengubahnya lagi."
       }
+    },
+    "administratorCommercialLicense": {
+      "read": {
+        "operation": "Muat lisensi komersial",
+        "deniedEffect": "Lisensi komersial tidak dimuat; tidak ada yang diubah.",
+        "uncertainEffect": "Leafen tidak dapat memastikan file lisensi mana yang ada di server ini.",
+        "stateCheckAction": "Muat ulang lisensi sebelum mengubahnya."
+      },
+      "save": {
+        "operation": "Tambahkan, ganti, hapus, atau periksa file lisensi",
+        "deniedEffect": "File lisensi tetap seperti semula.",
+        "uncertainEffect": "Leafen tidak dapat memastikan apakah perubahan sudah disimpan.",
+        "stateCheckAction": "Muat ulang lisensi untuk melihat file yang berlaku sebelum mencoba lagi."
+      }
     }
   },
   "correctable": {

@@ -20,6 +20,8 @@ import { fieldFocusOnOpen } from "@/lib/screenKind";
 import { AgentSignInStep } from "./AgentSignInStep";
 import { NoDeviceHelp } from "./NoDeviceHelp";
 import { SignInWays } from "./SignInWays";
+import { ProviderChoiceWaiting } from "./ProviderChoiceScreen";
+import type { AuthGateStep } from "./authGateStep";
 import { ResetWithoutMail } from "./ResetWithoutMail";
 import { FirstRunLanguageStep } from "./LanguageStep";
 import { languageChosenAhead } from "@/lib/firstRunLanguage";
@@ -33,27 +35,7 @@ import { joinSentences, sentenceGap } from "@/lib/sentenceGap";
 
 export type { InvitationDetails } from "./invitationLead";
 
-export type AuthGateStep =
-  | "setup"
-  // The ways to sign in: a signed-in device's code first, an agent's
-  // approval right under it, then email and passkey (SignInWays.tsx).
-  | "signin"
-  // A code for the person's agent to approve, this browser signing in (AgentSignInStep.tsx).
-  | "agent"
-  // The email and password of a backup sign-in (2026-10-20).
-  | "email"
-  | "signup"
-  | "mfa"
-  | "verification-sent"
-  | "password-reset-request"
-  | "password-reset"
-  | "auth-action-result"
-  // A code another signed-in device shows, to join it (account_device_codes.go).
-  | "device-code"
-  // An invitation opened: a name, and in (auth_invitation_join.go).
-  | "invitation"
-  // A work email that finds its company's sign-in (CompanySignIn.tsx).
-  | "company";
+export type { AuthGateStep } from "./authGateStep";
 
 export type AuthGateScreenProps = {
   step: AuthGateStep;
@@ -77,11 +59,9 @@ export type AuthGateScreenProps = {
   sessionCapacityOffered: boolean;
   emailRecoveryAvailable: boolean;
   providers: AuthProviderOption[];
-  /** Sign-up is open here, so the small "계정 만들기" is offered. */
   /** An organization here signs in with SAML: "회사 계정으로 로그인" is offered. */
   companySignIn: boolean;
   company: { email: string; setEmail(value: string): void; submit: FormEventHandler<HTMLFormElement>; reason: string; setReason(value: string): void };
-  /** The packaged app's way back to its own profile from another server's sign-in. */
   /** Adding an account: its window's title in place of the brand. */
   inWindow?: boolean;
   onLeaveServer?: () => void;
@@ -137,6 +117,7 @@ export type AuthGateScreenProps = {
   submitPasswordReset: FormEventHandler<HTMLFormElement>;
   replaceOldestSessionAndSignIn(): void;
   startOAuth(provider: string): void;
+  providerChoiceWaiting: string; // the address whose account a provider's choice waits on a sign-in to (ProviderChoiceWaiting)
   passkeyAvailable: boolean;
   passkeyRunning: boolean;
   passkeyReason: string;
@@ -218,6 +199,7 @@ export function AuthGateScreen(props: AuthGateScreenProps) {
         ) : waitingIn ? <PageWallHead workspace={waitingIn} line={step === "invitation" ? t("authGate:invitationTitle") : !lined ? null : step === "signup" ? t("authGate:createAccount") : "workspace"} /> : (
           <AuthBrand line={lined ? (step === "signup" ? t("authGate:createAccount") : t("authGate:tagline")) : null} />
         )}
+        <ProviderChoiceWaiting step={step} email={props.providerChoiceWaiting} />
 
         {step === "setup" && restoring ? (
           <SetupRestore setupCode={props.setupCode} setupCodeNeeded={props.setupCodeNeeded} setSetupCode={props.setSetupCode}

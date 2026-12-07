@@ -72,6 +72,10 @@ export function SetupRestore({ setupCode, setupCodeNeeded, setSetupCode, onBack 
   // A restore being put together: how far it has got, and why one stopped in the place's own words.
   const [restoreProgress, setRestoreProgress] = useState<AdministratorBackupProgress | null>(null);
   const [failureReason, setFailureReason] = useState<AuthText>("");
+  // A replica whose old server still sends to it was not taken over: the
+  // restore pressed again, with the refusal still said, takes it over all the same.
+  const [sendingSeen, setSendingSeen] = useState(false);
+  const anyway = sendingSeen && Boolean(error) && choice === "replica";
   const containerFolder = useSeenSetupStatus()?.containerFolder ?? "";
   const codeGiven = useSetupStart().codeGiven;
   const field = (name: string) => fields[name] ?? "";
@@ -136,7 +140,9 @@ export function SetupRestore({ setupCode, setupCodeNeeded, setSetupCode, onBack 
   });
 
   function failed(cause: unknown, operation: Parameters<typeof productErrorLine>[1]): AuthLine {
+    setSendingSeen(cause instanceof LeafenApiError && cause.code === administratorErrorCodes.replicaPrimarySending);
     if (cause instanceof LeafenApiError) {
+      if (cause.code === administratorErrorCodes.replicaPrimarySending) return authWords("authGate:setupRestorePrimarySending");
       // A code missing is asked for; a wrong one says so (productErrorLine). Either opens its field.
       if (cause.code === administratorErrorCodes.setupCodeRequired || cause.code === administratorErrorCodes.setupCodeInvalid) {
         setCodeAsked(true);
@@ -183,7 +189,7 @@ export function SetupRestore({ setupCode, setupCodeNeeded, setSetupCode, onBack 
     setError("");
     setFailureReason("");
     try {
-      const result = await api.setupRestore({ ...input(), choice });
+      const result = await api.setupRestore({ ...input(), choice, ...(anyway ? { takeOver: true } : {}) });
       keepSetupRestoreSignIn(result.signIn);
       // Still being put together, it is followed here with its progress
       // (2026-11-22: a large backup was cut off at the 30-second answer limit).
@@ -353,7 +359,7 @@ export function SetupRestore({ setupCode, setupCodeNeeded, setSetupCode, onBack 
       {restoreProgress ? <BackupProgressLine progress={restoreProgress} /> : null}
       {place && choice ? (
         <button className={styles.primary} type="button" disabled={busy} onClick={() => void restore()} data-setup-restore-confirm>
-          {busy ? t("setupRestoreWorking") : t("setupRestoreConfirm")}
+          {busy ? t("setupRestoreWorking") : anyway ? t("setupRestoreTakeOverAnyway") : t("setupRestoreConfirm")}
         </button>
       ) : null}
       {/* One main button at a time: once a backup is chosen it is "복원", and looking

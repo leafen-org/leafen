@@ -18,6 +18,8 @@
     "storeSecurity": "Leafen {{version}} 安全性更新已發布。等它上架到 {{store}} 後，商店就會更新此應用程式。",
     "openStore": "打開{{store}}",
     "rolledBack": "Leafen {{version}} 無法啟動，因此應用程式已還原至先前的版本，以及更新前的資料。",
+    "moveToApplications": "Leafen {{version}} 版已推出。從磁碟映像檔或下載位置直接開啟的 Leafen 無法自行更新：請將它移到「應用程式」資料夾，然後重新開啟。",
+    "folderLocked": "Leafen {{version}} 版已推出。此使用者無法變更 Leafen 所在的資料夾，請下載新版本並加以替換。",
     "dismiss": "關閉"
   },
   "serverKeyChanged": {
@@ -103,6 +105,8 @@
     "damagedBody": "其資料庫無法開啟。",
     "diskFullTitle": "磁碟已滿",
     "diskFullBody": "Leafen 需要其資料所在磁碟上的可用空間。請釋放一些空間，然後重新嘗試。",
+    "newerTitle": "較新版本的 Leafen 已更新此資料",
+    "newerBody": "此版本的 Leafen 無法將其開啟，資料已維持原狀。請重新開啟較新版本的 Leafen，或將 Leafen 更新至最新版本。",
     "failedTitle": "Leafen 無法啟動",
     "failedBody": "請重新嘗試。如果持續發生，請儲存日誌並傳送給協助你使用 Leafen 的人。",
     "backup": "上次備份建立於 {{when}}。還原時會將目前的資料另外保留至下次備份，最多 7 天，因此可以復原。",

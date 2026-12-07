@@ -21,6 +21,7 @@ import formStyles from "./FormView.module.css";
 import styles from "./FormQuestionCard.module.css";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
 import { focusOpenedField } from "@/components/editor/openedFieldCaret";
+import { ownWords } from "@/lib/textDirection";
 
 /**
  * A question of the form as Notion's builder shows it (seen 2026-10-04,
@@ -63,8 +64,8 @@ export function FormQuestionCard({
   question, property, index, count, canDuplicate, focusTitle = false, editing, graphProperty, onChange, onOptionsChange, onRename, onMove, onDuplicate, onRemove,
   onAddCondition, onLeaveGroup, onChangeType, titleFree = false, menuOpenAtStart = false,
 }: {
-  /** Renames the question's property, which a question kept in step with it does as its title is typed; false when another property has the name. */
-  onRename?: (name: string) => boolean;
+  /** Renames the question's property, which a question kept in step with it does as its title is typed; the name it took, told apart from another property's. */
+  onRename?: (name: string) => string | undefined;
   question: FormViewQuestion;
   property: DbProperty;
   index: number;
@@ -134,6 +135,8 @@ export function FormQuestionCard({
     [menuOpen, mostOpen], undefined, { kind: "picker", restoreFocus: false, onEscape: () => setMostOpen(false), onOutsidePress: () => setMostOpen(false), inside: () => [mostRow.current] });
   // What is being typed shows as typed, before its property's new name comes back.
   const [typing, setTyping] = useState<string | null>(null);
+  // Whether the question kept its own name when this typing began (an API form's "Title", an import's).
+  const ownAtStart = useRef(false);
   const label = typing ?? formQuestionLabel(question, property);
   const typeName = property.type === "select" || property.type === "multi_select" ? t("formView:newQuestionTypes.choice")
     : property.type === "title" ? t("formView:titleKind") : property.type === "relation" ? t("formView:relationKind")
@@ -173,15 +176,20 @@ export function FormQuestionCard({
         }}>
           {/* A long name runs on to more lines inside the card, as Notion's (seen 2026-12-02 twice at 1440), staying
               one line of text, as the form's title does: no Enter, a pasted line break a space. */}
-          <textarea ref={title} rows={1} className={styles.questionTitle} value={label} aria-label={t("formView:label")}
+          <textarea ref={title} rows={1} className={styles.questionTitle} value={label} aria-label={t("formView:label")} {...ownWords()}
             onBlur={() => setTyping(null)} onKeyDown={(event) => { if (fieldEnter(event)) event.preventDefault(); }}
             onChange={(event) => {
               const typed = event.target.value.replace(/[\r\n]+/gu, " ");
+              if (typing === null) ownAtStart.current = question.ownLabel === true;
               setTyping(typed);
-              // In step with its property, as a new question starts: the property takes the title too, as
-              // Notion's (seen 2026-11-07); a title cleared, another property's name or no way to rename goes its own way.
-              if (question.syncWithPropertyName && onRename && typed.trim() && onRename(typed)) onChange({ label: typed });
-              else onChange({ label: typed, syncWithPropertyName: false });
+              // In step with its property, as a new question starts: the property takes every title typed, as
+              // Notion's (seen 2026-11-07; 2026-12-05 typed through and onto another property's name, and emptied
+              // and typed again, its sync still on). Another property's name is told apart ("Third (1)",
+              // formQuestionRenamed), the question keeping the title typed, as Notion's; an emptied title leaves the
+              // property's name until the next letter. Only a property it cannot rename lets the question go its own way.
+              if (!question.syncWithPropertyName || !onRename) return onChange({ label: typed, syncWithPropertyName: false });
+              const named = typed.trim() ? onRename(typed) : undefined;
+              onChange({ label: typed, ownLabel: ownAtStart.current || (named !== undefined && named.trim() !== typed.trim()) || undefined });
             }} />
           {question.required ? <span className={styles.questionRequired} aria-label={t("formView:answerRequired")}>*</span> : null}
         </span>
@@ -191,7 +199,7 @@ export function FormQuestionCard({
         </button>
       </div>
       {describes ? (
-        <textarea className={styles.questionDescription} rows={1} value={question.description}
+        <textarea className={styles.questionDescription} rows={1} value={question.description} {...ownWords()}
           placeholder={t("formView:addDescription")} aria-label={t("formView:questionDescription")}
           onChange={(event) => onChange({ description: event.target.value })} />
       ) : null}
@@ -223,7 +231,7 @@ export function FormQuestionCard({
         // "체크박스 라벨(선택 사항)", as Notion's builder (seen 2026-11-17: an 18px box 10px in, the words 12px after).
         <div className={styles.questionAnswer} data-kind="checkbox">
           <span className={styles.questionCheckbox} aria-hidden="true" />
-          <textarea className={styles.questionCheckboxLabel} rows={1} value={question.checkboxLabel ?? ""}
+          <textarea className={styles.questionCheckboxLabel} rows={1} value={question.checkboxLabel ?? ""} {...ownWords()}
             placeholder={t("formView:checkboxLabelPlaceholder")} aria-label={t("formView:checkboxLabel")}
             onChange={(event) => onChange({ checkboxLabel: event.target.value })} />
         </div>

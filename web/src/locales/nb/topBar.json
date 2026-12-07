@@ -1,6 +1,7 @@
 {
   "canComment": "Kan kommentere",
   "canEdit": "Kan redigere",
+  "canEditContent": "Kan redigere innhold",
   "canView": "Kan vise",
   "closePageMenu": "Lukk sidemenyen",
   "closeSidebar": "Lukk sidestolpe",
@@ -20,6 +21,9 @@
   "hiddenBreadcrumbPages": "Skjulte brødsmulesider",
   "crumbMenuRest_one": "{{count}} til",
   "crumbMenuRest_other": "{{count}} til",
+  "crumbMenuViews": "Visninger",
+  "crumbMenuDatabasePages": "Andre sider i {{name}}",
+  "crumbMenuMorePages": "Flere sider",
   "verified": "Bekreftet",
   "availableOffline": "Tilgjengelig mens du er frakoblet",
   "updatesAndAnalytics": "Oppdateringer og analyser",
@@ -134,6 +138,7 @@
   "emailNoLink": "E-posten har ingen lenke",
   "fullAccessDescription": "Rediger, foreslå, kommenter og del",
   "canEditDescription": "Rediger, foreslå og kommenter",
+  "canEditContentDescription": "Endre rader og verdiene deres, ikke visninger eller egenskaper",
   "canCommentDescription": "Foreslå og kommenter",
   "youMark": "(du)",
   "generalAccess": "Generell tilgang",
@@ -357,6 +362,7 @@
     "listHead": "Du kan gi lesetilgang til",
     "allow": "Gi lesetilgang",
     "ok": "OK",
+    "allowed": "Alle du har invitert kan nå lese de koblede elementene.",
     "refused": "Kunne ikke åpne enkelte elementer for dem."
   },
   "shareOffline": {

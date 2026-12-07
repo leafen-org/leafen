@@ -1,5 +1,7 @@
 package app
 
+import "strings"
+
 // Where an operation's revision is read, for an operation whose revision no
 // read at its own address gives (2026-12-02, the week's human simulation:
 // agents sent a teamspace list's snapshotRevision to set_defaults, guessed an
@@ -91,6 +93,10 @@ func init() {
 		"PUT /pages/{pageId}/properties/{propertyId}/files/{fileId}/file":                fileVersion,
 	} {
 		shape := nativeOperationShape(id)
+		// A refusal for the revision missing says where it is read (api_error_missing_reads.go).
+		if field, _, found := strings.Cut(note, " is "); found && !strings.Contains(field, " ") {
+			nativeOperationInputRead(id, field, note)
+		}
 		if held := nativeOperationNotes[shape]; held != "" {
 			note = held + " " + note
 		}

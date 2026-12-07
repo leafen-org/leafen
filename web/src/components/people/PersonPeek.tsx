@@ -5,7 +5,7 @@ import sheet from "@/components/database/databaseSheet";
 import { sidePeekPressBeside } from "@/components/database/rowOpenPress";
 import { storedRowPeekWidth } from "@/components/database/sidePeekWidth";
 import { DoubleChevronRight, OpenAsPage } from "@/icons/leafen";
-import { useOverlayLayer } from "@/lib/overlayLayer";
+import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { personProfileHref } from "@/lib/peopleProfiles";
 import { pushRoute } from "@/lib/router";
 import { useSideRowPeekPlace } from "@/lib/sideRowPeekLayout";
@@ -46,8 +46,7 @@ export function PersonPeek({ session, workspace, userId, mode = "center", onClos
   const motion = entered ? "open" : "opening";
   return createPortal(
     <>
-      {side ? null : <button type="button" className={sheet.rowPeekBackdrop} data-mode="center" data-motion-state={motion}
-        tabIndex={-1} aria-label={t("pagePeek:close")} onClick={onClose} />}
+      {side ? null : <Backdrop className={sheet.rowPeekBackdrop} data-mode="center" data-motion-state={motion} onClick={onClose} />}
       <aside ref={panelRef} className={sheet.rowPeek} data-mode={mode} data-motion-state={motion} data-person-peek={userId}
         style={side ? { "--row-peek-width": `${width}px` } as CSSProperties : undefined}
         role="dialog" aria-modal={side ? undefined : true} tabIndex={-1} aria-label={t("pagePeek:close")}>

@@ -3,6 +3,7 @@
   "pageWallTitle": "Sắp xong rồi!",
   "pageWall": "Đăng nhập để xem trang này trong <name>{{workspace}}</name>",
   "pageWallShareHint": "Nếu ai đó đã chia sẻ trang này trên web, hãy hỏi họ liên kết mà họ nhận được từ “Sao chép liên kết” trong cửa sổ chia sẻ.",
+  "pageWallInviteHint": "Liên kết mời khách chỉ mở được khi còn nguyên vẹn, gồm cả phần từ “#invitation=” trở đi.",
   "providerNotReady": "Nhà cung cấp đăng nhập mạng xã hội đó chưa sẵn sàng.",
   "signupRestricted": "Máy chủ này đã đóng đăng ký theo chính sách của quản trị viên. Để nhận lời mời, hãy hỏi quản trị viên hoặc người đã giới thiệu máy chủ này cho bạn.",
   "signupClosedWhoMay": "Máy chủ này đã đóng đăng ký: chỉ địa chỉ được mời hoặc địa chỉ công ty được cho phép mới có thể tạo tài khoản. Để nhận lời mời, hãy hỏi quản trị viên.",
@@ -26,7 +27,8 @@
   "nameInvitationExpired": "Lời mời này đã quá 7 ngày. Hãy yêu cầu người đã mời bạn gửi lời mời mới.",
   "nameInvitationUnknown": "Không tìm thấy lời mời này. Hãy kiểm tra xem đã sao chép đủ toàn bộ liên kết chưa, hoặc yêu cầu người đã mời bạn gửi lời mời mới.",
   "inviteLinkOff": "Liên kết mời này đã bị tắt. Hãy yêu cầu người đã gửi liên kết cung cấp liên kết mới.",
-  "inviteLinkUnknown": "Không tìm thấy liên kết mời này. Có thể liên kết đã được thay bằng liên kết mới: hãy yêu cầu người đã gửi cung cấp liên kết hiện tại.",
+  "inviteLinkUnknown": "Không tìm thấy liên kết mời này. Hãy kiểm tra xem đã sao chép đủ cả liên kết chưa. Liên kết cũng có thể đã được thay bằng liên kết mới: hãy hỏi người gửi liên kết hiện tại.",
+  "inviteLinkCut": "Địa chỉ này là một liên kết mời nhưng thiếu phần sau “#”. Liên kết mời chỉ mở được khi còn nguyên vẹn: hãy mở toàn bộ liên kết bạn nhận được, hoặc nhờ người gửi gửi lại.",
   "invitationWorkspaceDeleted": "Không gian làm việc của lời mời này đã bị xóa.",
   "invitationMemberAddsStopped": "Máy chủ này hiện không cho phép các không gian làm việc thêm thành viên, nên không thể dùng lời mời này. Hãy hỏi quản trị viên của máy chủ.",
   "sessionEnded": "Phiên đăng nhập của bạn đã hết hạn hoặc đã bị kết thúc. Hãy đăng nhập lại để quay về nơi bạn đang xem.",
@@ -142,7 +144,7 @@
     "agentIntro": "<client>{{client}}</client> yêu cầu kết nối tới Leafen với tư cách là bạn",
     "access": "Trong các không gian làm việc đã chọn, ứng dụng có thể làm mọi việc bạn có thể, với tư cách là bạn: đọc, chỉnh sửa và, nếu bạn là quản trị viên, quản lý. Các không gian làm việc bạn không chọn sẽ bị ẩn.",
     "agentAccess": "Trợ lý hoạt động với tư cách là bạn, với mọi thứ bạn có thể làm trong Leafen, trong tất cả không gian làm việc của bạn — đọc, chỉnh sửa và, nếu bạn là quản trị viên, quản lý — tên của bạn được ghi trên những gì trợ lý thay đổi. Bạn có thể ngắt kết nối bất cứ lúc nào trong phần Cài đặt của Leafen.",
-    "agentAccessGuest": "Trợ lý hoạt động với tư cách là bạn, một khách tại đây: chỉ trên các trang được chia sẻ với bạn, đọc và chỉnh sửa trong phạm vi bạn được phép, tên bạn được ghi trên những gì trợ lý thay đổi. Để ngắt kết nối, hãy yêu cầu trợ lý ngắt.",
+    "agentAccessGuest": "Nó hoạt động với tư cách là bạn, một khách ở đây: chỉ trên các trang được chia sẻ với bạn, đọc và chỉnh sửa trong phạm vi bạn được phép, tên bạn được ghi trên những gì nó thay đổi. Bạn có thể ngắt kết nối bất cứ lúc nào trong phần cài đặt của Leafen.",
     "agentRefusedGuest": "Bạn là khách tại đây và tổ chức đã chia sẻ trang với bạn đã tắt trợ lý của khách, nên trợ lý của bạn không thể kết nối. Quản trị viên ở đó có thể bật lại.",
     "workspacesLegend": "Không gian làm việc cần kết nối",
     "moreWorkspaces": "Xem thêm không gian làm việc",
@@ -403,6 +405,8 @@
   "setupRestorePlaceUnreadable": "Không thể đọc vị trí đó. Hãy kiểm tra địa chỉ hoặc đường dẫn và thông tin đăng nhập của vị trí đó.",
   "setupRestorePlaceInvalid": "Hãy cho biết địa điểm chứa bản sao lưu. Với thư mục, hãy nhập toàn bộ đường dẫn.",
   "setupRestoreUnavailable": "Không thể mở bản sao lưu đó hoặc nội dung của nó không đúng như danh sách.",
+  "setupRestorePrimarySending": "Máy chủ cũ ghi vào bản sao này vẫn đang gửi các thay đổi đến nó, nên nó chưa được tiếp quản. Sau khi tiếp quản, máy chủ đó sẽ không lưu thay đổi nào nữa. Hãy dừng máy chủ đó trước rồi thử lại, hoặc chọn “Vẫn tiếp quản”.",
+  "setupRestoreTakeOverAnyway": "Vẫn tiếp quản",
   "setupRestoreEarlierLeafen": "Bản sao lưu đó là từ một Leafen cũ hơn, phiên bản này không mở được. Thay vào đó, hãy bắt đầu mới ở đây rồi chuyển từng không gian làm việc sang: tạo một không gian làm việc mới ở đây và khởi động bằng “Chuyển từ máy chủ khác”, sau đó dán mã của nó vào phần cài đặt không gian làm việc của Leafen cũ, ở mục Chuyển không gian làm việc này.",
   "setupRestoreNewerLeafen": "Bản sao lưu đó là từ một Leafen mới hơn phiên bản này. Hãy cài phiên bản đó hoặc mới hơn, rồi khôi phục.",
   "setupRestoreAgentOpen": "Giao cho trợ lý",
@@ -492,5 +496,15 @@
   "twoStepConfirmCta": "Xác nhận và tiếp tục",
   "twoStepRecoveryTitle": "Giữ các mã khôi phục này",
   "twoStepRecoveryBody": "Nếu bạn mất ứng dụng xác thực, mỗi mã này sẽ đăng nhập được một lần thay cho mã của ứng dụng. Hãy cất chúng ở nơi khác ngoài thiết bị này.",
-  "twoStepContinue": "Tiếp tục"
+  "twoStepContinue": "Tiếp tục",
+  "providerChoice": {
+    "title": "Đã có một tài khoản dùng địa chỉ này",
+    "body": "Một tài khoản trên máy chủ này có {{email}}, nhưng địa chỉ đó chưa được xác nhận là của tài khoản ấy.",
+    "account": "Đăng nhập vào tài khoản đó",
+    "accountHelp": "Nếu đó là tài khoản của bạn, hãy đăng nhập vào đó một lần bằng mã, mật khẩu hoặc passkey của nó. Cách bạn vừa dùng sẽ được nối vào tài khoản đó, và các thiết bị khác của tài khoản vẫn đăng nhập như cũ.",
+    "newAccount": "Tạo tài khoản mới",
+    "newAccountHelp": "Tài khoản kia vẫn giữ nguyên; chỉ địa chỉ này được chuyển sang tài khoản mới.",
+    "signInNotice": "Hãy đăng nhập vào tài khoản có {{email}}. Sau khi đăng nhập, cách bạn vừa dùng sẽ được nối vào tài khoản đó.",
+    "otherAccount": "Đó là một tài khoản khác. Hãy đăng nhập vào tài khoản có {{email}}, hoặc tạo tài khoản mới."
+  }
 }

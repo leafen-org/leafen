@@ -74,6 +74,7 @@ type graphWindowRead struct {
 	blocks    bool
 	// trashed is an inline database alone in the trash the page shows too (content_graph_trashed_database.go).
 	trashed *graphTrashedDatabase
+	only    graphOnlyDatabases
 }
 
 // from is the keys a part reads after, and whether it reads: a part before
@@ -141,6 +142,7 @@ func readContentGraphWindow(
 	}
 	params, trashed := dbx.Params{"owner": owner, "pageId": pageID}, linkedScope.graphTrashed()
 	trashed.bind(params)
+	only := linkedScope.onlyDatabases(params)
 	pageIDs := map[string]struct{}{}
 	containerIDs := make([]string, 0, len(linkedScope.sourceContainerPages))
 	for containerID, sourcePageID := range linkedScope.sourceContainerPages {
@@ -267,7 +269,7 @@ func readContentGraphWindow(
 	`).Bind(params).Row(&snapshotRevision); err != nil {
 		return graphReadResponse{}, err
 	}
-	window := &graphWindowRead{app: app, after: after, params: params, room: limit + 1, trashed: trashed}
+	window := &graphWindowRead{app: app, after: after, params: params, room: limit + 1, trashed: trashed, only: only}
 	if changed != nil {
 		window.onlyRows = append([]string{}, changed.OnlyRows...)
 		window.databases, window.blocks = changed.Databases, changed.PageBlocks
@@ -292,7 +294,7 @@ func readContentGraphWindow(
 					END
 				) AS [[payload]]
 			FROM {{leafen_blocks}} [[block]] INDEXED BY [[idx_leafen_blocks_page_order]]
-			WHERE [[block]].[[owner]] = {:owner} AND [[block]].[[page_id]] = {:pageId} AND /*after*/
+			WHERE [[block]].[[owner]] = {:owner} AND [[block]].[[page_id]] = {:pageId} AND `+only.containers("[[block]].[[id]]")+` AND /*after*/
 			ORDER BY [[block]].[[parent_id]], [[block]].[[position]], [[block]].[[id]]
 			LIMIT {:limit}
 		`, []string{"[[block]].[[parent_id]]", "[[block]].[[position]]", "[[block]].[[id]]"}, keys, nil); err != nil {
@@ -328,7 +330,7 @@ func readContentGraphWindow(
 				AND (NOT EXISTS (
 					SELECT 1 FROM {{leafen_database_container_trash}} AS [[container_trash]]
 					WHERE [[container_trash]].[[container_id]] = [[container]].[[id]]
-				) OR `+trashed.containerSQL("[[container]].[[id]]")+`) AND /*after*/
+				) OR `+trashed.containerSQL("[[container]].[[id]]")+`) AND `+only.containers("[[id]]")+` AND /*after*/
 			ORDER BY [[position]], [[id]]
 			LIMIT {:limit}
 		`, containerVisible), []string{"[[container]].[[position]]", "[[container]].[[id]]"}, keys, nil); err != nil {
@@ -354,7 +356,7 @@ func readContentGraphWindow(
 				[[source]].[[page_id]] = {:pageId} OR (
 					%[2]s AND [[source]].[[id]] IN (%[3]s)
 				)
-			) AND /*after*/
+			) AND `+only.sources("[[source]].[[id]]")+` AND /*after*/
 			ORDER BY [[source]].[[id]]
 			LIMIT {:limit}
 		`, trashed.sourceShownSQL("[[source]].[[id]]"), externalPage("[[source]]"), linkedDataSources, sourcePageInTrash,
@@ -373,7 +375,7 @@ func readContentGraphWindow(
 				[[view]].[[page_id]] = {:pageId} OR (
 					%[2]s AND [[view]].[[id]] IN (%[3]s)
 				)
-			) AND /*after*/
+			) AND `+only.views("[[view]].[[id]]")+` AND /*after*/
 			ORDER BY [[view]].[[position]], [[view]].[[id]]
 			LIMIT {:limit}
 		`, trashed.sourceShownSQL("[[view]].[[data_source_id]]"), externalPage("[[view]]"), linkedViews),
@@ -391,7 +393,7 @@ func readContentGraphWindow(
 				[[property]].[[page_id]] = {:pageId} OR (
 					%[2]s AND [[property]].[[data_source_id]] IN (%[3]s)
 				)
-			) AND /*after*/
+			) AND `+only.sources("[[property]].[[data_source_id]]")+` AND /*after*/
 			ORDER BY [[property]].[[position]], [[property]].[[id]]
 			LIMIT {:limit}
 		`, trashed.sourceShownSQL("[[property]].[[data_source_id]]")+" AND "+databasePropertyNotTrashedSQL("[[property]].[[id]]"),
@@ -405,7 +407,7 @@ func readContentGraphWindow(
 			return graphReadResponse{}, err
 		}
 	}
-	if keys, read := window.from(graphWindowDocument); read {
+	if keys, read := window.from(graphWindowDocument); read && !only.any() {
 		if err := window.read(graphWindowDocument, graphReadKindYgoDocument, `
 			SELECT [[room]] AS [[k1]], '' AS [[k2]], '' AS [[k3]],
 				json_object('pageId', [[room]], 'formatVersion', [[format_version]]) AS [[payload]]
@@ -438,67 +440,4 @@ func readContentGraphWindow(
 		response.NextCursor = &encoded
 	}
 	return response, nil
-}
-
-// readRows reads the rows of each source the page shows, source by source:
-// its own databases' (the sources its rows are of, found from the index a
-// source at a time) and the linked and related sources on other pages, each
-// from the rows of its page. A row lives on its source's page.
-func (window *graphWindowRead) readRows(keys []string, externalPage func(string) string, linkedDataSources string) error {
-	sources := []struct {
-		SourceID string `db:"source_id"`
-		PageID   string `db:"page_id"`
-	}{}
-	if err := window.app.DB().NewQuery(fmt.Sprintf(`
-		WITH RECURSIVE [[own]]([[source_id]]) AS (
-			SELECT MIN([[data_source_id]]) FROM {{leafen_database_rows}}
-			WHERE [[owner]] = {:owner} AND [[page_id]] = {:pageId}
-			UNION ALL
-			SELECT (
-				SELECT MIN([[data_source_id]]) FROM {{leafen_database_rows}}
-				WHERE [[owner]] = {:owner} AND [[page_id]] = {:pageId} AND [[data_source_id]] > [[own]].[[source_id]]
-			) FROM [[own]] WHERE [[own]].[[source_id]] IS NOT NULL
-		)
-		SELECT [[own]].[[source_id]], {:pageId} AS [[page_id]] FROM [[own]]
-		WHERE [[own]].[[source_id]] IS NOT NULL AND %s
-		UNION
-		SELECT [[source]].[[id]], [[source]].[[page_id]] FROM {{leafen_data_sources}} AS [[source]]
-		WHERE [[source]].[[owner]] = {:owner} AND %s AND [[source]].[[id]] IN (%s) AND %s
-		ORDER BY 1, 2
-	`, window.trashed.sourceShownSQL("[[own]].[[source_id]]"), externalPage("[[source]]"), linkedDataSources,
-		window.trashed.sourceShownSQL("[[source]].[[id]]"))).Bind(window.params).All(&sources); err != nil {
-		return err
-	}
-	for index, source := range sources {
-		if window.room <= 0 {
-			return nil
-		}
-		// A source is read once, from its own page.
-		if index > 0 && sources[index-1].SourceID == source.SourceID {
-			continue
-		}
-		var after []string
-		if keys != nil {
-			if source.SourceID < keys[0] {
-				continue
-			}
-			if source.SourceID == keys[0] {
-				after = keys[1:]
-			}
-		}
-		more := dbx.Params{"sourcePageId": source.PageID, "sourceId": source.SourceID}
-		if err := window.read(graphWindowRows, graphReadKindRow, `
-			SELECT [[row]].[[data_source_id]] AS [[k1]], [[row]].[[position]] AS [[k2]], [[row]].[[id]] AS [[k3]],
-				`+graphRowPayloadColumn+` AS [[payload]]
-			`+graphRowPayloadFrom+`
-			WHERE [[row]].[[owner]] = {:owner} AND [[row]].[[page_id]] = {:sourcePageId}
-				AND [[row]].[[data_source_id]] = {:sourceId}`+window.onlyRowsSQL(more)+`
-				AND `+databaseRowNotTrashedSQL("[[row]].[[id]]")+` AND /*after*/
-			ORDER BY [[row]].[[position]], [[row]].[[id]]
-			LIMIT {:limit}
-		`, []string{"[[row]].[[position]]", "[[row]].[[id]]"}, after, more); err != nil {
-			return err
-		}
-	}
-	return nil
 }

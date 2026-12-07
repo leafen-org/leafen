@@ -38,11 +38,12 @@ type storedPublicShareGraphJob struct {
 }
 
 type storedPublicShareGraphLink struct {
-	WorkspaceID    string `db:"workspace_id"`
-	OwnerID        string `db:"owner_id"`
-	RootPageID     string `db:"root_page_id"`
-	SourceRevision int    `db:"source_revision"`
-	Enabled        bool   `db:"enabled"`
+	WorkspaceID     string `db:"workspace_id"`
+	OwnerID         string `db:"owner_id"`
+	RootPageID      string `db:"root_page_id"`
+	RootContainerID string `db:"root_container_id"`
+	SourceRevision  int    `db:"source_revision"`
+	Enabled         bool   `db:"enabled"`
 }
 
 // advancePublicShareGraphUpkeep settles one queued page, or else expands one
@@ -88,7 +89,7 @@ func loadPublicShareGraphLink(ctx context.Context, app core.App, linkID string) 
 	link := storedPublicShareGraphLink{}
 	err := app.DB().NewQuery(`
 		SELECT [[link]].[[workspace_id]], [[workspace]].[[owner]] AS [[owner_id]], [[link]].[[root_page_id]],
-			[[link]].[[source_revision]], [[link]].[[enabled]]
+			[[link]].[[root_container_id]], [[link]].[[source_revision]], [[link]].[[enabled]]
 		FROM {{leafen_public_share_links}} [[link]]
 		JOIN {{leafen_workspaces}} [[workspace]] ON [[workspace]].[[id]] = [[link]].[[workspace_id]]
 		WHERE [[link]].[[id]] = {:linkId}
@@ -101,14 +102,15 @@ func loadPublicShareGraphLink(ctx context.Context, app core.App, linkID string) 
 
 // settlePublicShareGraphPage puts a queued page in its graph when the page it
 // sits under is there, and takes it out, with the pages under it following,
-// when not.
+// when not. Under the page holding a database published alone, only that
+// database's rows are (public_database_root.go).
 func settlePublicShareGraphPage(ctx context.Context, app core.App, job storedPublicShareGraphJob) error {
 	link, found, err := loadPublicShareGraphLink(ctx, app, job.LinkID)
 	if err != nil {
 		return err
 	}
 	params := dbx.Params{
-		"linkId": job.LinkID, "pageId": job.PageID, "rootPageId": link.RootPageID,
+		"linkId": job.LinkID, "pageId": job.PageID, "rootPageId": link.RootPageID, "rootContainerId": link.RootContainerID,
 		"workspaceId": link.WorkspaceID, "ownerId": link.OwnerID, "revision": link.SourceRevision,
 		"now": time.Now().UTC().Format(time.RFC3339Nano), "queuedAt": time.Now().UnixMilli(),
 	}
@@ -125,6 +127,8 @@ func settlePublicShareGraphPage(ctx context.Context, app core.App, job storedPub
 					WHERE [[parent]].[[share_link_id]] = {:linkId} AND [[parent]].[[page_id]] = ` + pageAncestryParentSQL("[[page]]") + `
 						AND [[parent]].[[source_revision]] = {:revision}
 				)
+				AND ({:rootContainerId} = '' OR ` + pageAncestryParentSQL("[[page]]") + ` != {:rootPageId}
+					OR ` + publicDatabaseRootRowSQL("[[page]]") + `)
 		`).WithContext(ctx).Bind(params).Row(&belongs); err != nil {
 			return err
 		}
@@ -215,7 +219,13 @@ func publicShareGraphChildrenSQL(parent string) string {
 // under the page lead the join (2026-11-08: led by the workspace's pages in id
 // order, each window read every page of the workspace after {:afterId}).
 func publicShareGraphLiveChildrenSQL() string {
-	return `SELECT [[child]].[[id]] FROM (` + publicShareGraphChildrenSQL("{:parentId}") + `) [[child]]
+	return publicShareGraphLiveChildrenOf(publicShareGraphChildrenSQL("{:parentId}"))
+}
+
+// publicShareGraphLiveChildrenOf is publicShareGraphLiveChildrenSQL of the
+// pages a query lists.
+func publicShareGraphLiveChildrenOf(listed string) string {
+	return `SELECT [[child]].[[id]] FROM (` + listed + `) [[child]]
 		CROSS JOIN {{leafen_pages}} [[page]] ON [[page]].[[id]] = [[child]].[[id]]
 		WHERE [[page]].[[workspace]] = {:workspaceId} AND [[page]].[[owner]] = {:ownerId}
 			AND [[page]].[[notion_import_staging]] = 0 AND NOT ` + pageInTrashSQL("[[page]]") + ` AND [[child]].[[id]] > {:afterId}
@@ -232,15 +242,20 @@ func expandPublicShareGraphPage(ctx context.Context, app core.App, job storedPub
 		return err
 	}
 	params := dbx.Params{
-		"linkId": job.LinkID, "parentId": job.PageID, "rootPageId": link.RootPageID,
+		"linkId": job.LinkID, "parentId": job.PageID, "rootPageId": link.RootPageID, "rootContainerId": link.RootContainerID,
 		"workspaceId": link.WorkspaceID, "ownerId": link.OwnerID, "revision": link.SourceRevision,
 		"now": time.Now().UTC().Format(time.RFC3339Nano), "limit": publicShareGraphChildWindow,
+	}
+	// The page holding a database published alone takes in its rows alone.
+	childrenSQL := publicShareGraphLiveChildrenSQL()
+	if link.RootContainerID != "" && job.PageID == link.RootPageID {
+		childrenSQL = publicShareGraphLiveChildrenOf(publicDatabaseRootChildrenSQL())
 	}
 	cursor := ""
 	for {
 		params["afterId"] = cursor
 		children := []publicMutationRoutingPage{}
-		if err := app.DB().NewQuery(publicShareGraphLiveChildrenSQL()).WithContext(ctx).Bind(params).All(&children); err != nil {
+		if err := app.DB().NewQuery(childrenSQL).WithContext(ctx).Bind(params).All(&children); err != nil {
 			return err
 		}
 		for _, child := range children {

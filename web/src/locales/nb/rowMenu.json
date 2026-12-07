@@ -129,8 +129,12 @@
     "repliesAndMentions": "Svar og @-omtaler",
     "allUpdates": "Alle oppdateringer",
     "shortAll": "Kommentarer",
+    "shortAllUpdates": "Alle",
     "shortMentions": "Omtaler",
     "allUpdatesHint": "Alle kommentarer og endringer i egenskaper",
+    "importantUpdates": "Viktige oppdateringer",
+    "shortImportant": "Viktig",
+    "importantUpdatesHint": "Alle kommentarer og endringer i status, tilordnet eller forfallsdato",
     "loadFailed": "Kunne ikke laste inn"
   },
   "moveConfirm": {

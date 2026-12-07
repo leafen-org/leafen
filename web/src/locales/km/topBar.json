@@ -1,6 +1,7 @@
 {
   "canComment": "អាចបញ្ចេញមតិ",
   "canEdit": "អាចកែសម្រួល",
+  "canEditContent": "អាចកែសម្រួលខ្លឹមសារ",
   "canView": "អាចមើល",
   "closePageMenu": "បិទម៉ឺនុយទំព័រ",
   "closeSidebar": "បិទរបារចំហៀង",
@@ -18,6 +19,9 @@
   "hiddenBreadcrumbCount_other": "{{count}} ទៀត",
   "hiddenBreadcrumbPages": "ទំព័រផ្លូវរុករកដែលលាក់",
   "crumbMenuRest_other": "{{count}} ទៀត",
+  "crumbMenuViews": "ទិដ្ឋភាព",
+  "crumbMenuDatabasePages": "ទំព័រផ្សេងទៀតក្នុង {{name}}",
+  "crumbMenuMorePages": "ទំព័របន្ថែម",
   "verified": "បានផ្ទៀងផ្ទាត់",
   "availableOffline": "ប្រើបានក្រៅបណ្តាញ",
   "updatesAndAnalytics": "បច្ចុប្បន្នភាព និងការវិភាគ",
@@ -130,6 +134,7 @@
   "emailNoLink": "អ៊ីមែលមិនមានតំណទេ",
   "fullAccessDescription": "កែសម្រួល ស្នើ បញ្ចេញមតិ និងចែករំលែក",
   "canEditDescription": "កែសម្រួល ស្នើ និងបញ្ចេញមតិ",
+  "canEditContentDescription": "អាចផ្លាស់ប្តូរជួរនិងតម្លៃរបស់វា ប៉ុន្តែមិនអាចផ្លាស់ប្តូរទិដ្ឋភាព ឬគុណលក្ខណៈបានទេ",
   "canCommentDescription": "ស្នើ និងបញ្ចេញមតិ",
   "youMark": "(អ្នក)",
   "generalAccess": "ការចូលប្រើទូទៅ",
@@ -344,6 +349,7 @@
     "listHead": "អ្នកអាចផ្តល់សិទ្ធិអានដល់",
     "allow": "ផ្តល់សិទ្ធិអាន",
     "ok": "យល់ព្រម",
+    "allowed": "ឥឡូវនេះ អ្នកដែលអ្នកបានអញ្ជើញទាំងអស់អាចអានធាតុដែលបានភ្ជាប់បានហើយ។",
     "refused": "មិនអាចបើកធាតុមួយចំនួនឱ្យពួកគេបានទេ។"
   },
   "shareOffline": {

@@ -30,7 +30,7 @@ func mcpServicesNone(kind connectionKind) string {
 		"with {\"url\": \"<the service's MCP address>\"} (a \"name\" too, if you like). A service with a login of its own answers with its " +
 		"authorizeUrl: open it in a tab of your own in a browser you work in (else in their browser yourself); logging in to the service " +
 		"there is the one step that is theirs, so say just that, marked. One that takes a token gets it by " +
-		jsonCommandWords("leafen mcp secret POST /mcp-services", `{"url": "<its address>"}`, " --from-file token=<path>", true) +
+		leafenJSONCommandWords("mcp secret POST /mcp-services", `{"url": "<its address>"}`, " --from-file token=<path>") +
 		" (or --from-env, --from-keychain) on your computer, never " +
 		"reading it; only an agent not allowed to handle secrets sends \"secretsFromPerson\": [\"token\"] instead. Then call leafen_services " +
 		"again; if it doesn't show the new one, this connection uses only the services chosen for it: choose it yourself with leafen_call " +
@@ -71,7 +71,7 @@ func mcpServiceTokenAgain(kind connectionKind, address string) string {
 	}
 	body := `{"url": "` + address + `"}`
 	return "connect it again yourself with its new token, never reading it: on your computer, " +
-		jsonCommandWords("leafen mcp secret POST /mcp-services", body, " --from-file token=<path>", true) +
+		leafenJSONCommandWords("mcp secret POST /mcp-services", body, " --from-file token=<path>") +
 		" (or --from-env token=<NAME>, --from-keychain token=<service>/<account>) where the new token is kept; " +
 		"only an agent not allowed to handle secrets sends that body with \"secretsFromPerson\": [\"token\"] through leafen_call instead, " +
 		"and its person types the token on their own screen"

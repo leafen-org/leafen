@@ -17,6 +17,15 @@ const MODIFIERS = new Set(["Shift", "Control", "Alt", "Meta", "CapsLock", "Fn", 
  * view sorted by a number: Escape kept line 1 chosen as the row went on to
  * line 4, Enter chose line 2) — unless `followRow`, the row's own cell
  * wherever it is.
+ * Escape leaving any value's editor keeps its cell chosen, a second Escape
+ * choosing its row — a title's and a text's too, words in them or not, their
+ * editor opened by a press, by Enter or by a letter typed on the chosen cell,
+ * and after ⌘Z in it (tableCellUndoneChoice.ts): Notion's, seen 2026-12-07
+ * with its window in front (Edge on Windows, judged by the screen after the
+ * key — the cell drawn chosen, a letter then opening its editor with it, ↓
+ * choosing the cell below). In a Chrome tab whose window was not the one in
+ * front (2026-11-06 to 11-17) Notion drew no cell chosen after a title's or
+ * a text's words: its window not in front, not its rule.
  * A row the view had no more while it was written (useHeldCellEditor)
  * leaves none chosen, as Notion's (seen 2026-11-14, Escape and Enter).
  * The focus goes in the next frame, the editor closed by then; a key pressed

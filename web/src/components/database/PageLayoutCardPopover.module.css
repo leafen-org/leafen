@@ -1,17 +1,24 @@
 /* A layout card's settings beside it, as Notion's (seen 2026-11-01 at
    1280px): 290px, its top on the card's and 8px right of it, kept 12px in
    the window; a 12px grey name, the search 258 wide 40px down, then 28px
-   rows 274 wide under 12px names. */
+   rows 274 wide under 12px names. Taller than the window it scrolls, its
+   scroll bar over its edge, the rows keeping their 274 (seen 2026-12-06 at
+   1440 with 15px bars: a number's bar settings, its box 746..984, the rows'
+   ends 1004 under the bar from 997). */
 .popover {
   position: fixed;
   z-index: 120;
   width: 290px;
   max-height: calc(100vh - 24px);
-  overflow: auto;
-  padding: 0 8px 8px;
+  overflow: hidden auto;
   border-radius: 10px;
   background: var(--bg-elevated);
   box-shadow: var(--shadow-menu);
+}
+
+.body {
+  inline-size: 290px;
+  padding: 0 8px 8px;
 }
 
 .popover:focus {
@@ -110,21 +117,25 @@
 }
 
 /* The title's: rows 29px apart and 15px under its options; the group's
-   "속성 추가" 34px tall. */
-.popover:has([data-layout-side="heading"]) {
+   "속성 추가" 34px tall — the popover's alone, a phone's sheet keeping its
+   45px rows. */
+.popover:has([data-layout-side="heading"]) > .body {
   padding-bottom: 15px;
 }
 
-[data-layout-side="heading"] [data-layout-list-property] + [data-layout-list-property] {
+.popover [data-layout-side="heading"] [data-layout-list-property] + [data-layout-list-property] {
   margin-top: 1px;
 }
 
-[data-layout-side="properties"] [data-layout-new-property-button] {
+.popover [data-layout-side="properties"] [data-layout-new-property-button] {
   min-height: 34px;
 }
 
-/* The property group's rows start 20px under its search. */
-.search + :not(.label) {
+/* The property group's rows start 20px under its search, and each section
+   with its rows and its own "속성 추가" 20px under the part above, as
+   Notion's (seen 2026-12-05 at 1440, dpr 1). */
+.search + :not(.label),
+.groupBlock + .groupBlock {
   margin-top: 20px;
 }
 

@@ -71,7 +71,18 @@
     },
     "chooseEachTime": "Спрашивать каждый раз",
     "noColor": "нет цвета",
-    "colorChoicesLabel": "Цвета иконки {{name}}"
+    "colorChoicesLabel": "Цвета иконки {{name}}",
+    "groupsLabel": "Группы иконок",
+    "groups": {
+      "people": "Люди",
+      "nature": "Животные и природа",
+      "food": "Еда и напитки",
+      "activity": "Активность",
+      "travel": "Путешествия и места",
+      "objects": "Объекты",
+      "shapes": "Стрелки и фигуры",
+      "symbols": "Символы и управление"
+    }
   },
   "custom": {
     "uploadFailed": "Не удалось загрузить это изображение",
@@ -107,5 +118,8 @@
   },
   "pageIconCard": {
     "title": "Значок страницы"
+  },
+  "propertyIconCard": {
+    "title": "Иконка"
   }
 }

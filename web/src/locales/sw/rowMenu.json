@@ -129,8 +129,12 @@
     "repliesAndMentions": "Majibu na @matajo",
     "allUpdates": "Masasisho yote",
     "shortAll": "Maoni",
+    "shortAllUpdates": "Zote",
     "shortMentions": "Matajo",
     "allUpdatesHint": "Maoni yote na mabadiliko ya sifa",
+    "importantUpdates": "Masasisho muhimu",
+    "shortImportant": "Muhimu",
+    "importantUpdatesHint": "Maoni yote, na mabadiliko ya hali, mtu aliyepewa kazi au tarehe ya mwisho",
     "loadFailed": "Imeshindikana kupakia"
   },
   "moveConfirm": {

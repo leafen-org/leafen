@@ -183,6 +183,10 @@
   {
    "name": "verified",
    "type": "bool"
+  },
+  {
+   "name": "proven",
+   "type": "bool"
   }
  ],
  "AccountEmailState": [
@@ -1521,7 +1525,15 @@
    "type": "bool"
   },
   {
+   "name": "windowsFolders",
+   "type": "bool"
+  },
+  {
    "name": "snapshotsMissing",
+   "type": "int"
+  },
+  {
+   "name": "otherServerSnapshots",
    "type": "int"
   },
   {
@@ -1614,6 +1626,10 @@
   },
   {
    "name": "readable",
+   "type": "bool"
+  },
+  {
+   "name": "otherServer",
    "type": "bool"
   }
  ],
@@ -5810,6 +5826,10 @@
   },
   {
    "name": "viewBlock",
+   "type": "bool"
+  },
+  {
+   "name": "sharedAlone",
    "type": "bool"
   }
  ],
@@ -11183,6 +11203,14 @@
   {
    "name": "itemTitle",
    "type": "string"
+  },
+  {
+   "name": "itemIcon",
+   "type": "string"
+  },
+  {
+   "name": "itemIconType",
+   "type": "string"
   }
  ],
  "NotificationInboxResponse": [
@@ -12518,6 +12546,10 @@
   {
    "name": "copyNaming",
    "type": "string"
+  },
+  {
+   "name": "databasesAlone",
+   "type": "string[]"
   }
  ],
  "PageActionAccess": [
@@ -18192,6 +18224,10 @@
   {
    "name": "unreadCells",
    "type": "WorkspaceImportUnreadColumn[]"
+  },
+  {
+   "name": "resumable",
+   "type": "bool"
   }
  ],
  "WorkspaceImportJobList": [
@@ -19032,6 +19068,114 @@
    "type": "string"
   }
  ],
+ "commercialLicenseAnswer": [
+  {
+   "name": "state",
+   "type": "string"
+  },
+  {
+   "name": "held",
+   "type": "bool"
+  },
+  {
+   "name": "reason",
+   "type": "string"
+  },
+  {
+   "name": "license",
+   "type": "commercialLicenseShown"
+  },
+  {
+   "name": "members",
+   "type": "commercialLicenseSeatsAnswer"
+  },
+  {
+   "name": "revocations",
+   "type": "commercialLicenseRevocationAnswer"
+  },
+  {
+   "name": "page",
+   "type": "string"
+  }
+ ],
+ "commercialLicenseRevocationAnswer": [
+  {
+   "name": "list",
+   "type": "string"
+  },
+  {
+   "name": "numberHash",
+   "type": "string"
+  },
+  {
+   "name": "checkedAt",
+   "type": "string"
+  }
+ ],
+ "commercialLicenseSeatsAnswer": [
+  {
+   "name": "members",
+   "type": "int"
+  },
+  {
+   "name": "seats",
+   "type": "int"
+  },
+  {
+   "name": "note",
+   "type": "string"
+  }
+ ],
+ "commercialLicenseShown": [
+  {
+   "name": "number",
+   "type": "string"
+  },
+  {
+   "name": "issuedOn",
+   "type": "string"
+  },
+  {
+   "name": "validFrom",
+   "type": "string"
+  },
+  {
+   "name": "validUntil",
+   "type": "string"
+  },
+  {
+   "name": "licensee",
+   "type": "string"
+  },
+  {
+   "name": "country",
+   "type": "string"
+  },
+  {
+   "name": "emailDomain",
+   "type": "string"
+  },
+  {
+   "name": "ownerEmail",
+   "type": "string"
+  },
+  {
+   "name": "seats",
+   "type": "int"
+  },
+  {
+   "name": "temporary",
+   "type": "bool"
+  },
+  {
+   "name": "support",
+   "type": "string"
+  },
+  {
+   "name": "addedAt",
+   "type": "string"
+  }
+ ],
  "contentGraphExternalRevision": [
   {
    "name": "pageId",
@@ -19581,6 +19725,10 @@
   {
    "name": "relations",
    "type": "databasePageLayoutRelation[]"
+  },
+  {
+   "name": "style",
+   "type": "string"
   }
  ],
  "databasePageLayoutOptions": [
@@ -19725,6 +19873,10 @@
   {
    "name": "level",
    "type": "string"
+  },
+  {
+   "name": "levels",
+   "type": "string[]"
   }
  ],
  "databaseSourceTitle": [
@@ -20641,6 +20793,10 @@
   {
    "name": "effect",
    "type": "string"
+  },
+  {
+   "name": "guestOnly",
+   "type": "bool"
   }
  ],
  "mcpDeviceConnectionStart": [
@@ -21493,6 +21649,10 @@
   {
    "name": "container",
    "type": "bool"
+  },
+  {
+   "name": "tailscaleUnusable",
+   "type": "bool"
   }
  ],
  "pageChildWire": [
@@ -21687,6 +21847,10 @@
   {
    "name": "level",
    "type": "string"
+  },
+  {
+   "name": "levels",
+   "type": "string[]"
   }
  ],
  "pagePathPieceWire": [
@@ -21736,6 +21900,10 @@
   {
    "name": "row",
    "type": "bool"
+  },
+  {
+   "name": "dataSourceId",
+   "type": "string"
   },
   {
    "name": "untitledName",
@@ -22450,6 +22618,10 @@
    "type": "string"
   },
   {
+   "name": "databaseId",
+   "type": "string"
+  },
+  {
    "name": "title",
    "type": "string"
   },
@@ -22692,6 +22864,10 @@
   {
    "name": "company",
    "type": "bool"
+  },
+  {
+   "name": "way",
+   "type": "string"
   },
   {
    "name": "outwardOff",

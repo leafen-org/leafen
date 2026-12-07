@@ -3,6 +3,7 @@
   "pageWallTitle": "Už ste takmer tam!",
   "pageWall": "Prihláste sa, aby ste videli túto stránku v <name>{{workspace}}</name>",
   "pageWallShareHint": "Ak niekto zdieľal túto stránku na webe, požiadajte ho o odkaz, ktorý dostal cez „Kopírovať odkaz“ v okne zdieľania.",
+  "pageWallInviteHint": "Odkaz s pozvánkou pre hosťa sa otvorí len celý, vrátane časti od „#invitation=“.",
   "providerNotReady": "Tento poskytovateľ sociálneho prihlásenia nie je pripravený",
   "signupRestricted": "Registrácia na tomto serveri je uzavretá podľa pravidiel správcu. Ak chcete získať pozvánku, požiadajte správcu alebo osobu, ktorá vás o tomto serveri informovala.",
   "signupClosedWhoMay": "Registrácia na tomto serveri je uzavretá: účet môže vytvoriť iba pozvaná adresa alebo povolená firemná adresa. Ak chcete pozvánku, požiadajte správcu.",
@@ -26,7 +27,8 @@
   "nameInvitationExpired": "Platnosť tohto pozvania (7 dní) už vypršala. Požiadajte toho, kto vás pozval, o nové.",
   "nameInvitationUnknown": "Toto pozvanie sa nedá nájsť. Skontrolujte, či ste skopírovali celý odkaz, alebo požiadajte toho, kto vás pozval, o nové.",
   "inviteLinkOff": "Tento odkaz na pozvanie bol vypnutý. Požiadajte toho, kto vám ho poslal, o nový.",
-  "inviteLinkUnknown": "Tento odkaz na pozvanie sa nedá nájsť. Mohol byť nahradený novým: požiadajte toho, kto vám ho poslal, o aktuálny odkaz.",
+  "inviteLinkUnknown": "Tento odkaz s pozvánkou sa nedá nájsť. Skontrolujte, či ste skopírovali celý odkaz. Mohol byť nahradený novým: požiadajte odosielateľa o aktuálny odkaz.",
+  "inviteLinkCut": "Táto adresa je odkaz s pozvánkou bez časti za „#“. Odkaz s pozvánkou sa otvorí len celý: otvorte celý odkaz, ktorý ste dostali, alebo požiadajte odosielateľa, aby vám ho poslal znova.",
   "invitationWorkspaceDeleted": "Pracovný priestor tohto pozvania bol odstránený.",
   "invitationMemberAddsStopped": "Tento server teraz neumožňuje pracovným priestorom pridávať členov, preto sa toto pozvanie nedá použiť. Obráťte sa na správcu servera.",
   "sessionEnded": "Prihlásenie vypršalo alebo bolo ukončené. Prihláste sa znova, aby ste sa vrátili tam, kde ste boli.",
@@ -148,7 +150,7 @@
     "agentIntro": "<client>{{client}}</client> žiada o pripojenie k Leafenu vo vašom mene",
     "access": "Vo vybraných pracovných priestoroch môže ako vy robiť všetko, čo vy: čítať, upravovať a, ak ste správca, spravovať. Pracovné priestory, ktoré nevyberiete, zostanú skryté.",
     "agentAccess": "Pracuje ako vy: vo všetkých vašich pracovných priestoroch môže robiť všetko, čo v Leafene môžete robiť vy – čítať, upravovať a, ak ste administrátor, spravovať – a pri zmenách, ktoré vykoná, bude uvedené vaše meno. Kedykoľvek ho môžete odpojiť v nastaveniach Leafenu.",
-    "agentAccessGuest": "Pracuje ako vy, hosť: iba na stránkach zdieľaných s vami, číta a upravuje v rozsahu, v akom môžete vy, a na tom, čo zmení, je vaše meno. Ak ho chcete odpojiť, požiadajte ho o to.",
+    "agentAccessGuest": "Pracuje ako vy, hosť: len na stránkach zdieľaných s vami, číta a upravuje v rozsahu, aký máte, a na tom, čo zmení, je vaše meno. Kedykoľvek ho môžete odpojiť v nastaveniach Leafenu.",
     "agentRefusedGuest": "Tu ste hosťom a organizácia, ktorá s vami zdieľala stránky, vypnula agentov hostí, takže váš agent sa nemôže pripojiť. Správca tejto organizácie ich môže znova zapnúť.",
     "workspacesLegend": "Pracovné priestory na pripojenie",
     "moreWorkspaces": "Zobraziť ďalšie priestory",
@@ -421,6 +423,8 @@
   "setupRestorePlaceUnreadable": "Toto miesto sa nepodarilo prečítať. Skontrolujte jeho adresu alebo cestu a prihlasovacie údaje.",
   "setupRestorePlaceInvalid": "Uveďte, kde sa zálohy nachádzajú. Pri priečinku zadajte úplnú cestu.",
   "setupRestoreUnavailable": "Túto zálohu nie je možné otvoriť alebo neobsahuje to, čo uvádza jej zoznam.",
+  "setupRestorePrimarySending": "Starý server, ktorý zapisuje do tejto repliky, do nej stále posiela zmeny, preto nebol prevzatý. Po prevzatí už tento server neukladá žiadne zmeny. Najprv ho zastavte a skúste znova, alebo zvoľte „Napriek tomu prevziať“.",
+  "setupRestoreTakeOverAnyway": "Napriek tomu prevziať",
   "setupRestoreEarlierLeafen": "Táto záloha je zo staršej verzie Leafen, ktorú táto verzia neotvorí. Začnite tu namiesto toho odznova a potom postupne presuňte jej pracovné priestory: vytvorte tu nový pracovný priestor a spustite ho cez „Presunúť z iného servera“, potom vložte jeho kód v nastaveniach pracovného priestoru staršieho Leafen v časti „Presunúť tento pracovný priestor“.",
   "setupRestoreNewerLeafen": "Táto záloha je z novšej verzie Leafen, než je táto. Nainštalujte tú verziu alebo novšiu a potom ju obnovte.",
   "setupRestoreAgentOpen": "Nechať to na agenta",
@@ -516,5 +520,15 @@
   "twoStepConfirmCta": "Potvrdiť a pokračovať",
   "twoStepRecoveryTitle": "Uschovajte si kódy na obnovenie",
   "twoStepRecoveryBody": "Ak stratíte overovaciu aplikáciu, každý kód vás prihlási raz namiesto kódu z aplikácie. Uložte ich inde než v tomto zariadení.",
-  "twoStepContinue": "Pokračovať"
+  "twoStepContinue": "Pokračovať",
+  "providerChoice": {
+    "title": "Túto adresu má nejaký účet",
+    "body": "Jeden účet na tomto serveri má adresu {{email}}, ale zatiaľ sa nepotvrdilo, že je jeho.",
+    "account": "Prihlásiť sa do tohto účtu",
+    "accountHelp": "Ak je váš, prihláste sa doň raz pomocou jeho kódu, hesla alebo prístupového kľúča. Spôsob, ktorý ste práve použili, sa k nemu pripojí a ostatné zariadenia zostanú prihlásené.",
+    "newAccount": "Vytvoriť nový účet",
+    "newAccountHelp": "Druhý účet zostane nezmenený; na nový účet sa presunie len táto adresa.",
+    "signInNotice": "Prihláste sa do účtu s adresou {{email}}. Keď to urobíte, spôsob, ktorý ste práve použili, sa k nemu pripojí.",
+    "otherAccount": "To je iný účet. Prihláste sa do účtu s adresou {{email}} alebo si vytvorte nový účet."
+  }
 }

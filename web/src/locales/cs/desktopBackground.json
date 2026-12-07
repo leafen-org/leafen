@@ -8,7 +8,7 @@
   "keepRunningHelp": "Když zavřete poslední okno, Leafen se místo ukončení skryje, aby vyhledávání příkazů a poskytování pokračovalo.",
   "openAtLogin": "Otevřít při přihlášení",
   "openAtLoginHelp": "Zatímco tento počítač poskytuje svůj pracovní prostor dalším zařízením, Leafen se při přihlášení otevře.",
-  "openAtLoginApproval": "Povolte Leafen v Nastavení systému → Obecné → Přihlašovací položky.",
+  "openAtLoginApproval": "Povolte Leafen v Nastavení systému → Obecné → Přihlašovací položky a rozšíření.",
   "openAtLoginApprovalWindows": "Zapněte Leafen v Nastavení Windows → Aplikace → Spouštění.",
   "keepAwake": "Udržovat tento počítač vzhůru během poskytování",
   "keepAwakeHelp": "Během poskytování pracovního prostoru dalším zařízením počítač neusne. Displej se přesto vypne.",

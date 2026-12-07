@@ -42,6 +42,11 @@
     },
     "quoteSize": "Velikost citace",
     "quoteLarge": "Velká",
+    "clickEffect": "Efekt kliknutí",
+    "clickEffects": {
+      "confetti": "Konfety",
+      "none": "Žádný"
+    },
     "turnIntoPage": "Převést na stránku",
     "turnIntoInline": "Převést na vloženou databázi",
     "turnIntoDatabase": "Převést na databázi",

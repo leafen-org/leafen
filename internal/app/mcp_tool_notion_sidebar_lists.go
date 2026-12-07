@@ -27,7 +27,7 @@ func registerMCPSidebarListTools(server *mcp.Server, app core.App, readOnly *mcp
 	})
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "notion-list-shared-pages", Title: "List Leafen pages shared with you",
-		Description: "List the pages and databases in the person's sidebar Shared section: those shared with them directly, in the sidebar's order. Use it to browse what was shared with them; to find pages by words or titles, use notion-search. Follow nextCursor for the whole list.",
+		Description: "List the pages and databases in the person's sidebar Shared section: those shared with them directly, in the sidebar's order. A page someone opened to the whole workspace isn't in it, as the sidebar doesn't show it there; notion-search finds it. Use it to browse what was shared with them; to find pages by words or titles, use notion-search. Follow nextCursor for the whole list.",
 		Annotations: readOnly,
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, input notionMCPPageListInput) (*mcp.CallToolResult, notionMCPPageListOutput, error) {
 		return listMCPSidebarSection(ctx, app, input, sidebarSectionShared)

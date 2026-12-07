@@ -11,6 +11,7 @@ import { onCommentPage } from "./commentPageContext";
 import { openDiscussionSide } from "./discussionSide";
 import { useThreadMenuActions } from "./commentMenus";
 import { quoteText } from "./commentModel";
+import { CommentQuoteWords } from "./CommentQuoteWords";
 import { useShownBlockText } from "./shownBlockText";
 import { suggestionFacts } from "./suggestionModel";
 import { NO_REPLIES } from "./threadCardValues";
@@ -103,7 +104,7 @@ const ThreadCard = memo(function ThreadCard({
   const textQuote = suggested ? "" : quoteText(comment.body);
   const blockText = useShownBlockText(listed && !suggested && comment.blockId && !textQuote ? comment.blockId : null);
   const listedQuote = !listed ? undefined : suggested ? null : comment.originalGone ? t("originalGone")
-    : textQuote || (comment.blockId ? blockText : null) || null;
+    : textQuote ? <CommentQuoteWords body={comment.body} /> : (comment.blockId ? blockText : null) || null;
   // Listed, a thread on the page's text pressed, or any reopened, opens its
   // reply row with the caret in it (Notion's, seen 2026-11-25 in two tabs:
   // pressed, a block's thread took a letter typed; a page's own took none):

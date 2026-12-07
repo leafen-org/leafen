@@ -42,6 +42,7 @@ type databaseRowFollowerFanout struct {
 	PropertyIDsJSON string `db:"property_ids_json"`
 	Cursor          string `db:"cursor"`
 	Attempts        int    `db:"attempts"`
+	CreatedAt       int64  `db:"created_at"`
 	// ActorConnection names the integration the change was written through
 	// (noticeConnection), which its followers' notices name.
 	ActorConnection string `db:"actor_connection"`
@@ -82,7 +83,7 @@ func runDatabaseRowFollowerFanouts(ctx context.Context, app core.App, now time.T
 	due := []databaseRowFollowerFanout{}
 	if err := app.DB().NewQuery(`
 		SELECT [[id]], [[workspace_id]], [[container_page_id]], [[row_id]], [[data_source_id]], [[actor_id]],
-			[[mutation_id]], [[activity_key]], [[property_ids_json]], [[cursor]], [[attempts]], [[actor_connection]]
+			[[mutation_id]], [[activity_key]], [[property_ids_json]], [[cursor]], [[attempts]], [[actor_connection]], [[created_at]]
 		FROM {{leafen_database_row_notification_fanouts}}
 		INDEXED BY [[idx_leafen_database_row_notification_fanouts_due]]
 		WHERE [[next_attempt_at]] <= {:now}
@@ -144,24 +145,49 @@ func runDatabaseRowFollowerFanouts(ctx context.Context, app core.App, now time.T
 
 // tellDatabaseRowFollowers tells the next slice of a row's followers of its
 // change, naming to each only the changed properties they can see in the row
-// as it is now; the fan-out ends with its last follower. It reports whether
-// followers remain.
+// as it is now — a task's important updates only its status, assignee and due
+// date (database_row_task_follow.go) — and none who began following with the
+// change or after it, as the assignee it named; the fan-out ends with its
+// last follower. It reports whether followers remain.
 func tellDatabaseRowFollowers(ctx context.Context, app core.App, fanout databaseRowFollowerFanout, now int64) (bool, error) {
-	followers := []string{}
-	if err := app.DB().NewQuery(`
-		SELECT [[user_id]] FROM {{leafen_page_notification_preferences}}
-		INDEXED BY [[idx_leafen_page_notification_preferences_level]]
-		WHERE [[page_id]] = {:rowId} AND [[level]] = {:level} AND [[user_id]] > {:cursor}
-		ORDER BY [[user_id]] LIMIT {:limit}
-	`).WithContext(ctx).Bind(dbx.Params{
-		"rowId": fanout.RowID, "level": databaseRowNotificationAllUpdates, "cursor": fanout.Cursor,
-		"limit": databaseRowFanoutFollowerLimit + 1,
-	}).Column(&followers); err != nil {
+	roles, err := loadDatabaseTaskRoles(app, fanout.DataSourceID)
+	if err != nil {
 		return false, err
 	}
-	more := len(followers) > databaseRowFanoutFollowerLimit
+	// All updates hear of every change; on a task's row important updates,
+	// and the all comments they read as, hear of its roles' changes.
+	importantLevel, commentsLevel := databaseRowNotificationAllUpdates, databaseRowNotificationAllUpdates
+	if roles.Enabled {
+		importantLevel, commentsLevel = databaseRowNotificationImportantUpdates, pageNotificationAllComments
+	}
+	followed := []struct {
+		UserID string `db:"user_id"`
+		Level  string `db:"level"`
+		Since  int64  `db:"updated_at"`
+	}{}
+	if err := app.DB().NewQuery(`
+		SELECT [[user_id]], [[level]], [[updated_at]] FROM {{leafen_page_notification_preferences}}
+		INDEXED BY [[idx_leafen_page_notification_preferences_level]]
+		WHERE [[page_id]] = {:rowId} AND [[level]] IN ({:all}, {:important}, {:comments}) AND [[user_id]] > {:cursor}
+		ORDER BY [[user_id]] LIMIT {:limit}
+	`).WithContext(ctx).Bind(dbx.Params{
+		"rowId": fanout.RowID, "all": databaseRowNotificationAllUpdates, "important": importantLevel, "comments": commentsLevel,
+		"cursor": fanout.Cursor, "limit": databaseRowFanoutFollowerLimit + 1,
+	}).All(&followed); err != nil {
+		return false, err
+	}
+	more := len(followed) > databaseRowFanoutFollowerLimit
 	if more {
-		followers = followers[:databaseRowFanoutFollowerLimit]
+		followed = followed[:databaseRowFanoutFollowerLimit]
+	}
+	followers := make([]string, 0, len(followed))
+	important := map[string]bool{}
+	for _, follower := range followed {
+		if fanout.CreatedAt > 0 && follower.Since >= fanout.CreatedAt {
+			continue
+		}
+		followers = append(followers, follower.UserID)
+		important[follower.UserID] = follower.Level != databaseRowNotificationAllUpdates
 	}
 	if len(followers) > 0 {
 		propertyIDs := []string{}
@@ -190,7 +216,7 @@ func tellDatabaseRowFollowers(ctx context.Context, app core.App, fanout database
 			names := []string{}
 			for _, propertyID := range propertyIDs {
 				property, known := properties[propertyID]
-				if !known {
+				if !known || important[userID] && !databaseTaskImportantProperty(roles, propertyID) {
 					continue
 				}
 				if shown, err := visibility.sees(userID, property, row, stored[fanout.RowID]); err != nil {
@@ -216,10 +242,10 @@ func tellDatabaseRowFollowers(ctx context.Context, app core.App, fanout database
 			WithContext(ctx).Bind(dbx.Params{"id": fanout.ID}).Execute()
 		return false, err
 	}
-	_, err := app.DB().NewQuery(`
+	_, err = app.DB().NewQuery(`
 		UPDATE {{leafen_database_row_notification_fanouts}}
 		SET [[cursor]] = {:cursor}, [[attempts]] = 0, [[error_code]] = '', [[updated_at]] = {:now}
 		WHERE [[id]] = {:id}
-	`).WithContext(ctx).Bind(dbx.Params{"id": fanout.ID, "cursor": followers[len(followers)-1], "now": now}).Execute()
+	`).WithContext(ctx).Bind(dbx.Params{"id": fanout.ID, "cursor": followed[len(followed)-1].UserID, "now": now}).Execute()
 	return true, err
 }

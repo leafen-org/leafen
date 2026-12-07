@@ -366,6 +366,8 @@
     "inlinePlacement": "ndani",
     "label": "Hifadhidata",
     "unavailable": "Hifadhidata haipatikani",
+    "noAccess": "Hakuna ufikiaji",
+    "noAccessBody": "Ni watu wanaoweza kufungua hifadhidata inayoonyeshwa na mwonekano huu pekee ndio wanaoweza kuona vilivyomo.",
     "duplicating": "Inanakili…",
     "duplicateFailed": "Imeshindwa kunakili vizuizi",
     "turnFailed": "Imeshindwa kubadilisha hifadhidata",

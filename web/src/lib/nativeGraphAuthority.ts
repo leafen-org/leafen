@@ -1,6 +1,7 @@
 import type { Dispatch, SetStateAction } from "react";
 import { compareGraphOrder, type ContentGraph, type GraphOperation, type GraphProperty, type GraphRow } from "@/contentGraph";
 import { afterCopiesMade } from "@/lib/copiesOnTheirWay";
+import { showDependencyShifts } from "@/lib/dependencyShiftShown";
 import { replaceItems } from "@/lib/rowsReplaced";
 import { rowPlaceAsWritten } from "@/lib/rowPlaceKept";
 import { withPropertyBases } from "@/lib/propertyBase";
@@ -183,7 +184,8 @@ export function saveRowsShownAtOnce(
 ) {
   const byId = new Map(rows.map((row) => [row.id, row]));
   const moved = rows.some((row) => graph.rows.find(({ id }) => id === row.id)?.position !== row.position);
-  return saveShownAtOnce(graph, fallbackPageId, rows.map((row) => ({ kind: "upsertRow", row: rowPlaceAsWritten(graph, row) })), persist, isCurrent, () => {
+  const operations = rows.map((row): GraphOperation => ({ kind: "upsertRow", row: rowPlaceAsWritten(graph, row) }));
+  return saveShownAtOnce(graph, fallbackPageId, operations, persist, isCurrent, () => {
     const now = new Date().toISOString();
     const edited = (row: GraphRow) => ({ ...row, updatedAt: now, ...(editedBy ? { lastEditedBy: editedBy } : {}) });
     setGraph((current) => {
@@ -205,6 +207,8 @@ export function saveRowsShownAtOnce(
       const next = shown.size ? replaceItems(current.rows, shown) : current.rows;
       return { ...current, rows: moved ? [...next].sort(compareGraphOrder) : next };
     });
+    // The rows the change moves along their dependencies show with it, in the same frame.
+    showDependencyShifts(graph, operations, setGraph);
   });
 }
 

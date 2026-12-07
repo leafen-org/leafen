@@ -16,6 +16,7 @@
   "noAccessAccount": "Ви ввійшли як <name>{{account}}</name>",
   "noAccessAddAccount": "Додати обліковий запис",
   "requestAccess": "Запросити доступ",
+  "noAccessInviteHint": "Перейшли за посиланням-запрошенням для гостя? Воно відкривається лише повністю: відкрийте все посилання разом із частиною від «#invitation=» або попросіть його ще раз.",
   "accessRequestSentTitle": "Запит надіслано!",
   "accessRequestSentBody": "Щойно ваш запит на доступ схвалять, ви отримаєте сповіщення.",
   "noAccessBackToContent": "Повернутися до мого вмісту",

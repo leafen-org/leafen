@@ -108,10 +108,7 @@ func (adapter *authProviderPlatformAdapter) validateProfile(
 	issuer, _ := user.RawUser["iss"].(string)
 	nonce, _ := user.RawUser["nonce"].(string)
 	email, emailOK := normalizeEmailIdentity(user.Email)
-	name := strings.TrimSpace(user.Name)
-	if name == "" && email != "" {
-		name = strings.SplitN(email, "@", 2)[0]
-	}
+	name := provenAccountName(user.Name, email)
 	if issuer != adapter.config.Issuer || user.Id == "" || len(user.Id) > 512 ||
 		!emailOK || name == "" || len(name) > maxAuthNameLength ||
 		!authProviderNumericClaimPresent(user.RawUser, "iat") ||

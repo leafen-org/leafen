@@ -102,20 +102,29 @@ func claimAccountEmailChallenge(app core.App, userID, email, revision string) (a
 		if err != nil {
 			return err
 		}
-		if err := requireAccountEmailAddition(txApp, user, email); err != nil {
-			return err
-		}
-		state, err := accountEmailSnapshot(txApp, user)
+		// One the account holds unproven is proven in place (account_email_proof.go).
+		held, err := heldUnproven(txApp, userID, email)
 		if err != nil {
 			return err
 		}
-		if !state.CanAdd {
-			return errAccountEmailLimit
-		}
-		if _, err := findAccountByEmail(txApp, email); err == nil {
-			return errRegistrationAccountExists
-		} else if !errors.Is(err, sql.ErrNoRows) {
-			return err
+		if !held {
+			if err := requireAccountEmailAddition(txApp, user, email); err != nil {
+				return err
+			}
+			state, err := accountEmailSnapshot(txApp, user)
+			if err != nil {
+				return err
+			}
+			if !state.CanAdd {
+				return errAccountEmailLimit
+			}
+			// One another account holds unproven gets its code all the same: the
+			// code proves it (account_email_proof.go).
+			if holderID, proven, err := accountEmailHolder(txApp, email); err != nil {
+				return err
+			} else if holderID != "" && (proven || holderID == userID) {
+				return errRegistrationAccountExists
+			}
 		}
 		now := time.Now().UTC()
 		stored, err := loadAccountEmailChallenge(txApp, userID)
@@ -158,8 +167,9 @@ func claimAccountEmailChallenge(app core.App, userID, email, revision string) (a
 			return err
 		}
 		codes := accountEmailCodes{Code: code}
-		// An account that has an address proves it there too; its first address has only the new one's.
-		if current := normalizePageShareEmail(user.Email()); current != "" {
+		// An account that has an address proves it there too; its first address
+		// has only the new one's, and one it holds unproven only its own.
+		if current := normalizePageShareEmail(user.Email()); current != "" && !held {
 			if codes.Current, err = newAccountEmailCode(); err != nil {
 				return err
 			}
@@ -230,10 +240,11 @@ func deliverAccountEmailChallenge(event *core.RequestEvent, settings storedAdmin
 	return nil
 }
 
-func consumeAccountEmailChallenge(app core.App, userID string, input accountEmailConfirmInput) (accountEmailState, error) {
-	state := accountEmailState{}
+// consumeAccountEmailChallenge takes a code; proved says the address was the
+// account's already and the code only proved it (heldUnproven).
+func consumeAccountEmailChallenge(app core.App, userID string, input accountEmailConfirmInput) (state accountEmailState, proved bool, err error) {
 	var outcome error
-	err := app.RunInTransaction(func(txApp core.App) error {
+	err = app.RunInTransaction(func(txApp core.App) error {
 		stored, err := loadAccountEmailChallenge(txApp, userID)
 		if err != nil {
 			return err
@@ -258,8 +269,14 @@ func consumeAccountEmailChallenge(app core.App, userID string, input accountEmai
 		if err != nil {
 			return err
 		}
-		if err := requireAccountEmailAddition(txApp, user, email); err != nil {
+		held, err := heldUnproven(txApp, userID, email)
+		if err != nil {
 			return err
+		}
+		if !held {
+			if err := requireAccountEmailAddition(txApp, user, email); err != nil {
+				return err
+			}
 		}
 		entered := accountEmailCodePair(input.VerificationCode, input.CurrentVerificationCode)
 		if subtle.ConstantTimeCompare([]byte(stored.CodeHash), []byte(accountEmailCodeHash(userID, email, input.Nonce, entered))) != 1 {
@@ -269,11 +286,21 @@ func consumeAccountEmailChallenge(app core.App, userID string, input accountEmai
 			outcome = errAccountEmailChallenge
 			return err // commit the failed attempt; rolling back would permit unlimited guesses
 		}
+		// The code proved the address (account_email_proof.go).
+		if err := freeProvenAddress(txApp, email, userID); err != nil {
+			return err
+		}
 		if err := addVerifiedAccountEmail(txApp, user, email); err != nil {
 			return err
 		}
-		if err := auditAccountEmailChange(txApp, user, email, "add"); err != nil {
+		if err := markAccountEmailProven(txApp, email); err != nil {
 			return err
+		}
+		// One it held was told of when it was added.
+		if proved = held; !held {
+			if err := auditAccountEmailChange(txApp, user, email, "add"); err != nil {
+				return err
+			}
 		}
 		// A first address became the account's own.
 		if user, err = txApp.FindRecordById("users", userID); err != nil {
@@ -290,7 +317,10 @@ func consumeAccountEmailChallenge(app core.App, userID string, input accountEmai
 		return err
 	})
 	if err != nil {
-		return state, err
+		return state, false, err
 	}
-	return state, outcome
+	if outcome != nil {
+		return state, false, outcome
+	}
+	return state, proved, nil
 }

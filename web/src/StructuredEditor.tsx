@@ -79,6 +79,8 @@ type StructuredEditorProps = {
   databaseStructureLocked?: boolean;
   /** The page is read only because it is being suggested: its databases still take edits. */
   databasesWritable?: boolean;
+  /** Its databases shared with the reader to edit on their own take edits though the page is read only for them. */
+  sharedDatabasesWritable?: boolean;
   /** The page is read only by its lock alone for someone who may edit it: its databases' own lock still unlocks. */
   databasesLockable?: boolean;
   /** The reader may comment though the page is read only for them (comment access). */
@@ -145,6 +147,7 @@ export function StructuredEditor({
   fixedBody = false,
   databaseStructureLocked = false,
   databasesWritable = false,
+  sharedDatabasesWritable = false,
   databasesLockable = false,
   canComment,
   databasePageLock,
@@ -265,6 +268,7 @@ export function StructuredEditor({
       pendingToolbarDataSourceIds,
       structureLocked: databaseStructureLocked,
       writableWhileSuggesting: databasesWritable,
+      sharedWritable: sharedDatabasesWritable,
       lockableUnderPageLock: databasesLockable,
       canComment: canComment ?? !readOnly,
       pageLock: databasePageLock,

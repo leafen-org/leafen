@@ -16,6 +16,7 @@
   "noAccessAccount": "<name>{{account}}</name> ಆಗಿ ಲಾಗಿನ್ ಆಗಿದ್ದೀರಿ",
   "noAccessAddAccount": "ಖಾತೆ ಸೇರಿಸಿ",
   "requestAccess": "ಪ್ರವೇಶವನ್ನು ವಿನಂತಿಸಿ",
+  "noAccessInviteHint": "ಅತಿಥಿ ಆಮಂತ್ರಣ ಲಿಂಕ್ನಿಂದ ಬಂದಿದ್ದೀರಾ? ಅದು ಪೂರ್ಣವಾಗಿದ್ದರೆ ಮಾತ್ರ ತೆರೆಯುತ್ತದೆ: “#invitation=” ನಿಂದ ಮುಂದಿನ ಭಾಗ ಸೇರಿದಂತೆ ಅದನ್ನು ಪೂರ್ಣವಾಗಿ ತೆರೆಯಿರಿ, ಅಥವಾ ಅದನ್ನು ಮತ್ತೆ ಕೇಳಿ.",
   "accessRequestSentTitle": "ವಿನಂತಿ ಕಳುಹಿಸಲಾಗಿದೆ!",
   "accessRequestSentBody": "ನಿಮ್ಮ ಪ್ರವೇಶ ವಿನಂತಿ ಅನುಮೋದನೆಯಾದ ನಂತರ ನಿಮಗೆ ಅಧಿಸೂಚನೆ ಸಿಗುತ್ತದೆ.",
   "noAccessBackToContent": "ನನ್ನ ವಿಷಯಕ್ಕೆ ಹಿಂತಿರುಗಿ",

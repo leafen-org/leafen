@@ -71,7 +71,18 @@
     },
     "chooseEachTime": "Uliza kila mara",
     "noColor": "hakuna rangi",
-    "colorChoicesLabel": "Rangi za aikoni ya {{name}}"
+    "colorChoicesLabel": "Rangi za aikoni ya {{name}}",
+    "groupsLabel": "Vikundi vya aikoni",
+    "groups": {
+      "people": "Watu",
+      "nature": "Wanyama na asili",
+      "food": "Chakula na vinywaji",
+      "activity": "Shughuli",
+      "travel": "Safari na maeneo",
+      "objects": "Vitu",
+      "shapes": "Mishale na maumbo",
+      "symbols": "Alama na vidhibiti"
+    }
   },
   "custom": {
     "uploadFailed": "Imeshindwa kupakia picha hiyo",
@@ -107,5 +118,8 @@
   },
   "pageIconCard": {
     "title": "Aikoni ya ukurasa"
+  },
+  "propertyIconCard": {
+    "title": "Aikoni"
   }
 }

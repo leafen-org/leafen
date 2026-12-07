@@ -46,6 +46,18 @@ export type BacklinkBounds = {
   maxBlocks: number;
 };
 
+/** How many backlinks a page's first window reads, as its head and the layout builder's title card count them. */
+export const BACKLINKS_PAGE_LIMIT = 50;
+
+/**
+ * The count a page shows of its backlinks: the readable ones, with the
+ * private sources beside them, and nothing when every one is private, as
+ * Notion's (its head and its layout builder's title card alike).
+ */
+export function shownBacklinkCount(readable: number, privateSources: number) {
+  return readable > 0 ? readable + privateSources : 0;
+}
+
 const pageBacklinksInflight = new Map<string, Promise<BlocksResult>>();
 // The first window last read of each page, by who read it: a page opened
 // again shows its backlinks from its first paint while they are read anew.

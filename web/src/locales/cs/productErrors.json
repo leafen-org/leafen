@@ -651,6 +651,20 @@
         "uncertainEffect": "Leafen nemohl potvrdit, zda se změna uložila.",
         "stateCheckAction": "Než nastavení znovu změníte, načtěte je znovu a ověřte, zda jsou vnější připojení zapnutá."
       }
+    },
+    "administratorCommercialLicense": {
+      "read": {
+        "operation": "Načíst komerční licenci",
+        "deniedEffect": "Komerční licenci se nepodařilo načíst; nic se nezměnilo.",
+        "uncertainEffect": "Leafen nedokázal potvrdit, který licenční soubor tento server obsahuje.",
+        "stateCheckAction": "Než licenci změníte, znovu ji načtěte."
+      },
+      "save": {
+        "operation": "Přidat, nahradit, odebrat nebo zkontrolovat licenční soubor",
+        "deniedEffect": "Licenční soubor zůstal beze změny.",
+        "uncertainEffect": "Leafen nedokázal potvrdit, zda byla změna uložena.",
+        "stateCheckAction": "Než to zkusíte znovu, načtěte licenci znovu, abyste viděli, který soubor právě platí."
+      }
     }
   },
   "correctable": {

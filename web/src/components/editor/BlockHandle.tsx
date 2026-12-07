@@ -1,5 +1,5 @@
 import { optionKeyName } from "@/lib/keyboardShortcuts";
-import { editorBlockChildren } from "./editorBlockIndex";
+import { editorBlockById, editorBlockChildren } from "./editorBlockIndex";
 import { api } from "@/api";
 import { databasePageLeftoversAhead, forgetDatabasePageAhead, readDatabasePageAhead } from "@/lib/databasePageAhead";
 import { NUMBERED_LIST_FORMATS, numberedListRunStart, numberedListStoredFormat } from "@/lib/numberedList";
@@ -30,7 +30,7 @@ import { BlockActionMenu, type BlockPageInAnchor } from "./BlockActionMenu";
 import { BlockMenuFooter } from "./BlockMenuFooter";
 import { menuLettingGo, openViewLettingGo } from "./blockMenuLetGo";
 import { blockCaptionHeld, blockCaptionShown } from "./blockCaptionModel";
-import { applyBlockColor, blockMenuCountedTexts, blockMenuOwnTexts, blockMenuSelection } from "./blockHandleModel";
+import { applyBlockColor, blockMenuCountedTexts, blockMenuOwnTextReads, blockMenuSelection } from "./blockHandleModel";
 import { blockMenuActions } from "./blockMenuActions";
 import { selectedRootsInOrder } from "./blockSelectionKeyboard";
 import { type BlockTurnChoice, chosenAfterTurn, turnBlocksInto } from "./blockTurnInto";
@@ -163,7 +163,7 @@ export function ActiveBlockHandle({
   const movingBlockIds = () => selectedIds.length > 1
     ? selectedRootsInOrder(adapter.graph, new Set(selectedIds)).map((candidate) => candidate.id) : [block.id];
   // A sub-page's block moving alone goes by its page's move window (PageBlockMoveDialog).
-  const pageMoving = moveOpen && adapter.moveContext ? pageBlockMoving(movingBlockIds().map((id) => adapter.graph.blocks.find((one) => one.id === id)), adapter.moveContext.pages) : null;
+  const pageMoving = moveOpen && adapter.moveContext ? pageBlockMoving(movingBlockIds().map((id) => editorBlockById(adapter.graph, id)), adapter.moveContext.pages) : null;
   const bookmarkUrl = block.type === "bookmark" && typeof block.content.url === "string" ? block.content.url.trim() : "";
   // A link to a page names it by childPageId, or pageId in older content.
   const linkedPageId = block.type !== "link_to_page" ? ""
@@ -202,19 +202,19 @@ export function ActiveBlockHandle({
   }, [aheadPrincipal, block.id]);
   // What the menu's foot counts, from the handle only, as Notion's (seen
   // 2026-11-04): the blocks' text with all inside them (blockMenuCountedTexts,
-  // blockMenuOwnTexts), none for blocks with no text (2026-11-13: two
+  // blockMenuOwnTextReads, read as the foot counts them), none for blocks with no text (2026-11-13: two
   // dividers chosen have no counts, a line and a divider the line's alone).
   function menuTexts() {
     if (actionAnchor?.box) return [];
     const pageOf = (item: GraphBlock) => adapter.moveContext?.pages.find((page) => page.id === childPageBlockPageId(item));
-    return blockMenuCountedTexts(adapter.graph, selectedIds, (item) => blockMenuOwnTexts(adapter, item, pageOf));
+    return blockMenuCountedTexts(adapter.graph, selectedIds, (item) => blockMenuOwnTextReads(adapter, item, pageOf));
   }
   // Several blocks' foot names the pressed handle's block's last edit and maker from the handle only (2026-11-26); from
   // a right click their counts alone, from the keys nothing, as Notion's (seen 2026-11-13).
   function footer() {
     const texts = menuTexts(), away = selectedIds.length > 1 && !actionAnchor?.handle && !phone;
     return away && texts.length === 0 ? undefined
-      : <BlockMenuFooter session={adapter.session ?? null} pageId={adapter.pageId} blockIds={[block.id]} lastEdit={!away} activity={!phone} texts={texts} />;
+      : <BlockMenuFooter session={adapter.session ?? null} pageId={adapter.pageId} blockIds={[block.id]} lastEdit={!away} activity={!phone} texts={texts} textsOf={selectedIds} />;
   }
   // A color for the selected blocks, kept first among the colors used and as the one ⌘⇧H applies.
   function applyColor(color: string) {
@@ -293,7 +293,7 @@ export function ActiveBlockHandle({
     }
   }
   useEditorBlockCommand(block.id, runCommand, () => actionButton.current);
-  const selectedBlocks = selectedIds.map((id) => adapter.graph.blocks.find((item) => item.id === id) ?? block);
+  const selectedBlocks = selectedIds.map((id) => editorBlockById(adapter.graph, id) ?? block);
   const moveTip = useBlockMoveTip(adapter, selectedBlocks); // "옮기기" dimmed, ⌘⇧P doing nothing, without the page's full access.
   const colors = new Set(selectedBlocks.map((candidate) => String(candidate.content.color ?? "default")));
   const activeColor = colors.size === 1 ? [...colors][0] : "mixed";
@@ -355,7 +355,7 @@ export function ActiveBlockHandle({
     // 2026-11-13, a bookmark's and an embed's 2026-11-29 (two tabs at two
     // times, the caret after its words). An empty one closes as the caret leaves.
     for (const id of selectedIds) {
-      const candidate = adapter.graph.blocks.find((item) => item.id === id);
+      const candidate = editorBlockById(adapter.graph, id);
       if (candidate && blockCaptionHeld(candidate)) adapter.updateBlock(candidate, { captionVisible: true });
     }
     setActionOpen(false);
@@ -426,7 +426,7 @@ export function ActiveBlockHandle({
 
   const ActionLayer = actionSheet ? TouchSheetLayout : Fragment;
   return (
-    <div className={styles.gutter} contentEditable={false}
+    <div className={styles.gutter} contentEditable={false} data-edit-control
       data-menu-open={addAnchor || actionOpen && !openedByCommand.current ? "true" : actionOpen ? "command" : undefined} data-pointer-arrived={arrived ? "true" : undefined}>
       <IconTipButton ref={addButton} wait="handle" tabIndex={-1} className={styles.gutterBtn} label={t("buttons.addBlockBelow", { key: optionKeyName() })}
         tip={<AddHereTip />} placement="bottom"
@@ -487,7 +487,7 @@ export function ActiveBlockHandle({
           file={selectedIds.length === 1 ? menuLettingGo(fileMenu.file, onRelease) : undefined}
           database={selectedIds.length === 1 ? databaseMenu : undefined}
           selectionCount={selectedIds.length}
-          turnIntoSynced={selectedIds.every((id) => syncedBlockMayGoIn(adapter.graph, adapter.graph.blocks.find((item) => item.id === id)?.parentId ?? null))}
+          turnIntoSynced={selectedIds.every((id) => syncedBlockMayGoIn(adapter.graph, editorBlockById(adapter.graph, id)?.parentId ?? null))}
           // "목록 형식" stands on a list's first item alone, numbered or bulleted,
           // and sets that item's format, which the items after it without one
           // of their own take, as Notion's (seen 2026-11-10, bullets 2026-11-11);

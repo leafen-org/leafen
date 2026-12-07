@@ -1,4 +1,4 @@
-import { type RefObject, useRef, useState } from "react";
+import { type RefObject, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { GraphProperty } from "@/contentGraph";
 import { keyCameLast } from "@/lib/lastPress";
@@ -18,6 +18,18 @@ import { focusOpenedField } from "@/components/editor/openedFieldCaret";
 export type TablePropertyHeadChange = { name?: string; description?: string };
 
 /**
+ * Whether a name typed for a property is another of its database's: the
+ * screen's renaming takes no such name, as Notion's (TablePropertyMenuHead),
+ * where an agent, an import or a form names it apart by a number. Names are
+ * matched as saved, their ends' spaces dropped, capitals counting.
+ */
+export function propertyNameTaken(typed: string | undefined, property: GraphProperty, properties: readonly GraphProperty[]) {
+  const name = typed?.trim();
+  return Boolean(name) && name !== property.name.trim() && properties.some((other) => other.id !== property.id
+    && other.dataSourceId === property.dataSourceId && other.name.trim() === name);
+}
+
+/**
  * A column menu's head, as Notion's (seen 2026-09-30): the property's own
  * icon, its name with an "i" at its end that opens a line for the
  * property's description under it, shown whenever there is one. Enter or
@@ -26,9 +38,19 @@ export type TablePropertyHeadChange = { name?: string; description?: string };
  * name typed there after a press outside (seen 2026-11-18 in Chrome 1440:
  * "단계p" on the column as the panel closed). What is typed is kept on this
  * device at each key as the change keeping it makes.
+ *
+ * A name another property of the database has is not taken: as it is typed a
+ * red line under the head says so, and Enter, leaving the field or closing
+ * what holds it keeps the name it had, as Notion's (seen 2026-12-05 in Chrome
+ * 1440: a column's menu and a row page's settings, the title's too; the line
+ * at each key while the name is taken, the column's name not changed by
+ * Enter, Escape or a press outside; "when" for "When" and one with a space
+ * after it taken as other names — Leafen saves names without end spaces, so
+ * it matches them so).
  */
 export function TablePropertyMenuHead({
   property,
+  properties,
   readOnly,
   phone = false,
   nameRef,
@@ -37,6 +59,8 @@ export function TablePropertyMenuHead({
   onUpdate,
 }: {
   property: GraphProperty;
+  /** Its database's properties, whose names a rename can't take (propertyNameTaken). */
+  properties: readonly GraphProperty[];
   readOnly: boolean;
   /** In a phone's sheet: the row of a white group, its name 17px (TablePropertyMenu.module.css). */
   phone?: boolean;
@@ -49,9 +73,16 @@ export function TablePropertyMenuHead({
   const iconButtonRef = useRef<HTMLButtonElement>(null);
   const [iconAnchor, setIconAnchor] = useState<IconPickerAnchor | null>(null);
   const description = propertyDescription(property);
-  const namedKept = useTypedName(property.id, "name", (name) => onChange({ name }), (value) => {
+  // The name as typed, for the line under the head while another property has it.
+  const [typedName, setTypedName] = useState<{ id: string; value: string } | null>(null);
+  const taken = typedName?.id === property.id && propertyNameTaken(typedName.value, property, properties);
+  const takenLine = useId();
+  const namedKept = useTypedName(property.id, "name", (name) => {
+    if (!propertyNameTaken(name, property, properties)) onChange({ name });
+  }, (value) => {
     const name = value.trim();
-    return name && name !== property.name ? [{ kind: "upsertProperty", property: { ...property, name } }] : null;
+    return name && name !== property.name && !propertyNameTaken(name, property, properties)
+      ? [{ kind: "upsertProperty", property: { ...property, name } }] : null;
   });
   const describedKept = useTypedName(property.id, "description", (value) => onChange({ description: value }), (value) => {
     const written = value.trim();
@@ -79,7 +110,7 @@ export function TablePropertyMenuHead({
   const escapeIconPicker = () => closeIconPicker(iconOpenedByKey.current);
   return (
     <>
-      <div className={menuStyles.head} data-phone={phone || undefined} data-property-edit-head>
+      <div className={menuStyles.head} data-phone={phone || undefined} data-name-refused={taken || undefined} data-property-edit-head>
         {/* The property's own icon, as Notion's "아이콘 바꾸기": an icon picker
             of Notion's icons alone, with "제거" back to the type's icon. */}
         <button ref={iconButtonRef} type="button" className={`${menuStyles.headIcon} ${propertyNameButtonClass}`} disabled={readOnly}
@@ -91,8 +122,13 @@ export function TablePropertyMenuHead({
           <PropertyIcon property={property} size="regular" />
         </button>
         <span className={menuStyles.nameBox}>
+          {/* Taken, it keeps its own rings, blue typed in, as Notion's; the reason is the red line under the head. */}
           <input ref={nameRef} key={property.id} className={menuStyles.name} defaultValue={property.name}
-            aria-label={t("propertyName")} disabled={readOnly} onChange={(event) => namedKept.typed(event.currentTarget.value)}
+            aria-label={t("propertyName")} disabled={readOnly} aria-invalid={taken || undefined} aria-describedby={taken ? takenLine : undefined}
+            data-own-refusal onChange={(event) => {
+              setTypedName({ id: property.id, value: event.currentTarget.value });
+              namedKept.typed(event.currentTarget.value);
+            }}
             onKeyDown={(event) => {
               if (!fieldEnter(event)) return;
               event.preventDefault();
@@ -106,6 +142,11 @@ export function TablePropertyMenuHead({
               focusOpenedField(() => descriptionRef.current);
             }} />
         </span>
+        {taken ? (
+          <div id={takenLine} className={menuStyles.nameRefused} role="alert" data-property-name-refused>
+            {t("propertyNameTaken", { name: typedName?.value.trim() })}
+          </div>
+        ) : null}
       </div>
       {showDescription && (
         <textarea ref={descriptionRef} key={property.id} className={menuStyles.description} defaultValue={description} data-phone={phone || undefined}

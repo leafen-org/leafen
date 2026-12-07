@@ -34,6 +34,7 @@ func moveMCPPagesIntoDataSource(
 	rawDataSource string,
 	rawPageIDs, written []string,
 	dropValues bool,
+	askOpening func(ctx context.Context, workspaceID, parentID string, pageIDs []string) (context.Context, error),
 ) (*mcp.CallToolResult, notionMCPMovePagesOutput, error) {
 	dataSourceID, ok := mcpLocalDataSourceID(app, rawDataSource)
 	pageIDs, valid := normalizeMCPMovePageIDs(rawPageIDs, "")
@@ -45,7 +46,7 @@ func moveMCPPagesIntoDataSource(
 		SELECT [[page_id]] FROM {{leafen_data_sources}} WHERE [[id]] = {:id} AND ` + databaseSourceNotTrashedSQL("{:id}") + `
 	`).Bind(dbx.Params{"id": dataSourceID}).Row(&containerPageID)
 	if errors.Is(err, sql.ErrNoRows) {
-		return nil, notionMCPMovePagesOutput{}, mcpDenied("that data source is gone, or isn't one this connection reaches")
+		return nil, notionMCPMovePagesOutput{}, mcpFoundNone(errorCodePageNotFound, "that data source is gone, or isn't one this connection reaches")
 	}
 	if err != nil {
 		return nil, notionMCPMovePagesOutput{}, failedBecause(errMCPToolFailed, err)
@@ -98,6 +99,10 @@ func moveMCPPagesIntoDataSource(
 			return nil, notionMCPMovePagesOutput{}, mcpRefusedUnlessStorage(mcpDenied("each page to move is one this account may change, in the data source's workspace"), err)
 		}
 		titles[index] = page.Page.GetString("title")
+	}
+	// Each admitted, the person is asked what the move opens them to.
+	if ctx, err = askOpening(ctx, workspace.WorkspaceID, containerPageID, pageIDs); err != nil {
+		return nil, notionMCPMovePagesOutput{}, err
 	}
 	persistence, err := mcpPageMovePersistence(app)
 	if err != nil {

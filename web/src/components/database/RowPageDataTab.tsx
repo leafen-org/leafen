@@ -10,6 +10,7 @@ import { valueAsIds } from "./rollup";
 import styles from "./RowPageLayout.module.css";
 import { untitledPageDisplayTitle } from "../../lib/pageTitle";
 import { plainTitleOf } from "@/lib/closedMentions";
+import { ownWords } from "@/lib/textDirection";
 
 /** The pages a tab shows on the open page: those it relates to through the tab's relation, or all its data source's. */
 function pageLayoutTabRows(tab: PageLayoutTab, row: Page | undefined, context: PropertyValueReadContext): Page[] {
@@ -48,7 +49,7 @@ export function RowPageDataTab({ tab, row, context, unloaded }: {
       <div className={styles.tabTableRow} role="row">
         {columns.map((column) => (
           <span key={column.id} className={styles.tabTableHead} role="columnheader">
-            <PropertyIcon property={column} size="small" /><span>{column.name}</span>
+            <PropertyIcon property={column} size="small" /><span {...ownWords()}>{column.name}</span>
           </span>
         ))}
       </div>

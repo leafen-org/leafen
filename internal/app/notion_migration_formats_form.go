@@ -180,9 +180,11 @@ func (matcher *notionMigrationFormatsMatcher) openForms() error {
 		if err != nil {
 			return err
 		}
-		err = saveFormLink(matcher.app, link, formTokenDigest(token), open.Audience)
+		// The forms it opens are in the organization's audit log as any other
+		// opened form, the person moving them their opener (setFormAudience).
+		err = setFormAudience(matcher.app, link, formTokenDigest(token), open.Audience, matcher.job.Owner)
 		if err != nil && open.Audience == formAudienceWeb {
-			err = saveFormLink(matcher.app, link, formTokenDigest(token), formAudienceWorkspace)
+			err = setFormAudience(matcher.app, link, formTokenDigest(token), formAudienceWorkspace, matcher.job.Owner)
 		}
 		if err != nil {
 			return err

@@ -131,12 +131,18 @@ export function spotControls(parent: Element) {
 }
 
 /** Where a control in a dialog stands, for what may take its place. On the
- * page a control that went leaves the focus there, as Notion's does — but
- * one an answer put back (`anywhere`, an inline confirmation's keep). */
+ * page a control that went leaves the focus there, as Notion's does — on a
+ * page a window shows (a side or centre peek's) as on one opened whole: a
+ * property's "댓글" gone with the thread it sent in a side peek handed the
+ * focus to the value's field, the next letter changing the value, where
+ * Notion's leaves it on nothing (seen 2026-12-03 in Chrome, one letter typed
+ * after the sending: whole at 933 and in side peeks at 1440, four times in
+ * three tabs) — but one an answer put back (`anywhere`, an inline
+ * confirmation's keep). */
 export function spotOf(control: HTMLElement, anywhere = false): Spot | null {
   const parent = control.parentElement;
-  const dialog = control.closest("[role=dialog], dialog");
-  if (!parent || (!anywhere && !dialog)) return null;
+  const dialog = control.closest("[role=dialog], dialog"), page = control.closest("[data-page-scroll]");
+  if (!parent || (!anywhere && (!dialog || page && dialog.contains(page)))) return null;
   const outer: Spot["outer"] = [];
   for (let up = parent.parentElement; dialog && up && dialog.contains(up); up = up.parentElement) {
     outer.push({ parent: up, index: Math.max(0, spotControls(up).indexOf(control)) });

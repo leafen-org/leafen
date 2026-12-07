@@ -12,7 +12,7 @@
    the window's edge (650), where this one puts them under the canvas
    (DatabasePageLayoutBuilder.module.css, max-width 699px). */
 @media (max-width: 1200px) {
-  [data-layout-canvas] > div[data-panel="true"] { grid-template-columns: minmax(0, 1fr) 301px; }
+  [data-layout-canvas] > div[data-panel="true"] > [data-layout-panel] > div { inline-size: 300px; }
 }
 @media (max-width: 1040px) {
   [data-layout-canvas] [data-layout-page-column] > div { width: min(720px, calc(100% - 48px)); }
@@ -26,7 +26,6 @@
     z-index: 2;
     inset-block: 0;
     inset-inline-end: 0;
-    width: 301px;
     background: var(--bg-default);
   }
 }

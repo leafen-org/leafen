@@ -16,6 +16,7 @@
   "noAccessAccount": "Aangemeld as <name>{{account}}</name>",
   "noAccessAddAccount": "Voeg rekening by",
   "requestAccess": "Versoek toegang",
+  "noAccessInviteHint": "Kom jy via ’n gas-uitnodigingskakel? Dit werk net as dit volledig is: maak dit heeltemal oop, met die deel vanaf “#invitation=” ingesluit, of vra dit weer aan.",
   "accessRequestSentTitle": "Versoek gestuur!",
   "accessRequestSentBody": "Sodra jou toegangsversoek goedgekeur is, kry jy ’n kennisgewing.",
   "noAccessBackToContent": "Terug na my inhoud",

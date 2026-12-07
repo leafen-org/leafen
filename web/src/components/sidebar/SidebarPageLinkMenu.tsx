@@ -26,6 +26,7 @@ import type { Session } from "@/types";
 import type { PageTreeRowLink } from "./pageTreeRowStore";
 import { duplicateHeldBlock } from "./sidebarBlockDuplicate";
 import { useHolderGraph } from "./sidebarHolderGraph";
+import { Backdrop } from "@/lib/overlayLayer";
 
 /**
  * A sidebar link row's "⋯", the link block's own menu headed "페이지 링크", as
@@ -122,7 +123,7 @@ export function SidebarPageLinkMenu({ session, link, anchor, title, onClose, onO
   }
   return createPortal(
     <>
-      <button type="button" className={styles.backdrop} style={popoverBackdropStyle(place)} tabIndex={-1} aria-label={t("rowMenu:aria.closePageActions")} onClick={onClose} />
+      <Backdrop under="menu" className={styles.backdrop} style={popoverBackdropStyle(place)} onClick={onClose} />
       <div ref={menuRef} className={`${styles.menu} ${styles.contextMenu}`} data-row-menu-variant="sidebar" data-sidebar-link-menu
         style={{ "--menu-x": `${anchor.x}px`, "--menu-y": `${anchor.y}px`, ...(place ? popoverPlacementStyle(place) : {}), ...(held ? accessHeldStyle : {}) } as CSSProperties}
         onClick={(event) => event.stopPropagation()}>

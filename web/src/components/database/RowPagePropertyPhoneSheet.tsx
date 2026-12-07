@@ -31,8 +31,10 @@ export type RowPagePhoneChoices = {
  * number, a select, a relation and a new text property: one sheet at 367 of
  * 714, 10 once pushed up). A row with "›" opens its choices over it.
  */
-export function RowPagePropertyPhoneSheet({ propertyId, title, settingsTitle, rows, choices, settings, settingsOpen, onSettings, onClose }: {
+export function RowPagePropertyPhoneSheet({ propertyId, title, settingsTitle, size = "half", rows, choices, settings, settingsOpen, onSettings, onClose }: {
   propertyId: string;
+  /** Half the screen, or the whole of it for the settings of a property the layout builder's whole new property sheet made. */
+  size?: "half" | "full";
   title: string;
   settingsTitle: string;
   rows: readonly RowPagePhoneRow[];
@@ -52,7 +54,7 @@ export function RowPagePropertyPhoneSheet({ propertyId, title, settingsTitle, ro
   const open = choices.find((candidate) => candidate.key === choosing);
   return (
     <>
-      <PhoneSheet size="half" title={settingsOpen ? settingsTitle : title} onClose={onClose}
+      <PhoneSheet size={size} title={settingsOpen ? settingsTitle : title} onClose={onClose}
         data={settingsOpen ? { "data-phone-property-settings": propertyId } : { "data-row-property-menu": propertyId, "data-phone-property-sheet": "" }}>
         {settingsOpen ? settings : groups.map((group) => (
           <PhoneSheetGroup key={group[0].key}>

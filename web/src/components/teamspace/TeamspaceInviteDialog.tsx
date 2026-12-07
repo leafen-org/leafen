@@ -3,7 +3,7 @@ import { useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { LinkIcon, X, XMarkIcon } from "@/icons/leafen";
-import { useOverlayLayer } from "@/lib/overlayLayer";
+import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { useProductToast } from "@/lib/productToast";
 import type { TeamspaceMemberRole, TeamspacePrincipalOption } from "@/teamspaceWire.generated";
 import { teamspaceGlyph } from "./KeptIconGlyph";
@@ -17,6 +17,7 @@ import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
 import { ReadFailed } from "@/components/ReadFailed";
 import { sentenceGap } from "@/lib/sentenceGap";
 import { nameInitial } from "@/lib/nameInitial";
+import { ownWords } from "@/lib/textDirection";
 
 const keyOf = (item: { principalType: string; principalId: string }) => `${item.principalType}:${item.principalId}`;
 
@@ -68,7 +69,7 @@ export function TeamspaceInviteDialog({ controller, skippable = false, onClose }
 
   return createPortal(
     <div className={styles.overlay} style={{ zIndex }}>
-      <button type="button" className={styles.backdrop} tabIndex={-1} aria-label={t("inviteDialog.close")} onClick={() => { if (!busy) onClose(); }} />
+      <Backdrop className={styles.backdrop} onClick={() => { if (!busy) onClose(); }} />
       <div ref={dialogRef} className={styles.inviteDialog} role="dialog" aria-modal="true" aria-labelledby={titleId} data-teamspace-invite-dialog
         data-just-made={skippable ? "true" : undefined}>
         {skippable ? (
@@ -79,7 +80,7 @@ export function TeamspaceInviteDialog({ controller, skippable = false, onClose }
         <h2 id={titleId} className={styles.inviteTitle}>
           <span className={styles.inviteLabel}>{t("inviteDialog.title")}</span>{sentenceGap(t("inviteDialog.title"))}
           {selected ? <span className={styles.inviteGlyph} aria-hidden="true">{teamspaceGlyph(selected)}</span> : null}{" "}
-          <span className={styles.inviteName} title={selected?.name}>{selected?.name}</span>
+          <span className={styles.inviteName} title={selected?.name} {...ownWords()}>{selected?.name}</span>
         </h2>
         <div className={styles.inviteBox} data-has-chips={chosen.length ? "true" : undefined}>
           <span className={styles.inviteEntries}>

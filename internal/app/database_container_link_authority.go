@@ -28,6 +28,9 @@ type linkedDatabaseReadScope struct {
 	// sourcesInTrash are the sources its linked databases show whose own
 	// database is in the trash, which they show to read only.
 	sourcesInTrash []string
+	// only are the page's databases a reader the page is closed to reads
+	// alone, by their own shares (content_graph_only_databases.go).
+	only []string
 }
 
 type linkedDatabaseReadCandidate struct {
@@ -43,47 +46,8 @@ func authorizeLinkedDatabaseReadScope(
 	current pageAuthorization,
 	pageID string,
 ) (linkedDatabaseReadScope, error) {
-	// A source database in the trash — its block in the trash of blocks, or
-	// deleted from its page — still shows through the databases linking it, to
-	// read only, until its 30 days end, as Notion's does under "원본
-	// 데이터베이스가 휴지통으로 이동되어 편집할 수 없습니다." (seen 2026-11-30,
-	// its block sent to the trash from its block menu and through the API).
-	candidates := []linkedDatabaseReadCandidate{}
-	if err := app.DB().NewQuery(`
-		SELECT DISTINCT [[membership]].[[source_container_id]],
-			COALESCE([[source]].[[page_id]], [[deleted]].[[page_id]]) AS [[source_page_id]],
-			[[membership]].[[data_source_id]],
-			([[source]].[[id]] IS NULL OR EXISTS (
-				SELECT 1 FROM {{leafen_database_container_trash}} AS [[source_trash]]
-				WHERE [[source_trash]].[[container_id]] = [[source]].[[id]]
-			)) AS [[in_trash]]
-		FROM {{leafen_database_container_sources}} AS [[membership]]
-		JOIN {{leafen_database_containers}} AS [[linked]] ON [[linked]].[[id]] = [[membership]].[[container_id]]
-		LEFT JOIN {{leafen_database_containers}} AS [[source]]
-			ON [[source]].[[id]] = [[membership]].[[source_container_id]]
-			AND [[source]].[[owner]] = [[linked]].[[owner]]
-			AND [[source]].[[workspace_id]] = [[linked]].[[workspace_id]]
-			AND [[source]].[[kind]] = 'source'
-		LEFT JOIN {{leafen_deleted_databases}} AS [[deleted]]
-			ON [[source]].[[id]] IS NULL AND [[deleted]].[[block_id]] = [[membership]].[[source_container_id]]
-			AND [[deleted]].[[owner]] = [[linked]].[[owner]]
-			AND [[deleted]].[[workspace_id]] = [[linked]].[[workspace_id]]
-			AND EXISTS (
-				SELECT 1 FROM json_each([[deleted]].[[data_source_ids]]) AS [[deleted_member]]
-				WHERE [[deleted_member]].[[value]] = [[membership]].[[data_source_id]]
-			)
-		WHERE [[linked]].[[owner]] = {:owner} AND [[linked]].[[workspace_id]] = {:workspaceId}
-			AND [[linked]].[[page_id]] = {:pageId} AND [[membership]].[[source_container_id]] != ''
-			AND ([[source]].[[id]] IS NOT NULL OR [[deleted]].[[block_id]] IS NOT NULL)
-			AND NOT EXISTS (
-				SELECT 1 FROM {{leafen_database_container_trash}} AS [[linked_trash]]
-				WHERE [[linked_trash]].[[container_id]] = [[linked]].[[id]]
-			)
-		ORDER BY [[membership]].[[source_container_id]], [[membership]].[[data_source_id]]
-	`).Bind(dbx.Params{
-		"owner": current.Workspace.OwnerID, "workspaceId": current.Workspace.WorkspaceID,
-		"pageId": pageID,
-	}).All(&candidates); err != nil {
+	candidates, err := loadLinkedDatabaseReadCandidates(app, current.Workspace.OwnerID, current.Workspace.WorkspaceID, pageID)
+	if err != nil {
 		return linkedDatabaseReadScope{}, err
 	}
 	scope := linkedDatabaseReadScope{sourceContainerPages: map[string]string{}}
@@ -100,6 +64,18 @@ func authorizeLinkedDatabaseReadScope(
 			allowed = err == nil && authorized.Workspace.OwnerID == current.Workspace.OwnerID &&
 				authorized.Workspace.WorkspaceID == current.Workspace.WorkspaceID
 			pageAccess[candidate.SourcePageID] = allowed
+		}
+		// A database shared on its own shows in a view linked to it, its page
+		// closed (database_share_access.go).
+		if !allowed && principalID != "" {
+			shared, err := authorizeInlineDatabase(
+				app, principalID, candidate.SourcePageID, candidate.SourceContainerID, pageAccessRoleView,
+			)
+			if storageFailure(err) {
+				return linkedDatabaseReadScope{}, err
+			}
+			allowed = err == nil && shared.Workspace.OwnerID == current.Workspace.OwnerID &&
+				shared.Workspace.WorkspaceID == current.Workspace.WorkspaceID
 		}
 		if !allowed {
 			continue
@@ -164,7 +140,7 @@ func authorizeLinkedDatabaseReadScope(
 	scope.relationSourcePages = map[string]string{}
 	for _, target := range relationTargets {
 		// Only a signed-in reader's own access reveals another page.
-		if principalID != "" && access.readable(target.SourcePageID) {
+		if principalID != "" && access.readableSource(target.SourcePageID, target.DataSourceID) {
 			scope.relationSourcePages[target.DataSourceID] = target.SourcePageID
 		}
 	}

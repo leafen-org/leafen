@@ -16,6 +16,7 @@
   "noAccessAccount": "Kirjautunut sisään käyttäjänä <name>{{account}}</name>",
   "noAccessAddAccount": "Lisää käyttäjätili",
   "requestAccess": "Pyydä käyttöoikeutta",
+  "noAccessInviteHint": "Tulitko vieraan kutsulinkin kautta? Linkki avautuu vain kokonaisena: avaa se kokonaan, mukaan lukien “#invitation=”-kohdasta alkava osa, tai pyydä se uudelleen.",
   "accessRequestSentTitle": "Pyyntö lähetetty!",
   "accessRequestSentBody": "Kun käyttöoikeuspyyntösi on hyväksytty, saat ilmoituksen.",
   "noAccessBackToContent": "Takaisin sisältööni",

@@ -128,8 +128,12 @@
     "repliesAndMentions": "返信と@メンション",
     "allUpdates": "すべての更新情報",
     "shortAll": "コメント",
+    "shortAllUpdates": "すべて",
     "shortMentions": "メンション",
     "allUpdatesHint": "すべてのコメントとプロパティの変更",
+    "importantUpdates": "重要な更新",
+    "shortImportant": "重要",
+    "importantUpdatesHint": "すべてのコメントと、ステータス・担当者・期限の変更",
     "loadFailed": "読み込めませんでした"
   },
   "moveConfirm": {

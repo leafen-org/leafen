@@ -91,19 +91,50 @@
   padding-block: 0;
 }
 
-/* In a phone's sheet its name is the row's words, grey, as before; a tap on it opens its sheet. */
-.row .phoneName {
+/* In a phone's sheet it names its rows' white group from over it, as Notion's
+   (seen 2026-12-05 in Android Chrome at 411): a 24px line 16px under the
+   group above and 8px over its own, its name 16px in, grey 15px/500, and a
+   grey 24px "⋯" round its 18px mark 16px from the end. */
+.phoneHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+  margin-block-end: -8px;
+  padding-inline: calc(16px + var(--phone-safe-start, 0px)) calc(16px + var(--phone-safe-end, 0px));
+  color: var(--text-secondary);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 16.5px;
+}
+
+.phoneHead > span {
   flex: 1;
-  align-self: stretch;
-  width: auto;
-  height: auto;
   min-width: 0;
   overflow: hidden;
-  color: var(--text-secondary);
-  font: inherit;
-  text-align: start;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.phoneHead > button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  color: var(--text-secondary);
+}
+
+.phoneHead > button svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Pressed, and while its sheet is open, as Notion's. */
+.phoneHead > button:active,
+.phoneHead > button[aria-expanded="true"] {
+  background: var(--bg-hover);
 }
 
 /* The phone's name field: the sheet's white group, its words 8px in, 17px, as Notion's (seen 2026-12-05 at 411). */

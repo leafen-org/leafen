@@ -1,6 +1,7 @@
 import type { MouseEvent, ReactNode } from "react";
 import { i18next } from "@/i18n";
 import { shortAgoLabel } from "@/lib/relativeTime";
+import { lineWithClosedMentions } from "@/lib/closedMentions";
 import { MENTION_SERVER_ATTRIBUTE, clipboardServer } from "@/lib/clipboardServer";
 import type { CommentActorProfile, CommentBody } from "@/commentWire.generated";
 import { commentBounds } from "@/commentWire.generated";
@@ -113,7 +114,9 @@ export function renderCommentRichText(spans: TextSpan[]): ReactNode {
 /**
  * A quote longer than fifty characters is cut there with "…", as Notion's
  * (seen 2026-11-09): characters are code points, an emoji one, and the line
- * between the blocks of words chosen across blocks one.
+ * between the blocks of words chosen across blocks one. Words chosen where a
+ * mention was closed to their writer quote its marks (comment_text_anchor_readers.go),
+ * which read as such a mention reads: "사용 권한 없음".
  */
 const QUOTE_LENGTH = 50;
 
@@ -122,13 +125,75 @@ export function quoteText(body: unknown, { words = false }: {
   words?: boolean;
 } = {}): string {
   const anchor = body as { quote?: unknown; propertyName?: unknown } | undefined;
-  const quote = typeof anchor?.quote === "string" ? anchor.quote.trim() : "";
+  const quote = typeof anchor?.quote === "string" ? lineWithClosedMentions(anchor.quote).trim() : "";
   // A thread on a database page's property quotes the property and the
   // value it was left on, as Notion's ("Notes: Probe note", seen 2026-10-01).
   const property = !words && commentPropertyId(body) && typeof anchor?.propertyName === "string" ? anchor.propertyName.trim() : "";
   const text = property && quote ? `${property}: ${quote}` : property || quote;
   const characters = Array.from(text);
   return characters.length > QUOTE_LENGTH ? `${characters.slice(0, QUOTE_LENGTH).join("")}…` : text;
+}
+
+/** Where a page or database mention lies in a quote, as the server read it for its reader. */
+type QuoteMentionPlace = { mention: "page" | "database"; pageId?: string; databaseId?: string; start: number; end: number };
+
+function quoteMentionPlaces(body: unknown, quote: string): QuoteMentionPlace[] {
+  const listed = (body as { quoteMentions?: unknown } | null | undefined)?.quoteMentions;
+  if (!Array.isArray(listed)) return [];
+  const places: QuoteMentionPlace[] = [];
+  let end = 0;
+  for (const item of listed as Partial<QuoteMentionPlace>[]) {
+    const { mention, start, end: stop } = item ?? {};
+    if ((mention !== "page" && mention !== "database") || !Number.isInteger(start) || !Number.isInteger(stop)) continue;
+    if (start! < end || stop! <= start! || stop! > quote.length) continue;
+    places.push({ mention, pageId: item.pageId, databaseId: item.databaseId, start: start!, end: stop! });
+    end = stop!;
+  }
+  return places;
+}
+
+/**
+ * A quote as spans, its page and database mentions as mentions — the
+ * server says where they lie in it as its reader reads it (the body's
+ * quoteMentions) — so it draws them as Notion's quote does (seen 2026-12-05
+ * in Chrome at 1440, two tabs): the page's icon and its name now, followed
+ * when it is renamed, pressed to open it; one closed to the reader as "사용
+ * 권한 없음". Its words are cut as quoteText cuts them, a mention counted by
+ * the name it shows.
+ */
+export function quoteSpans(body: unknown, { words = false }: { words?: boolean } = {}): TextSpan[] {
+  const anchor = body as { quote?: unknown; propertyName?: unknown } | undefined;
+  const quote = typeof anchor?.quote === "string" ? anchor.quote : "";
+  const spans: TextSpan[] = [];
+  let at = 0;
+  for (const place of quoteMentionPlaces(body, quote)) {
+    if (place.start > at) spans.push({ text: lineWithClosedMentions(quote.slice(at, place.start)) });
+    spans.push(withCurrentMentionName({ text: quote.slice(place.start, place.end), mention: place.mention,
+      ...(place.pageId ? { pageId: place.pageId } : {}), ...(place.databaseId ? { databaseId: place.databaseId } : {}) }));
+    at = place.end;
+  }
+  if (at < quote.length) spans.push({ text: lineWithClosedMentions(quote.slice(at)) });
+  if (spans.length > 0 && !spans[0]!.mention) spans[0] = { ...spans[0]!, text: spans[0]!.text.trimStart() };
+  const last = spans.length - 1;
+  if (last >= 0 && !spans[last]!.mention) spans[last] = { ...spans[last]!, text: spans[last]!.text.trimEnd() };
+  const shown = spans.filter((span) => span.text);
+  if (shown.length === 0) return [];
+  const property = !words && commentPropertyId(body) && typeof anchor?.propertyName === "string" ? anchor.propertyName.trim() : "";
+  if (property) shown.unshift({ text: `${property}: ` });
+  const cut: TextSpan[] = [];
+  let left = QUOTE_LENGTH;
+  for (const span of shown) {
+    const characters = Array.from(span.text);
+    if (characters.length <= left) {
+      cut.push(span);
+      left -= characters.length;
+      continue;
+    }
+    if (left > 0) cut.push({ ...span, text: characters.slice(0, left).join("") });
+    cut.push({ text: "…" });
+    break;
+  }
+  return cut;
 }
 
 /** The database page's property a thread was left on, which its first comment names. */

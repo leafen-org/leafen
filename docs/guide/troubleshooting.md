@@ -98,7 +98,9 @@ steps are for administrators. To report a problem that isn't here, see
 ## The desktop app
 
 If the app's own server can't start, the window says why: another program
-holds its database, the database is damaged, or the disk is full. It offers to
+holds its database, the database is damaged, the disk is full, or a newer
+Leafen updated the data, which this older one leaves as it is (open that newer
+Leafen again, or update this one). It offers to
 try again, copy the details, save the log and open the data folder, and,
 where the database won't open, to restore the last scheduled backup
 ([Desktop and phone apps](desktop-and-phone-apps.md)).

@@ -27,21 +27,24 @@ import (
 // seen (workspaceImportParentLost); a Notion move stops.
 
 // authorizeWorkspaceImportTarget admits an import's turn to change the body
-// of the page it adds to, in its workspace, while the page takes changes. Its
-// importer could change the page when it was admitted, so a page refused
-// since as not theirs is told as deleted for good or in the trash when it is.
-func authorizeWorkspaceImportTarget(app core.App, ownerID, workspaceID, pageID string) (pageAuthorization, error) {
-	return authorizeWorkspaceImportTargetFor(app, ownerID, workspaceID, pageID, true)
+// of the page it adds to, in its workspace, while the page takes changes —
+// for a CSV merged into a database of it (mergeSourceID), the database edited
+// alone by its own shares too (authorizeImportedDatabaseAlone). Its importer
+// could change the page when it was admitted, so a page refused since as not
+// theirs is told as deleted for good or in the trash when it is.
+func authorizeWorkspaceImportTarget(app core.App, ownerID, workspaceID, pageID, mergeSourceID string) (pageAuthorization, error) {
+	return authorizeWorkspaceImportTargetFor(app, ownerID, workspaceID, pageID, true, mergeSourceID)
 }
 
 // admitWorkspaceImportTarget is authorizeWorkspaceImportTarget for asking to
 // import: someone who may not change the page hears only that.
-func admitWorkspaceImportTarget(app core.App, ownerID, workspaceID, pageID string) (pageAuthorization, error) {
-	return authorizeWorkspaceImportTargetFor(app, ownerID, workspaceID, pageID, false)
+func admitWorkspaceImportTarget(app core.App, ownerID, workspaceID, pageID, mergeSourceID string) (pageAuthorization, error) {
+	return authorizeWorkspaceImportTargetFor(app, ownerID, workspaceID, pageID, false, mergeSourceID)
 }
 
-func authorizeWorkspaceImportTargetFor(app core.App, ownerID, workspaceID, pageID string, admitted bool) (pageAuthorization, error) {
+func authorizeWorkspaceImportTargetFor(app core.App, ownerID, workspaceID, pageID string, admitted bool, mergeSourceID string) (pageAuthorization, error) {
 	authorization, err := authorizePageBody(app, ownerID, pageID, permissionWorkspaceWrite)
+	authorization, err = authorizeImportedDatabaseAlone(app, ownerID, pageID, mergeSourceID, authorization, err)
 	if err == nil && authorization.Workspace.WorkspaceID != workspaceID {
 		err = permissionDenied()
 	}

@@ -12,6 +12,7 @@ import { openComments } from "./comments/commentPanelEvents";
 import { discussionLastAt } from "./comments/discussionListModel";
 import { useShownBlockText } from "./comments/shownBlockText";
 import { suggestionFacts } from "./comments/suggestionModel";
+import { CommentQuoteWords } from "./comments/CommentQuoteWords";
 import { RowPropertyCommentsPopover } from "./database/RowPropertyComments";
 import { usePageCommentSummary } from "./page/usePageCommentSummary";
 
@@ -64,7 +65,9 @@ function DiscussionQuote({ root, href, onFollow }: { root: NativeComment; href: 
   return (
     <a className={styles.updateDiscussionLine} href={href} onClick={onFollow}>
       {/* An open discussion's words keep the page's mark; a resolved one's are plain (Notion, seen 2026-11-11). */}
-      <span className={styles.updateDiscussionQuote} data-resolved={root.resolved ? "true" : undefined}>{text}</span>
+      <span className={styles.updateDiscussionQuote} data-resolved={root.resolved ? "true" : undefined}>
+        {quote ? <CommentQuoteWords body={root.body} words /> : text}
+      </span>
     </a>
   );
 }

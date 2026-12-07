@@ -218,6 +218,12 @@ func mapPageDuplicationDatabaseWindow(
 		visibility += " AND " + databaseRowNotTrashedSQL("[[item]].[[predecessor_row_id]]") +
 			" AND " + databaseRowNotTrashedSQL("[[item]].[[successor_row_id]]")
 	}
+	// A database copied alone takes its own entities alone (public_database_duplicate.go).
+	alone, err := job.databaseAlone(app, state.SourcePageID)
+	if err != nil {
+		return err
+	}
+	visibility += pageDuplicationDatabaseAloneSQL(state.Kind, alone)
 	query := fmt.Sprintf(`
 		SELECT [[item]].[[id]] FROM {{%s}} AS [[item]] INDEXED BY [[%s]]
 		WHERE [[item]].[[workspace_id]]={:workspaceId} AND [[item]].[[owner]]={:ownerId}
@@ -226,7 +232,7 @@ func mapPageDuplicationDatabaseWindow(
 	`, table, index, visibility)
 	if err := app.DB().NewQuery(query).Bind(dbx.Params{
 		"workspaceId": job.sourceWorkspace(), "ownerId": job.sourceOwner(),
-		"pageId": state.SourcePageID, "cursor": state.MapCursor,
+		"pageId": state.SourcePageID, "cursor": state.MapCursor, "aloneContainerId": alone,
 		"limit": maxPageDuplicationItemsPerTurn + 1,
 	}).All(&rows); err != nil {
 		return err

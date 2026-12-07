@@ -11,7 +11,7 @@ import (
 )
 
 // RunAppCommand says this build has no app platform.
-func RunAppCommand([]string) int {
+func RunAppCommand(string, []string) int {
 	fmt.Fprintln(os.Stderr, "Error: this Leafen build has no app platform")
 	return 1
 }

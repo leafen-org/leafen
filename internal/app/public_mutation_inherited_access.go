@@ -69,7 +69,8 @@ var publicMutationPrincipalJoinsSQL = `
 			AND [[membership]].[[status]]='active'
 		JOIN {{leafen_workspaces}} [[invited_workspace]] ON [[invited_workspace]].[[id]]=[[permission]].[[workspace_id]]
 			AND [[invited_workspace]].[[organization]]!='' AND [[membership]].[[organization]]=[[invited_workspace]].[[organization]]
-		WHERE [[identity]].[[email]]=lower(trim([[permission]].[[principal_id]])) AND ` + provenAccountEmailSQL("[[identity]].") + `
+		WHERE [[identity]].[[email]]=lower(trim([[permission]].[[principal_id]]))
+			AND ` + provenAccountEmailInSQL("[[identity]].", "[[permission]].[[workspace_id]]") + `
 		LIMIT 1)
 	LEFT JOIN {{leafen_workspace_permission_groups}} [[permission_group]]
 		ON [[permission]].[[principal_type]]='group'

@@ -119,12 +119,22 @@ func publicPageHeadTitleAndCover(app core.App, authorization publicVisibilityAut
 // spans spelling it while its name holds a mention
 // (publicTitlesSpansAsRead), and its cover.
 func publicPageRead(app core.App, authorization publicVisibilityAuthorization, pageID string) (string, []graphTextSpan, string) {
+	// A database published alone is named by its own name, its page by none
+	// of its own (public_database_root.go).
+	closer := publicVisitorCloser(app, authorization, time.Now().UTC())
+	if alone := authorization.databasesAlone(pageID); alone != nil {
+		stand, err := publicDatabaseRootStandIn(app, closer, pageID, alone[0])
+		// dropped read: a preview only; unread, the database previews untitled
+		if err != nil {
+			return "", nil, ""
+		}
+		return strings.TrimSpace(stand.Title), nil, ""
+	}
 	page, err := app.FindRecordById(pagesCollection, pageID)
 	// dropped read: a preview only; unread, the page previews untitled
 	if err != nil {
 		return "", nil, ""
 	}
-	closer := publicVisitorCloser(app, authorization, time.Now().UTC())
 	spans := publicTitlesSpansAsRead(app, closer, []string{page.Id})[page.Id]
 	return strings.TrimSpace(publicTitleAsRead(app, closer, page.Id, page.GetString("title"))), spans, page.GetString("cover")
 }
@@ -154,9 +164,9 @@ func servePublicShareDocument(event *core.RequestEvent) error {
 			if pageID != authorization.RootPageID {
 				pageURL, coverPage = pageURL+"?page="+url.QueryEscape(pageID), pageID
 			}
-			document = publicPreviewDocumentHTML(document, title, publicPageDescription(event.App, authorization.WorkspaceID, pageID),
+			document = publicPreviewDocumentHTML(document, title, publicHeadDescription(event.App, authorization, pageID),
 				publicHeadSiteName(origin), pageURL, publicCoverPreviewURL(cover, origin, publicContentSourceShare, token, coverPage),
-				publicOpeningShapeHead(event.App, pageID)...)
+				publicHeadOpeningShape(event.App, authorization, pageID)...)
 		}
 	}
 	event.Response.Header().Set("Cache-Control", "no-cache")

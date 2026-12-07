@@ -30,6 +30,7 @@ import menuStyles from "./SearchFilterMenu.module.css";
 import { usePathsAboveShown } from "@/lib/usePagePathsAbove";
 import { usePageScopeChoices } from "./usePageScopeChoices";
 import { fieldFocusOnOpen } from "@/lib/screenKind";
+import { ownWords } from "@/lib/textDirection";
 
 type FilterMenu = "createdBy" | "teamspace" | "in" | "date" | "contentState" | "add";
 
@@ -236,7 +237,7 @@ export function SearchFilterBar({ session, workspace, pages, pagesById, teamspac
           run: () => onChange({ ...filters, teamspaces: [...filters.teamspaces, teamspace.id] }),
           label: <span className={menuStyles.filterMenuMarked}>
             <span className={menuStyles.filterMenuMark}><span className={menuStyles.filterMenuTeamspace}>
-              {teamspaceGlyph({ icon: teamspace.icon ?? "", name: teamspace.name })}</span></span><span>{teamspace.name}</span></span>,
+              {teamspaceGlyph({ icon: teamspace.icon ?? "", name: teamspace.name })}</span></span><span {...ownWords()}>{teamspace.name}</span></span>,
           data: { "data-search-filter-choice": "teamspace" },
         })),
       { key: "remove", label: t("searchDialog:filters.remove"), text: t("searchDialog:filters.remove"), role: "menuitem",

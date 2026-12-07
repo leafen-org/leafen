@@ -1164,6 +1164,9 @@
   "emailMissing": "Ta naslov ni več povezan s tem računom.",
   "emailChanged": "Vaši e-poštni naslovi so bili spremenjeni drugje. Preverite trenutni seznam in poskusite znova.",
   "emailAdded": "E-poštni naslov je dodan!",
+  "emailUnverified": "Nepreverjeno",
+  "emailProveDescription": "Vnesite kodo, ki smo jo poslali na ta naslov, da potrdite, da je vaš.",
+  "emailVerified": "E-poštni naslov je preverjen.",
   "emailSendFailed": "Kode ni bilo mogoče poslati. Preverite, ali je na strežniku nastavljeno pošiljanje e-pošte.",
   "emailUpdateFailed": "Vaših e-poštnih naslovov ni bilo mogoče posodobiti. Osvežite in poskusite znova.",
   "emailSecondaryPolicy": "Dovoljeni sekundarni e-poštni naslovi",
@@ -2144,6 +2147,7 @@
       "placeHidden": "{{address}} (za omrežjem Docker; pravi naslov je skrit)",
       "placeUnknown": "neznan naslov",
       "effect": "Deluje kot vi in lahko v vseh vaših delovnih prostorih v Leafenu počne vse, kar lahko počnete vi. Povezan ostane do {{date}}, razen če ga prej prekinete v Leafenovem „{{screen}}“.",
+      "effectGuest": "Deluje kot vi, gost: samo na straneh, ki so deljene z vami, bere in ureja, kolikor vam je tam dovoljeno. Povezava ostane vzpostavljena do {{date}}, razen če jo prej prekinete v Leafenovem »{{screen}}«.",
       "own": "Dovolite jo le, če ste to povezavo na drugem računalniku začeli sami."
     },
     "connectorHint": "Dodajte konektor s tem naslovom v Claude (Prilagodi → Konektorji → Dodaj → Dodaj konektor po meri) ali ChatGPT (Vtičniki → + → Dodaj strežnik MCP po meri) in se nato prijavite v Leafen, ko boste pozvani.",
@@ -3165,5 +3169,8 @@
   "auditSettingOthers_other": "{{count}} drugih nastavitev",
   "emailRemove": "Odstrani",
   "emailRemoved": "E-poštni naslov je odstranjen",
-  "auditOutwardConnectionsUpdate": "Zunanje povezave vklopljene ali izklopljene"
+  "auditOutwardConnectionsUpdate": "Zunanje povezave vklopljene ali izklopljene",
+  "auditCommercialLicenseUpdate": "Sprememba datoteke komercialne licence",
+  "auditCommercialLicenseRevokedUpdate": "Sprememba preklica komercialne licence",
+  "auditDetailRevoked": "Preklicano: {{value}}"
 }

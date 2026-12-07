@@ -18,7 +18,7 @@ import { nativeNotionImportErrorCodes, nativeNotionImportStatuses, type NativeNo
 import { NotionImportBlockIssues } from "./NotionImportBlockIssues";
 import { notionMigrationFilesOmittedText } from "./NotionMigrationOmittedFiles";
 import { NotionMigrationStopLines } from "./NotionMigrationStopLines";
-import { workspaceImportEndedAs } from "./directLeafenArchiveImportModel";
+import { workspaceImportBatchShortfall, workspaceImportEndedAs } from "./directLeafenArchiveImportModel";
 import { ImportFailureLine } from "./ImportFailureLine";
 import { requestSettingsWindow } from "@/components/settings/settingsWindowRequest";
 import { IMPORTED_PEOPLE_PART } from "@/lib/importedPeopleMappingView";
@@ -154,8 +154,9 @@ export function ImportHistory({ onOpenNotion, session, workspaceId }: {
             </span>
             {/* Why it ended unfinished and what to do, as its window says it
                 (2026-11-20: an import whose page was deleted for good said
-                only "실패" here, or "진행 중" for the page's 30 days). */}
-            {endedAs === "failed" ? <ImportFailureLine job={job} session={session} workspaceId={workspaceId} /> : null}
+                only "실패" here, or "진행 중" for the page's 30 days); a
+                batch with some of its files left out, how many and why. */}
+            {endedAs === "failed" || workspaceImportBatchShortfall(job) ? <ImportFailureLine job={job} session={session} workspaceId={workspaceId} /> : null}
           </li>
         );
       })}

@@ -42,6 +42,11 @@
     },
     "quoteSize": "Ukubwa wa nukuu",
     "quoteLarge": "Kubwa",
+    "clickEffect": "Athari ya kubofya",
+    "clickEffects": {
+      "confetti": "Konfeti",
+      "none": "Hakuna"
+    },
     "turnIntoPage": "Geuza kuwa ukurasa",
     "turnIntoInline": "Geuza kuwa hifadhidata ya ndani",
     "turnIntoDatabase": "Geuza kuwa hifadhidata",

@@ -30,6 +30,7 @@ import type {
 } from "./propertyTypeConfigTypes";
 import styles from "./databaseSheet";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
+import { ownWords } from "@/lib/textDirection";
 
 /**
  * A select's, multi-select's or status's options in its settings, as
@@ -228,7 +229,7 @@ export function PropertySelectOptionsConfig({
           aria-expanded={editing?.id === option.id} aria-label={t("propertyTypeConfig:editOption", { name: option.name })}
           data-option-open={option.id}
           onClick={(event) => setEditing({ id: option.id, anchor: popoverAnchorOf(event.currentTarget) })}>
-          <span className={styles.propertyOptionChip} style={chipStyle(option.color)} data-status-chip={status ? "" : undefined}>{option.name}</span>
+          <span className={styles.propertyOptionChip} style={chipStyle(option.color)} data-status-chip={status ? "" : undefined} {...ownWords()}>{option.name}</span>
           {option.id === defaultOptionId ? <span className={phone ? phoneStyles.optionDefault : styles.propertyOptionDefault}>{t("propertyTypeConfig:defaultOptionBadge")}</span> : null}
           <ChevronRight size="small" aria-hidden="true" />
         </button>

@@ -350,6 +350,8 @@
     "inlinePlacement": "インライン",
     "label": "データベース",
     "unavailable": "データベースを利用できません",
+    "noAccess": "アクセス不可",
+    "noAccessBody": "このビューが表示するデータベースを開けるユーザーだけが、その内容を見ることができます。",
     "duplicating": "複製中...",
     "duplicateFailed": "ブロックを複製できませんでした",
     "turnFailed": "データベースを変換できませんでした",

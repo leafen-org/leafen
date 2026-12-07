@@ -45,10 +45,10 @@ type ImportDialogProps = {
 
 /**
  * The windows an import opens over a page: "Notion에서 옮기기", a database's
- * "CSV와 병합", and what a database's or a wiki's own "가져오기" asks first —
- * a new page from the settings' 가져오기, or its "CSV와 병합" here. A page's own
- * "가져오기" and the slash menu's open the settings window's, as Notion's do
- * (seen 2026-11-05).
+ * "CSV와 병합", "/csv"'s CSV window, and what a database's or a wiki's own
+ * "가져오기" asks first — a new page from the settings' 가져오기, or its "CSV와
+ * 병합" here. A page's own "가져오기" and the slash menu's other kinds open the
+ * settings window's, as Notion's do (seen 2026-11-05).
  */
 export function ImportDialog({
   open,
@@ -75,6 +75,12 @@ export function ImportDialog({
       <NotionMigrationWindow controller={importSources.notionController} session={session} workspaceId={workspaceId} workspaceName={workspaceName}
         onClose={onClose} />
     );
+  }
+  // "/csv" opens Notion's CSV window alone over the page, asking "가져오기 방법"
+  // with the page as the place; closed, the page is as it was (seen 2026-12-05, twice).
+  if (destination?.format === "csv" && !destination.mergeIntoPage) {
+    return <CsvImportDialog session={session} workspaceId={workspaceId} page={{ pageId: destination.pageId, title: destination.title }}
+      methodChoice initialFile={null} onImported={() => destination.onImported?.()} onClose={onClose} />;
   }
   if (destination?.askFirst && !here) {
     return <DatabaseImportQuestion onClose={onClose} onHere={() => setHere(true)}

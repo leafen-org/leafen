@@ -7,9 +7,10 @@
 // there: among a group's tabs it joins the group, beside the group's head or
 // chevron in or out of it by the half pointed at; a group goes only between
 // groups and tabs no group holds. Let go anywhere else, a tab — or a group —
-// leaves its window: into another window's strip under the pointer, or a new
-// window of its own (window_tabs_moves.go). Pinned tabs and the others each
-// move among their own.
+// leaves its window for a new window of its own there, but over a window's
+// strip, where the system drops nothing only for a drag called off
+// (window_tabs_moves.go). Pinned tabs and the others each move among their
+// own.
 (function () {
   "use strict";
   // The kinds the drag carries, which a strip can read before the drop.
@@ -18,9 +19,13 @@
   const GROUP = "application/x-leafen-tab-group";
   // How near the strip's ends a drag scrolls the tabs, and by how much.
   const EDGE = 48, STEP = 12;
+  // How soon after its start a drag's end is the system's, not the person's.
+  const EARLY = 300;
 
   window.leafenTabDrag = function (strip) {
-    // strip: tabs (the tabs' row), state(), send(message), began(), ended().
+    // strip: tabs (the tabs' row), state(), send(message), began(), ended(),
+    // pressed() (the press the drag starts from chose its tab), alone(id) (a
+    // window's only tab that moves its window) and moveWindow().
     const line = document.createElement("div");
     line.className = "drop-line";
     let dragging = null;
@@ -33,17 +38,31 @@
       return null;
     }
 
-    // A tab's drag starts: its own picture, at the pointer.
+    // A tab's drag starts: its own picture, at the pointer, and the tab is
+    // shown, as Notion's tab bar shows a tab its drag starts on (its
+    // onDragStart, read 2026-12-06) — pressed on the room around it too,
+    // which a press alone leaves as it is (tab_strip.js). A window's only
+    // tab on Windows moves its window instead, as Notion's Windows app's
+    // does (seen 2026-12-06: the window followed the pointer, its tab
+    // stayed in it).
     function tab(slot, data) {
       slot.setAttribute("draggable", "true");
       slot.addEventListener("dragstart", (event) => {
+        if (strip.alone(data.id)) {
+          event.preventDefault();
+          strip.moveWindow();
+          return;
+        }
         const state = strip.state();
-        dragging = { kind: "tab", id: data.id, pinned: data.pinned, group: data.group || "" };
+        dragging = { kind: "tab", id: data.id, pinned: data.pinned, group: data.group || "", picture: { x: 0, y: 0, height: slot.offsetHeight }, at: performance.now() };
         const said = JSON.stringify({ id: data.id, from: state.window });
         event.dataTransfer.setData(data.pinned ? PINNED : TAB, said);
         event.dataTransfer.effectAllowed = "move";
         event.dataTransfer.setDragImage(slot, 0, 0);
         strip.began();
+        // Shown already or not, the app says (window_tabs_strip.go): the strip may not have drawn the choice before it yet.
+        const known = state.tabs.some((each) => String(each.id) === String(data.id));
+        if (known && !strip.pressed()) strip.send({ do: "select", id: data.id });
       });
       slot.addEventListener("dragend", (event) => finish(event, "out"));
     }
@@ -55,7 +74,7 @@
       handle.setAttribute("draggable", "true");
       handle.addEventListener("dragstart", (event) => {
         const state = strip.state();
-        dragging = { kind: "group", id };
+        dragging = { kind: "group", id, at: performance.now() };
         event.dataTransfer.setData(GROUP, JSON.stringify({ id, from: state.window }));
         event.dataTransfer.effectAllowed = "move";
         const label = head.querySelector(".glabel");
@@ -65,22 +84,32 @@
         image.style.insetInlineStart = "0";
         document.body.appendChild(image);
         const box = label ? label.getBoundingClientRect() : handle.getBoundingClientRect();
-        event.dataTransfer.setDragImage(image, Math.round(event.clientX - (box.left - 6)), Math.round(event.clientY - (box.top + box.height / 2 - 14)));
+        const at = { x: Math.round(event.clientX - (box.left - 6)), y: Math.round(event.clientY - (box.top + box.height / 2 - 14)) };
+        dragging.picture = { ...at, height: image.offsetHeight };
+        event.dataTransfer.setDragImage(image, at.x, at.y);
         window.setTimeout(() => image.remove(), 0);
         strip.began();
       });
       handle.addEventListener("dragend", (event) => finish(event, "group-out"));
     }
 
-    // Let go: on no strip (the system dropped it nowhere), it leaves its
-    // window at the pointer; a window's only tab only into another's strip.
+    // Let go where the system dropped it nowhere: the app says where it goes
+    // by the pointer's place on the screen. A Mac's web view gives the place
+    // its drag picture ended at, the picture's bottom left corner (seen
+    // 2026-12-06: a tab's 39 under the pointer, its picture's height), which
+    // the pointer is off by where it held the picture. A drag that ends as
+    // it starts was not let go (early): WebView2 ends one at once whose first
+    // move lies past the strip (window_tabs_drag_end_windows.go).
     function finish(event, out) {
       const was = dragging;
       dragging = null;
       line.remove();
       strip.ended();
       if (!was || !event.dataTransfer || event.dataTransfer.dropEffect !== "none") return;
-      strip.send({ do: out, id: was.id, x: Math.round(event.screenX), y: Math.round(event.screenY) });
+      const state = strip.state();
+      const picture = state && state.platform === "mac" ? was.picture : null;
+      const x = event.screenX + (picture ? picture.x : 0), y = event.screenY - (picture ? picture.height - picture.y : 0);
+      strip.send({ do: out, id: was.id, x: Math.round(x), y: Math.round(y), early: performance.now() - was.at < EARLY });
     }
 
     // The strip's parts in their order, each with its place: group heads,
@@ -214,13 +243,6 @@
       strip.send({ do: "drop", id: said.id, index, group: at.group || "" });
     });
 
-    // A tab or a group carried over from another window's strip, let go
-    // here (window_tabs_moves.go asks): the place at the pointer.
-    function placeAt(clientX, kind) {
-      const at = target(clientX, { kind, pinned: false });
-      return at ? { index: at.index, group: at.group || "" } : { index: strip.state().tabs.length, group: "" };
-    }
-
-    return { tab, group, placeAt, dragging: () => dragging };
+    return { tab, group, dragging: () => dragging };
   };
 })();

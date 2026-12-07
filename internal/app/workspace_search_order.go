@@ -2,6 +2,7 @@ package app
 
 import (
 	"encoding/json"
+	"slices"
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -96,6 +97,13 @@ func workspaceSearchMatchFor(query string) workspaceSearchMatch {
 		if looseTerm != term {
 			ordered = append(ordered, term)
 		}
+		// A word of keywords written as a database item's ID is held by the
+		// ID's own word too, which the item's text alone holds
+		// (database_unique_id_search.go); each word of the ID asking it, a
+		// page holding the ID holds them all.
+		if id := keywords.uniqueID(index); id != "" {
+			words[len(words)-1] = "(" + looseTerm + " OR " + id + ")"
+		}
 		// A title holds the last number typed as the start of a word too.
 		if keywords.titleStarts(index) {
 			exact[len(exact)-1] = searchWordStartTerm(word)
@@ -136,6 +144,15 @@ func workspaceSearchMatchFor(query string) workspaceSearchMatch {
 // in parentheses (searchWordTerm).
 func workspaceSearchOrderedPhrase(term string) bool {
 	return strings.HasPrefix(term, `"`)
+}
+
+// workspaceSearchOrderedPhraseWords are a phrase's words as its ordered term
+// writes them (workspaceSearchMatchFor), none for a word's pairs.
+func workspaceSearchOrderedPhraseWords(term string) []string {
+	if !workspaceSearchOrderedPhrase(term) {
+		return nil
+	}
+	return strings.Fields(strings.Trim(term, `"`))
 }
 
 // searchWordLooseTerm is searchWordTerm with a word's pairs in any order.
@@ -223,13 +240,22 @@ func workspaceSearchKeepOrdered(
 	holds, holdsPhrases := map[string]int{}, map[string]int{}
 	for _, term := range ordered {
 		found := map[string]bool{}
-		read := func(query string, match string) error {
-			ids := []string{}
-			if err := app.DB().NewQuery(query).Bind(dbx.Params{"match": match}).Column(&ids); err != nil {
+		// A phrase of words is held in a line of a body
+		// (workspace_search_line_phrases.go): the rows the index finds holding
+		// it are read again, line by line.
+		phrase := workspaceSearchOrderedPhraseWords(term)
+		lines := []workspaceSearchFoundRow{}
+		read := func(query string, match string, inLine bool) error {
+			rows := []workspaceSearchFoundRow{}
+			if err := app.DB().NewQuery(query).Bind(dbx.Params{"match": match}).All(&rows); err != nil {
 				return err
 			}
-			for _, id := range ids {
-				found[id] = true
+			for _, row := range rows {
+				if inLine && len(phrase) > 1 {
+					lines = append(lines, row)
+				} else {
+					found[row.PageID] = true
+				}
 			}
 			return nil
 		}
@@ -239,18 +265,21 @@ func workspaceSearchKeepOrdered(
 		if workspaceSearchOrderedPhrase(term) {
 			wholeColumns, titleColumns, bodyColumns = "{title body}", "title", "body"
 		}
-		const pageRows = `SELECT [[projection]].[[page_id]] FROM {{leafen_search_pages_fts}} [[fts]]
+		const pageRows = `SELECT [[projection]].[[page_id]], [[fts]].[[rowid]] AS [[row]] FROM {{leafen_search_pages_fts}} [[fts]]
 			CROSS JOIN {{leafen_search_pages}} [[projection]] INDEXED BY [[idx_leafen_search_pages_fts_row]]
 				ON [[projection]].[[fts_row]] = [[fts]].[[rowid]]
 			WHERE {{leafen_search_pages_fts}} MATCH {:match}`
+		const chunkRows = `SELECT [[chunk]].[[page_id]], [[fts]].[[rowid]] AS [[row]] FROM {{leafen_search_pages_fts}} [[fts]]
+			CROSS JOIN {{leafen_search_chunks}} [[chunk]] ON [[chunk]].[[fts_row]] = [[fts]].[[rowid]]
+			WHERE {{leafen_search_pages_fts}} MATCH {:match}`
 		if len(wholePages) > 0 {
-			if err := read(pageRows, workspaceSearchScopedMatch(workspaceID, workspaceSearchPagesMatch(searchPageTerms(wholePages, workspaceSearchPageToken), wholeColumns+" : ("+term+")"))); err != nil {
+			if err := read(pageRows, workspaceSearchScopedMatch(workspaceID, workspaceSearchPagesMatch(searchPageTerms(wholePages, workspaceSearchPageToken), wholeColumns+" : ("+term+")")), true); err != nil {
 				return nil, err
 			}
 		}
 		if len(chunkedPages) > 0 {
 			if err := read(pageRows, workspaceSearchScopedMatch(workspaceID,
-				workspaceSearchPagesMatch(searchPageTerms(chunkedPages, workspaceSearchPageToken), titleColumns+" : ("+term+")"))); err != nil {
+				workspaceSearchPagesMatch(searchPageTerms(chunkedPages, workspaceSearchPageToken), titleColumns+" : ("+term+")")), false); err != nil {
 				return nil, err
 			}
 			// Whether a page has a chunk holding the term (2026-10-19: one
@@ -259,14 +288,13 @@ func workspaceSearchKeepOrdered(
 			// one alone, stopping at its first. A chunk's row in the index
 			// goes with the chunk, so the index alone answers; chunks are
 			// indexed in pairs, so the pairs alone ask it, without the start
-			// of the word every look would expand.
+			// of the word every look would expand. A phrase's chunks are
+			// read for it in a line, a long page's too.
 			chunkScope := workspaceSearchFTSTerm("workspace_token", workspaceSearchChunkScopeToken(workspaceID))
 			pairs := searchOrderedPairsTerm(term)
 			if len(shortPages) > 0 {
-				if err := read(`SELECT [[chunk]].[[page_id]] FROM {{leafen_search_pages_fts}} [[fts]]
-					CROSS JOIN {{leafen_search_chunks}} [[chunk]] ON [[chunk]].[[fts_row]] = [[fts]].[[rowid]]
-					WHERE {{leafen_search_pages_fts}} MATCH {:match}`,
-					chunkScope+" AND ("+workspaceSearchPagesMatch(searchPageTerms(shortPages, workspaceSearchChunkPageToken), bodyColumns+" : ("+pairs+")")+")"); err != nil {
+				if err := read(chunkRows,
+					chunkScope+" AND ("+workspaceSearchPagesMatch(searchPageTerms(shortPages, workspaceSearchChunkPageToken), bodyColumns+" : ("+pairs+")")+")", true); err != nil {
 					return nil, err
 				}
 			}
@@ -274,8 +302,14 @@ func workspaceSearchKeepOrdered(
 				if found[pageID] {
 					continue
 				}
-				holds := 0
 				match := chunkScope + " AND (" + workspaceSearchPagesMatch(searchPageTerms([]string{pageID}, workspaceSearchChunkPageToken), bodyColumns+" : ("+pairs+")") + ")"
+				if len(phrase) > 1 {
+					if err := read(chunkRows, match, true); err != nil {
+						return nil, err
+					}
+					continue
+				}
+				holds := 0
 				if err := app.DB().NewQuery(`SELECT EXISTS (SELECT 1 FROM {{leafen_search_pages_fts}} WHERE {{leafen_search_pages_fts}} MATCH {:match} LIMIT 1)`).
 					Bind(dbx.Params{"match": match}).Row(&holds); err != nil {
 					return nil, err
@@ -284,6 +318,14 @@ func workspaceSearchKeepOrdered(
 					found[pageID] = true
 				}
 			}
+		}
+		lines = slices.DeleteFunc(lines, func(row workspaceSearchFoundRow) bool { return found[row.PageID] })
+		inLine, err := workspaceSearchRowsHoldInALine(app, lines, [][]string{phrase}, false)
+		if err != nil {
+			return nil, err
+		}
+		for id := range inLine {
+			found[id] = true
 		}
 		for id := range found {
 			holds[id]++

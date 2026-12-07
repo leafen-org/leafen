@@ -36,7 +36,8 @@ function refused(reason: unknown, t: TFunction): JoinState {
  * Notion's link does; a member goes on into it. A teamspace's link opens
  * here too: a member of its workspace joins the teamspace at once, anyone
  * else asks to join the workspace first. An invite link turned off or
- * replaced invites to nothing, and says why where the server says.
+ * replaced invites to nothing, and says why where the server says; one that
+ * came without its key says it opens only whole.
  */
 export default function JoinWorkspacePage() {
   const { t } = useTranslation("joinWorkspace");
@@ -63,8 +64,9 @@ export default function JoinWorkspacePage() {
       window.location.replace(`/#invitation=${encodeURIComponent(token)}`);
       return;
     }
+    // No key: the link came without its part after "#" (lib/signupInvitation.ts), not turned off.
     if (!token) {
-      setState({ kind: "invalid" });
+      setState({ kind: "invalid", why: t("authGate:inviteLinkCut") });
       return;
     }
     const controller = new AbortController();

@@ -133,7 +133,12 @@ void leafenTabsPlaceFrame(void *native, bool hasFrame, double x, double y, doubl
 			NSRect kept = NSMakeRect(x, y, width, height);
 			for (NSScreen *screen in NSScreen.screens) {
 				if (NSIntersectsRect(screen.visibleFrame, kept)) {
-					rect = kept;
+					// No smaller than the window's least size (windowMinWidth), which
+					// a frame set in code passes by and one kept from before it had,
+					// its top left where it was.
+					CGFloat grow = MAX(0, window.minSize.height - NSHeight(kept));
+					rect = NSMakeRect(NSMinX(kept), NSMinY(kept) - grow,
+						MAX(NSWidth(kept), window.minSize.width), NSHeight(kept) + grow);
 					moved = YES;
 					break;
 				}
@@ -192,19 +197,19 @@ void leafenTabsContentSize(void *native, int *width, int *height) {
 	*height = (int)round(size.height);
 }
 
-bool leafenTabsStripPoint(void *native, int px, int py, int stripHeight, int *x) {
-	__block BOOL inside = NO;
-	__block CGFloat along = 0;
+bool leafenTabsStripPoint(void *native, int px, int py, int stripHeight, int margin, bool *onWindow) {
+	__block BOOL onStrip = NO, inside = NO;
 	leafenOnMain(^{
 		NSWindow *window = (__bridge NSWindow *)native;
 		if (!window.isVisible || window.isMiniaturized || NSScreen.screens.count == 0) return;
 		NSPoint point = NSMakePoint(px, NSMaxY(NSScreen.screens.firstObject.frame) - py);
 		NSRect rect = window.frame;
-		inside = point.x >= NSMinX(rect) && point.x < NSMaxX(rect) && point.y <= NSMaxY(rect) && point.y >= NSMaxY(rect) - stripHeight;
-		along = point.x - NSMinX(rect);
+		inside = NSPointInRect(point, rect);
+		onStrip = point.x >= NSMinX(rect) - margin && point.x < NSMaxX(rect) + margin && point.y <= NSMaxY(rect) + margin
+			&& point.y >= NSMaxY(rect) - stripHeight - margin;
 	});
-	*x = (int)along;
-	return inside;
+	*onWindow = inside;
+	return onStrip;
 }
 
 // leafenTabsPlace puts a tab's web view in the frame under the strip, behind
@@ -387,6 +392,44 @@ void leafenTabsKeepHidden(void *native) {
 			leafenShowRegardless = leafenGuard(base, @selector(orderFrontRegardless), (IMP)leafenOrderFrontRegardless, "v@:");
 		});
 		objc_setAssociatedObject(window, &leafenTabWindowKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+	});
+}
+
+// ---- A tab of a window behind drags at once ----
+//
+// WebKit takes a press in a window behind only on a selection, and a press
+// on the strip's tabs went to the title bar under them, which dragged the
+// whole window. The strip's tabs' row (tab_strip_grips.js, its CSS pixels
+// from its top left) takes it at once, as Notion's app drags a tab of a
+// window behind; elsewhere a first press does as before.
+
+static const char leafenGripKey = 0;
+static IMP leafenFirstMouseBefore;
+
+static BOOL leafenAcceptsFirstMouse(WKWebView *view, SEL command, NSEvent *event) {
+	NSValue *grip = objc_getAssociatedObject(view, &leafenGripKey);
+	if (grip && event) {
+		CGFloat zoom = 1;
+		if (@available(macOS 11.0, *)) zoom = view.pageZoom > 0 ? view.pageZoom : 1;
+		NSPoint at = [view convertPoint:event.locationInWindow fromView:nil];
+		NSPoint css = NSMakePoint(at.x / zoom, (view.isFlipped ? at.y : NSHeight(view.bounds) - at.y) / zoom);
+		if (NSPointInRect(css, grip.rectValue)) return YES;
+	}
+	return ((BOOL (*)(id, SEL, NSEvent *))leafenFirstMouseBefore)(view, command, event);
+}
+
+void leafenTabsSetGrip(void *native, double left, double top, double right, double bottom) {
+	leafenOnMain(^{
+		static dispatch_once_t once;
+		dispatch_once(&once, ^{
+			Class base = [WKWebView class];
+			Method own = class_getInstanceMethod(base, @selector(acceptsFirstMouse:));
+			if (own) leafenFirstMouseBefore = leafenGuard(base, @selector(acceptsFirstMouse:), (IMP)leafenAcceptsFirstMouse, method_getTypeEncoding(own));
+		});
+		WKWebView *strip = leafenWebViewOf((__bridge NSWindow *)native);
+		if (!strip || !leafenFirstMouseBefore) return;
+		NSValue *grip = right > left && bottom > top ? [NSValue valueWithRect:NSMakeRect(left, top, right - left, bottom - top)] : nil;
+		objc_setAssociatedObject(strip, &leafenGripKey, grip, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 	});
 }
 

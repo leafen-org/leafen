@@ -28,7 +28,8 @@ var notionPersonInWorkspaceSQL = `([[user]].[[id]]=[[workspace]].[[workspace_own
 			AND [[standing]].[[user]]=[[user]].[[id]] AND [[standing]].[[status]]='` + organizationMemberStatusActive + `'
 		WHERE [[share]].[[workspace_id]]=[[workspace]].[[id]] AND ([[share]].[[principal_type]]='user' AND [[share]].[[principal_id]]=[[user]].[[id]]
 			OR [[share]].[[principal_type]]='email' AND lower(trim([[share]].[[principal_id]])) IN (SELECT +[[share_email]].[[email]]
-				FROM {{leafen_account_emails}} [[share_email]] WHERE [[share_email]].[[user_id]]=[[user]].[[id]] AND ` + provenAccountEmailSQL("[[share_email]].") + `))))`
+				FROM {{leafen_account_emails}} [[share_email]] WHERE [[share_email]].[[user_id]]=[[user]].[[id]]
+					AND ` + provenAccountEmailInSQL("[[share_email]].", "[[share]].[[workspace_id]]") + `))))`
 
 // notionPeopleInWorkspace reads the people of these IDs who are in the workspace.
 func notionPeopleInWorkspace(app core.App, workspaceID string, internalIDs []string) (map[string]storedNotionDirectoryUser, error) {

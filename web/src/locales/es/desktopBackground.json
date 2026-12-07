@@ -8,7 +8,7 @@
   "keepRunningHelp": "Oculta Leafen en lugar de cerrarlo cuando cierras su última ventana, para que el Atajo de búsqueda y el servicio a otros dispositivos sigan funcionando.",
   "openAtLogin": "Abrir al iniciar sesión",
   "openAtLoginHelp": "Mientras esta computadora da acceso a su espacio de trabajo a otros dispositivos, Leafen se abre cuando inicias sesión.",
-  "openAtLoginApproval": "Permite Leafen en Ajustes del Sistema → General → Ítems de inicio.",
+  "openAtLoginApproval": "Permite que Leafen se abra al iniciar sesión en Ajustes del Sistema → General → Ítems de inicio y extensiones.",
   "openAtLoginApprovalWindows": "Activa Leafen en Configuración de Windows → Aplicaciones → Inicio.",
   "keepAwake": "Mantener esta computadora despierta mientras da servicio",
   "keepAwakeHelp": "La computadora no se suspende mientras da acceso a su espacio de trabajo a otros dispositivos. La pantalla se apaga igualmente.",

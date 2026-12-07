@@ -60,7 +60,7 @@ export function PageLayoutCardPopover({ card, under = false, menu = false, label
   return createPortal(
     <div ref={ref} role={menu ? "menu" : "dialog"} aria-label={label} tabIndex={-1} className={styles.popover} style={placed}
       onKeyDown={step} data-layout-card-popover={menu ? "menu" : ""}>
-      {children}
+      <div className={styles.body}>{children}</div>
     </div>,
     document.body,
   );

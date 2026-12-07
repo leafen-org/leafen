@@ -196,7 +196,7 @@ func (p *pocketBaseYgoPersistence) applyDatabaseRowDuplicateBatch(
 				if authority.ContainerPageID != preliminary.ContainerPageID {
 					return pageAuthorization{}, errDatabaseRowPageConflict
 				}
-				return authorizePageBody(txApp, principalID, authority.ContainerPageID, permissionWorkspaceWrite)
+				return authorizeRowDatabase(txApp, principalID, authority, permissionWorkspaceWrite)
 			},
 			ResolveRequestHash: func(_ core.App, _ pageAuthorization, _ *crdt.Doc) (string, error) {
 				return databaseRowPageActionRequestHash("duplicate", rowID, input), nil
@@ -264,7 +264,19 @@ func (p *pocketBaseYgoPersistence) moveDatabaseRowPage(event *core.RequestEvent)
 	if err != nil {
 		return writeDatabaseRowPageActionError(event, err, "move-authorize")
 	}
+	// An agent's move that opens the page to more people asks its person (agent_page_opening_ask.go).
+	opening := func(parentID string) func() (pageOpening, error) {
+		if input.Preview {
+			parentID = ""
+		}
+		return func() (pageOpening, error) {
+			return pagesMoveOpening(event.App, preliminary.WorkspaceID, parentID, rowID)
+		}
+	}
 	if toPage {
+		if asked, err := askBeforeOpening(event, opening(input.TargetPageID)); asked {
+			return err
+		}
 		return p.moveDatabaseRowPageOut(event, user.Id, rowID, input, preliminary)
 	}
 	named := input.TargetDataSourceID
@@ -305,6 +317,11 @@ func (p *pocketBaseYgoPersistence) moveDatabaseRowPage(event *core.RequestEvent)
 			AuthorityRevision: preliminary.AuthorityRevision, DroppedProperties: values.Dropped,
 		})
 	}
+	if targetPageID != preliminary.ContainerPageID {
+		if asked, err := askBeforeOpening(event, opening(targetPageID)); asked {
+			return err
+		}
+	}
 	accepted := map[string]struct{}{}
 	for _, propertyID := range input.AcceptDroppedPropertyIDs {
 		accepted[strings.TrimSpace(propertyID)] = struct{}{}
@@ -328,7 +345,7 @@ func (p *pocketBaseYgoPersistence) moveDatabaseRowPage(event *core.RequestEvent)
 				if authority.ContainerPageID != preliminary.ContainerPageID {
 					return pageAuthorization{}, errDatabaseRowPageConflict
 				}
-				return authorizePageBody(txApp, user.Id, authority.ContainerPageID, permissionWorkspaceWrite)
+				return authorizeRowDatabase(txApp, user.Id, authority, permissionWorkspaceWrite)
 			},
 			ResolveRequestHash: func(_ core.App, _ pageAuthorization, _ *crdt.Doc) (string, error) {
 				return databaseRowPageActionRequestHash("move", rowID, input), nil

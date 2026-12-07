@@ -1084,6 +1084,9 @@
   "emailMissing": "Hierdie adres is nie meer op hierdie rekening nie.",
   "emailChanged": "Jou e-posadresse het elders verander. Kontroleer die lys soos dit nou is en probeer dan weer.",
   "emailAdded": "E-posadres bygevoeg!",
+  "emailUnverified": "Nie geverifieer nie",
+  "emailProveDescription": "Voer die kode in wat ons na hierdie adres gestuur het om te wys dat dit joune is.",
+  "emailVerified": "E-posadres is geverifieer",
   "emailSendFailed": "Kon nie die kode stuur nie. Kontroleer of die bediener se e-posaflewering gekonfigureer is.",
   "emailUpdateFailed": "Kon nie jou e-posadresse opdateer nie. Herlaai en probeer weer.",
   "emailSecondaryPolicy": "Toegelate sekondêre e-posadresse",
@@ -2026,6 +2029,7 @@
       "placeHidden": "{{address}} (buite die Docker-netwerk; die werklike adres is versteek)",
       "placeUnknown": "’n onbekende adres",
       "effect": "Dit werk as jy en kan alles doen wat jy in Leafen kan doen, in al jou werkruimtes. Dit bly verbind tot {{date}}, tensy jy dit gouer in Leafen se “{{screen}}” ontkoppel.",
+      "effectGuest": "Dit werk as jy, ’n gas: net op die bladsye wat met jou gedeel word, en lees en wysig so ver as wat jy daar mag. Dit bly verbind tot {{date}}, tensy jy dit vroeër in Leafen se “{{screen}}” ontkoppel.",
       "own": "Staan dit net toe as jy self hierdie verbinding op jou ander rekenaar begin het."
     },
     "connectorHint": "Voeg ’n connector met hierdie adres by in Claude (Pas aan → Connectors → Voeg by → Voeg pasgemaakte connector by) of ChatGPT (Plugins → + → Voeg pasgemaakte MCP-server by), en meld dan by Leafen aan wanneer dit vra.",
@@ -2995,5 +2999,8 @@
   "auditSettingOthers_other": "{{count}} ander instellings",
   "emailRemove": "Verwyder",
   "emailRemoved": "E-posadres verwyder",
-  "auditOutwardConnectionsUpdate": "Buiteverbindings aan- of afgeskakel"
+  "auditOutwardConnectionsUpdate": "Buiteverbindings aan- of afgeskakel",
+  "auditCommercialLicenseUpdate": "Kommersiële lisensielêer verander",
+  "auditCommercialLicenseRevokedUpdate": "Herroeping van kommersiële lisensie verander",
+  "auditDetailRevoked": "Herroep: {{value}}"
 }

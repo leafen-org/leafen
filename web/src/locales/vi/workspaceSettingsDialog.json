@@ -1044,6 +1044,9 @@
   "emailMissing": "Địa chỉ này không còn trên tài khoản này nữa.",
   "emailChanged": "Địa chỉ email của bạn đã thay đổi ở nơi khác. Hãy kiểm tra danh sách hiện tại rồi thử lại.",
   "emailAdded": "Đã thêm địa chỉ email!",
+  "emailUnverified": "Chưa xác minh",
+  "emailProveDescription": "Nhập mã đã gửi đến địa chỉ này để xác nhận đó là địa chỉ của bạn.",
+  "emailVerified": "Đã xác minh địa chỉ email",
   "emailSendFailed": "Không thể gửi mã. Hãy kiểm tra xem máy chủ đã định cấu hình gửi email chưa.",
   "emailUpdateFailed": "Không thể cập nhật địa chỉ email của bạn. Hãy làm mới và thử lại.",
   "emailSecondaryPolicy": "Email phụ được phép thêm",
@@ -1967,6 +1970,7 @@
       "placeHidden": "{{address}} (ngoài mạng Docker; địa chỉ thật được ẩn)",
       "placeUnknown": "một địa chỉ không xác định",
       "effect": "Nó hoạt động dưới danh nghĩa của bạn và có thể làm mọi thứ bạn có thể làm trong Leafen, ở tất cả không gian làm việc của bạn. Nó vẫn kết nối đến {{date}}, trừ khi bạn ngắt kết nối sớm hơn trong “{{screen}}” của Leafen.",
+      "effectGuest": "Kết nối hoạt động dưới danh nghĩa bạn với tư cách khách: chỉ trên những trang được chia sẻ với bạn, đọc và chỉnh sửa trong phạm vi bạn được phép ở đó. Kết nối duy trì đến {{date}}, trừ khi bạn ngắt kết nối sớm hơn trong “{{screen}}” của Leafen.",
       "own": "Chỉ cho phép nếu chính bạn đã bắt đầu kết nối này trên máy tính khác của bạn."
     },
     "connectorHint": "Thêm một trình kết nối với địa chỉ này trong Claude (Tùy chỉnh → Trình kết nối → Thêm → Thêm trình kết nối tùy chỉnh) hoặc ChatGPT (Plugin → + → Thêm máy chủ MCP tùy chỉnh), sau đó đăng nhập vào Leafen khi được yêu cầu.",
@@ -2910,5 +2914,8 @@
   "auditSettingOthers_other": "{{count}} cài đặt khác",
   "emailRemove": "Xóa",
   "emailRemoved": "Đã xóa địa chỉ email",
-  "auditOutwardConnectionsUpdate": "Đã bật hoặc tắt kết nối bên ngoài"
+  "auditOutwardConnectionsUpdate": "Đã bật hoặc tắt kết nối bên ngoài",
+  "auditCommercialLicenseUpdate": "Đã thay đổi tệp giấy phép thương mại",
+  "auditCommercialLicenseRevokedUpdate": "Đã thay đổi tình trạng thu hồi giấy phép thương mại",
+  "auditDetailRevoked": "Đã thu hồi: {{value}}"
 }

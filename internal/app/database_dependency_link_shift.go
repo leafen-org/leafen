@@ -2,6 +2,7 @@ package app
 
 import (
 	"encoding/json"
+	"maps"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -14,8 +15,12 @@ import (
 // predecessor ends. Only "only when dates overlap" moves them, by the same working-day or calendar rule a date
 // change follows; spacing kept, or no moving, leaves them. A link that
 // closes a cycle, a row without dates on either end, and a row the change
-// edits itself move nothing. The moves then carry on through the moved
-// row's own links like any date change.
+// edits itself move nothing — but a row the change makes that a link drawn
+// on a timeline makes follow a bar (a link from the bar's end let go on its
+// "+ 새로 만들기") moves after that bar as any successor drawn to does, as
+// Notion's new row did (seen 2026-12-05 twice: made from the day pointed at
+// before the bar's end, it starts after the bar). The moves then carry on
+// through the moved row's own links like any date change.
 
 // databaseDependencyLinkMove is a row a new link moves, with its dates.
 type databaseDependencyLinkMove struct {
@@ -112,9 +117,14 @@ func databaseDependencyLinkMoves(
 		}
 	}
 	// A timeline draws a link from a predecessor to the successor it is
-	// dropped on, which moves, as Notion's (seen 2026-11-08).
+	// dropped on, which moves, as Notion's (seen 2026-11-08), a row the
+	// change makes too (made, below).
+	made := func(id string) bool {
+		_, existed := stored[id]
+		return editedRows[id] != nil && !existed
+	}
 	for _, edge := range edges {
-		if edge.PredecessorRowID == edge.SuccessorRowID || edited[edge.SuccessorRowID] {
+		if edge.PredecessorRowID == edge.SuccessorRowID || edited[edge.SuccessorRowID] && !made(edge.SuccessorRowID) {
 			continue
 		}
 		linked, err := databaseDependencyLinkedRows(app, owner, pageID, binding, "predecessor_row_id", "successor_row_id", edge.PredecessorRowID)
@@ -148,6 +158,9 @@ func databaseDependencyLinkMoves(
 	moves, moved := []databaseDependencyLinkMove{}, map[string]bool{}
 	for _, link := range links {
 		other, found := loaded[link.other]
+		if !found && made(link.other) {
+			other, found = databaseDependencyMadeDateRow(settings, editedRows[link.other]), true
+		}
 		if !found || moved[link.other] {
 			continue
 		}
@@ -217,4 +230,63 @@ func databaseDependencyLinkProperties(app core.App, pageID string, operations []
 		}
 	}
 	return properties, nil
+}
+
+// databaseDependencyMadeDateRow is a row a change makes as its dates are
+// read, from the values it is made with, for a link drawn to it to move.
+func databaseDependencyMadeDateRow(settings databaseDependencyShiftSettings, row *graphDatabaseRow) databaseDependencyDateRow {
+	start, end := settings.DatePropertyID, ""
+	if settings.separate() {
+		start, end = settings.StartDatePropertyID, settings.EndDatePropertyID
+	}
+	dated := databaseDependencyDateRow{ID: row.ID, Position: row.Position}
+	if row.SubitemParentID != nil {
+		dated.Parent = *row.SubitemParentID
+	}
+	if value, found := row.Values[start]; found {
+		dated.StartType, dated.StartValue = value.Type, string(value.Value)
+	}
+	if value, found := row.Values[end]; found && end != "" {
+		dated.EndType, dated.EndValue = value.Type, string(value.Value)
+	}
+	return dated
+}
+
+// databaseDependencyLinkMovesWritten turns the moves new links make into
+// what moves them, and the date changes that carry on from them: a row the
+// change makes takes its moved dates in its own values, as one change
+// saves a row once, its move told apart (made); any other is a write of its
+// own. A move the writer may not make (admit) stays out.
+func databaseDependencyLinkMovesWritten(
+	settings databaseDependencyShiftSettings, dataSourceID string, moves []databaseDependencyLinkMove,
+	rows []*graphDatabaseRow, admit func(graphOperation) (bool, error),
+	change func(id string, before, after databaseTaskSpan) databaseDependencyDateChange,
+) (writes, made []graphOperation, changes []databaseDependencyDateChange, err error) {
+	edited := map[string]*graphDatabaseRow{}
+	for _, row := range rows {
+		edited[row.ID] = row
+	}
+	for _, move := range moves {
+		operation, err := databaseDependencyShiftOperation(settings, dataSourceID, move.row, move.after)
+		if err != nil {
+			return nil, nil, nil, err
+		}
+		if allowed, err := admit(operation); err != nil {
+			return nil, nil, nil, err
+		} else if !allowed {
+			continue
+		}
+		// Only a row the change makes is both edited and moved (databaseDependencyLinkMoves).
+		if row := edited[move.row.ID]; row != nil {
+			if row.Values == nil {
+				row.Values = map[string]graphRowValue{}
+			}
+			maps.Copy(row.Values, operation.Row.Values)
+			made = append(made, operation)
+		} else {
+			writes = append(writes, operation)
+		}
+		changes = append(changes, change(move.row.ID, move.before, move.after))
+	}
+	return writes, made, changes, nil
 }

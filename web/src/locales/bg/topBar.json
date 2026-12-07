@@ -1,6 +1,7 @@
 {
   "canComment": "Може да коментира",
   "canEdit": "Може да редактира",
+  "canEditContent": "Може да редактира съдържание",
   "canView": "Може да преглежда",
   "closePageMenu": "Затваряне на менюто на страницата",
   "closeSidebar": "Затваряне на страничната лента",
@@ -20,6 +21,9 @@
   "hiddenBreadcrumbPages": "Скрити страници в пътеката",
   "crumbMenuRest_one": "Още {{count}}",
   "crumbMenuRest_other": "Още {{count}}",
+  "crumbMenuViews": "Изгледи",
+  "crumbMenuDatabasePages": "Други страници в {{name}}",
+  "crumbMenuMorePages": "Още страници",
   "verified": "Потвърдено",
   "availableOffline": "Достъпно офлайн",
   "updatesAndAnalytics": "Актуализации и анализи",
@@ -134,6 +138,7 @@
   "emailNoLink": "Имейлът няма връзка",
   "fullAccessDescription": "Редактиране, предлагане, коментиране и споделяне",
   "canEditDescription": "Редактиране, предлагане и коментиране",
+  "canEditContentDescription": "Промяна на редовете и стойностите им, но не на изгледите или свойствата",
   "canCommentDescription": "Предлагане и коментиране",
   "youMark": "(Вие)",
   "generalAccess": "Общ достъп",
@@ -357,6 +362,7 @@
     "listHead": "Можете да предоставите достъп за четене на",
     "allow": "Дайте достъп за четене",
     "ok": "OK",
+    "allowed": "Всички поканени от вас вече могат да четат свързаните елементи.",
     "refused": "Някои елементи не можаха да бъдат отворени за тях."
   },
   "shareOffline": {

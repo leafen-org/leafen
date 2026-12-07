@@ -8,6 +8,7 @@ import { useOpenedFromKeyboard } from "@/lib/nativeMenu";
 import { personName } from "@/lib/peopleDirectory";
 import { styles } from "./topBarStyles";
 import { usePhoneLockBand } from "./phoneLockBandStore";
+import { Backdrop } from "@/lib/overlayLayer";
 
 // Above a database page open over the page (its panel's layer is 60).
 const MENU_LAYER = 130;
@@ -84,8 +85,7 @@ export function TopBarLock({ className, place: placing, pageId, ...lock }: TopBa
       </button>
       {open && typeof document !== "undefined" ? createPortal((
         <>
-          <button type="button" className={styles.menuBackdrop} style={popoverBackdropStyle(place) ?? { zIndex: MENU_LAYER - 1 }} tabIndex={-1}
-            aria-label={t("closePageMenu")} onClick={close} />
+          <Backdrop under="menu" className={styles.menuBackdrop} style={popoverBackdropStyle(place) ?? { zIndex: MENU_LAYER - 1 }} onClick={close} />
           {/* Each choice with its mark, as Notion's (seen 2026-10-01). */}
           <NativeActionMenu menuRef={menuRef} className={`${styles.crumbMenu} ${styles.lockMenu}`} autoFocus={fromKeyboard ? "first" : true}
             style={{ position: "fixed", zIndex: MENU_LAYER, ...popoverPlacementStyle(place) }}

@@ -162,7 +162,7 @@ func sendDueWorkspaceInvitationEmails(ctx context.Context, app core.App, now tim
 			turnErrors = append(turnErrors, settle(row, "skipped", "invitation_settled", row.Attempts, 0))
 			continue
 		}
-		if account, err := pageShareEmailAccount(app, row.Email); err != nil {
+		if account, err := pageShareEmailAccount(app, row.WorkspaceID, row.Email); err != nil {
 			turnErrors = append(turnErrors, err)
 			continue
 		} else if account != "" {
@@ -213,8 +213,12 @@ func buildWorkspaceInvitationEmail(app core.App, settings storedAdministratorSet
 	link := othersLinkOrigin()
 	if link != "" {
 		// The link carries the invitation's sign-up token, which makes the
-		// account where sign-up is closed (signup_invitations.go).
+		// account where sign-up is closed (signup_invitations.go), with the
+		// mark that proves the address it came to (invitation_mail_mark.go).
 		token, err := signupInvitationToken(app, signupInvitationWorkspace, row.ID)
+		if err == nil && token != "" {
+			token, err = mailedInvitationCode(app, token)
+		}
 		if err != nil {
 			return nil, err
 		}

@@ -31,25 +31,42 @@ func (*Background) showMenu(string) {}
 // showUpdateResult shows what the menu's "업데이트 확인" found in a message
 // box captioned with the app's name, the words in its body, where a long
 // caption would be cut.
-func (background *Background) showUpdateResult(title, detail string) {
+func (*Background) showUpdateResult(title, detail string) {
 	caption := appCaption()
 	application.InvokeAsync(func() {
-		background.app.Dialog.Info().SetTitle(caption).SetMessage(title + "\n\n" + detail).Show()
+		frontMessage(caption, title+"\n\n"+detail, windows.MB_OK|windows.MB_ICONINFORMATION)
 	})
 }
 
 // updateFound says a newer version is out, which the zip doesn't install by
-// itself (updater_windows.go), and offers its download page: Windows' message
-// box answers only with its own Yes and No, in the system's language.
-func (background *Background) updateFound(words shellWords, current string, release *app.DesktopRelease) {
+// itself (updater_windows.go), and offers its download page: Windows'
+// message box answers with its own Yes and No, in the system's language.
+// Wails' question with buttons of its own is a task dialog that shows the
+// buttons' words as given — an English Yes and No on a Korean screen.
+func (*Background) updateFound(words shellWords, current string, release *app.DesktopRelease) {
 	message := words.say("update.available") + "\n\n" + current + " → " + release.Version + "\n\n" + words.say("update.openDownloadPage")
 	caption := appCaption()
 	application.InvokeAsync(func() {
-		dialog := background.app.Dialog.Question().SetTitle(caption).SetMessage(message)
-		dialog.AddButton("Yes").SetAsDefault().OnClick(func() { _ = runningUpdater.OpenDownload() })
-		dialog.AddButton("No").SetAsCancel()
-		dialog.Show()
+		if frontMessage(caption, message, windows.MB_YESNO) == messageBoxYes {
+			_ = runningUpdater.OpenDownload()
+		}
 	})
+}
+
+// The message box's answer when the person chooses Yes.
+const messageBoxYes = 6
+
+// frontMessage shows a message box over the app's window in front, as that
+// window's own, and gives the person's answer. One with no window of its
+// own opened where Windows put it, at times behind the app's window, the
+// app looking as if it had done nothing (the Windows VM, 2026-12-06).
+func frontMessage(caption, message string, flags uint32) int32 {
+	var owner windows.HWND
+	if frame, _ := desktopTabs.front(); frame != nil && windowOpen(frame.window) {
+		owner = windows.HWND(hwndOf(frame.window))
+	}
+	choice, _ := windows.MessageBox(owner, windows.StringToUTF16Ptr(message), windows.StringToUTF16Ptr(caption), flags|windows.MB_SETFOREGROUND)
+	return choice
 }
 
 // appCaption is the app's name in the window's language, as its message
@@ -175,7 +192,7 @@ const appMenuTop = 39
 func showAppMenu(frame *tabFrame, hwnd w32.HWND) {
 	x := scaled(hwnd, 12)
 	if desktopTabs.look.RTL {
-		if client := w32.GetClientRect(hwnd); client != nil {
+		if client := clientRect(hwnd); client != nil {
 			x = client.Right - scaled(hwnd, captionWidth+28)
 		}
 	}
@@ -186,10 +203,21 @@ func showAppMenu(frame *tabFrame, hwnd w32.HWND) {
 // appMenuByKey opens the app's menu for Alt pressed and let go by itself,
 // as Notion's Windows app does, in place of Windows' hidden menu mode, which
 // took the next key; Alt with a key (Alt+Space) stays Windows'. It says
-// whether it took the window's command.
-func appMenuByKey(hwnd w32.HWND, command, key uintptr) bool {
+// whether it took the window's command. Alt let go in a window that came in
+// front while that press was held — the Alt of Alt+F4 that closed the
+// window before it — opens nothing: Windows gives the window in front the
+// release as Alt by itself, and the menu opened in the window left, where
+// it took the next key — a Ctrl+Shift+N pressed then opened no window (the
+// Windows VM, 2026-12-06).
+func appMenuByKey(chrome *frameChrome, hwnd w32.HWND, command, key uintptr) bool {
 	if command&0xfff0 != w32.SC_KEYMENU || key != 0 {
 		return false
+	}
+	held := chrome.altAtFront
+	chrome.altAtFront = 0
+	if held != 0 && uint16(w32.GetKeyState(w32.VK_MENU))&1 == held&1 {
+		// No press of Alt since: its toggle is as it was.
+		return true
 	}
 	for _, frame := range desktopTabs.frames {
 		if hwndOf(frame.window) == hwnd {
@@ -198,6 +226,18 @@ func appMenuByKey(hwnd w32.HWND, command, key uintptr) bool {
 		}
 	}
 	return false
+}
+
+// altHeldComingInFront is the Alt key's state as a frame comes in front
+// (WM_ACTIVATE's activation) if Alt is held then, else zero.
+func altHeldComingInFront(activation uintptr) uint16 {
+	if activation&0xffff == w32.WA_INACTIVE {
+		return 0
+	}
+	if state := w32.GetKeyState(w32.VK_MENU); state < 0 {
+		return uint16(state)
+	}
+	return 0
 }
 
 // appMenuEntries are the app menu's items, as Notion's Windows app has them
@@ -283,7 +323,7 @@ func appMenuEntries(frame *tabFrame, words shellWords) []menuEntry {
 	}
 	help := []menuEntry{
 		{label: say("menu.app.about"), do: func() {
-			application.Get().Dialog.Info().SetTitle(say("menu.app.about")).SetMessage("Leafen " + app.ReleaseVersion()).Show()
+			frontMessage(say("menu.app.about"), "Leafen "+app.ReleaseVersion(), windows.MB_OK|windows.MB_ICONINFORMATION)
 		}},
 		{separator: true},
 		{label: say("menu.help.troubleshooting"), sub: troubleshooting},

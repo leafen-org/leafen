@@ -126,8 +126,8 @@ On a server that sends no mail, the invitation is still made: Settings ›
 People lists the address as **Invitation pending**, with **Copy link** to
 pass the invite link on yourself. For someone without an email, **Invite by
 name** at the foot of the same window makes a link for one person, used once
-within 7 days. Whoever opens an invitation chooses a name and a language and
-is in. Roles,
+within 7 days. Whoever opens an invitation chooses a name and a language (one
+already chosen in that browser is kept) and is in. Roles,
 invitations and teamspaces are in
 [Workspaces and members](workspaces-and-members.md); sharing a single page
 with someone outside the workspace is in

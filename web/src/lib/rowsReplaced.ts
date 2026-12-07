@@ -73,13 +73,25 @@ export function placesById<T>(list: readonly T[], idOf: (item: T) => string): Pl
 // item put in stands where it was put, one taken out nowhere, any other
 // where it stood less the items taken out before it and with those put in
 // before it — a lookup of the items changed, not a map of every item made
-// again (each made after up to MOST_STEPS splices, then made whole).
+// again (each made after up to MOST_STEPS splices, then made whole). Read
+// for many of its items — a record of a view's rows gone over whole — they
+// are made whole then, once: a column's menu open while a CSV was merged
+// into a database of 50,000 rows went over every row through up to
+// MOST_STEPS lists for each change heard, 1–2 s a press (2026-12-05).
 function splicedPlaces<T>(before: Places & { depth?: number }, spliced: Splice, list: readonly T[], idOf: (item: T) => string) {
   const put = new Map(spliced.added.map((index) => [idOf(list[index]), index]));
   const gone = new Set(spliced.removed.map((index) => idOf(spliced.from[index] as T)));
+  const depth = (before.depth ?? 0) + 1, wholeAfter = Math.max(MOST_STEPS, list.length >>> 5);
+  let reads = 0, whole: Map<string, number> | null = null;
+  const madeWhole = () => {
+    const made = new Map<string, number>();
+    list.forEach((item, index) => made.set(idOf(item), index));
+    return made;
+  };
   return {
-    depth: (before.depth ?? 0) + 1,
+    get depth() { return whole ? 0 : depth; },
     get(id: string) {
+      if (whole || (reads += 1) > wholeAfter) return (whole ??= madeWhole()).get(id);
       const added = put.get(id);
       if (added !== undefined || gone.has(id)) return added;
       const was = before.get(id);

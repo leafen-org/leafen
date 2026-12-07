@@ -8,7 +8,7 @@
   "keepRunningHelp": "Ha bezárja a Leafen utolsó ablakát, az kilépés helyett elrejtőzik, így a parancskeresés és a kiszolgálás továbbra is működik.",
   "openAtLogin": "Megnyitás bejelentkezéskor",
   "openAtLoginHelp": "Amíg ez a számítógép a munkaterületét más eszközök számára kiszolgálja, a Leafen bejelentkezéskor elindul.",
-  "openAtLoginApproval": "Engedélyezze a Leafent a Rendszerbeállítások → Általános → Bejelentkezési elemek menüpontban.",
+  "openAtLoginApproval": "Engedélyezd a Leafent a Rendszerbeállítások → Általános → Bejelentkezési elemek és kiterjesztések alatt.",
   "openAtLoginApprovalWindows": "Kapcsolja be a Leafent a Windows Beállítások → Alkalmazások → Indítás menüpontban.",
   "keepAwake": "A számítógép ébren tartása kiszolgálás közben",
   "keepAwakeHelp": "A számítógép nem alszik el, miközben a munkaterületét más eszközök számára kiszolgálja. A kijelző továbbra is kikapcsol.",

@@ -77,8 +77,11 @@
   },
   "update": {
     "noConnection": "Serverul de actualizări nu a putut fi contactat. Verificați conexiunea la internet, apoi încercați din nou puțin mai târziu.",
+    "checkFailed": "Nu s-a putut verifica dacă există o versiune nouă. Serverul de actualizări nu a trimis un răspuns pe care această aplicație să îl poată folosi. Încearcă din nou puțin mai târziu.",
     "latest": "Această copie a Leafen este cea mai nouă versiune.",
     "downloading": "O versiune mai nouă de Leafen se descarcă în fundal. Când este gata, meniul aplicației oferă opțiunea de a reporni în versiunea nouă.",
+    "moveToApplications": "Leafen deschis din imaginea sa de disc sau din locul în care a fost descărcat nu se poate actualiza singur. Mută-l în folderul Aplicații și deschide-l din nou.",
+    "folderLocked": "Acest utilizator nu poate modifica folderul în care se află Leafen, așa că aplicația nu se poate actualiza singură. Descărcați noua versiune și înlocuiți Leafen din Aplicații cu ea.",
     "available": "Este disponibilă o versiune nouă de Leafen. Actualizați-o din Microsoft Store sau descărcați noul fișier zip.",
     "openDownloadPage": "Deschideți pagina de descărcare?"
   },
@@ -96,6 +99,7 @@
   },
   "tabs": {
     "newTab": "Tab nou",
+    "newTabTip": "Filă nouă",
     "back": "Înapoi",
     "forward": "Înainte",
     "openSidebar": "Deschideți bara laterală",

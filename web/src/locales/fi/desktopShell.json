@@ -77,8 +77,11 @@
   },
   "update": {
     "noConnection": "Päivityspalvelimeen ei saatu yhteyttä. Tarkista internetyhteys ja yritä sitten hetken kuluttua uudelleen.",
+    "checkFailed": "Ei voitu tarkistaa uutta versiota. Päivityspalvelin ei lähettänyt vastausta, jota tämä sovellus voi käyttää. Yritä uudelleen hieman myöhemmin.",
     "latest": "Tämä Leafenin asennus on uusin versio.",
     "downloading": "Uudempaa Leafen-versiota ladataan taustalla. Kun se on valmis, sovellusvalikosta voi käynnistää sovelluksen uudelleen uuteen versioon.",
+    "moveToApplications": "Levykuvasta tai latauspaikastaan avattu Leafen ei voi päivittää itseään. Siirrä se Ohjelmat-kansioon ja avaa se uudelleen.",
+    "folderLocked": "Tämä käyttäjä ei voi vaihtaa kansiota, jossa Leafen on, joten sovellus ei voi päivittää itseään. Lataa uusi versio ja korvaa sillä Ohjelmat-kansiossa oleva Leafen.",
     "available": "Uusi Leafen-versio on saatavilla. Päivitä se Microsoft Storesta tai lataa uusi zip-tiedosto.",
     "openDownloadPage": "Avataanko lataussivu?"
   },
@@ -96,6 +99,7 @@
   },
   "tabs": {
     "newTab": "Uusi välilehti",
+    "newTabTip": "Uusi välilehti",
     "back": "Takaisin",
     "forward": "Eteenpäin",
     "openSidebar": "Avaa sivuvalikko",

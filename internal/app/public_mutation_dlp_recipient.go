@@ -50,7 +50,7 @@ func sharePrincipalInsideOrganization(app core.App, organizationID, workspaceID,
 	case publicMutationPrincipalUser:
 	case publicMutationPrincipalEmail:
 		var err error
-		if userID, err = sharingSecurityEmailMember(app, organizationID, principalID); err != nil || userID == "" {
+		if userID, err = sharingSecurityEmailMember(app, organizationID, workspaceID, principalID); err != nil || userID == "" {
 			return false, err
 		}
 	default:

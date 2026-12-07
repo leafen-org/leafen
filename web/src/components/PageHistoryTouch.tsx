@@ -6,6 +6,7 @@ import {
 } from "@/lib/pageHistoryGroups";
 import sheet from "./shell/PhoneSheet.module.css";
 import styles from "./PageHistoryTouch.module.css";
+import { Backdrop } from "@/lib/overlayLayer";
 
 /** The version a touch history shows over its list, with what restores it. */
 export type PageHistoryTouchVersion = {
@@ -84,7 +85,7 @@ export function PageHistoryTouch({
   return (
     <div ref={panelRef} className={styles.root} style={{ zIndex }} data-page-history="true" data-page-history-touch="true"
       role="dialog" aria-modal="true" aria-labelledby={titleId}>
-      <div className={styles.shade} onClick={onClose} aria-hidden="true" />
+      <Backdrop className={styles.shade} onClick={onClose} />
       <section className={styles.card} aria-hidden={version ? true : undefined}>
         <div className={`${sheet.head} ${styles.head}`}>
           <span className={sheet.headSide} />

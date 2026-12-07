@@ -1044,6 +1044,9 @@
   "emailMissing": "Alamat ini tiada lagi dalam akaun ini.",
   "emailChanged": "Alamat e-mel anda telah diubah di tempat lain. Semak senarai seperti sekarang, kemudian cuba lagi.",
   "emailAdded": "Alamat e-mel ditambah!",
+  "emailUnverified": "Belum disahkan",
+  "emailProveDescription": "Masukkan kod yang kami hantar ke alamat ini untuk membuktikan ia milik anda.",
+  "emailVerified": "Alamat e-mel disahkan",
   "emailSendFailed": "Tidak dapat menghantar kod. Pastikan pelayan dikonfigurasikan untuk penghantaran e-mel.",
   "emailUpdateFailed": "Tidak dapat mengemas kini alamat e-mel anda. Muat semula dan cuba lagi.",
   "emailSecondaryPolicy": "E-mel sekunder dibenarkan",
@@ -1967,6 +1970,7 @@
       "placeHidden": "{{address}} (di luar rangkaian Docker; alamat sebenar disembunyikan)",
       "placeUnknown": "alamat tidak diketahui",
       "effect": "Ia berfungsi sebagai anda dan boleh melakukan semua yang anda boleh lakukan dalam Leafen, di semua ruang kerja anda. Ia kekal bersambung sehingga {{date}}, kecuali anda memutuskan sambungannya lebih awal dalam “{{screen}}” Leafen.",
+      "effectGuest": "Ia berfungsi sebagai anda, iaitu tetamu: hanya pada halaman yang dikongsi dengan anda, membaca dan menyunting setakat yang anda dibenarkan di sana. Ia kekal bersambung sehingga {{date}}, melainkan anda memutuskan sambungannya lebih awal dalam “{{screen}}” Leafen.",
       "own": "Benarkan hanya jika anda sendiri memulakan sambungan ini pada komputer anda yang lain."
     },
     "connectorHint": "Tambah penyambung dengan alamat ini dalam Claude (Sesuaikan → Penyambung → Tambah → Tambah penyambung tersuai) atau ChatGPT (Pemalam → + → Tambah pelayan MCP tersuai), kemudian log masuk ke Leafen apabila diminta.",
@@ -2910,5 +2914,8 @@
   "auditSettingOthers_other": "{{count}} tetapan lain",
   "emailRemove": "Buang",
   "emailRemoved": "Alamat e-mel dibuang",
-  "auditOutwardConnectionsUpdate": "Sambungan luar dihidupkan atau dimatikan"
+  "auditOutwardConnectionsUpdate": "Sambungan luar dihidupkan atau dimatikan",
+  "auditCommercialLicenseUpdate": "Perubahan fail lesen komersial",
+  "auditCommercialLicenseRevokedUpdate": "Perubahan pembatalan lesen komersial",
+  "auditDetailRevoked": "Dibatalkan: {{value}}"
 }

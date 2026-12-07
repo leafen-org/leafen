@@ -1084,6 +1084,9 @@
   "emailMissing": "Denne adressen er ikke lenger knyttet til denne kontoen.",
   "emailChanged": "E-postadressene dine ble endret et annet sted. Sjekk listen slik den er nå, og prøv på nytt.",
   "emailAdded": "E-postadresse lagt til!",
+  "emailUnverified": "Ikke bekreftet",
+  "emailProveDescription": "Skriv inn koden vi sendte til denne adressen for å bekrefte at den er din.",
+  "emailVerified": "E-postadressen er bekreftet",
   "emailSendFailed": "Kunne ikke sende koden. Sjekk at serveren har konfigurert e-postlevering.",
   "emailUpdateFailed": "Kunne ikke oppdatere e-postadressene dine. Oppdater og prøv på nytt.",
   "emailSecondaryPolicy": "Tillatte sekundære e-poster",
@@ -2026,6 +2029,7 @@
       "placeHidden": "{{address}} (utenfor Docker-nettverket; den virkelige adressen er skjult)",
       "placeUnknown": "en ukjent adresse",
       "effect": "Det handler som deg og kan gjøre alt du kan i Leafen, i alle arbeidsområdene dine. Det forblir tilkoblet til {{date}}, med mindre du kobler det fra tidligere i Leafens «{{screen}}».",
+      "effectGuest": "Den fungerer som deg, en gjest: bare på sider som er delt med deg, og leser og redigerer så langt du har lov til der. Den forblir tilkoblet til {{date}}, med mindre du kobler den fra tidligere i Leafens «{{screen}}».",
       "own": "Tillat den bare hvis du selv startet denne tilkoblingen på den andre datamaskinen din."
     },
     "connectorHint": "Legg til en tilkobling med denne adressen i Claude (Tilpass → Tilkoblinger → Legg til → Legg til egendefinert tilkobling) eller ChatGPT (Programtillegg → + → Legg til egendefinert MCP-server), og logg deretter inn i Leafen når du blir bedt om det.",
@@ -2995,5 +2999,8 @@
   "auditSettingOthers_other": "{{count}} andre innstillinger",
   "emailRemove": "Fjern",
   "emailRemoved": "E-postadressen ble fjernet",
-  "auditOutwardConnectionsUpdate": "Eksterne tilkoblinger slått på eller av"
+  "auditOutwardConnectionsUpdate": "Eksterne tilkoblinger slått på eller av",
+  "auditCommercialLicenseUpdate": "Kommersiell lisensfil endret",
+  "auditCommercialLicenseRevokedUpdate": "Tilbakekalling av kommersiell lisens endret",
+  "auditDetailRevoked": "Tilbakekalt: {{value}}"
 }

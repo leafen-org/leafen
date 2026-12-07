@@ -16,6 +16,7 @@
   "noAccessAccount": "በ<name>{{account}}</name> ሆነው ገብተዋል",
   "noAccessAddAccount": "መለያ አክል",
   "requestAccess": "መዳረሻ ይጠይቁ",
+  "noAccessInviteHint": "ከእንግዳ ግብዣ አገናኝ መጡ? ሙሉውን ብቻ ነው የሚከፍተው፦ ከ“#invitation=” ጀምሮ ያለውን ጨምሮ ሙሉውን ይክፈቱ፣ ወይም እንደገና ይጠይቁት።",
   "accessRequestSentTitle": "ጥያቄ ተልኳል!",
   "accessRequestSentBody": "የመዳረሻ ጥያቄዎ ከተፈቀደ በኋላ ማሳወቂያ ይደርስዎታል።",
   "noAccessBackToContent": "ወደ ይዘቴ ይመለሱ",

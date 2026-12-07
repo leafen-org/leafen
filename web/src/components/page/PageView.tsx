@@ -13,7 +13,7 @@ import { matchesKeyboardShortcut } from "@/lib/keyboardShortcuts";
 import type { PagePresenceSnapshot } from "@/lib/pagePresenceView";
 import type { NativePageMetadataChange } from "@/lib/nativePageMetadata";
 import type { PageLockForMe, PageSuggestingControl } from "@/components/RowMenu";
-import type { RowMenuDocumentStats } from "@/lib/rowMenuDocumentStats";
+import type { PageBodyReads } from "@/lib/pageBodyStats";
 import type { Page, Session } from "@/types";
 import type { PageTitleBase } from "@/lib/pageTitleFollow";
 import type { TextSpan } from "@/lib/types";
@@ -151,7 +151,7 @@ export function PageView({
   ) => Promise<boolean | Page | void>;
   /** Opens the import screen, which imports into the page. */
   onImport?: (page: Page, mode?: "csvMerge") => void;
-  readDocumentStats?: (page: Page) => RowMenuDocumentStats;
+  readDocumentStats?: (page: Page) => PageBodyReads;
   /** The page's lock stops this person's changes. */
   lockedForMe?: boolean;
   /** This person can view or comment on the page but not change it. */
@@ -384,7 +384,7 @@ export function PageView({
             : linkedPage ? { id: page.id, title: windowTitle, linked: true }
               : { id: databaseDescription.source.id, title: databaseDescription.source.title }) : undefined}
           inlineDatabase={inlineDatabasePage?.blockId}
-          trailingCrumb={inlineDatabasePage ? { label: windowTitle, icon: inlineDatabasePage.icon, href: inlineDatabasePage.href } : undefined}
+          trailingCrumb={inlineDatabasePage ? { id: inlineDatabasePage.blockId, label: windowTitle, icon: inlineDatabasePage.icon, href: inlineDatabasePage.href } : undefined}
           // Its "인증됨" after its path, as Notion's: a database opened alone has its own (useDatabaseVerification).
           verifiedMark={publicReadOnly || !session ? undefined : !inlineDatabasePage ? (
             <PageVerifiedBadge page={page} session={session} organizationId={organizationId}

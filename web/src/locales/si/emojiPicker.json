@@ -71,7 +71,18 @@
     },
     "chooseEachTime": "සෑම විටම අසන්න",
     "noColor": "වර්ණයක් නැත",
-    "colorChoicesLabel": "{{name}} අයිකනයේ වර්ණ"
+    "colorChoicesLabel": "{{name}} අයිකනයේ වර්ණ",
+    "groupsLabel": "අයිකන කණ්ඩායම්",
+    "groups": {
+      "people": "පුද්ගලයින්",
+      "nature": "සතුන් සහ ස්වභාවය",
+      "food": "ආහාර සහ පාන",
+      "activity": "ක්‍රියාකාරකම්",
+      "travel": "ගමන් සහ ස්ථාන",
+      "objects": "වස්තු",
+      "shapes": "ඊතල සහ හැඩතල",
+      "symbols": "සංකේත සහ පාලක"
+    }
   },
   "custom": {
     "uploadFailed": "එම රූපය උඩුගත කළ නොහැකි විය.",
@@ -107,5 +118,8 @@
   },
   "pageIconCard": {
     "title": "පිටු අයිකනය"
+  },
+  "propertyIconCard": {
+    "title": "අයිකනය"
   }
 }

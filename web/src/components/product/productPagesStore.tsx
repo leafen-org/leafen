@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useLayoutEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { noteGuestWorkspaces } from "@/lib/guestWorkspaces";
 import { ProductPagesContext, type ProductPages } from "./productPagesContext";
+import { notePagesRead } from "@/lib/pageReadAlone";
 
 type ProductPagesStore = {
   current: ProductPages | null;
@@ -32,6 +33,7 @@ export function ProductPagesProvider({ value, children }: { value: ProductPages;
   // What draws now reads the list given now; what doesn't hears of it once drawn.
   store.current = value;
   noteGuestWorkspaces(value.workspaces);
+  notePagesRead(value.pages);
   useLayoutEffect(() => {
     for (const listener of [...store.listeners]) listener();
   }, [store, value]);

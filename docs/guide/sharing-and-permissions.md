@@ -72,7 +72,9 @@ A member of the workspace who can only view or comment on a page has
 narrow), and their share menu says "You can
 only view this page" (or "You can only comment on this page") beside it. A
 guest or a restricted member has no such request, and a guest who cannot
-edit the page has no **Share** button at all.
+edit the page has no **Share** button at all. A request for a page you can't
+open names it only to those who decide it: read back by you or your agent,
+it gives no title until the page is shared with you.
 
 ## Share with someone
 
@@ -94,18 +96,23 @@ workspace becomes a **guest**: an invitation is made for their email and sent
 by mail where the server sends mail. Their row says **Guest**; where no mail
 went ("No email sent"), **Copy invite link** on the row gives the link to pass
 on. Whoever opens it sees **You're invited**, types a name over the one filled
-in and chooses **Join**, then the language Leafen uses; the page opens, and
-their sidebar lists under **Shared** only the pages shared with them. Someone
+in and chooses **Join**, then the language Leafen uses (one already chosen
+in that browser is kept without asking); the page opens, and
+their sidebar lists under **Shared** only the pages shared with them. A
+copied link makes the email theirs only inside this workspace; the link in
+the server's own mail makes it theirs on the whole server. Someone
 who already has an account on this server chooses **I already have an account
 here** and logs in instead. Someone from your other workspaces chosen by name
 becomes a guest at once by their account, unless the organization keeps
 guests or outside sharing off.
 
-When the page mentions or links pages that the people you just invited can’t
-open, Leafen then asks: **Some linked pages won’t show** lists the ones you
-may share (your full access). **Give read access** lets everyone you invited
-read each of them; **OK** leaves them as they are. The share itself is done
-either way.
+When the page mentions or links pages, or shows a linked view of a database,
+that the people you just invited can’t open, Leafen then asks: **Some linked
+pages won’t show** lists the ones you may share (your full access) — for a
+linked view, its database, alone when it sits inside a page; each row opens
+it in a new tab. **Give read access** lets everyone you invited read each of them, and a notice at the foot
+of the screen says it is done; **OK** leaves them as they are. The share
+itself is done either way.
 
 The link is made with the server's own address. While the server has only a
 local address, the share menu's foot says who can't open it: "This address
@@ -119,8 +126,13 @@ the link; a server administrator sees **Turn on outside access** beside it
 Someone with no email is invited by a link: a name that finds no one offers,
 under "Someone without an email", **Make a guest invite link**, which opens
 **Advanced** › **Guest invite links** on a new link's choices — its pages,
-level, expiry and whether one person only may use it. Whoever opens the link
-gives a name and is in at once, as a guest of the pages chosen.
+level, expiry and whether one person only may use it. A new link starts at
+**Can view**, for one person, as an invite does. Whoever opens the link
+gives a name and is in at once, as a guest of the pages chosen. The link works
+only whole: its code is the part from `#invitation=` on, which never reaches
+the server in a request. Pasted without it (some chat apps cut it off), it is
+just the page's address, and the sign-in screen and the no-access card there
+say that an invite link opens only whole, at every page's address alike.
 
 Whether members may invite guests, and whether owners must approve, is set
 in Settings › **Requests** › **Controls**
@@ -233,6 +245,25 @@ beside **Advanced**. An inline database keeps these in its own share menu:
 use **Open as full page** on it, then **Share**. The share menu of the page
 holding it lists none of them.
 
+That share menu also shares the inline database alone. Someone you invite
+there opens the database and its rows by its address, the database's name
+alone in their path; the page holding it, and everything else on that page,
+stays closed to them. The page's own people are one row there, **People
+invited to** the page, with the widest of their roles; they change in the
+page's share menu, as does how the page is open. The database is listed under
+**Shared** in their sidebar, and its **Notify me** and favorite are theirs.
+Someone shared the database to edit edits its rows, properties and views, also
+where they only read the page holding it: the database takes their edits
+there, the rest of the page stays read only. They also see its **Version
+history** and **Updates & analytics**, and lock it with **Lock database** in
+its **⋯** menu; **Move to** and **Move to Trash** stay off there, as they would
+change the page holding it. Its share menu also offers **Can edit content**:
+they add, change, duplicate and remove its rows and their values, while its
+views, properties, name, icon, cover and description stay as they are; they
+still see its version history and updates, and its **Share** button. A workspace member exports the database alone; a guest exports it
+only with full access to it, as with a page. A **Request access** for such a
+database asks for it alone, and approving it shares that database.
+
 ## Publish to the web
 
 The share menu's **Publish** tab, **Publish to web**, makes the page a public
@@ -253,8 +284,17 @@ full access, and not a page in the trash. Once it is published:
 - **Publish changes** sends later edits to the site, and **Unpublish** takes
   it down.
 
+An inline database opened alone (**Open as full page**, then **Share**) has
+the same **Publish** tab: it publishes the database alone. Its visitors see the
+database, its views and its rows, each row opening as a page under it, and
+nothing of the page holding it — that page's name, words and other pages stay
+closed, and a mention of it in a row says they have no access. With
+**Duplicate as template** on, a visitor duplicates the database itself into
+their private pages, as a full-page database holding its rows and nothing of
+the page around it, or any of its rows.
+
 Settings › **Public pages** lists every site, form and link a workspace has
-published. An organization can turn publishing off, and a teamspace can
+published, a database's site by the database's name. An organization can turn publishing off, and a teamspace can
 (**Disable publishing sites, forms, and public links**). The server must be
 reachable from outside for a site to be seen by others
 ([Outside address](outside-address.md)). While it opens only on its own
@@ -286,6 +326,7 @@ press **캐시 초기화**.
 | Name | Limit or default | Notes |
 | --- | --- | --- |
 | New share's level | **Can view** | Chosen per invite. |
+| New guest invite link | **Can view**, one person, 7 days | Chosen per link. |
 | **Everyone at** the workspace | **Full access** | |
 | Web link level | **Can view** | Or **Can comment**, **Can edit**. |
 | Web link expiry | **Never** | Or an hour, a day, a week, a day. |

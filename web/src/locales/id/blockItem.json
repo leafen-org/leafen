@@ -350,6 +350,8 @@
     "inlinePlacement": "sebaris",
     "label": "Database",
     "unavailable": "Database tidak tersedia",
+    "noAccess": "Tidak ada akses",
+    "noAccessBody": "Hanya orang yang dapat membuka database yang ditampilkan tampilan ini yang dapat melihat isinya.",
     "duplicating": "Menduplikatkan…",
     "duplicateFailed": "Tidak dapat menduplikasi blok",
     "turnFailed": "Tidak dapat mengubah database",

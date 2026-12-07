@@ -4,7 +4,7 @@ import { compareGraphOrder } from "@/contentGraph";
 import { graphPositionBetween } from "@/lib/nativeBoardProductAdapter";
 import { newId } from "@/lib/ids";
 import { nextPropertyCopyName } from "@/lib/persistentGeneratedLabels";
-import type { PropertyConfig, PropertyType } from "@/lib/types";
+import type { DbProperty, PropertyConfig, PropertyType } from "@/lib/types";
 import { configForType } from "./propertyTypes";
 import { clonePropertyConfig } from "./rowPropertiesModel";
 
@@ -36,5 +36,18 @@ export function duplicatedProperty(property: GraphProperty, properties: readonly
     name: nextPropertyCopyName([...properties], property.name, t),
     position: graphPositionBetween(property.position, following?.position),
     config,
+  };
+}
+
+/** A property in the shape its column menu and type settings show it in, at its place among the columns. */
+export function presentationProperty(property: GraphProperty, index = 0): DbProperty {
+  return {
+    id: property.id,
+    databaseId: property.dataSourceId,
+    name: property.name,
+    type: property.type as DbProperty["type"],
+    config: property.config as DbProperty["config"],
+    position: index,
+    sprintManaged: property.sprintManaged,
   };
 }

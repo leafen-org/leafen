@@ -95,7 +95,14 @@ func authorizeCommentNotificationScope(
 		return workspaceAuthorization{}, err
 	}
 	if grantCount != 1 {
-		return workspaceAuthorization{}, permissionDenied()
+		// A database of a page shared with them on its own makes them a guest here
+		// as a page does: its updates and their notices are theirs to read.
+		if shared, err := databaseSharedWithPrincipals(app, principals, workspaceID); err != nil || !shared {
+			if err == nil {
+				err = permissionDenied()
+			}
+			return workspaceAuthorization{}, err
+		}
 	}
 	return authorization, nil
 }

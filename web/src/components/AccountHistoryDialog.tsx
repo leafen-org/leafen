@@ -4,8 +4,8 @@ import { useTranslation } from "react-i18next";
 import { LeafenApiError } from "@/api";
 import { organizationAuditErrorCodes, type AccountHistory, type AccountHistoryItem } from "@/organizationAuditWire.generated";
 import type { OrganizationSettingsAuditEvent } from "@/organizationWire.generated";
-import { activeDateLocale } from "@/lib/i18n";
-import { useOverlayLayer } from "@/lib/overlayLayer";
+import { activeDateLocale, shortTimeFields } from "@/lib/i18n";
+import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { OPEN_ACCOUNT_HISTORY_EVENT, readAccountHistory, type OpenAccountHistoryDetail } from "@/lib/accountHistory";
 import { organizationAuditLabel } from "@/components/settings/organizationAuditModel";
 import { sessionDevice } from "@/components/account/AccountDevicesSection";
@@ -18,7 +18,7 @@ import styles from "./ReadLogDialog.module.css";
 // lets the reader see — and a line saying how much that is.
 
 function moment(at: number) {
-  return new Date(at).toLocaleString(activeDateLocale(), { year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  return new Date(at).toLocaleString(activeDateLocale(), { year: "numeric", month: "short", day: "numeric", ...shortTimeFields() });
 }
 
 /** An audit item as the audit log's names read it. */
@@ -87,7 +87,7 @@ function AccountHistoryDialog({ detail, onClose }: { detail: OpenAccountHistoryD
 
   return createPortal(
     <div className={styles.overlay} style={{ zIndex }}>
-      <button type="button" className={styles.backdrop} tabIndex={-1} aria-label={t("common:actions.close")} onClick={onClose} />
+      <Backdrop className={styles.backdrop} onClick={onClose} />
       <div ref={dialogRef} className={styles.dialog} role="dialog" aria-modal="true" aria-labelledby={titleId} data-account-history>
         <h2 id={titleId}>{t("accountHistory.title")}</h2>
         <p className={styles.name}>{history?.name || detail.name || ""}</p>

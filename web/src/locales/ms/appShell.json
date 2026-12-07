@@ -1,7 +1,7 @@
 {
   "couldntCopyLink": "Tidak dapat menyalin pautan",
   "skipToMain": "Langkau ke kandungan utama",
-  "navigationComplete": "Telah berpindah ke {{destination}}",
+  "navigationComplete": "Beralih ke {{destination}}",
   "route": {
     "trash": "Tong sampah",
     "settings": "Tetapan",

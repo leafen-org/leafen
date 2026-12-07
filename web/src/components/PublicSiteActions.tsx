@@ -9,6 +9,7 @@ import { TitleWithCustomEmoji, type NamedTitle } from "./page/TitleWithCustomEmo
 import { PublicSiteSharePanel } from "./PublicSiteSharePanel";
 import styles from "./PublicSiteActions.module.css";
 import { errorField } from "@/lib/errorField";
+import { Backdrop } from "@/lib/overlayBackdrop";
 
 type OpenMenu = "share" | "more" | "duplicate" | "sheet" | "sheet-more" | null;
 
@@ -167,7 +168,7 @@ export function PublicSiteActions({ title, titleNamed, share = true, duplicate, 
       ) : null}
       {sheetOpen ? (
         <>
-          <div className={styles.sheetBackdrop} onClick={closeSheet} data-site-sheet-backdrop />
+          <Backdrop className={styles.sheetBackdrop} onClick={closeSheet} data-site-sheet-backdrop />
           <div ref={sheetRef} className={styles.sheet} role="menu" aria-label={t("moreActions")} data-site-sheet={open}>
             {open === "sheet" ? (
               <>

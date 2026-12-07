@@ -41,7 +41,7 @@ func pagePermissionLinePerson(app core.App, workspaceID, actorID string, princip
 	case publicMutationPrincipalUser:
 		return principal.ID, nil
 	case publicMutationPrincipalEmail:
-		account, err := pageShareEmailAccount(app, principal.ID)
+		account, err := pageShareEmailAccount(app, workspaceID, principal.ID)
 		if err != nil || account != "" || actorID == "" {
 			return account, err
 		}

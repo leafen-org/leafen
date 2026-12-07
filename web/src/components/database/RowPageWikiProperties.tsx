@@ -21,6 +21,7 @@ import { useValueEditorBox, ValueBoxLine, ValueBoxTools } from "./ValueEditorBox
 import { WIKI_BAR_ROOMY, wikiBarProperties, wikiBarWidth } from "./wikiBar";
 import headerStyles from "../page/PageHeader.module.css";
 import styles from "./RowPageWikiProperties.module.css";
+import { ownWords } from "@/lib/textDirection";
 
 /** What keeps a wiki bar's properties where they were while they are written (useRowPageWikiBar). */
 type WikiBarHold = { onMoreOpen(open: boolean): void; onWriting(propertyId: string | null): void; onBoxWriting(propertyId: string | null): void };
@@ -122,12 +123,12 @@ export function RowPageWikiProperties({ wikiBar, properties, values, valueRow, e
               aria-label={t("propertyOptions", { name: property.name })} data-row-pinned-name data-open={names.openId === property.id || undefined}
               onClick={(event) => names.onOpen(property, event.currentTarget)}>
               <PropertyIcon property={property} size="small" />
-              <span>{property.name}</span>
+              <span {...ownWords()}>{property.name}</span>
             </button>
           ) : (
             <div className={styles.label}>
               <PropertyIcon property={property} size="small" />
-              <span>{property.name}</span>
+              <span {...ownWords()}>{property.name}</span>
             </div>
           )}
           <div className={`${styles.value} ${sheet.rowPinnedValue}`} data-property-value-box

@@ -147,11 +147,14 @@ func pruneAuthProviderArtifacts(app core.App, now int64) error {
 	`).Bind(dbx.Params{"now": now}).Execute(); err != nil {
 		return err
 	}
-	_, err := app.DB().NewQuery(`
+	if _, err := app.DB().NewQuery(`
 		DELETE FROM {{leafen_auth_provider_exchanges}} WHERE [[id]] IN (
 			SELECT [[id]] FROM {{leafen_auth_provider_exchanges}}
 			WHERE [[expires_at]] <= {:now} ORDER BY [[expires_at]] LIMIT 64
 		)
-	`).Bind(dbx.Params{"now": now}).Execute()
-	return err
+	`).Bind(dbx.Params{"now": now}).Execute(); err != nil {
+		return err
+	}
+	// A choice runs out with its sign-in's code (auth_provider_choice.go).
+	return pruneAuthProviderChoices(app, now)
 }

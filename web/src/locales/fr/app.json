@@ -18,6 +18,8 @@
     "storeSecurity": "Une mise à jour de sécurité de Leafen {{version}} est disponible. Dès qu’elle arrivera sur {{store}}, ce dernier mettra à jour cette application.",
     "openStore": "Ouvrir {{store}}",
     "rolledBack": "Leafen {{version}} n’a pas démarré ; l’application est donc revenue à la version précédente et aux données d’avant la mise à jour.",
+    "moveToApplications": "Leafen {{version}} est disponible. Ouvert depuis son image disque ou depuis son emplacement de téléchargement, Leafen ne peut pas se mettre à jour : déplacez-le dans le dossier Applications et ouvrez-le à nouveau.",
+    "folderLocked": "Leafen {{version}} est disponible. Cet utilisateur ne peut pas modifier le dossier où se trouve Leafen : téléchargez la nouvelle version et remplacez l’application par celle-ci.",
     "dismiss": "Ignorer"
   },
   "serverKeyChanged": {
@@ -103,6 +105,8 @@
     "damagedBody": "Sa base de données ne s’ouvre pas.",
     "diskFullTitle": "Le disque est plein",
     "diskFullBody": "Leafen a besoin d’espace sur le disque où se trouvent ses données. Libérez de l’espace, puis réessayez.",
+    "newerTitle": "Une version plus récente de Leafen a mis à jour ces données",
+    "newerBody": "Cette version de Leafen ne peut pas l’ouvrir : les données ont été laissées en l’état. Rouvrez la version plus récente de Leafen ou mettez Leafen à jour vers la dernière version.",
     "failedTitle": "Leafen n’a pas pu démarrer",
     "failedBody": "Réessayez. Si cela se reproduit, enregistrez le journal et envoyez-le à la personne qui vous aide avec Leafen.",
     "backup": "La dernière sauvegarde a été créée {{when}}. La restaurer met les données actuelles de côté jusqu’à la prochaine sauvegarde, pendant 7 jours au maximum, afin que la restauration puisse être annulée.",

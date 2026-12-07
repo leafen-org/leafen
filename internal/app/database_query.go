@@ -98,7 +98,7 @@ func loadDatabaseQueryScope(
 	queryHash string,
 	mentions databaseQueryMentions,
 ) (databaseQueryScope, error) {
-	authorization, err := authorizePage(app, principalID, pageID, permissionWorkspaceRead)
+	authorization, err := authorizeSourceReader(app, principalID, pageID, canonical.DataSourceID) // or its database shared alone
 	if isPermissionDenied(err) {
 		return databaseQueryScope{}, graphNotFoundError()
 	}

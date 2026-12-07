@@ -26,6 +26,7 @@ import { DeveloperMcpTokenDialog } from "./DeveloperMcpTokenDialog";
 import styles from "./DeveloperTools.module.css";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
 import { nameInitial } from "@/lib/nameInitial";
+import { ownWords } from "@/lib/textDirection";
 
 const date = (value: number) => new Intl.DateTimeFormat(activeDateLocale(), { dateStyle: "long" }).format(new Date(value));
 
@@ -66,7 +67,7 @@ function Me({ session }: { session: Session }) {
   return (
     <span className={styles.person}>
       <PersonAvatar userId={session.user.id} size={20} />
-      <span>{session.user.name}</span>
+      <span {...ownWords()}>{session.user.name}</span>
       <span className={styles.muted}>{t("developerTools.me")}</span>
     </span>
   );
@@ -216,7 +217,7 @@ export function DeveloperConnectionsTab({ session, workspace, creating, onCreati
                 <span className={styles.connection}>
                   <ConnectionMark name={connection.name} icon={connection.icon} />
                   <span>
-                    <strong>{connection.name}</strong>
+                    <strong {...ownWords()}>{connection.name}</strong>
                     <small>{capabilitySummary(connection)}</small>
                   </span>
                 </span>
@@ -224,7 +225,7 @@ export function DeveloperConnectionsTab({ session, workspace, creating, onCreati
               <td><span className={styles.person}><WorkspaceMark workspace={workspace} />{workspace.name}</span></td>
               <td>{t("developerTools.authMethods.token")}</td>
               <td>{connection.creator.id === session.user.id ? <Me session={session} />
-                : <span className={styles.person}><PersonAvatar userId={connection.creator.id} size={20} /><span>{connection.creator.name}</span></span>}</td>
+                : <span className={styles.person}><PersonAvatar userId={connection.creator.id} size={20} /><span {...ownWords()}>{connection.creator.name}</span></span>}</td>
               <td>{date(connection.createdAt)}</td>
             </tr>
           ))}
@@ -237,7 +238,7 @@ export function DeveloperConnectionsTab({ session, workspace, creating, onCreati
                 <span className={styles.connection}>
                   <ConnectionMark name={app.name} />
                   <span>
-                    <strong>{app.name}</strong>
+                    <strong {...ownWords()}>{app.name}</strong>
                     <small>{app.actsAs === "integration" ? t("appActsAsIntegration") : t("appActsAsPerson")} · {app.redirectUris.join(", ")}</small>
                   </span>
                 </span>
@@ -306,8 +307,8 @@ export function DeveloperTokensTab({ session, workspace }: { session: Session; w
           t("developerTools.columns.createdDate"), t("developerTools.columns.lastUsed"), ""]}>
           {shown.map((token) => (
             <tr key={token.id} data-personal-access-token={token.id} data-status={token.status}>
-              <td><strong>{token.name}</strong></td>
-              <td>{workspace.name}</td>
+              <td><strong {...ownWords()}>{token.name}</strong></td>
+              <td {...ownWords()}>{workspace.name}</td>
               <td>{t("developerTools.capabilitiesPerson")}</td>
               <td>{t(STATUS_KEYS[token.status])}</td>
               <td>{date(token.createdAt)}</td>

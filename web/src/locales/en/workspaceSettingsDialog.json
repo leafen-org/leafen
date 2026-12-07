@@ -1084,6 +1084,9 @@
   "emailMissing": "This address is no longer on this account.",
   "emailChanged": "Your email addresses changed elsewhere. Check the list as it is now, then try again.",
   "emailAdded": "Email address added!",
+  "emailUnverified": "Not verified",
+  "emailProveDescription": "Enter the code we sent to this address to show it’s yours.",
+  "emailVerified": "Email address verified",
   "emailSendFailed": "Could not send the code. Check that the server has email delivery configured.",
   "emailUpdateFailed": "Could not update your email addresses. Refresh and try again.",
   "emailSecondaryPolicy": "Allowed secondary emails",
@@ -2026,6 +2029,7 @@
       "placeHidden": "{{address}} (beyond the Docker network; the real address is hidden)",
       "placeUnknown": "an unknown address",
       "effect": "It works as you, and may do everything you can in Leafen, in all your workspaces. It stays connected until {{date}}, unless you disconnect it sooner in Leafen’s “{{screen}}”.",
+      "effectGuest": "It works as you, a guest: only on the pages shared with you, reading and editing as far as you may there. It stays connected until {{date}}, unless you disconnect it sooner in Leafen’s “{{screen}}”.",
       "own": "Allow it only if you started this connection on your other computer yourself."
     },
     "connectorHint": "Add a connector with this address in Claude (Customize → Connectors → Add → Add custom connector) or ChatGPT (Plugins → + → Add custom MCP server), then log in to Leafen when it asks.",
@@ -2995,5 +2999,8 @@
   "auditSettingOthers_other": "{{count}} other settings",
   "emailRemove": "Remove",
   "emailRemoved": "Email address removed",
-  "auditOutwardConnectionsUpdate": "Outside connections turned on or off"
+  "auditOutwardConnectionsUpdate": "Outside connections turned on or off",
+  "auditCommercialLicenseUpdate": "Commercial license file changed",
+  "auditCommercialLicenseRevokedUpdate": "Commercial license revocation changed",
+  "auditDetailRevoked": "Revoked: {{value}}"
 }

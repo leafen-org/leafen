@@ -651,6 +651,20 @@
         "uncertainEffect": "Hindi matiyak ng Leafen kung na-save ang pagbabago.",
         "stateCheckAction": "I-reload ang setting para makita kung naka-on ang panlabas na koneksyon bago ito baguhin muli."
       }
+    },
+    "administratorCommercialLicense": {
+      "read": {
+        "operation": "I-load ang komersyal na lisensya",
+        "deniedEffect": "Hindi na-load ang komersyal na lisensya; walang nabago.",
+        "uncertainEffect": "Hindi makumpirma ng Leafen kung aling file ng lisensya ang nasa server na ito.",
+        "stateCheckAction": "I-reload ang lisensya bago ito baguhin."
+      },
+      "save": {
+        "operation": "Idagdag, palitan, alisin o i-check ang file ng lisensya",
+        "deniedEffect": "Hindi nagbago ang file ng lisensya.",
+        "uncertainEffect": "Hindi makumpirma ng Leafen kung na-save ang pagbabago.",
+        "stateCheckAction": "I-reload ang lisensya para makita ang kasalukuyang file bago subukan muli."
+      }
     }
   },
   "correctable": {

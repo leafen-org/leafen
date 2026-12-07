@@ -209,7 +209,7 @@ export function NotionSelect(props: Parameters<typeof DesktopNotionSelect>[0]) {
   return <PhoneSettingChoice label={settingLabel} icon={props.settingIcon} value={value}
     shown={selected?.triggerLabel || selected?.label || placeholder || ""}
     valueIcon={props.settingValueIcon === false ? undefined : selected?.icon} options={options} disabled={props.disabled}
-    showCheck={props.showCheck !== false && !props.unmarked} long={Boolean(props.search)} onChange={props.onChange} />;
+    showCheck={props.showCheck !== false && !props.unmarked} long={Boolean(props.search)} select={props.settingCaret === "down"} onChange={props.onChange} />;
 }
 
 /** Native options, filtering and visual policy; Aria owns trigger, menu/item

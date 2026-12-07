@@ -28,5 +28,5 @@
 }
 
 :global(aside[data-app-sidebar][data-phone="true"]) .row .title {
-  padding-inline-end: 0;
+  --own-words-end-room: 0px;
 }

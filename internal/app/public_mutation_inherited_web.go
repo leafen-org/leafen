@@ -157,8 +157,9 @@ func leavePublicShareGraphsAbove(app core.App, pageID string) error {
 }
 
 // joinPublicShareGraphsAbove puts a page whose sharing was just linked again
-// in the live graphs its parent is in at once; the upkeep runner expands the
-// pages under it.
+// in the live graphs its parent is in at once — under the page holding a
+// database published alone, its rows alone — and the upkeep runner expands
+// the pages under it.
 func joinPublicShareGraphsAbove(app core.App, pageID string) error {
 	_, err := app.DB().NewQuery(`
 		INSERT INTO {{leafen_public_share_graph_memberships}}
@@ -169,7 +170,7 @@ func joinPublicShareGraphsAbove(app core.App, pageID string) error {
 		JOIN {{leafen_public_share_graph_memberships}} [[member]] ON [[member]].[[page_id]] = ` + pageAncestryParentSQL("[[page]]") + `
 		JOIN {{leafen_public_share_links}} [[link]] ON [[link]].[[id]] = [[member]].[[share_link_id]]
 			AND [[link]].[[source_revision]] = [[member]].[[source_revision]] AND [[link]].[[enabled]] = 1
-		WHERE [[page]].[[id]] = {:pageId}
+		WHERE [[page]].[[id]] = {:pageId} AND ` + publicDatabaseRootTakesSQL("[[page]]", "[[member]]", "[[link]]") + `
 		ON CONFLICT ([[share_link_id]], [[page_id]]) DO NOTHING
 	`).Bind(dbx.Params{"pageId": pageID, "now": time.Now().UTC().Format(time.RFC3339Nano)}).Execute()
 	return err

@@ -43,6 +43,8 @@ func windowsOptions() application.WindowsOptions {
 		made = nil
 	}
 	return application.WindowsOptions{
+		// A development build's pages keep their storage by its data folder (local_data.go).
+		WebviewUserDataPath: webViewDataPath(),
 		WndProcInterceptor: func(hwnd uintptr, msg uint32, wParam, lParam uintptr) (uintptr, bool) {
 			if !held {
 				return 0, false

@@ -8,11 +8,11 @@ import { uploadDatabaseRowFile } from "@/lib/databaseRowFileUpload";
 import { FILE_DROP_BOUNDS } from "../editor/fileDrop";
 import { buttonExecutionCanRestart, databaseButtonResultFromWire } from "@/lib/buttonExecution";
 import { newId } from "@/lib/ids";
-import { dataSourcePage } from "@/lib/dataSourcePage";
+import { dataSourcePage, nameDatabasePages } from "@/lib/dataSourcePage";
 import { useOptionalProductToast } from "@/lib/productToast";
 import type { DbProperty, Page, TextSpan } from "@/lib/types";
 import { nativeBoardQueryBounds } from "./boardViewModel";
-import { lookupById, lookupOver } from "@/lib/keptLookup";
+import { lookupById, lookupList, lookupOver } from "@/lib/keptLookup";
 import {
   databaseFilterGraphIdentity,
   nativeDatabaseFilterSnapshot,
@@ -42,7 +42,10 @@ const cellPages = new WeakMap<object, CellPages>();
 function cellPagesById(pages: Readonly<Record<string, Page | undefined>>, dataSources: readonly GraphDataSource[], workspaceId: string) {
   const kept = cellPages.get(pages);
   if (kept?.dataSources === dataSources && kept.workspaceId === workspaceId) return kept.value;
-  const byId = lookupOver(pages, sourcePagesById(dataSources, workspaceId)) as Record<string, Page>;
+  const sources = sourcePagesById(dataSources, workspaceId);
+  const byId = lookupOver(pages, sources) as Record<string, Page>;
+  // Its databases are its data sources' (a relation's settings offer them, dataSourcePage.ts).
+  nameDatabasePages(byId, lookupList<Page>(sources) ?? Object.values(sources));
   cellPages.set(pages, { dataSources, workspaceId, value: byId });
   return byId;
 }

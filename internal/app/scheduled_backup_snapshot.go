@@ -134,6 +134,12 @@ func writeScheduledBackupSnapshotWith(ctx context.Context, app core.App, store s
 	for suffix := 2; scheduledBackupStoreExists(store, scheduledBackupStoreJoin(snapshots, name)); suffix++ {
 		name = fmt.Sprintf("%s-%d", now.UTC().Format("20060102T150405Z"), suffix)
 	}
+	// Which snapshots are this server's, read before its own is written
+	// (scheduled_backup_writer.go).
+	ownership, err := scheduledBackupOwnershipOf(app, store, root)
+	if err != nil {
+		return scheduledBackupOutcome{}, err
+	}
 	incomplete := scheduledBackupStoreJoin(snapshots, scheduledBackupIncompletePrefix+name)
 	if err := store.MakeDir(incomplete); err != nil {
 		return scheduledBackupOutcome{}, err
@@ -144,6 +150,9 @@ func writeScheduledBackupSnapshotWith(ctx context.Context, app core.App, store s
 			_ = store.RemoveAll(incomplete)
 		}
 	}()
+	if err := writeScheduledBackupWriter(store, incomplete, ownership.writers.own); err != nil {
+		return scheduledBackupOutcome{}, err
+	}
 
 	// What it goes through in all, for the run's progress: the files now,
 	// the database once it is copied.
@@ -200,9 +209,9 @@ func writeScheduledBackupSnapshotWith(ctx context.Context, app core.App, store s
 	// clears their unsealed contents.
 	sealedEarlier := 0
 	if key != nil {
-		sealedEarlier = sealEarlierScheduledBackups(ctx, app, store, root, keep, key, now)
+		sealedEarlier = sealEarlierScheduledBackups(ctx, app, store, root, keep, key, ownership, now)
 	}
-	kept, err := pruneScheduledBackups(store, root, keep, key, now)
+	kept, err := pruneScheduledBackups(store, root, keep, key, ownership, now)
 	if err != nil {
 		return scheduledBackupOutcome{}, err
 	}

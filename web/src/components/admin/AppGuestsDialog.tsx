@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { AppGuests } from "@/appPlatformWire.generated";
 import { confirmAction } from "@/components/ConfirmActionDialog";
-import { useOverlayLayer } from "@/lib/overlayLayer";
+import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { settingsErrorMessage } from "@/lib/settingsErrors";
 import type { Session } from "@/types";
 import { appText, listAppGuestLinks, listAppGuestReports, readAppGuests, revokeAppGuestLink, setAppGuests } from "./administratorAppsApi";
@@ -104,7 +104,7 @@ export function AppGuestsDialog({ session, installId, name, onClose }: {
   const open = guests?.links.filter((link) => !link.revoked) ?? [];
   return createPortal(
     <div ref={overlayRef} className={styles.overlay} style={{ zIndex }} data-app-guests>
-      <button type="button" className={styles.backdrop} tabIndex={-1} aria-label={t("common:actions.close")} disabled={busy} onClick={onClose} />
+      <Backdrop className={styles.backdrop} disabled={busy} onClick={onClose} />
       <section ref={dialogRef} className={styles.dialog} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-busy={busy || undefined}>
         <h2 id={titleId} className={styles.dialogTitle}>{t("apps.guests.title", { name })}</h2>
         {guests ? (

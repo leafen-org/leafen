@@ -366,6 +366,8 @@
     "inlinePlacement": "satır içi",
     "label": "Veritabanı",
     "unavailable": "Veritabanı kullanılamıyor",
+    "noAccess": "Erişim yok",
+    "noAccessBody": "Bu görünümün gösterdiği veritabanını açabilen kişiler içeriğini görebilir.",
     "duplicating": "Çoğaltılıyor...",
     "duplicateFailed": "Bloklar çoğaltılamadı",
     "turnFailed": "Veritabanı dönüştürülemedi",

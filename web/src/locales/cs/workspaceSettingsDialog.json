@@ -1164,6 +1164,9 @@
   "emailMissing": "Tato adresa už na tomto účtu není.",
   "emailChanged": "Vaše e-mailové adresy se změnily jinde. Zkontrolujte aktuální seznam a zkuste to znovu.",
   "emailAdded": "E-mailová adresa přidána!",
+  "emailUnverified": "Neověřeno",
+  "emailProveDescription": "Zadejte kód zaslaný na tuto adresu a potvrďte, že je vaše.",
+  "emailVerified": "E-mailová adresa ověřena",
   "emailSendFailed": "Kód se nepodařilo odeslat. Zkontrolujte, zda má server nastavené doručování e-mailů.",
   "emailUpdateFailed": "E-mailové adresy se nepodařilo aktualizovat. Obnovte stránku a zkuste to znovu.",
   "emailSecondaryPolicy": "Povolené sekundární e-maily",
@@ -2144,6 +2147,7 @@
       "placeHidden": "{{address}} (za sítí Docker; skutečná adresa je skrytá)",
       "placeUnknown": "neznámá adresa",
       "effect": "Jedná vaším jménem a ve všech vašich pracovních prostorech může dělat všechno, co v Leafenu můžete vy. Připojený zůstane do {{date}}, pokud ho dřív neodpojíte v Leafenu v „{{screen}}“.",
+      "effectGuest": "Vystupuje jako vy v roli hosta: pouze na stránkách sdílených s vámi, kde může číst a upravovat podle vašich oprávnění. Připojení zůstává aktivní do {{date}}, pokud je dříve neukončíte v části „{{screen}}“ aplikace Leafen.",
       "own": "Povolte ho jen tehdy, pokud jste toto připojení na svém druhém počítači spustili vy sami."
     },
     "connectorHint": "Přidejte konektor s touto adresou v Claude (Přizpůsobení → Konektory → Přidat → Přidat vlastní konektor) nebo v ChatGPT (Pluginy → + → Přidat vlastní MCP server) a až vás Leafen vyzve, přihlaste se.",
@@ -3165,5 +3169,8 @@
   "auditSettingOthers_other": "{{count}} dalších nastavení",
   "emailRemove": "Odebrat",
   "emailRemoved": "E-mailová adresa odebrána",
-  "auditOutwardConnectionsUpdate": "Vnější připojení zapnuta nebo vypnuta"
+  "auditOutwardConnectionsUpdate": "Vnější připojení zapnuta nebo vypnuta",
+  "auditCommercialLicenseUpdate": "Změna souboru komerční licence",
+  "auditCommercialLicenseRevokedUpdate": "Změna odvolání komerční licence",
+  "auditDetailRevoked": "Odvoláno: {{value}}"
 }

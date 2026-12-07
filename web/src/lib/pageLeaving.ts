@@ -13,6 +13,11 @@
 // still here a while after (a link that only downloaded a file).
 
 let leaving = false;
+// The Mac or Windows app closes the page's tab or window: it takes the page
+// to a blank page so it goes as a browser's closed tab does, and nothing on
+// it asks to stay first — the app closed it without asking before
+// (desktop/window_tabs_leave.go).
+let appCloses = false;
 let asked: BeforeUnloadEvent | null = null;
 let askedTimer: ReturnType<typeof setTimeout> | undefined;
 let staying: Array<() => void> = [];
@@ -33,9 +38,12 @@ if (typeof window !== "undefined") {
     leaving = false;
     stays();
   });
+  window.addEventListener("leafen:app-closes-page", () => { appCloses = true; });
+  // Heard before any other part of the page's (this listens from the module's loading), it keeps them from asking.
   window.addEventListener("beforeunload", (event) => {
     // The page's own check whether anything would ask first (lib/reloadAtRest.ts) is no leaving.
     if (!event.isTrusted) return;
+    if (appCloses) event.stopImmediatePropagation();
     asked = event;
     clearTimeout(askedTimer);
     askedTimer = setTimeout(() => { if (!leaving) stays(); }, STAYS_AFTER_MS);

@@ -152,8 +152,11 @@ const HomeMyTasksView = lazyScreen(() => import("./HomeMyTasksView"), { entry: t
  * beside sample tasks (HomeMyTasksStart); with sources, the "내 작업" page's
  * first view itself (HomeMyTasksView). A task opens over the home (taskHref).
  */
-export function HomeMyTasks({ session, workspaceId, workspaceName, onSourcesSaved }: {
-  session: Session; workspaceId: string; workspaceName: string; onSourcesSaved(): void;
+export function HomeMyTasks({ session, workspaceId, workspaceName, samples = true, onSourcesSaved }: {
+  session: Session; workspaceId: string; workspaceName: string;
+  /** The card beside sample tasks — the workspace owner's home; a guest's or a member's has none (HomeMyTasksStart). */
+  samples?: boolean;
+  onSourcesSaved(): void;
 }) {
   const { t } = useTranslation("homeView");
   const read = useMyTasksRead(session, workspaceId, { keepOffline: true });
@@ -181,7 +184,7 @@ export function HomeMyTasks({ session, workspaceId, workspaceName, onSourcesSave
       {!shown && !read.failed && !read.offline ? <p className={styles.myTasksNote}>{t("myTasksLoading")}</p> : null}
       {read.failed && !shown ? <p className={styles.myTasksNote} role="status">{t("myTasksFailed")}</p> : null}
       {read.offline && !shown ? <p className={styles.myTasksNote} role="status">{t("myTasksOffline")}</p> : null}
-      {shown && !view ? <HomeMyTasksStart workspaceName={workspaceName} onAddSources={() => setPicking(true)} /> : null}
+      {shown && !view ? <HomeMyTasksStart workspaceName={workspaceName} samples={samples} onAddSources={() => setPicking(true)} /> : null}
       {/* What the view waits for holds the view alone, not Home with the head its tools go in. */}
       {view && tools ? <Suspense fallback={null}>
         <HomeMyTasksView session={session} workspaceId={workspaceId} read={read} tools={tools} onSourcesSaved={onSourcesSaved} />
@@ -203,20 +206,29 @@ const SAMPLE_TASKS = [
 /**
  * "내 작업" with no source, as Notion's widget (seen 2026-11-11): what it is
  * for and "작업 출처 추가하기", which opens the same sources window as the
- * "내 작업" page, beside sample tasks.
+ * "내 작업" page, beside sample tasks — on the home of the workspace's
+ * owner, who made it, alone. A guest's home has none: Notion gives a
+ * workspace's guests no home, so no widget with its samples (seen 2026-11-05
+ * and 2026-12-05: a guest's sidebar holds no "홈"), and samples beside a
+ * guest's own tasks read as the workspace's. Nor has a member's who joined
+ * a workspace someone else made: Notion shows such a member no sample task —
+ * their "내 작업" says only that their tasks will show there (seen
+ * 2026-12-05 in Chrome, two tabs, a member invited to a Business workspace,
+ * whose sidebar holds no full-page home) — and tasks they never made, dated
+ * from today, read to them as tasks someone gave them.
  */
-function HomeMyTasksStart({ workspaceName, onAddSources }: { workspaceName: string; onAddSources(): void }) {
+function HomeMyTasksStart({ workspaceName, samples, onAddSources }: { workspaceName: string; samples: boolean; onAddSources(): void }) {
   const { t } = useTranslation("homeView");
   const today = new Date();
   const day = (days: number) => displayDate(new Date(today.getFullYear(), today.getMonth(), today.getDate() + days));
   return (
-    <div className={widgets.frame}><div className={widgets.card} data-home-my-tasks-start>
+    <div className={widgets.frame}><div className={widgets.card} data-home-my-tasks-start data-samples={samples ? undefined : "none"}>
       <div className={widgets.text}>
         <span className={widgets.mark} aria-hidden="true"><TaskPileIcon size="empty" /></span>
         <p>{t("myTasksStartHint", { workspace: workspaceName })}</p>
         <button type="button" className={widgets.start} aria-haspopup="dialog" onClick={onAddSources}>{t("myTasksAddSources")}</button>
       </div>
-      <div className={widgets.taskSample} aria-hidden="true">
+      {samples ? <div className={widgets.taskSample} aria-hidden="true">
         {SAMPLE_TASKS.map(({ key, days, kind }) => (
           <div key={key} className={widgets.taskSampleRow}>
             <span className={widgets.taskBox} />
@@ -226,7 +238,7 @@ function HomeMyTasksStart({ workspaceName, onAddSources }: { workspaceName: stri
           </div>
         ))}
         <div className={widgets.taskSampleRow} data-new><Plus size="regular" className={widgets.sampleIcon} /><span>{t("sampleNewTask")}</span></div>
-      </div>
+      </div> : null}
     </div></div>
   );
 }

@@ -55,7 +55,7 @@ func mcpSecretCommand() *cobra.Command {
 			"from a file (--from-file field=path), an environment variable (--from-env field=NAME) or the system's keychain " +
 			"(--from-keychain field=service/account: macOS Keychain, the Secret Service on Linux, Windows Credential Manager). The body is " +
 			"the rest of the request as JSON (- reads it from standard input: in Windows PowerShell, which hands a program its argument " +
-			"without the JSON's double quotes, give it there, as UTF-8 — " + jsonCommandPowerShell("leafen mcp secret <METHOD> <path>",
+			"without the JSON's double quotes, give it there, as UTF-8 — " + jsonCommandPowerShell(leafenCommand("mcp secret <METHOD> <path>"),
 			"<body>", " --from-file <field>=<path>") + "); a field is a name in it, dotted for a nested one " +
 			"(smtp.password, values.password). A secret the operation answers with is saved, never printed: --save-file field=path " +
 			"(a new file, readable by you alone; --replace to write over one) or --save-keychain field=service/account. It prints only " +
@@ -75,7 +75,7 @@ func mcpSecretCommand() *cobra.Command {
 			}
 			if len(sources) == 0 && len(saves) == 0 {
 				return errors.New("name a field to put in (--from-file, --from-env or --from-keychain) or to keep (--save-file or --save-keychain); " +
-					"an operation without a secret goes through `leafen mcp call leafen_call`")
+					"an operation without a secret goes through `" + leafenCommand("mcp call leafen_call") + "`")
 			}
 			entry, err := mcpSecretEntry(cmd.Context(), name, server, keyEnv)
 			if err != nil {

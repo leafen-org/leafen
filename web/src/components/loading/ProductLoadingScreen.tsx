@@ -100,7 +100,7 @@ export function ProductLoadingScreen({
     >
       <div ref={content} className={`${styles.content} ${styles.loadingContent}`}
         onAnimationStart={(event) => { if (event.target === event.currentTarget && content.current) content.current.inert = false; }}>
-        {/* Its size where the screen asks for another than 48px — a phone, an installed app — is the page's own rule (index.html). */}
+        {/* Its size where the screen asks for another than 48px — an installed app on Android — is the page's own rule (index.html). */}
         <img
           className={styles.mark}
           data-launch-mark=""

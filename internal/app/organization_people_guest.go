@@ -118,7 +118,7 @@ func pagePeopleReachWith(pages, owner, answer string) string {
 			WHERE [[shared]].[[principal_type]] IN ('user', 'integration')
 			UNION SELECT [[shared]].[[anchor]], [[address]].[[user_id]] FROM [[shared]]
 			JOIN {{leafen_account_emails}} [[address]] ON [[address]].[[email]] = lower(trim([[shared]].[[principal_id]]))
-			WHERE [[shared]].[[principal_type]] = 'email' AND `+provenAccountEmailSQL("[[address]].")+`
+			WHERE [[shared]].[[principal_type]] = 'email' AND `+provenAccountEmailInSQL("[[address]].", "{:workspaceId}")+`
 			UNION SELECT [[shared]].[[anchor]], [[group_member]].[[user_id]] FROM [[shared]]
 			JOIN {{leafen_workspace_permission_groups}} [[group]] ON [[group]].[[id]] = [[shared]].[[principal_id]]
 			JOIN {{leafen_workspace_permission_group_members}} [[group_member]] ON [[group_member]].[[group_id]] = [[group]].[[id]]
@@ -164,8 +164,7 @@ func guestSharedPages(app core.App, guestID, organizationID string) ([]string, m
 		JOIN {{leafen_pages}} [[page]] ON [[page]].[[id]]=[[permission]].[[page_id]]
 		WHERE [[workspace]].[[organization]]={:organizationId} AND ` + pageOutOfTrashPathSQL("[[page]].[[id]]") + `
 			AND (([[permission]].[[principal_type]]='user' AND [[permission]].[[principal_id]]={:guest})
-				OR ([[permission]].[[principal_type]]='email'
-					AND lower(trim([[permission]].[[principal_id]])) IN (` + verifiedAccountEmailSQL("guest") + `)))
+				OR ([[permission]].[[principal_type]]='email' AND ` + accountShareEmailSQL("[[permission]]", "guest") + `))
 		GROUP BY [[permission]].[[page_id]]
 		ORDER BY MAX([[permission]].[[updated_at]]) DESC, [[permission]].[[page_id]]
 	`).Bind(dbx.Params{"organizationId": organizationID, "guest": guestID}).All(&rows); err != nil {

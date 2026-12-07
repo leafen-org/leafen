@@ -348,8 +348,10 @@ function markVolumeIcon(mount) {
 // packaging's own to work in. It is compressed with LZFSE (ULFO), as
 // Notion's is (read 2026-11-16), which opens on macOS 10.11 and later — the
 // app asks for 12 — and is smaller than zlib (UDZO): 165.9 MB rather than
-// 174.7 MB for a 289 MB app (measured 2026-11-16).
-export function makeDiskImage(app, image, work) {
+// 174.7 MB for a 289 MB app (measured 2026-11-16). A check
+// (package-desktop.mjs --check) makes no image: it lays the window out in the
+// folder itself.
+export function makeDiskImage(app, image, work, { check = false } = {}) {
   const folder = join(work, 'disk-image')
   const appName = basename(app)
   const volumeName = `${appName.replace(/\.app$/u, '')} Installer`
@@ -361,6 +363,11 @@ export function makeDiskImage(app, image, work) {
   // Room for the window's settings, written once the image is mounted and
   // the background picture has its place there.
   writeFileSync(join(folder, '.DS_Store'), Buffer.alloc(8196))
+  if (check) {
+    writeDiskImageLayout(folder, volumeName, appName, work)
+    markVolumeIcon(folder)
+    return
+  }
   const writable = join(work, 'disk-image-rw.dmg')
   command('hdiutil', ['create', '-volname', volumeName, '-srcfolder', folder, '-fs', 'HFS+', '-format', 'UDRW', '-ov', writable])
   const mount = join(work, 'disk-image-mount')

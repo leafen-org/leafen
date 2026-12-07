@@ -48,7 +48,9 @@ func registerAccount(event *core.RequestEvent) error {
 	email, emailOK := normalizeEmailIdentity(input.Email)
 	input.Email = email
 	input.Name = strings.TrimSpace(input.Name)
-	input.Invitation = strings.TrimSpace(input.Invitation)
+	// An email invitation's code may come with its mail's mark (invitation_mail_mark.go).
+	invitation, mailed := readInvitationLinkCode(event.App, input.Invitation)
+	input.Invitation = invitation
 	if !emailOK || input.Name == "" || len(input.Name) > maxAuthNameLength ||
 		!authPasswordAcceptable(input.Password) {
 		return recordRejectedAuthAttempt(
@@ -72,6 +74,10 @@ func registerAccount(event *core.RequestEvent) error {
 		if !matchedAccountEmailVerified(existing, input.Email) {
 			existingPassword = checkPassword(existing, input.Password)
 		}
+		// The server's mail may take the address from it (account_email_proof.go).
+		if mailed {
+			password = preparePassword(event.App, "users", input.Password)
+		}
 	} else if storageFailure(err) {
 		// An account not read is the server's failure, never a new address.
 		return err
@@ -84,15 +90,19 @@ func registerAccount(event *core.RequestEvent) error {
 	err := event.App.RunInTransaction(func(txApp core.App) error {
 		if existing, err := findAccountByEmail(txApp, input.Email); err == nil {
 			existingOwnerID = existing.Id
-			if matchedAccountEmailVerified(existing, input.Email) || !existingPassword.holds(existing, input.Password) {
-				return errRegistrationAccountExists
+			if !matchedAccountEmailVerified(existing, input.Email) && existingPassword.holds(existing, input.Password) {
+				record = existing
+				requiresVerification = true
+				return recordAuthAttemptInTransactionSuccess(
+					txApp, event, existing.Id, input.Email,
+					authAuditMethodPasswordSignup, authAuditPhaseVerify,
+				)
 			}
-			record = existing
-			requiresVerification = true
-			return recordAuthAttemptInTransactionSuccess(
-				txApp, event, existing.Id, input.Email,
-				authAuditMethodPasswordSignup, authAuditPhaseVerify,
-			)
+			// An invitation the server mailed takes the address from an
+			// account that never proved it (account_email_proof.go).
+			if err := freeAddressForMailedInvitation(txApp, input.Invitation, input.Email, "", mailed); err != nil {
+				return err
+			}
 		} else if !errors.Is(err, sql.ErrNoRows) {
 			return err
 		}
@@ -118,7 +128,7 @@ func registerAccount(event *core.RequestEvent) error {
 		password.set(record)
 		record.Set("name", input.Name)
 		// An email invitation's token was sent to, or handed on for, this
-		// address, which proves it; nothing else is asked.
+		// address, which it stands for; nothing else is asked.
 		requiresVerification = (settings.RequireEmailVerification || admission.NeedsProof) && !admission.ProvesEmail
 		record.SetVerified(!requiresVerification)
 		if err := txApp.Save(record); err != nil {
@@ -128,10 +138,17 @@ func registerAccount(event *core.RequestEvent) error {
 			return err
 		}
 		// Without confirmation nobody proved the address: it signs in, but
-		// isn't trusted where an address decides access
+		// isn't trusted where an address decides access; as the address it
+		// signed up with, it still gets its password reset link
 		// (account_email_proof.go).
 		if !requiresVerification && !admission.ProvesEmail {
-			if err := markAccountEmailUnproven(txApp, record.Id, record.Email()); err != nil {
+			if err := markSignupEmailUnproven(txApp, record.Id, record.Email()); err != nil {
+				return err
+			}
+		}
+		// An email invitation's address counts where its link says (account_email_workspace_trust.go).
+		if admission.ProvesEmail {
+			if err := keepInvitedAddress(txApp, record.Id, record.Email(), admission.Join.WorkspaceID, mailed, false, time.Now()); err != nil {
 				return err
 			}
 		}

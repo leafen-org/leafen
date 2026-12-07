@@ -5,7 +5,7 @@ import type { AppConsent } from "@/appPlatformWire.generated";
 import { AppPermissionList } from "@/components/admin/AppPermissionList";
 import { permissionKey } from "@/components/admin/appPermissionWords";
 import { appMaker, appText } from "@/components/admin/administratorAppsApi";
-import { useOverlayLayer } from "@/lib/overlayLayer";
+import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import styles from "@/components/admin/AdministratorApps.module.css";
 
 /**
@@ -43,7 +43,7 @@ export function AppConsentDialog({ consent, again, busy, error, onAgree, onClose
   const serverConsole = (key: string, values?: Record<string, unknown>) => t(`serverConsole:${key}`, values);
   return createPortal(
     <div ref={overlayRef} className={styles.overlay} style={{ zIndex }} data-app-consent>
-      <button type="button" className={styles.backdrop} tabIndex={-1} aria-label={t("common:actions.close")} disabled={busy} onClick={onClose} />
+      <Backdrop className={styles.backdrop} disabled={busy} onClick={onClose} />
       <section ref={dialogRef} className={styles.dialog} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-busy={busy || undefined}>
         <h2 id={titleId} className={styles.dialogTitle}>{t(again ? "appConsent.againTitle" : "appConsent.title", { name })}</h2>
         <div className={styles.reviewMeta}>

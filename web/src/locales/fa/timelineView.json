@@ -13,7 +13,7 @@
     "bi_week": "دو هفته",
     "quarter": "فصل",
     "year": "سال",
-    "5_years": "۵ سال"
+    "5_years": "5 سال"
   },
   "dependencies": {
     "startFrom": "شروع وابستگی از {{title}}",

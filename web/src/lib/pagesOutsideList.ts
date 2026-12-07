@@ -2,7 +2,10 @@ import { api } from "@/api";
 import { LeafenApiError } from "@/apiTransport";
 import type { Bootstrap, Page, Session } from "@/types";
 import { upsertBootstrapPage } from "./bootstrapPageProjection";
+import { inlineDatabaseAddressPage } from "./inlineDatabaseAddress";
+import { inlineDatabaseOpenedAlone } from "./inlineDatabaseFullPage";
 import { openPageAsRow } from "./pageBecomingRow";
+import { notePageRead } from "./pageReadAlone";
 import { isPageBusyRefusal } from "./pageBusy";
 
 // A page the reader may open that their list doesn't hold — an open
@@ -111,7 +114,9 @@ export function readWholeWhereMoved(session: Session, pageIds: readonly string[]
 async function readPastHold(session: Session, pageId: string) {
   for (let tries = 1; ; tries += 1) {
     try {
-      return await api.readPage(session, pageId);
+      const page = await api.readPage(session, pageId, undefined, databaseAloneOn(pageId));
+      notePageRead(page);
+      return page;
     } catch (error) {
       if (!isPageBusyRefusal(error) || tries >= heldReadTries) throw error;
       await new Promise((resolve) => setTimeout(resolve, heldReadPauseMs));
@@ -133,8 +138,10 @@ export function recheckPageOutsideList(session: Session, pageId: string | null, 
     keptChanges += 1;
     change((current) => ({ ...current, pages: current.pages.filter(({ id }) => id !== pageId) }));
   };
-  void api.readPage(session, pageId).then(async (page) => {
+  // Read again as it was: for its database alone where the address opens that (database_share_access.go).
+  void api.readPage(session, pageId, undefined, databaseAloneOn(pageId)).then(async (page) => {
     if (!kept.has(pageId)) return;
+    notePageRead(page);
     if (page.databaseRow) return openPageAsRow(session, pageId).then(leave);
     change((current) => current.pages.some(({ id }) => id === pageId) ? upsertBootstrapPage(current, page) : current);
   }, (error: unknown) => {
@@ -179,4 +186,10 @@ export function withPagesOutsideList(list: Bootstrap, shown: readonly Page[]): B
  */
 export function withPagesLetIn(list: Bootstrap, shown: Bootstrap, since: number): Bootstrap {
   return since !== keptChanges && list.pages === shown.pages ? { ...list, pages: [...list.pages] } : list;
+}
+
+/** The database of the page the address opens on its own, which the page's read names for a reader it is closed to. */
+export function databaseAloneOn(pageId: string) {
+  const block = inlineDatabaseOpenedAlone();
+  return block && inlineDatabaseAddressPage(block) === pageId ? block : undefined;
 }

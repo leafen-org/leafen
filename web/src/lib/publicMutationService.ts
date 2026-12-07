@@ -17,6 +17,7 @@ import {
   type PublicMutationState,
   type PublicMutationStateResponse,
 } from "../publicMutationWire.generated";
+import { pageReadAlone } from "./pageReadAlone";
 
 type StateWindowListener = (state: PublicMutationState) => void;
 
@@ -46,8 +47,25 @@ function heard(session: Session, pageId: string, asked: number, state: PublicMut
   return state;
 }
 
-function mutationPath(pageId: string): string {
-  return publicMutationPaths.state.path.replace("{pageId}", encodeURIComponent(pageId));
+// A database in a page has a share window of its own (database_share_window.go): its subject is the page's ID with
+// the database's, which the page's share routes take as `?database=`.
+const DATABASE_SUBJECT = "\u0000database\u0000";
+
+/** The subject of a database's own share window, which every call here takes in place of its page's ID. */
+export function databaseShareSubject(pageId: string, databaseId: string) {
+  return `${pageId}${DATABASE_SUBJECT}${databaseId}`;
+}
+
+function subjectOf(subject: string) {
+  const [pageId, database = ""] = subject.split(DATABASE_SUBJECT);
+  return { pageId, database };
+}
+
+function mutationPath(subject: string, params = new URLSearchParams()): string {
+  const { pageId, database } = subjectOf(subject);
+  if (database) params.set("database", database);
+  const query = params.size > 0 ? `?${params.toString()}` : "";
+  return `${publicMutationPaths.state.path.replace("{pageId}", encodeURIComponent(pageId))}${query}`;
 }
 
 function operationPath(pageId: string, operationId: string, continuation = false): string {
@@ -73,16 +91,15 @@ async function stateWindow(
   const params = new URLSearchParams();
   if (permissionCursor) params.set("permissionCursor", permissionCursor);
   if (principalCursor) params.set("principalCursor", principalCursor);
-  const query = params.size > 0 ? `?${params.toString()}` : "";
   return request<PublicMutationStateResponse>(
-    `${mutationPath(pageId)}${query}`,
+    mutationPath(pageId, params),
     { method: publicMutationPaths.state.method, signal },
     session,
   );
 }
 
 function assertContinuation(pageId: string, expectedRevision: number, next: PublicMutationState) {
-  if (next.revision !== expectedRevision || next.pageId !== pageId) {
+  if (next.revision !== expectedRevision || next.pageId !== subjectOf(pageId).pageId) {
     throw new LeafenApiError(
       publicMutationErrorCodes.revisionConflict,
       409,
@@ -301,10 +318,11 @@ export const publicMutationService = {
   // A page's top bar and its database each read the summary as they open;
   // they share the one read out (lib/sameTaskReads.ts). The share button's
   // asks for the people too (`people`), the ones its window opens with.
+  // A page read for its databases alone is asked at its database (pageReadAlone.ts).
   summary: async (session: Session, pageId: string, signal: AbortSignal, people = false) => {
-    const asked = ++asks;
+    const asked = ++asks, alone = subjectOf(pageId).database ? undefined : pageReadAlone(pageId)?.[0];
     const response = await request<PublicMutationStateResponse>(
-      `${mutationPath(pageId)}?summary=1${people ? "&people=1" : ""}`,
+      mutationPath(alone ? databaseShareSubject(pageId, alone) : pageId, new URLSearchParams(people ? { summary: "1", people: "1" } : { summary: "1" })),
       { method: publicMutationPaths.state.method, signal },
       session,
       { shareWhileOut: true },

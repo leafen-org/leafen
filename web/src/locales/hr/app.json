@@ -18,6 +18,8 @@
     "storeSecurity": "Sigurnosno ažuriranje Leafen {{version}} je dostupno. Kad stigne u {{store}}, trgovina će ažurirati ovu aplikaciju.",
     "openStore": "Otvorite {{store}}",
     "rolledBack": "Leafen {{version}} nije se pokrenuo, pa se aplikacija vratila na prethodnu verziju i podatke od prije ažuriranja.",
+    "moveToApplications": "Dostupan je Leafen {{version}}. Leafen pokrenut s disk slike ili iz mjesta preuzimanja ne može se sam ažurirati: premjestite ga u mapu Aplikacije i ponovno ga otvorite.",
+    "folderLocked": "Dostupan je Leafen {{version}}. Ovaj korisnik ne može mijenjati mapu u kojoj se Leafen nalazi, pa preuzmite novu verziju i zamijenite ga.",
     "dismiss": "Odbaci"
   },
   "serverKeyChanged": {
@@ -103,6 +105,8 @@
     "damagedBody": "Baza podataka se ne otvara.",
     "diskFullTitle": "Disk je pun",
     "diskFullBody": "Leafen treba mjesta na disku na kojem se nalaze njegovi podaci. Oslobodite malo prostora pa pokušajte ponovno.",
+    "newerTitle": "Noviji Leafen ažurirao je ove podatke",
+    "newerBody": "Ova verzija Leafena ne može ga otvoriti pa su podaci ostavljeni kako jesu. Ponovno otvorite noviji Leafen ili ažurirajte Leafen na najnoviju verziju.",
     "failedTitle": "Leafen se nije mogao pokrenuti",
     "failedBody": "Pokušajte ponovno. Ako se to nastavi, spremite zapisnik i pošaljite ga osobi koja vam pomaže s Leafenom.",
     "backup": "Posljednja sigurnosna kopija napravljena je {{when}}. Vraćanjem se trenutačni podaci ostavljaju po strani do sljedeće sigurnosne kopije, najviše 7 dana, tako da se vraćanje može poništiti.",

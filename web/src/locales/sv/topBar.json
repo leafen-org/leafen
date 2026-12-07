@@ -1,6 +1,7 @@
 {
   "canComment": "Kan kommentera",
   "canEdit": "Kan redigera",
+  "canEditContent": "Kan redigera innehåll",
   "canView": "Kan visa",
   "closePageMenu": "Stäng sidmenyn",
   "closeSidebar": "Stäng sidofältet",
@@ -20,6 +21,9 @@
   "hiddenBreadcrumbPages": "Dolda sidor i länkstigen",
   "crumbMenuRest_one": "{{count}} till",
   "crumbMenuRest_other": "{{count}} till",
+  "crumbMenuViews": "Vyer",
+  "crumbMenuDatabasePages": "Andra sidor i {{name}}",
+  "crumbMenuMorePages": "Fler sidor",
   "verified": "Verifierad",
   "availableOffline": "Tillgänglig offline",
   "updatesAndAnalytics": "Uppdateringar och analyser",
@@ -134,6 +138,7 @@
   "emailNoLink": "E-postmeddelandet saknar länk",
   "fullAccessDescription": "Redigera, föreslå, kommentera och dela",
   "canEditDescription": "Redigera, föreslå och kommentera",
+  "canEditContentDescription": "Ändra rader och deras värden, inte vyer eller egenskaper",
   "canCommentDescription": "Föreslå och kommentera",
   "youMark": "(du)",
   "generalAccess": "Allmän åtkomst",
@@ -357,6 +362,7 @@
     "listHead": "Du kan ge läsåtkomst till",
     "allow": "Ge läsåtkomst",
     "ok": "OK",
+    "allowed": "Alla som du bjöd in kan nu läsa de länkade objekten.",
     "refused": "Det gick inte att öppna vissa objekt för dem."
   },
   "shareOffline": {

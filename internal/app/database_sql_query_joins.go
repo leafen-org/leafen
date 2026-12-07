@@ -339,12 +339,14 @@ func databaseSQLQueryJoinsSources(plan databaseSQLQueryPlan) bool {
 // where one read by the job's key it takes for some ten rows and joins row
 // by row. The data database keeps no planner statistics
 // (sqlite_planner_statistics.go), so this shape decides the plan. Its ?s
-// take the values it gives, its job's.
+// take the values it gives, its job's. A single source's is read in the
+// order its snapshot took its rows in, which a query without ORDER BY gives
+// (database_sql_query_capture_order.go).
 func databaseSQLSourceTable(name string, projections []string, ordinal int, joined bool, jobID string) (string, []any) {
 	if !joined {
 		return fmt.Sprintf(
-			"%s AS (SELECT %s FROM `%s` WHERE `job_id` = ? AND `source_ordinal` = %d)",
-			name, strings.Join(projections, ", "), databaseSQLQueryRowsTable, ordinal,
+			"%s AS (SELECT %s FROM `%s` INDEXED BY `%s` WHERE `job_id` = ? AND `source_ordinal` = %d)",
+			name, strings.Join(projections, ", "), databaseSQLQueryRowsTable, databaseSQLQueryRowsCaptureOrderIndex, ordinal,
 		), []any{jobID}
 	}
 	return fmt.Sprintf(

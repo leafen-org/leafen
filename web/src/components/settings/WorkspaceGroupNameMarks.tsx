@@ -3,6 +3,7 @@ import { HoverTip } from "@/components/IconTipButton";
 import type { WorkspacePermissionGroup } from "@/workspaceMembershipApi";
 import tags from "@/components/people/NameTag.module.css";
 import styles from "./WorkspaceGroupNameMarks.module.css";
+import { ownWords } from "@/lib/textDirection";
 
 /**
  * The marks after a group's name in the list, as Notion's (seen 2026-11-15
@@ -33,7 +34,7 @@ export function WorkspaceGroupNameMarks({ group, phone = false }: { group: Works
 export function WorkspaceGroupNameLine({ group, nameClass }: { group: WorkspacePermissionGroup; nameClass: string }) {
   return (
     <span className={styles.line}>
-      <span className={nameClass}>{group.name}</span>
+      <span className={nameClass} {...ownWords()}>{group.name}</span>
       <WorkspaceGroupNameMarks group={group} />
     </span>
   );

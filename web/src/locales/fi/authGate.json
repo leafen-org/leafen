@@ -3,6 +3,7 @@
   "pageWallTitle": "Melkein valmista!",
   "pageWall": "Kirjaudu sisään nähdäksesi tämän sivun työtilassa <name>{{workspace}}</name>",
   "pageWallShareHint": "Jos joku on jakanut tämän sivun verkossa, pyydä häneltä linkki, jonka hän sai jakamisikkunan ”Kopioi linkki” -kohdasta.",
+  "pageWallInviteHint": "Vieraan kutsulinkki avautuu vain kokonaisena, “#invitation=”-osasta alkaen.",
   "providerNotReady": "Kyseinen sosiaalisen kirjautumisen tarjoaja ei ole valmis.",
   "signupRestricted": "Tällä palvelimella rekisteröityminen on suljettu ylläpitäjän käytännön vuoksi. Saadaksesi kutsun pyydä sitä ylläpitäjältä tai henkilöltä, joka kertoi sinulle tästä palvelimesta.",
   "signupClosedWhoMay": "Tällä palvelimella rekisteröityminen on suljettu: vain kutsuttu osoite tai sallittu yritysosoite voi luoda käyttäjätilin. Saadaksesi kutsun pyydä sitä ylläpitäjältä.",
@@ -26,7 +27,8 @@
   "nameInvitationExpired": "Tämän kutsun 7 päivää ovat jo kuluneet. Pyydä kutsujalta uusi kutsu.",
   "nameInvitationUnknown": "Tätä kutsua ei löydy. Tarkista, että koko linkki tuli kopioitua, tai pyydä kutsujalta uusi kutsu.",
   "inviteLinkOff": "Tämä kutsulinkki on poistettu käytöstä. Pyydä linkin lähettäjältä uusi linkki.",
-  "inviteLinkUnknown": "Tätä kutsulinkkiä ei löydy. Se on saatettu korvata uudella: pyydä linkin lähettäjältä nykyinen linkki.",
+  "inviteLinkUnknown": "Tätä kutsulinkkiä ei löydy. Tarkista, että koko linkki tuli kopioitua. Se on voitu myös korvata uudella: pyydä lähettäjältä nykyinen linkki.",
+  "inviteLinkCut": "Tämä osoite on kutsulinkki, josta puuttuu “#”-merkin jälkeinen osa. Kutsulinkki avautuu vain kokonaisena: avaa saamasi linkki kokonaan tai pyydä lähettäjää lähettämään se uudelleen.",
   "invitationWorkspaceDeleted": "Tämän kutsun työtila on poistettu.",
   "invitationMemberAddsStopped": "Tämä palvelin ei salli työtilojen lisätä jäseniä juuri nyt, joten tätä kutsua ei voi käyttää. Kysy palvelimen ylläpitäjältä.",
   "sessionEnded": "Kirjautumisesi vanheni tai päätettiin. Kirjaudu uudelleen palataksesi siihen, missä olit.",
@@ -144,7 +146,7 @@
     "agentIntro": "<client>{{client}}</client> pyytää yhdistää Leafeniin sinuna",
     "access": "Valituissa työtiloissa se voi tehdä kaiken, mitä sinäkin, sinuna: lukea, muokata ja, jos olet ylläpitäjä, hallinnoida. Työtilat, joita et valitse, pysyvät piilossa.",
     "agentAccess": "Se toimii sinuna: se voi tehdä kaiken, mitä sinä voit tehdä Leafenissä kaikissa työtiloissasi – lukea, muokata ja, jos olet ylläpitäjä, hallinnoida – ja nimesi näkyy siinä, mitä se muuttaa. Voit katkaista yhteyden milloin tahansa Leafenin asetuksissa.",
-    "agentAccessGuest": "Se toimii sinuna täällä vieraana: vain sinulle jaetuilla sivuilla, lukee ja muokkaa niin pitkälle kuin oikeutesi riittävät, ja nimesi näkyy siinä, mitä se muuttaa. Voit katkaista yhteyden pyytämällä palvelijaa katkaisemaan sen.",
+    "agentAccessGuest": "Se toimii sinuna, vieraana täällä: vain sinulle jaetuilla sivuilla, lukee ja muokkaa niin laajasti kuin sinulla on oikeus, ja nimesi näkyy sen muutoksissa. Voit katkaista yhteyden milloin tahansa Leafenin asetuksissa.",
     "agentRefusedGuest": "Olet täällä vieras, ja organisaatio, joka jakoi sivuja kanssasi, on poistanut vieraiden palvelijat käytöstä, joten palvelijasi ei voi muodostaa yhteyttä. Organisaation ylläpitäjä voi ottaa ne uudelleen käyttöön.",
     "workspacesLegend": "Yhdistettävät työtilat",
     "moreWorkspaces": "Näytä lisää työtiloja",
@@ -409,6 +411,8 @@
   "setupRestorePlaceUnreadable": "Sijaintia ei voitu lukea. Tarkista sen osoite tai polku ja sisäänkirjautumistiedot.",
   "setupRestorePlaceInvalid": "Nimeä paikka, jossa varmuuskopiot ovat. Kansiolle annetaan sen koko polku.",
   "setupRestoreUnavailable": "Varmuuskopiota ei voi avata, tai se ei sisällä sitä, mitä luettelossa sanotaan.",
+  "setupRestorePrimarySending": "Tämän replikan kirjoittava vanha palvelin lähettää siihen yhä muutoksia, joten sitä ei otettu haltuun. Haltuun ottamisen jälkeen palvelin ei enää tallenna muutoksia. Pysäytä se ensin ja yritä uudelleen tai valitse “Ota silti haltuun”.",
+  "setupRestoreTakeOverAnyway": "Ota silti haltuun",
   "setupRestoreEarlierLeafen": "Tuo varmuuskopio on aiemmasta Leafenistä, jota tämä versio ei avaa. Aloita sen sijaan täällä alusta ja siirrä sen työtilat sitten yksitellen: luo tänne uusi työtila ja käynnistä se valinnalla ”Siirrä toiselta palvelimelta” ja liitä sitten sen koodi aiemman Leafenin työtilan asetuksiin kohtaan Siirrä tämä työtila.",
   "setupRestoreNewerLeafen": "Tuo varmuuskopio on tätä uudemmasta Leafenistä. Asenna se versio tai sitä uudempi ja palauta se sitten.",
   "setupRestoreAgentOpen": "Jätä se palvelijalle",
@@ -500,5 +504,15 @@
   "twoStepConfirmCta": "Vahvista ja jatka",
   "twoStepRecoveryTitle": "Säilytä nämä palautuskoodit",
   "twoStepRecoveryBody": "Jos menetät todennussovelluksen, jokaisella koodilla voit kirjautua sisään kerran sovelluksen koodin sijaan. Säilytä ne jossain muualla kuin tällä laitteella.",
-  "twoStepContinue": "Jatka"
+  "twoStepContinue": "Jatka",
+  "providerChoice": {
+    "title": "Tällä osoitteella on jo käyttäjätili",
+    "body": "Yhdellä tämän palvelimen käyttäjätilillä on {{email}}, mutta sitä ei ole vielä osoitettu sen omaksi.",
+    "account": "Kirjaudu sisään kyseiselle käyttäjätilille",
+    "accountHelp": "Jos se on sinun, kirjaudu siihen kerran sen koodilla, salasanalla tai pääsyavaimella. Juuri käyttämäsi kirjautumistapa liitetään siihen, ja sen muut laitteet pysyvät kirjautuneina.",
+    "newAccount": "Luo uusi käyttäjätili",
+    "newAccountHelp": "Toinen käyttäjätili pysyy ennallaan; vain tämä osoite siirretään uuteen käyttäjätiliin.",
+    "signInNotice": "Kirjaudu sisään käyttäjätilille, jonka osoite on {{email}}. Sen jälkeen juuri käyttämäsi kirjautumistapa liitetään siihen.",
+    "otherAccount": "Se on eri käyttäjätili. Kirjaudu sisään käyttäjätilille, jonka osoite on {{email}}, tai luo uusi käyttäjätili."
+  }
 }

@@ -10,6 +10,7 @@ import databaseStyles from "./database.module.css";
 import sheet from "./databaseSheet";
 import { fileAttachmentAddress, isImageAttachment } from "./files";
 import { FileImagePreview } from "./PropertyFilesCellView";
+import { ownWords } from "@/lib/textDirection";
 
 const styles: Record<string, string> = mergeStyleModules(sheet, databaseStyles);
 
@@ -40,7 +41,7 @@ export function ReadonlyFileChip({
     <span className={styles.fileChip}>
       <ReadonlyFileLink file={file} href={url} place={place}>
         <ReadonlyFileThumb file={file} url={thumb.url} refused={thumb.failedStatus} />
-        <span className={styles.fileName}>{file.name}</span>
+        <span className={styles.fileName} {...ownWords()}>{file.name}</span>
       </ReadonlyFileLink>
     </span>
   );

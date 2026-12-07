@@ -96,12 +96,12 @@
 .cell[data-table-empty-fill] {
   border-inline-end: 0;
 }
-/* A chosen cell, as Notion's (seen 2026-11-02 at 1280px, light and dark): a 2px blue ring inside its lines on a faint blue
-   ground, 2px round, over its value and any colour the cell has; held apart from the focus too (chosenCellHeld.ts); a
-   timeline table's too. A title cell holding the focus for its row (data-row-focus, chosenItemFocus.ts) is not chosen:
-   it draws the keyboard's ring alone, while the keys lead, as Notion's (seen 2026-11-24). */
+/* A chosen cell, as Notion's (seen 2026-11-02 at 1280px, light and dark): a 2px blue ring inside its lines on a faint blue ground, 2px round,
+   over its value and any colour (chosenCellHeld.ts holds it apart from the focus); a timeline table's too. A title cell holding the focus for
+   its row (data-row-focus, chosenItemFocus.ts): the keys' ring over and under the row alone, inside its end line (Notion's, 2026-11-24, 12-07). */
 :is(.cell, .timelineTableCell):is(:focus, [data-cell-held="true"]) { z-index: 1; }
-.cell[data-row-focus="true"]:focus-visible { box-shadow: var(--keyboard-focus-ring); }
+.tableRow > .cell[data-row-focus="true"]:focus-visible::before {
+  content: ""; position: absolute; inset: 0; box-shadow: var(--keyboard-focus-ring); clip-path: inset(-6px 0); pointer-events: none; }
 /* A range's other cells take the chosen cell's ground alone (useTableCellRange), a timeline table's too (useTimelineTableRange). */
 :is(.cell, .timelineTableCell)[data-cell-range="true"]::before {
   content: "";

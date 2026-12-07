@@ -12,11 +12,15 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// An archive carries the Teamspaces its pages belong to. Import makes each
-// one again through the ordinary Teamspace mutation, owned by the importer,
-// before the pages that live in it, and a page keeps its Teamspace. Members,
-// join requests and the source's page permissions belong to the source
-// workspace's people and are not carried.
+// A workspace's archive carries its Teamspaces. Import makes each one again
+// through the ordinary Teamspace mutation, owned by the importer: those its
+// pages live in before those pages, and a page keeps its Teamspace; the rest,
+// a Teamspace without pages among them, once the pages and their contents
+// are in (workspace_import_archive_teamspace_items.go). Members, join
+// requests and the source's page permissions belong to the source
+// workspace's people and are not carried; a workspace moved from another
+// server puts its paired people's places in on the Teamspaces made of theirs
+// (workspace_move_page_limits.go).
 
 // An archived teamspace. An archive made before teamspaces said whether the
 // rest of the workspace has OpenPageRole gave it only in open ones; one made
@@ -35,6 +39,9 @@ type archiveTeamspaceValue struct {
 	DisablePublishing     *bool  `json:"disablePublishing,omitempty"`
 	DisableGuests         *bool  `json:"disableGuests,omitempty"`
 	DisableExport         *bool  `json:"disableExport,omitempty"`
+	// Archived is a Teamspace archived where it was exported; an archive
+	// made before it said so has none archived.
+	Archived bool `json:"archived,omitempty"`
 }
 
 type workspaceImportStagedTeamspace = archiveTeamspaceValue
@@ -54,6 +61,12 @@ func workspaceImportArchivePageTeamspace(db *sql.DB, sourceID string) (*workspac
 	if err != nil {
 		return nil, workspaceImportStorageError(err)
 	}
+	return workspaceImportArchiveTeamspaceValue(encoded, sourceID)
+}
+
+// workspaceImportArchiveTeamspaceValue reads an archived Teamspace, the one
+// of sourceID, refusing one an import can't make.
+func workspaceImportArchiveTeamspaceValue(encoded, sourceID string) (*workspaceImportStagedTeamspace, error) {
 	value := archiveTeamspaceValue{}
 	if json.Unmarshal([]byte(encoded), &value) != nil || value.ID != sourceID ||
 		strings.TrimSpace(value.Name) == "" || utf8.RuneCountInString(value.Name) > maxTeamspaceNameRunes ||
@@ -66,9 +79,7 @@ func workspaceImportArchivePageTeamspace(db *sql.DB, sourceID string) (*workspac
 }
 
 // ensureWorkspaceArchiveTeamspaces makes the Teamspaces a page chunk's root
-// pages live in and returns their imported IDs by archived ID. A Teamspace
-// that already lives in the workspace is used as it is; one the importer may
-// not create leaves its pages at the workspace level.
+// pages live in and returns their imported IDs by archived ID.
 func (r *durableJobRunner) ensureWorkspaceArchiveTeamspaces(
 	job storedJob, chunk workspaceImportStagedChunk,
 ) (map[string]string, error) {
@@ -81,42 +92,64 @@ func (r *durableJobRunner) ensureWorkspaceArchiveTeamspaces(
 		if _, done := result[teamspace.ID]; done {
 			continue
 		}
-		var live int
-		if err := r.app.DB().NewQuery(`
-			SELECT COUNT(*) FROM {{leafen_teamspaces}}
-			WHERE [[id]]={:id} AND [[workspace_id]]={:workspaceId} AND [[deleted_at]]=0
-		`).Bind(dbx.Params{"id": teamspace.ID, "workspaceId": job.WorkspaceID}).Row(&live); err != nil {
-			return nil, err
-		}
-		if live == 1 {
-			result[teamspace.ID] = teamspace.ID
-			continue
-		}
-		canInvite, canEditSidebar := teamspace.MembersCanInvite, teamspace.MembersCanEditSidebar
-		outsideRole := teamspace.OpenPageRole
-		if outside := teamspace.Access == teamspaceAccessOpen; teamspace.OutsideAccess != nil && !*teamspace.OutsideAccess ||
-			teamspace.OutsideAccess == nil && !outside {
-			outsideRole = teamspacePageRoleNone
-		}
-		response, _, err := executeTeamspaceMutation(context.Background(), r.app, r.rooms, job.Owner, job.WorkspaceID,
-			teamspaceMutationInput{
-				RequestID: "workspace-import:" + job.ID + ":" + teamspace.ID, Action: teamspaceActionCreate,
-				Name: teamspace.Name, Icon: withoutHeldIconFile(teamspace.Icon), Description: teamspace.Description,
-				Access: teamspace.Access, MemberPageRole: teamspace.MemberPageRole, OpenPageRole: outsideRole,
-				MembersCanInvite: &canInvite, MembersCanEditSidebar: &canEditSidebar,
-				DisablePublishing: teamspace.DisablePublishing, DisableGuests: teamspace.DisableGuests,
-				DisableExport: teamspace.DisableExport,
-			})
-		if errors.Is(err, errTeamspaceNotFound) {
-			result[teamspace.ID] = ""
-			continue
-		}
+		made, err := r.makeWorkspaceArchiveTeamspace(job, *teamspace)
 		if err != nil {
 			return nil, err
 		}
-		result[teamspace.ID] = response.TeamspaceID
+		result[teamspace.ID] = made
 	}
 	return result, nil
+}
+
+// makeWorkspaceArchiveTeamspace makes one archived Teamspace in the import's
+// workspace and returns its ID there. A Teamspace that already lives in the
+// workspace is used as it is; one the importer may not create is none, and
+// pages that live in it stay at the workspace level. Its request is the
+// import's for that Teamspace, so making it again — a page chunk's turn
+// retried, or the Teamspace turn after a page chunk made it — finds the one
+// made first.
+func (r *durableJobRunner) makeWorkspaceArchiveTeamspace(
+	job storedJob, teamspace workspaceImportStagedTeamspace,
+) (string, error) {
+	var live int
+	if err := r.app.DB().NewQuery(`
+		SELECT COUNT(*) FROM {{leafen_teamspaces}}
+		WHERE [[id]]={:id} AND [[workspace_id]]={:workspaceId} AND [[deleted_at]]=0
+	`).Bind(dbx.Params{"id": teamspace.ID, "workspaceId": job.WorkspaceID}).Row(&live); err != nil {
+		return "", err
+	}
+	if live == 1 {
+		return teamspace.ID, nil
+	}
+	canInvite, canEditSidebar := teamspace.MembersCanInvite, teamspace.MembersCanEditSidebar
+	outsideRole := teamspace.OpenPageRole
+	if outside := teamspace.Access == teamspaceAccessOpen; teamspace.OutsideAccess != nil && !*teamspace.OutsideAccess ||
+		teamspace.OutsideAccess == nil && !outside {
+		outsideRole = teamspacePageRoleNone
+	}
+	response, _, err := executeTeamspaceMutation(context.Background(), r.app, r.rooms, job.Owner, job.WorkspaceID,
+		teamspaceMutationInput{
+			RequestID: workspaceArchiveTeamspaceRequestID(job.ID, teamspace.ID), Action: teamspaceActionCreate,
+			Name: teamspace.Name, Icon: withoutHeldIconFile(teamspace.Icon), Description: teamspace.Description,
+			Access: teamspace.Access, MemberPageRole: teamspace.MemberPageRole, OpenPageRole: outsideRole,
+			MembersCanInvite: &canInvite, MembersCanEditSidebar: &canEditSidebar,
+			DisablePublishing: teamspace.DisablePublishing, DisableGuests: teamspace.DisableGuests,
+			DisableExport: teamspace.DisableExport,
+		})
+	if errors.Is(err, errTeamspaceNotFound) {
+		return "", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	return response.TeamspaceID, nil
+}
+
+// workspaceArchiveTeamspaceRequestID is the request that makes an archived
+// Teamspace in an import; its receipt is how the import's cleanup and a
+// move's places find the Teamspace made of it.
+func workspaceArchiveTeamspaceRequestID(jobID, teamspaceID string) string {
+	return "workspace-import:" + jobID + ":" + teamspaceID
 }
 
 // workspaceImportArchivePageTeamspaceID resolves where an imported root page

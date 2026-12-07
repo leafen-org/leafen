@@ -58,6 +58,13 @@ type pageAuthorization struct {
 	AccessRole pageAccessRole
 	// Source is how the role came, where the decision names it (page_access_source.go).
 	Source pageAccessSource
+	// DatabaseOnly is the database of the page its own shares alone admit
+	// the person to, the page itself closed to them (database_share_access.go).
+	DatabaseOnly string
+	// ContentOnly says a database's own share gives its edit as content edit:
+	// its rows, their values and pages, not its views, properties or name
+	// (database_share_access.go).
+	ContentOnly bool
 }
 
 type storedPermissionRole struct {

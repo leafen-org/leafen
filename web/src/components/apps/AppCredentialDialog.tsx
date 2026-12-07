@@ -4,7 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { useTranslation } from "react-i18next";
 import type { AppCredential } from "@/appPlatformWire.generated";
 import { appText } from "@/components/admin/administratorAppsApi";
-import { useOverlayLayer } from "@/lib/overlayLayer";
+import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import styles from "./AppCredentialDialog.module.css";
 import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
 
@@ -84,7 +84,7 @@ function AppCredentialDialog({ appName, credential, language, save, onAnswer }: 
 
   return (
     <div className={styles.overlay} style={{ zIndex }}>
-      <button type="button" className={styles.backdrop} tabIndex={-1} aria-label={t("appHost.credential.cancel")} disabled={busy}
+      <Backdrop className={styles.backdrop} disabled={busy}
         onClick={() => onAnswer(false)} />
       <form ref={dialogRef} className={styles.dialog} role="dialog" aria-modal="true" aria-labelledby={titleId}
         data-app-credential-dialog={credential.key} onSubmit={(event) => void submit(event)}>

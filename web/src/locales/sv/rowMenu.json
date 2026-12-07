@@ -129,8 +129,12 @@
     "repliesAndMentions": "Svar och @-omnämnanden",
     "allUpdates": "Alla uppdateringar",
     "shortAll": "Kommentarer",
+    "shortAllUpdates": "Alla",
     "shortMentions": "Omnämnanden",
     "allUpdatesHint": "Alla kommentarer och egenskapsändringar",
+    "importantUpdates": "Viktiga uppdateringar",
+    "shortImportant": "Viktigt",
+    "importantUpdatesHint": "Alla kommentarer och ändringar av status, tilldelad eller förfallodatum",
     "loadFailed": "Det gick inte att läsa in"
   },
   "moveConfirm": {

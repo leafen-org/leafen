@@ -651,6 +651,20 @@
         "uncertainEffect": "Leafen n’a pas pu confirmer si la modification a été enregistrée.",
         "stateCheckAction": "Rechargez le paramètre pour vérifier si les connexions extérieures sont activées avant de le modifier à nouveau."
       }
+    },
+    "administratorCommercialLicense": {
+      "read": {
+        "operation": "Charger la licence commerciale",
+        "deniedEffect": "La licence commerciale n’a pas été chargée ; rien n’a été modifié.",
+        "uncertainEffect": "Leafen n’a pas pu confirmer quel fichier de licence ce serveur contient.",
+        "stateCheckAction": "Rechargez la licence avant de la modifier."
+      },
+      "save": {
+        "operation": "Ajouter, remplacer, supprimer ou vérifier le fichier de licence",
+        "deniedEffect": "Le fichier de licence est resté inchangé.",
+        "uncertainEffect": "Leafen n’a pas pu confirmer si la modification a été enregistrée.",
+        "stateCheckAction": "Rechargez la licence pour voir le fichier en vigueur avant de réessayer."
+      }
     }
   },
   "correctable": {

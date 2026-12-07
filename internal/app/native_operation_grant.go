@@ -82,10 +82,12 @@ const (
 // nativeOperationWiden is how an app's connection granted over OAuth hears
 // it comes to do more, as it always has; an agent connection and an MCP
 // token hear their own kind's way (connectionWiden).
-const nativeOperationWiden = "A connection does what its person may, less the tools its token's page turned off and what its " +
-	"workspaces' organizations hold keys to. To turn a tool back on: leafen_call PATCH " + apiRoot + "/mcp/connections/{its id}/settings " +
-	"with its disabledTools (Leafen asks your person in the conversation); what keys may do in an organization its administrators set. " +
-	"An MCP token stays in its one workspace: an agent connection, by a connection code or `leafen connect`, reaches all its person's."
+func nativeOperationWiden() string {
+	return "A connection does what its person may, less the tools its token's page turned off and what its " +
+		"workspaces' organizations hold keys to. To turn a tool back on: leafen_call PATCH " + apiRoot + "/mcp/connections/{its id}/settings " +
+		"with its disabledTools (Leafen asks your person in the conversation); what keys may do in an organization its administrators set. " +
+		"An MCP token stays in its one workspace: an agent connection, by a connection code or `" + leafenCommand("connect") + "`, reaches all its person's."
+}
 
 // nativeOperationGrantOf reads a key's grant.
 func nativeOperationGrantOf(app core.App, key userKeyAuthority) (*nativeOperationGrant, error) {

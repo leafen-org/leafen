@@ -21,7 +21,14 @@ import { useMenuButtonTrigger } from "@/lib/menuButtonTrigger";
 export type ShareRoleChoice = PublicMutationRole | "none";
 
 const shareRoleRanks: readonly ShareRoleChoice[] = ["none", publicMutationRoles.view, publicMutationRoles.comment,
-  publicMutationRoles.edit, publicMutationRoles.fullAccess];
+  publicMutationRoles.contentEdit, publicMutationRoles.edit, publicMutationRoles.fullAccess];
+
+/**
+ * A database shared on its own offers content edit beside a page's roles, as Notion's database share window
+ * (seen 2026-12-06): its rows and their values, not its views or properties (database_share_access.go).
+ */
+export const DATABASE_SHARE_ROLES: ShareRoleChoice[] = [publicMutationRoles.fullAccess, publicMutationRoles.edit,
+  publicMutationRoles.contentEdit, publicMutationRoles.comment, publicMutationRoles.view];
 
 /** Where a role stands among the others, none lowest; a role not given is none. */
 export const shareRoleRank = (role?: string) => Math.max(0, shareRoleRanks.indexOf((role || "none") as ShareRoleChoice));
@@ -30,6 +37,7 @@ export function sharePermissionLabel(role: ShareRoleChoice, t: ReturnType<typeof
   if (role === "none") return t("topBar:noAccess");
   if (role === publicMutationRoles.fullAccess) return t("topBar:fullAccess");
   if (role === publicMutationRoles.edit) return t("topBar:canEdit");
+  if (role === publicMutationRoles.contentEdit) return t("topBar:canEditContent");
   if (role === publicMutationRoles.comment) return t("topBar:canComment");
   return t("topBar:canView");
 }
@@ -38,17 +46,21 @@ export function sharePermissionLabel(role: ShareRoleChoice, t: ReturnType<typeof
 export function sharePermissionDescription(role: ShareRoleChoice, t: ReturnType<typeof useTranslation>["t"]) {
   if (role === publicMutationRoles.fullAccess) return t("topBar:fullAccessDescription");
   if (role === publicMutationRoles.edit) return t("topBar:canEditDescription");
+  if (role === publicMutationRoles.contentEdit) return t("topBar:canEditContentDescription");
   if (role === publicMutationRoles.comment) return t("topBar:canCommentDescription");
   return "";
 }
 
 /**
- * The role an invite starts at, in the share window and in "초대와 멘션":
- * read, where Notion's start at full access — narrow first. As
- * Notion's, a window keeps the role picked for the next address typed in it,
- * and one opened anew starts here again (seen 2026-11-14, page and row page).
+ * The role an invite starts at, in the share window, in "초대와 멘션" and in a
+ * new guest invite link (Leafen's own, TopBarShareGuestLinks): read, where
+ * Notion's invites start at full access — narrow first, so a role wider than
+ * read is always one the inviter picked. As Notion's, a window keeps the role
+ * picked for the next address typed in it, and one opened anew starts here
+ * again (seen 2026-11-14 and 2026-12-05, page and row page, a member's and an
+ * outside address alike).
  */
-export const inviteStartRole: PublicMutationRole = publicMutationRoles.view;
+export const inviteStartRole = publicMutationRoles.view satisfies PublicMutationRole;
 
 /** Native ACL values and exact permission IDs remain with the caller. */
 export type ShareRoleToggle = { label: string; checked: boolean; onChange(checked: boolean): void };
@@ -131,7 +143,8 @@ function DesktopSharePermissionPicker({ value, disabled, invite, layout, onChang
 }) {
   const { t } = useTranslation("topBar");
   const { state, menuProps, buttonProps, autoFocus } = useMenuButtonTrigger(trigger, disabled, { onOpenChange: next => { if (next) onOpen?.(); } });
-  // Asked from outside, it opens as a click opens it, with no row lit, and the ask is handed back.
+  // Asked from outside, it opens as a click opens it, with no row lit, and the ask is handed back; closed, the focus goes
+  // back to its button, as a menu opened by hand gives it back.
   const { open } = state;
   useEffect(() => {
     if (!openAsked || disabled) return;
@@ -145,7 +158,7 @@ function DesktopSharePermissionPicker({ value, disabled, invite, layout, onChang
   const placement = usePopoverPlacement(menu, state.isOpen ? (size, viewport) => placeAround(
     popoverRectOf(trigger.current) ?? { top: 0, bottom: 0, left: 0, right: 0 }, size, viewport, { align: "end", gap: 4, whole: true },
   ) : null, [state.isOpen], undefined, { kind: "picker", onEscape: state.close, onOutsidePress: state.close,
-    inside: () => [trigger.current], canRestoreFocus: () => !disabled });
+    inside: () => [trigger.current], canRestoreFocus: () => !disabled, returnFocusRef: trigger });
   return <span className={`${invite ? styles.shareInvitePermissionWrap : styles.sharePermissionWrap} ${layout === "full" ? styles.sharePermissionFull : ""}`}
     data-share-permission-root>
     <button {...buttonProps} ref={trigger} data-menu-item className={`${invite ? styles.shareInvitePermissionButton : styles.sharePermissionButton} ${

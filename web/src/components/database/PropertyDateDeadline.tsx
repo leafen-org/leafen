@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { DeadlineNotice } from "@/deadlineWire.generated";
 import { FlagIcon } from "@/icons/leafen";
 import { acknowledgeDeadlineNotice, canonicalDeadlineDays, DEFAULT_DEADLINE_DAYS, readDeadlineNotices } from "@/lib/deadlines";
-import { activeDateLocale } from "@/lib/i18n";
+import { activeDateLocale, shortTimeFields } from "@/lib/i18n";
 import { DateSwitchRow } from "./PropertyDateEditorOptions";
 import editorStyles from "./PropertyDateEditor.module.css";
 import styles from "./PropertyDateDeadline.module.css";
@@ -21,7 +21,7 @@ function shownDays(days: string) {
 }
 
 function moment(at: number) {
-  return new Date(at).toLocaleString(activeDateLocale(), { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  return new Date(at).toLocaleString(activeDateLocale(), { month: "short", day: "numeric", ...shortTimeFields() });
 }
 
 /**

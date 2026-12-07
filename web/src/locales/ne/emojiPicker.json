@@ -71,7 +71,18 @@
     },
     "chooseEachTime": "हरेक पटक सोध्नुहोस्",
     "noColor": "रङ छैन",
-    "colorChoicesLabel": "{{name}} आइकनका रङहरू"
+    "colorChoicesLabel": "{{name}} आइकनका रङहरू",
+    "groupsLabel": "आइकन समूह",
+    "groups": {
+      "people": "मानिसहरू",
+      "nature": "जनावर र प्रकृति",
+      "food": "खाना र पेय",
+      "activity": "गतिविधि",
+      "travel": "यात्रा र ठाउँहरू",
+      "objects": "वस्तुहरू",
+      "shapes": "तीर र आकारहरू",
+      "symbols": "प्रतीक र नियन्त्रणहरू"
+    }
   },
   "custom": {
     "uploadFailed": "त्यो तस्बिर अपलोड गर्न सकिएन",
@@ -107,5 +118,8 @@
   },
   "pageIconCard": {
     "title": "पृष्ठ आइकन"
+  },
+  "propertyIconCard": {
+    "title": "आइकन"
   }
 }

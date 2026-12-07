@@ -64,10 +64,15 @@ func fadeCaptionLine(window *application.WebviewWindow, typing bool) {
 }
 
 // tickCaption draws the line under the frame's buttons again till the fade
-// is done.
+// is done, or the frame is gone (forgetCaptionFade): a tick 16ms on can
+// come to a window Ctrl+Shift+W closed meanwhile.
 func tickCaption(hwnd w32.HWND, fade *captionFade) {
+	if frameChromes[hwnd] == nil {
+		delete(captionFades, hwnd)
+		return
+	}
 	area := captionRect(hwnd)
-	if frameChromes[hwnd] == nil || area == nil {
+	if area == nil {
 		delete(captionFades, hwnd)
 		return
 	}
@@ -88,6 +93,11 @@ func tickCaption(hwnd w32.HWND, fade *captionFade) {
 			}
 		})
 	})
+}
+
+// forgetCaptionFade drops a gone frame's fade, so no tick of it comes again.
+func forgetCaptionFade(hwnd w32.HWND) {
+	delete(captionFades, hwnd)
 }
 
 // shown is how much of the line shows at a time.

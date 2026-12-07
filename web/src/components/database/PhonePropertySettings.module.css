@@ -148,6 +148,21 @@
   flex: none;
 }
 
+/* A select among a box's rows (PhoneSettingChoice): its choice in the raised
+   white, 36 high over its 28px row, its 24px mark 12 in, the words 17px faint
+   10 after it and "⌄" right after them, 16 to its end. */
+.settingRow[data-select] .settingValue[data-property-setting-value] {
+  gap: 10px;
+  height: 36px;
+  max-width: none;
+  padding-inline: 12px 16px;
+  background: var(--bg-elevated);
+  color: var(--text-tertiary);
+  font-size: 17px;
+}
+.settingRow[data-select] .valueLabel { display: inline-flex; align-items: center; }
+.settingRow[data-select] .valueIcon > * { width: 24px; height: 24px; }
+
 /* A row that can't change fades whole (PhoneSheet's 0.4), its mark in the
    icons' own colour and its value in the words' colour, its value's mark
    grey, as Notion's "관계형 대상" and a rollup's "대상 속성" and "계산"
@@ -310,16 +325,19 @@
   padding-inline: calc(18px + var(--phone-safe-start, 0px)) calc(18px + var(--phone-safe-end, 0px));
 }
 
-/* Its cards 50px high and 6px apart, with no room over them; the note
-   16px under them and 20px over the next group (Notion's, seen 2026-11-11:
-   the desktop's 9px over the cards and 9px under the note are not there). */
+/* Its cards 48px high and 8px apart, with no room over them, each 1px
+   inside the options box under them; the note 16px under them and 20px over
+   the next group (Notion's, seen 2026-11-11: the desktop's 9px over the
+   cards and 9px under the note are not there; 2026-12-06 on the A90's Chrome
+   at 411, a page's and a view's sheet: cards 49 to 362.4, the box 48 to 363.4). */
 .numberDisplay .numberKinds {
-  gap: 6px;
-  margin: 0 14px;
+  gap: 8px;
+  margin: 0 15px;
 }
 
 .numberDisplay .numberKind {
-  min-height: 50px;
+  min-height: 48px;
+  margin-block: 1px;
 }
 
 .numberDisplay .numberNote {

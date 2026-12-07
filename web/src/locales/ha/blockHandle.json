@@ -42,6 +42,11 @@
     },
     "quoteSize": "Girman ambato",
     "quoteLarge": "Babba",
+    "clickEffect": "Tasirin dannawa",
+    "clickEffects": {
+      "confetti": "Confetti",
+      "none": "Babu"
+    },
     "turnIntoPage": "Juya zuwa shafi",
     "turnIntoInline": "Juya zuwa rumbun bayanai na cikin layi",
     "turnIntoDatabase": "Juya zuwa rumbun bayanai",

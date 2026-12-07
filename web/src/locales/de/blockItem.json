@@ -366,6 +366,8 @@
     "inlinePlacement": "Inline",
     "label": "Datenbank",
     "unavailable": "Datenbank nicht verfügbar",
+    "noAccess": "Kein Zugriff",
+    "noAccessBody": "Nur Personen, die die Datenbank öffnen können, die diese Ansicht zeigt, sehen, was sie enthält.",
     "duplicating": "Dupliziert ...",
     "duplicateFailed": "Die Blöcke konnten nicht dupliziert werden",
     "turnFailed": "Die Datenbank konnte nicht umgewandelt werden.",

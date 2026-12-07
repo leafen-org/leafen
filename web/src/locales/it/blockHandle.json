@@ -42,6 +42,11 @@
     },
     "quoteSize": "Dimensione della citazione",
     "quoteLarge": "Grande",
+    "clickEffect": "Clicca sull'effetto",
+    "clickEffects": {
+      "confetti": "Coriandoli",
+      "none": "Nessuna"
+    },
     "turnIntoPage": "Trasforma in una pagina",
     "turnIntoInline": "Trasforma in un database in linea",
     "turnIntoDatabase": "Trasforma in un database",

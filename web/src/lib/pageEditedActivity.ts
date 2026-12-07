@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "@/api";
 import { useProductPagesSelect } from "@/components/product/productPagesStore";
-import { listPageHistoryVersions } from "@/lib/pageHistoryService";
+import { listPageHistoryVersions, readPageBlockLastEdit } from "@/lib/pageHistoryService";
 import { editorName } from "@/lib/peopleDirectory";
 import { pageEditTime } from "@/lib/pageEditedHere";
 import type { Page, Session } from "@/types";
@@ -107,4 +107,45 @@ export function usePageLastEdit(session: Session | undefined, page: Pick<Page, "
   const last = newer ? { updatedAt: read.updatedAt, lastEditedBy: read.lastEditedBy || listed.lastEditedBy } : { updatedAt: listed.updatedAt, lastEditedBy: listed.lastEditedBy };
   return { ...last, ...(imported?.importedLastEditedBy ? { lastEditedBy: imported.importedLastEditedBy } : {}),
     ...(imported?.importedCreatedBy ? { createdBy: imported.importedCreatedBy } : {}) };
+}
+
+/**
+ * An inline database's own last edit, opened alone: its block's, as its block
+ * menu's foot names it, never its page's — Notion's database opened alone
+ * heads its "⋯" foot and its bar's edited time with the database's edit (seen
+ * 2026-12-06 in Chrome 1440, two tabs: "오전 10:25" and "45분 전 편집" while
+ * its page read "오전 10:23", "47분 전 편집"), which someone it alone is shared
+ * with reads too. Null until read, and for a page read whole.
+ */
+export function useDatabaseLastEdit(session: Session | undefined, pageId: string, databaseBlockId: string | undefined, enabled: boolean) {
+  const [read, setRead] = useState<{ key: string; updatedAt?: string; lastEditedBy?: string; via: PageLastEditVia } | null>(null);
+  const key = `${pageId}\u0000${databaseBlockId ?? ""}`;
+  useEffect(() => {
+    if (!enabled || !session || !databaseBlockId) return undefined;
+    const controller = new AbortController();
+    void readPageBlockLastEdit(session, pageId, [databaseBlockId], controller.signal).then((edit) => {
+      // Never changed since it was made, its maker and when.
+      const at = edit.editedAt || edit.createdAt, editor = edit.editedAt ? edit.editorId : edit.creatorId;
+      const via = edit.editedAt ? edit.editorVia : edit.creatorVia, kind = edit.editedAt ? edit.editorViaKind : edit.creatorViaKind;
+      if (!controller.signal.aborted) setRead({ key, updatedAt: at ? new Date(at).toISOString() : undefined, lastEditedBy: editor || undefined,
+        via: { name: via ?? "", integration: kind === "integration" && Boolean(via) } });
+    }, () => undefined);
+    return () => controller.abort();
+  }, [databaseBlockId, enabled, key, pageId, session]);
+  return databaseBlockId && read?.key === key ? read : null;
+}
+
+/**
+ * The last edit a page's "⋯" foot names: the page's (usePageLastEdit), or
+ * for an inline database opened alone, the database's own
+ * (useDatabaseLastEdit) — with who made it and the connection it came through.
+ */
+export function useMenuLastEdit(session: Session | undefined, page: Pick<Page, "id" | "updatedAt" | "lastEditedBy" | "createdBy">,
+  databaseBlockId: string | undefined, enabled: boolean) {
+  const database = useDatabaseLastEdit(session, page.id, databaseBlockId, enabled);
+  const pageEdit = usePageLastEdit(session, page, enabled && !databaseBlockId);
+  const edited = databaseBlockId ? { updatedAt: database?.updatedAt, lastEditedBy: database?.lastEditedBy } : pageEdit;
+  const lastEditorId = edited.lastEditedBy || (databaseBlockId ? null : page.createdBy) || null;
+  const pageVia = usePageLastEditVia(session, page.id, lastEditorId, enabled && !databaseBlockId);
+  return { edited, lastEditorId, via: databaseBlockId ? database?.via ?? { name: "", integration: false } : pageVia };
 }

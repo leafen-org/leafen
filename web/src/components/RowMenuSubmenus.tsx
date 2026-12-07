@@ -16,6 +16,7 @@ import { placeBeside, popoverPlacementStyle, popoverRectOf, usePopoverPlacement 
 import { publicMutationService } from "@/lib/publicMutationService";
 import { settingsErrorMessage } from "@/lib/settingsErrors";
 import type { PageNotificationLevel } from "@/notificationSettingsApi";
+import { notifyLevelShortKey } from "@/components/comments/notifyLevelWords";
 import type { PublicMutationAppConnections, PublicMutationNotionConnection } from "@/publicMutationWire.generated";
 import type { Page, Session } from "@/types";
 import { listWorkspaceApps } from "./settings/WorkspaceAppAccounts";
@@ -290,9 +291,9 @@ export function RowMenuNotifySubmenu({ row, level, onLevel, onClose }: {
   return <RowMenuChoiceSubmenu row={row} label={t("notify.label")} choices={choices} value={level} onChoose={onLevel} onClose={onClose} />;
 }
 
-/** The value "알림 받기" shows, as Notion's (seen 2026-10-08): "댓글" for every comment, "멘션" for replies and @mentions. */
+/** The value "알림 받기" shows, as a row's menu says it (notifyLevelShortKey): its key in this catalog. */
 export function notifyValueKey(level: PageNotificationLevel) {
-  return level === "all_comments" ? "notify.shortAll" : "notify.shortMentions";
+  return notifyLevelShortKey(level).replace(/^rowMenu:/u, "");
 }
 
 /** A share of the page with one account, as connections read them. */

@@ -41,3 +41,8 @@
 .list > button:active {
   background: var(--bg-hover);
 }
+
+/* A colour's choice, as Notion's "▢ 회색" (PhoneSettingChoice): its 24px mark 12 in, its name 10 after it, at 46. */
+.list > button :global([data-colour-mark]) { width: 24px; height: 24px; }
+.list > button:has(> span > :global([data-colour-mark])) { gap: 10px; padding-inline-start: calc(12px + var(--phone-safe-start, 0px)); }
+.list > button > span:has(> :global([data-colour-mark])) { width: 24px; height: 24px; }

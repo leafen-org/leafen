@@ -4,6 +4,7 @@ import { placeAround, placeBeside, popoverPlacementStyle, usePopoverPlacement } 
 import { mouseBringsTips, useTipPress } from "@/lib/tipTiming";
 import { propertyDescription } from "./propertyDescription";
 import styles from "./PropertyDescriptionTip.module.css";
+import { ownWords } from "@/lib/textDirection";
 
 const TIP_GAP = 6;
 
@@ -39,7 +40,8 @@ export function usePropertyDescriptionTip(
   };
   const hide = () => { window.clearTimeout(timer.current); setPointed(false); setAnchor(null); };
   useTipPress(pointed, hide, () => control.current);
-  const handlers = tipped ? { onMouseEnter: show, onMouseLeave: hide } : {};
+  // The tip reads the name whole, so a name cut short gets no title as well (overflowTitles.ts).
+  const handlers = tipped ? { onMouseEnter: show, onMouseLeave: hide, "data-own-tip": "" } : {};
   const tipRef = useRef<HTMLDivElement>(null);
   // Above, or left and level with its middle, where the window has room;
   // else on the other side.
@@ -50,7 +52,7 @@ export function usePropertyDescriptionTip(
   const tip = tipped && anchor && typeof document !== "undefined" ? createPortal(
     <div ref={tipRef} className={styles.tip} data-placement={placement} style={popoverPlacementStyle(place)} role="tooltip"
       data-property-description-tip={description ? "" : undefined} data-property-name-tip={description ? undefined : ""}>
-      <strong>{property.name}</strong>
+      <strong {...ownWords()}>{property.name}</strong>
       {description ? <span>{description}</span> : null}
     </div>,
     document.body,

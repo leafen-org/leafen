@@ -9,7 +9,7 @@ import {
   createInternalConnectionWebhook, updateInternalConnectionWebhook,
   type InternalConnection, type InternalConnectionWebhook, type InternalConnectionWebhooks,
 } from "@/lib/internalConnections";
-import { useOverlayLayer } from "@/lib/overlayLayer";
+import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { usePromiseKeptOnReadAgain } from "@/lib/readAgainPromise";
 import { settingsErrorMessage, writeUncertainMark } from "@/lib/settingsErrors";
 import type { Session } from "@/types";
@@ -96,7 +96,7 @@ export function InternalConnectionWebhookDialog({ session, workspaceId, connecti
   const label = (key: string, values?: Record<string, unknown>) => t(`developerTools.internal.webhooks.${key}`, values);
   return createPortal(
     <div ref={overlayRef} className={own.overlay} style={{ zIndex }} data-connection-webhook-dialog>
-      <button type="button" className={own.backdrop} tabIndex={-1} aria-label={t("common:actions.close")} disabled={busy} onClick={onClose} />
+      <Backdrop className={own.backdrop} disabled={busy} onClick={onClose} />
       <section ref={dialogRef} className={own.dialog} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-busy={busy || undefined}>
         <WebhookIcon size="card" aria-hidden="true" className={own.dialogMark} />
         <h2 id={titleId} className={own.dialogTitle}>{label(webhook ? "editTitle" : "create")}</h2>

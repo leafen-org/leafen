@@ -131,8 +131,12 @@
     "repliesAndMentions": "Odgovori in @omembe",
     "allUpdates": "Vse posodobitve",
     "shortAll": "Komentarji",
+    "shortAllUpdates": "Vse",
     "shortMentions": "Omembe",
     "allUpdatesHint": "Vsi komentarji in spremembe lastnosti",
+    "importantUpdates": "Pomembne posodobitve",
+    "shortImportant": "Pomembno",
+    "importantUpdatesHint": "Vsi komentarji in spremembe stanja, izvajalca ali roka",
     "loadFailed": "Nalaganje ni uspelo"
   },
   "moveConfirm": {

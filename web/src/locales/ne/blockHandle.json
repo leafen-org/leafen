@@ -42,6 +42,11 @@
     },
     "quoteSize": "उद्धरण आकार",
     "quoteLarge": "ठूलो",
+    "clickEffect": "क्लिक प्रभाव",
+    "clickEffects": {
+      "confetti": "कन्फेटी",
+      "none": "कुनै छैन"
+    },
     "turnIntoPage": "पृष्ठमा बदल्नुहोस्",
     "turnIntoInline": "इनलाइन डेटाबेसमा बदल्नुहोस्",
     "turnIntoDatabase": "डेटाबेसमा बदल्नुहोस्",

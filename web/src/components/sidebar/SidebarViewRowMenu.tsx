@@ -16,6 +16,7 @@ import { accessHeldStyle } from "@/lib/pageActionAccessContext";
 import { Separator } from "react-aria-components";
 import { menuKeyHint } from "@/lib/menuKeyHint";
 import type { DimmedRowTip } from "@/lib/dimmedRowTips";
+import { Backdrop } from "@/lib/overlayLayer";
 
 /**
  * A view section's row's "삭제, 복제 등…", as Notion's (seen 2026-10-03):
@@ -101,8 +102,7 @@ export function SidebarViewRowMenu({
   }
   const surface = (
     <>
-      <button type="button" className={styles.backdrop} style={popoverBackdropStyle(place)} tabIndex={-1}
-        aria-label={t("aria.closePageActions")} onClick={onClose} />
+      <Backdrop under="menu" className={styles.backdrop} style={popoverBackdropStyle(place)} onClick={onClose} />
       <div ref={menuRef} className={`${styles.menu} ${styles.contextMenu}`} style={menuStyle}
         data-row-menu-variant="sidebar" data-sidebar-view-row-menu onClick={(event) => event.stopPropagation()}>
         <div className={styles.sectionLabel}>{t("sections.page")}</div>

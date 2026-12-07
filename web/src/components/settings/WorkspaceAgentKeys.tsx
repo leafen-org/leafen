@@ -10,6 +10,7 @@ import table from "./DeveloperSettings.module.css";
 import styles from "./SettingsItemRows.module.css";
 import { styles as settingsStyles } from "./workspaceSettingsOverviewStyles";
 import { ListNotice, TableRowNotice } from "./SettingsRowNotice";
+import { ownWords } from "@/lib/textDirection";
 
 /**
  * "모든 에이전트 연결 키" under the connections' "관리", beside Notion's "모든
@@ -72,7 +73,7 @@ export function WorkspaceAgentKeys({ session, workspace }: { session: Session; w
             {keys.map((key) => (
               <Fragment key={key.id}>
                 <tr data-workspace-agent-key={key.id} data-status={key.status}>
-                  <td className={table.name}>{key.name}</td>
+                  <td className={table.name} {...ownWords()}>{key.name}</td>
                   <td>{key.person.name || t("connectionUnknownPerson")}</td>
                   <td>{date(key.createdAt)}</td>
                   <td>{key.lastUsedAt ? date(key.lastUsedAt) : t("personalAccessTokenNeverUsed")}</td>

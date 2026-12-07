@@ -74,7 +74,7 @@ func connectCommand(pb *pocketbase.PocketBase) *cobra.Command {
 		Use:   "connect",
 		Short: "Connect an agent on this computer to Leafen, once its person says yes in the conversation",
 		Long: "Connects the agent named with --name to Leafen's MCP for the server's first administrator (or the account with --email " +
-			"or --account), in all of that account's workspaces, with everything the account may do. First " + agentConnectFirstRun + ". Only once they say yes, run it again with --approved: it " +
+			"or --account), in all of that account's workspaces, with everything the account may do. First " + agentConnectFirstRun() + ". Only once they say yes, run it again with --approved: it " +
 			"makes the connection. With --approved, Claude Code adds --add-to claude-code: Leafen adds itself to Claude Code's " +
 			"settings, for every folder (--this-folder: the folder it runs in alone), and the key never shows. Where Claude Code " +
 			"isn't, as in Docker, this command (and setup status, in the first run) gives instead one line to run where Claude Code " +
@@ -158,7 +158,7 @@ func planAgentConnection(app core.App, name, email, account string) (agentConnec
 		}
 		plan.OwnerID, plan.NamedAccount = user.Id, true
 	} else if plan.OwnerID = setupOwner(app, readSetupState(app.DataDir())); plan.OwnerID == "" {
-		return plan, errors.New("this server isn't set up yet: run `leafen setup status` for the first run, or name an account with --email")
+		return plan, errors.New("this server isn't set up yet: run `" + leafenCommand("setup status") + "` for the first run, or name an account with --email")
 	}
 	// The list as the person's own start reads it, once the jobs touching
 	// them are done (bootstrap_visibility_readiness.go) — a workspace just
@@ -191,6 +191,9 @@ var (
 	// What an agent connection may do: everything its person may, in all
 	// their workspaces (connection_person_rights.go).
 	agentConnectAskDoes = mcpWords{"내 이름으로, 내가 리펜에서 할 수 있는 모든 일을 내 모든 워크스페이스에서 할 수 있습니다.", "It works as you, and may do everything you can in Leafen, in all your workspaces."}
+	// What one may do for a person who is only a guest where it reaches
+	// (agentConnectGuestOnly): the pages shared with them, as far as they may.
+	agentConnectAskDoesGuest = mcpWords{"게스트인 내 이름으로, 나에게 공유된 페이지에서만 내가 할 수 있는 만큼 읽고 편집할 수 있습니다.", "It works as you, a guest: only on the pages shared with you, reading and editing as far as you may there."}
 	// Its key's end, as the key's life sets it (mcp_token_lifetime.go), and where it is ended sooner.
 	agentConnectAskLasts = mcpWords{"%s까지, 또는 그 전에 리펜의 %s에서 끊을 때까지 이어집니다.", "It stays connected until %s, unless you disconnect it sooner in Leafen’s %s."}
 	// The settings list where a person sees and disconnects their agents.
@@ -219,7 +222,8 @@ func agentConnectAsk(app core.App, plan agentConnectPlan) personAsk {
 }
 
 // agentConnectEffect is what allowing an agent's connection gives, in the
-// person's language: everything they may, in all their workspaces, until its
+// person's language: everything they may, in all their workspaces — for one
+// who is only a guest there, the pages shared with them —, until its
 // key ends — its life from now, within its organizations' days — or they
 // disconnect it on their own screen, named in its words. Every way an agent
 // asks to connect asks with it (2026-11-23: an agent's request from another
@@ -235,7 +239,12 @@ func agentConnectEffect(app core.App, ownerID string, workspaceIDs []string, lif
 		ends = personalAccessTokenLifetimes[mcpTokenDefaultLifetime](now).UnixMilli()
 	}
 	day := mcpKeyEndDate(time.UnixMilli(ends).In(accountLocation(app, ownerID)), language)
-	return agentConnectAskDoes.in(language) + " " + fmt.Sprintf(agentConnectAskLasts.in(language), day, disconnect)
+	does := agentConnectAskDoes
+	// dropped read: words only; unread, the whole reach is said, the wider side
+	if guestOnly, err := agentConnectGuestOnly(app, ownerID, workspaceIDs); err == nil && guestOnly {
+		does = agentConnectAskDoesGuest
+	}
+	return does.in(language) + " " + fmt.Sprintf(agentConnectAskLasts.in(language), day, disconnect)
 }
 
 // writeAgentConnectAsk tells the agent to ask its person the one question,

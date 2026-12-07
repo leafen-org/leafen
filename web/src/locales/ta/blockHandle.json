@@ -42,6 +42,11 @@
     },
     "quoteSize": "மேற்கோள் அளவு",
     "quoteLarge": "பெரியது",
+    "clickEffect": "கிளிக் விளைவு",
+    "clickEffects": {
+      "confetti": "கான்ஃபெட்டி",
+      "none": "எதுவுமில்லை"
+    },
     "turnIntoPage": "பக்கமாக மாற்று",
     "turnIntoInline": "இன்லைன் தரவுத்தளமாக மாற்று",
     "turnIntoDatabase": "தரவுத்தளமாக மாற்று",

@@ -204,7 +204,7 @@ func pageInviteEmailSkip(app core.App, row storedPageInviteEmail) (string, error
 	if shares == 0 {
 		return "share_removed", nil
 	}
-	account, err := pageShareEmailAccount(app, row.RecipientEmail)
+	account, err := pageShareEmailAccount(app, row.WorkspaceID, row.RecipientEmail)
 	if err != nil {
 		return "", err
 	}
@@ -253,7 +253,11 @@ func buildPageInviteEmail(app core.App, settings storedAdministratorSettings, ro
 			target = "/p/" + url.PathEscape(row.PageID)
 		}
 		link = origin + target
+		// With the mark that proves the address it came to (invitation_mail_mark.go).
 		token, err := signupInvitationToken(app, signupInvitationPage, row.ShareID)
+		if err == nil && token != "" {
+			token, err = mailedInvitationCode(app, token)
+		}
 		if err != nil {
 			return nil, err
 		}

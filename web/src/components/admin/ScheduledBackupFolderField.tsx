@@ -13,9 +13,10 @@ import { ownWords } from "@/lib/textDirection";
  * picker, shown by its name with the button that picks it, as there is no
  * path to type there (2026-11-21: the phone showed a Mac path's example and
  * a button that did nothing). Another server's folder is typed as it names
- * it.
+ * it. A saved folder that holds another server's backups says so under it:
+ * they stay as they are, and the number kept counts this server's alone.
  */
-export function ScheduledBackupFolderField({ folder, placeholder, help, disabled, busy, choosable, invalid, onChange }: {
+export function ScheduledBackupFolderField({ folder, placeholder, help, disabled, busy, choosable, invalid, onChange, others }: {
   folder: string;
   placeholder: string;
   help: string;
@@ -26,6 +27,8 @@ export function ScheduledBackupFolderField({ folder, placeholder, help, disabled
   /** The refused field's marks, while the status line refuses it. */
   invalid: Record<string, unknown>;
   onChange: (folder: string) => void;
+  /** How many backups another server made the saved folder holds. */
+  others: number;
 }) {
   const { t } = useTranslation("serverConsole");
   // A cloud folder names its drive until the field takes the focus (cloudFolderShown.ts).
@@ -43,6 +46,11 @@ export function ScheduledBackupFolderField({ folder, placeholder, help, disabled
     if (chosen) onChange(chosen);
   }
 
+  const othersNote = others > 0 ? (
+    <p className={styles.settingNote} role="note" data-scheduled-backup-other-server={others}>
+      {t("schedule.otherServerSnapshots", { count: others })}
+    </p>
+  ) : null;
   const picked = deviceFolderName(folder);
   if (pickedFoldersOnly() || picked !== null) {
     return (
@@ -57,6 +65,7 @@ export function ScheduledBackupFolderField({ folder, placeholder, help, disabled
           ) : <span />}
         </SettingRow>
         <p className={styles.settingNote}>{help}</p>
+        {othersNote}
       </>
     );
   }
@@ -75,6 +84,7 @@ export function ScheduledBackupFolderField({ folder, placeholder, help, disabled
           </button>
         </div>
       ) : null}
+      {othersNote}
     </>
   );
 }

@@ -232,6 +232,10 @@
   height: 26px;
 }
 
+/* A screen's grey 22px "←", as Notion's automation steps (seen 2026-12-06 on the A90's Chrome at 411). */
+.headBack[data-arrow] { color: var(--icon-secondary); }
+.headBack[data-arrow] svg { width: 22px; height: 22px; }
+
 /* A round ✕ 12px in from the right, as Notion's "모든 토론" and "필터" (seen
    2026-10-27): 24px on a faint tint, its 18px ✕ grey; pressed a little past
    its edge. */

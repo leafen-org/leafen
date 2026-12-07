@@ -71,7 +71,18 @@
     },
     "chooseEachTime": "ప్రతిసారీ అడగండి",
     "noColor": "రంగు లేదు",
-    "colorChoicesLabel": "{{name}} ఐకాన్ రంగులు"
+    "colorChoicesLabel": "{{name}} ఐకాన్ రంగులు",
+    "groupsLabel": "ఐకాన్ గ్రూపులు",
+    "groups": {
+      "people": "వ్యక్తులు",
+      "nature": "జంతువులు & ప్రకృతి",
+      "food": "ఆహారం & పానీయాలు",
+      "activity": "కార్యాచరణ",
+      "travel": "ప్రయాణం & ప్రదేశాలు",
+      "objects": "వస్తువులు",
+      "shapes": "బాణాలు & ఆకారాలు",
+      "symbols": "చిహ్నాలు & నియంత్రణలు"
+    }
   },
   "custom": {
     "uploadFailed": "ఆ చిత్రాన్ని అప్లోడ్ చేయలేకపోయాము.",
@@ -107,5 +118,8 @@
   },
   "pageIconCard": {
     "title": "పేజీ ఐకాన్"
+  },
+  "propertyIconCard": {
+    "title": "ఐకాన్"
   }
 }

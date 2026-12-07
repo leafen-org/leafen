@@ -26,6 +26,7 @@ type notionMCPMovePagesParent struct {
 type notionMCPMovePagesInput struct {
 	NewParent         notionMCPMovePagesParent `json:"new_parent" jsonschema:"Destination page, a database's data source, a team's top (teamspace_id), or type workspace for the top of your private pages (database pages can't move to a top); exactly one; database_id parents are not supported by this Leafen vertical"`
 	PageOrDatabaseIDs []string                 `json:"page_or_database_ids" jsonschema:"One to 100 page or database IDs (a database's own ID or collection://…) moved atomically in the requested order; a database moves as its own page does"`
+	Confirmation      string                   `json:"confirmation,omitempty" jsonschema:"For a move that opens pages to more people (under a page on the web, or one shared outside the workspace) and waits for your person: the approvalId it gave, once they said yes in the conversation (with :hour after it where they said yes for an hour), the rest of the input the same"`
 }
 
 // leafenMCPMovePagesInput is the Leafen-native endpoint's move: a database's
@@ -38,6 +39,7 @@ type leafenMCPMovePagesInput struct {
 	PageOrDatabaseIDs []string                 `json:"page_or_database_ids" jsonschema:"One to 100 page or database IDs (a database's own ID or collection://…) moved atomically in the requested order; a database moves as its own page does"`
 	LeaveDatabase     bool                     `json:"leave_database,omitzero" jsonschema:"true to move a database's item under a page, out of its database as a page of its own; without it such a move is refused and nothing moves"`
 	DropValues        bool                     `json:"drop_values,omitzero" jsonschema:"true to move a database's item into another database even where that database has nowhere to hold some of its values, those left behind; without it such a move is refused, naming their properties, and nothing moves"`
+	Confirmation      string                   `json:"confirmation,omitempty" jsonschema:"For a move that opens pages to more people (under a page on the web, or one shared outside the workspace) and waits for your person: the approvalId it gave, once they said yes in the conversation (with :hour after it where they said yes for an hour), the rest of the input the same"`
 }
 
 type notionMCPMovedPageParent struct {
@@ -66,7 +68,8 @@ func registerMCPPageMoveTool(server *mcp.Server, app core.App, surface mcpToolSu
 		Description: "Move one to 100 authorized pages under one authorized destination page, atomically, into one database — a database's items too, as rows into another database — " +
 			"or to the top of a team (teamspace_id from notion-get-teams) or of your private pages, which leaves them shared with no one, within their workspace: to another, Leafen's API " +
 			"moves a page (POST /pages/{id}/workspace-move, leafen_call) or copies one (POST /pages/{id}/duplicate with destinationWorkspaceId). " +
-			"A database moves as a page does, named by its own ID or a data source's. A database page moved under a page leaves its database as a sub-page, its property values kept should it go back; each such move is its own change.",
+			"A database moves as a page does, named by its own ID or a data source's. A database page moved under a page leaves its database as a sub-page, its property values kept should it go back; each such move is its own change. " +
+			"A move that opens pages to more people — under a page on the web, or one shared with people outside the workspace — asks your person first, as sharing does, unless this connection hands it all over.",
 		Annotations: &mcp.ToolAnnotations{IdempotentHint: true},
 	}
 	// The Notion-compatible address lists Notion's tools alone: there the way
@@ -78,8 +81,8 @@ func registerMCPPageMoveTool(server *mcp.Server, app core.App, surface mcpToolSu
 	if surface == mcpToolSurfaceNative {
 		tool.Description = strings.Replace(tool.Description, "A database page moved under a page leaves", "A database page moves under a page only with leave_database true: it leaves", 1)
 		mcp.AddTool(server, tool, func(ctx context.Context, request *mcp.CallToolRequest, input leafenMCPMovePagesInput) (*mcp.CallToolResult, notionMCPMoveAnswer, error) {
-			result, output, err := moveMCPPages(ctx, request, app, notionMCPMovePagesInput{NewParent: input.NewParent, PageOrDatabaseIDs: input.PageOrDatabaseIDs},
-				input.LeaveDatabase, input.DropValues)
+			result, output, err := moveMCPPages(ctx, request, app, notionMCPMovePagesInput{NewParent: input.NewParent, PageOrDatabaseIDs: input.PageOrDatabaseIDs,
+				Confirmation: input.Confirmation}, input.LeaveDatabase, input.DropValues)
 			return mcpMoveAnswered(result, output, mcpNamedRefusal(ctx, app, err, mcpMovedPagesNamed(input.PageOrDatabaseIDs, input.NewParent)...))
 		})
 		return
@@ -113,6 +116,17 @@ func moveMCPPages(
 		input.NewParent.PageID = mcpLocalID(app, input.NewParent.PageID)
 	}
 	written := append([]string(nil), input.PageOrDatabaseIDs...) // as the agent wrote them, for a refusal
+	// What the move opens pages to is asked of the person once it is read
+	// (agent_page_opening_ask.go), the call's input as sent, its yes aside.
+	asked := input
+	asked.Confirmation = ""
+	askOpening := func(ctx context.Context, workspaceID, parentID string, pageIDs []string) (context.Context, error) {
+		opening, err := pagesMoveOpening(app, workspaceID, parentID, pageIDs...)
+		if err != nil {
+			return ctx, failedBecause(errMCPToolFailed, err)
+		}
+		return askToolBeforeOpening(ctx, app, authority, "notion-move-pages", asked, input.Confirmation, pageMoveAskWhat(app, parentID, pageIDs), opening)
+	}
 	pageOrDatabaseIDs := make([]string, len(input.PageOrDatabaseIDs))
 	for index, id := range input.PageOrDatabaseIDs {
 		pageOrDatabaseIDs[index] = id
@@ -138,7 +152,7 @@ func moveMCPPages(
 		if parentID != "" || toTop {
 			return nil, notionMCPMovePagesOutput{}, mcpInvalid("new_parent names one place: a data_source_id, or a page_id, or a teamspace_id, or the workspace")
 		}
-		return moveMCPPagesIntoDataSource(ctx, request, app, authority, source, input.PageOrDatabaseIDs, written, dropValues)
+		return moveMCPPagesIntoDataSource(ctx, request, app, authority, source, input.PageOrDatabaseIDs, written, dropValues, askOpening)
 	}
 	pageIDs, valid := normalizeMCPMovePageIDs(input.PageOrDatabaseIDs, parentID)
 	if toPrivate && team != "" || toTop == (parentID != "") || len(parentID) > maxWorkspacePermissionIdentifierLength ||
@@ -180,6 +194,11 @@ func moveMCPPages(
 	}
 	batchHash := mcpPageMoveBatchHash(place, pageIDs)
 	moved := map[int]notionMCPMovedPage{}
+	if !toTop {
+		if ctx, err = askOpening(ctx, workspace.WorkspaceID, parentID, pageIDs); err != nil {
+			return nil, notionMCPMovePagesOutput{}, err
+		}
+	}
 	if toTop {
 		// A database page leaves its database only for a page; all go to the first's workspace, or the team's.
 		for index, pageID := range pageIDs {

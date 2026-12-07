@@ -60,3 +60,40 @@
 .ringFill {
   stroke: var(--number-display-color);
 }
+
+/* A number property's own card in a page layout, in its large style (the
+   card's default), as Notion's (seen 2026-12-06 at 1054 dpr 2 and on the
+   A90's Chrome at 411, on the page and in the layout builder alike): the
+   number 28px/35 medium in a 47px value, 6px over and under it; a bar on a
+   14px line of its own 6 under it, 250 wide and 8 high, 1 down; a ring 35
+   across, 8 after it; being written, its field keeps that size (1054 wide).
+   Empty, it reads "비어 있음" at a value's own size. */
+:global([data-number-card="large"]) :is(:global([data-number-text]), .value),
+:global([data-number-card="large"] input[data-number]) {
+  font-size: 28px;
+  font-weight: 500;
+  line-height: 35px;
+}
+
+:global([data-number-card="large"]) .display[data-number-display="bar"] {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+:global([data-number-card="large"]) .bar {
+  flex: none;
+  width: 250px;
+  max-width: 100%;
+  height: 8px;
+  margin-block: 1px 5px;
+}
+
+:global([data-number-card="large"]) .ring {
+  width: 35px;
+  height: 35px;
+}
+
+:global([data-number-card="large"] [data-row-property-value]) { min-height: 47px; }
+:global([data-number-card="large"] :has(> :is([data-number-text], [data-number-display]))),
+:global([data-number-card="large"] [data-row-property-typed-value] > [class]:has(> :is([data-number-text], [data-number-display]))) { padding-block: 6px; }

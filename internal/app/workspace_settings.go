@@ -60,7 +60,7 @@ func normalizeWorkspaceSettingsInput(input *workspaceSettingsInput, request *htt
 	case input.BaseRevision < 0:
 		return workspaceSettingsRefused("baseRevision is the workspace's settingsRevision as GET /bootstrap reads it (workspaces[], left out while it is 0), 0 or more")
 	case input.Patch.Name == nil && input.Patch.Icon == nil && input.Patch.Domain == nil && input.Patch.LandingPageID == nil:
-		return workspaceSettingsRefused("patch is empty: name at least one of name, icon, domain and landingPageId")
+		return workspaceSettingsRefused(`patch is empty: what changes goes in patch, {"patch": {"name": "…"}}, one or more of name, icon, domain and landingPageId`)
 	}
 	if input.Patch.Name != nil {
 		name := strings.TrimSpace(*input.Patch.Name)

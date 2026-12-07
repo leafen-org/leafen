@@ -14,44 +14,44 @@
       "description": "پیوند به یک صفحه موجود"
     },
     "heading_1": {
-      "label": "عنوان ۱",
+      "label": "عنوان 1",
       "description": "عنوان بزرگ بخش",
-      "placeholder": "عنوان ۱"
+      "placeholder": "عنوان 1"
     },
     "toggle_heading_1": {
-      "label": "عنوان بازشو ۱",
+      "label": "عنوان بازشو 1",
       "description": "پنهان کردن محتوا درون یک عنوان بزرگ",
-      "placeholder": "عنوان ۱"
+      "placeholder": "عنوان 1"
     },
     "heading_2": {
-      "label": "عنوان ۲",
+      "label": "عنوان 2",
       "description": "عنوان متوسط بخش",
-      "placeholder": "عنوان ۲"
+      "placeholder": "عنوان 2"
     },
     "toggle_heading_2": {
-      "label": "عنوان بازشو ۲",
+      "label": "عنوان بازشو 2",
       "description": "پنهان کردن محتوا درون یک عنوان متوسط",
-      "placeholder": "عنوان ۲"
+      "placeholder": "عنوان 2"
     },
     "heading_3": {
-      "label": "عنوان ۳",
+      "label": "عنوان 3",
       "description": "عنوان کوچک بخش",
-      "placeholder": "عنوان ۳"
+      "placeholder": "عنوان 3"
     },
     "toggle_heading_3": {
-      "label": "عنوان بازشو ۳",
+      "label": "عنوان بازشو 3",
       "description": "پنهان کردن محتوا درون یک عنوان کوچک",
-      "placeholder": "عنوان ۳"
+      "placeholder": "عنوان 3"
     },
     "heading_4": {
-      "label": "عنوان ۴",
+      "label": "عنوان 4",
       "description": "عنوان کوچک‌تر بخش",
-      "placeholder": "عنوان ۴"
+      "placeholder": "عنوان 4"
     },
     "toggle_heading_4": {
-      "label": "عنوان بازشو ۴",
+      "label": "عنوان بازشو 4",
       "description": "پنهان کردن محتوا درون یک عنوان کوچک‌تر",
-      "placeholder": "عنوان ۴"
+      "placeholder": "عنوان 4"
     },
     "to_do": {
       "label": "لیست کارها",
@@ -140,20 +140,20 @@
       "description": "افزودن محتوای جدولی ساده به صفحه شما"
     },
     "column_list_2": {
-      "label": "۲ ستون",
-      "description": "ایجاد ۲ ستون از بلوک‌ها"
+      "label": "2 ستون",
+      "description": "ایجاد 2 ستون از بلوک‌ها"
     },
     "column_list_3": {
-      "label": "۳ ستون",
-      "description": "ایجاد ۳ ستون از بلوک‌ها"
+      "label": "3 ستون",
+      "description": "ایجاد 3 ستون از بلوک‌ها"
     },
     "column_list_4": {
-      "label": "۴ ستون",
-      "description": "ایجاد ۴ ستون از بلوک‌ها"
+      "label": "4 ستون",
+      "description": "ایجاد 4 ستون از بلوک‌ها"
     },
     "column_list_5": {
-      "label": "۵ ستون",
-      "description": "ایجاد ۵ ستون از بلوک‌ها"
+      "label": "5 ستون",
+      "description": "ایجاد 5 ستون از بلوک‌ها"
     },
     "code_mermaid": {
       "label": "کد - Mermaid",

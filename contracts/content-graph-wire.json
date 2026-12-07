@@ -18,6 +18,11 @@
       "value": 100
     },
     {
+      "goName": "maxGraphReadWindowItems",
+      "tsName": "readWindowItems",
+      "value": 1000
+    },
+    {
       "goName": "maxGraphSnapshotRestarts",
       "tsName": "snapshotRestarts",
       "value": 2
@@ -1521,6 +1526,20 @@
           "jsonName": "viewIds",
           "goType": "[]string",
           "tsType": "string[]"
+        },
+        {
+          "goName": "EditableAlone",
+          "jsonName": "editableAlone",
+          "goType": "bool",
+          "tsType": "boolean",
+          "optional": true
+        },
+        {
+          "goName": "EditableContentOnly",
+          "jsonName": "editableContentOnly",
+          "goType": "bool",
+          "tsType": "boolean",
+          "optional": true
         }
       ]
     },

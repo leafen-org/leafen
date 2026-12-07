@@ -32,6 +32,7 @@ import barStyles from "./DatabaseQuickFilterBar.module.css";
 import editorStyles from "./DatabaseQuickFilterEditor.module.css";
 import { usePageNames } from "@/lib/pageNames";
 import { focusOpenedField } from "@/components/editor/openedFieldCaret";
+import { ownWords } from "@/lib/textDirection";
 
 // The pill's window rules stay with the bar; its editor's own parts have their own sheet.
 const styles = mergeStyleModules(barStyles, editorStyles);
@@ -116,7 +117,7 @@ export function QuickFilterEditor({ filter, property: sourceProperty, properties
             buttonClassName={styles.editorOperatorButton} caret={HEAD_CARET} value={filter.datePart === "end" ? "end" : "start"} showCheck={false}
             options={(["start", "end"] as const).map((part) => ({ value: part, label: dateFilterLabels().parts[part] }))}
             onChange={(part) => onChange({ datePart: part === "end" ? "end" : undefined })} />
-        ) : <span className={styles.editorName}>{property.name}</span>}
+        ) : <span className={styles.editorName} {...ownWords()}>{property.name}</span>}
         {/* Its conditions as Notion's (seen 2026-11-05): a list 190 wide (2026-11-15), 4px in, 28px rows a pixel apart in 14px, unticked;
             a status's too, "값과 동일한 데이터 ⌄" (2026-11-08). */}
         <NotionSelect ariaLabel={labels.filterCondition} className={`${styles.editorOperator} ${styles.editorCondition}`}

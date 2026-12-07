@@ -200,10 +200,23 @@
 :global([data-phone="true"]) .pageStarter {
   display: none;
 }
+/* One line, as Notion's: the pills it has no room for go into "⋯"
+   (pageStarterFold.ts), drawn out of the flow, unseen, so their width still
+   reads. */
 .pageStarterPrimary {
   display: flex;
-  flex-wrap: wrap;
   gap: 8px;
+  min-width: 0;
+}
+/* A pill keeps its width: the first stays whole past a column too narrow
+   for it, as Notion's. */
+.pageStarterPrimary > * {
+  flex: none;
+}
+.pageStarterPrimary > [data-page-starter-folded] {
+  position: absolute;
+  visibility: hidden;
+  pointer-events: none;
 }
 .pageStarterMore {
   display: flex;
@@ -420,7 +433,9 @@ div.pageStarterMenu {
    them from before (⌘A's first press, a drag) is hidden, as Notion's. Its
    text's own boxes take the highlight their words read: a held block's
    state over "*" restyled all of it each time it was held or let go
-   (2026-11-12: about 60 ms for a table of 30 rows by 40 properties). */
-:global(.ProseMirror) [data-block-id][data-selected="true"] .editable {
+   (2026-11-12: about 60 ms for a table of 30 rows by 40 properties). A block
+   held over such a highlight says so (BlockFrame's data-hides-text): read
+   from the hold itself, every line of a held toggle was restyled. */
+:global(.ProseMirror) [data-block-id][data-hides-text] .editable {
   --text-selection: transparent;
 }

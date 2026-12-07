@@ -128,7 +128,7 @@
 }
 
 .area > [data-layout-module="heading"] > div:last-child > div:first-of-type {
-  margin: 0 0 1px;
+  margin: 0;
 }
 
 .area > [data-layout-module="heading"] > div:last-child > div:first-of-type svg {
@@ -144,7 +144,8 @@
 /* A property's line: a 120px name cell 12px in, its value 8px on, 34px
    lines 4px apart. */
 .area [data-layout-module="properties"] > div:last-child,
-.area [data-layout-module="property"] > div:last-child {
+.area [data-layout-module="property"] > div:last-child,
+.area [data-layout-module="comments"] > div:last-child {
   padding: 12px;
 }
 
@@ -188,27 +189,10 @@
   color: var(--icon-tertiary);
 }
 
-/* "댓글" 13px grey 20px in, then where a comment is added. */
-.area > [data-layout-module="comments"] > div:last-child {
-  padding: 15px 20px 27px;
-}
-
-.area > [data-layout-module="comments"] > div:last-child > div:first-child {
-  color: var(--text-secondary);
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 18px;
-}
-
-.area > [data-layout-module="comments"] > div:last-child > div:last-child {
-  margin-top: 11px;
-  line-height: 24px;
-}
-
-/* "비어 있음" 16px, 20px under the head, the card 136px tall. */
+/* 12px in as a desktop's: "비어 있음" or the page's body (both 80 high), the card 136px tall. */
 .area > [data-layout-module="content"] > div:last-child {
   min-height: 104px;
-  padding: 20px 12px;
+  padding: 12px;
   font-size: 16px;
 }
 
@@ -295,17 +279,6 @@
   display: block;
   width: calc(100% - 16px);
   margin: 0 8px 8px;
-}
-
-.area [data-layout-add-module] {
-  width: 32px;
-  height: 32px;
-  background: color-mix(in srgb, var(--accent-blue) 7%, transparent);
-}
-
-.area [data-layout-add-module] svg {
-  width: 20px;
-  height: 20px;
 }
 
 /* The panel's "+ 패널에 추가", a 36px pill 30px under the bar. */
@@ -681,10 +654,8 @@ div.side {
   padding: 18px 0 50px;
 }
 
-.wide [data-touch] > [data-layout-panel] {
-  padding: 18px 18px 50px;
-  border-inline-start-color: var(--border-secondary);
-}
+.wide [data-touch] > [data-layout-panel] { border-inline-start-color: var(--border-secondary); }
+.wide [data-touch] > [data-layout-panel] > div { inline-size: auto; padding: 18px 18px 50px; }
 
 /* The title's card names the page 28px bold, as a phone's does (Notion's
    iPad, seen 2026-11-14: 28/33.6 at 834 and 1210; a desktop's is larger). */

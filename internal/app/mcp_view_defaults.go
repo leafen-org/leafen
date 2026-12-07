@@ -11,7 +11,8 @@ import (
 // first, a list shows its first person, date, select or status beside the
 // title and a gallery previews its pages' first block. A table beside other views
 // shows what the source's first table shows. A chart says what it charts, or
-// is refused as Notion's is (mcpNewChartRefusal).
+// is refused as Notion's is (mcpNewChartRefusal). A form asks its title alone,
+// as one the API makes (markFormStartTitleAlone).
 
 var mcpTitleAloneLayouts = []string{
 	graphViewTypeBoard, graphViewTypeGallery, graphViewTypeList,
@@ -87,6 +88,8 @@ func mcpNewViewConfig(
 				break
 			}
 		}
+	case graphViewTypeForm:
+		markFormStartTitleAlone(viewType, config)
 	}
 	return config
 }

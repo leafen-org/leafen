@@ -1,5 +1,5 @@
 import { api } from "@/api";
-import type { AuthMFAChallenge, AuthProviderList, Session } from "@/authWire.generated";
+import type { AuthMFAChallenge, AuthProviderChoice, AuthProviderList, Session } from "@/authWire.generated";
 
 export interface AuthProviderOption {
   provider: string;
@@ -9,7 +9,7 @@ export interface AuthProviderOption {
 interface AuthProviderTransport {
   list(): Promise<AuthProviderList>;
   startURL(provider: string): string;
-  exchange(code: string, verifier?: string): Promise<Session | AuthMFAChallenge>;
+  exchange(code: string, verifier?: string): Promise<Session | AuthMFAChallenge | AuthProviderChoice>;
 }
 
 const providerID = /^[a-z][a-z0-9_-]{0,31}$/;
@@ -32,7 +32,7 @@ export function createAuthProviderService(transport: AuthProviderTransport) {
     startURL(provider: string): string {
       return transport.startURL(provider);
     },
-    exchange(code: string, verifier?: string): Promise<Session | AuthMFAChallenge> {
+    exchange(code: string, verifier?: string): Promise<Session | AuthMFAChallenge | AuthProviderChoice> {
       return transport.exchange(code, verifier);
     },
   };
@@ -41,5 +41,5 @@ export function createAuthProviderService(transport: AuthProviderTransport) {
 export const authProviderService = createAuthProviderService({
   list: () => api.authProviders(),
   startURL: (provider) => api.authProviderStartURL(provider),
-  exchange: (code, verifier) => api.exchangeAuthProvider(code, verifier),
+  exchange: (code, verifier) => api.exchangeAuthProvider(code, verifier) as Promise<Session | AuthMFAChallenge | AuthProviderChoice>,
 });

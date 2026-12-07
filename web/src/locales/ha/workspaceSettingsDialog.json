@@ -1084,6 +1084,9 @@
   "emailMissing": "Wannan adireshin ba ya cikin wannan asusun kuma.",
   "emailChanged": "An canza adiresoshin imel ɗinku a wani wuri. Duba jerin yadda yake yanzu, sannan ku sake gwadawa.",
   "emailAdded": "An ƙara adireshin imel!",
+  "emailUnverified": "Ba a tabbatar ba",
+  "emailProveDescription": "Shigar da lambar da muka aika zuwa nan don tabbatar da cewa naka ne.",
+  "emailVerified": "An tabbatar da adireshin imel.",
   "emailSendFailed": "Ba a iya aika lambar ba. Duba cewa an saita sabar don aika imel.",
   "emailUpdateFailed": "Ba a iya sabunta adiresoshin imel ɗinku ba. Sake loda shafin sannan ku sake gwadawa.",
   "emailSecondaryPolicy": "Imel na biyu da aka yarda",
@@ -2026,6 +2029,7 @@
       "placeHidden": "{{address}} (bayan cibiyar sadarwar Docker; an ɓoye ainihin adireshin)",
       "placeUnknown": "adireshin da ba a sani ba",
       "effect": "Yana aiki a matsayinku, kuma yana iya yin duk abin da za ku iya a Leafen, a duk wuraren aikinku. Yana ci gaba da haɗi har zuwa {{date}}, sai dai idan kun cire haɗinsa da wuri a “{{screen}}” na Leafen.",
+      "effectGuest": "Yana aiki a matsayinka na baƙo: kawai a shafukan da aka raba maka, yana karantawa da gyara gwargwadon abin da za ka iya a can. Yana ci gaba da haɗi har zuwa {{date}}, sai dai idan ka cire haɗinsa da wuri a cikin “{{screen}}” na Leafen.",
       "own": "Ka ba da izini kawai idan ka fara wannan haɗin da kanka a wata kwamfutarka."
     },
     "connectorHint": "Ƙara haɗi da wannan adireshin a Claude (Keɓance → Haɗi → Ƙara → Ƙara haɗi na musamman) ko ChatGPT (Plugins → + → Ƙara uwar garken MCP na musamman), sannan ka shiga Leafen idan ya tambaye ka.",
@@ -2995,5 +2999,8 @@
   "auditSettingOthers_other": "{{count}} sauran saituna",
   "emailRemove": "Cire",
   "emailRemoved": "An cire adireshin imel",
-  "auditOutwardConnectionsUpdate": "An kunna ko kashe haɗin waje"
+  "auditOutwardConnectionsUpdate": "An kunna ko kashe haɗin waje",
+  "auditCommercialLicenseUpdate": "An canza fayil ɗin lasisin kasuwanci",
+  "auditCommercialLicenseRevokedUpdate": "An canza yanayin sokewar lasisin kasuwanci",
+  "auditDetailRevoked": "An soke: {{value}}"
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState, type RefObject } from "react";
 
 type MainContentRect = { left: number; top: number; width: number; height: number };
 
@@ -7,9 +7,14 @@ type MainContentRect = { left: number; top: number; width: number; height: numbe
 // where that area ends: above the developer bar, and above a tablet's home
 // bar as every page there does (AppShell's --app-foot-inset). The area is
 // marked covered meanwhile (data-row-page-over), so what it holds isn't
-// printed under the row's page (app/print.css).
-export function useMainContentRect(active: boolean) {
+// printed under the row's page (app/print.css). The page covering it is the
+// main landmark's own (aria-owns), as a page's body is: drawn over the area
+// from the document's end, a screen reader's "main" held only the route's
+// name, and a row page's properties and body stood outside it — Notion's
+// row page opened whole is in its main, its peeks beside it.
+export function useMainContentRect(active: boolean, cover?: RefObject<HTMLElement | null>) {
   const [rect, setRect] = useState<MainContentRect | null>(null);
+  const coverId = `row-page-over-${useId().replace(/[^\w-]/g, "")}`;
   useEffect(() => {
     if (!active || typeof document === "undefined") {
       setRect(null);
@@ -24,14 +29,29 @@ export function useMainContentRect(active: boolean) {
     };
     measure();
     main?.setAttribute("data-row-page-over", "true");
+    const owned = cover?.current;
+    if (main && owned) {
+      if (!owned.id) owned.id = coverId;
+      setOwned(main, owned.id, true);
+    }
     const observer = typeof ResizeObserver === "undefined" || !main ? null : new ResizeObserver(measure);
     if (main) observer?.observe(main);
     window.addEventListener("resize", measure);
     return () => {
       main?.removeAttribute("data-row-page-over");
+      if (main && owned) setOwned(main, owned.id, false);
       observer?.disconnect();
       window.removeEventListener("resize", measure);
     };
-  }, [active]);
+  }, [active, cover, coverId]);
   return rect;
+}
+
+/** Adds or takes away one element the main area owns, leaving any other. */
+function setOwned(main: HTMLElement, id: string, owns: boolean) {
+  const ids = new Set((main.getAttribute("aria-owns") ?? "").split(/\s+/).filter(Boolean));
+  if (owns) ids.add(id);
+  else ids.delete(id);
+  if (ids.size) main.setAttribute("aria-owns", [...ids].join(" "));
+  else main.removeAttribute("aria-owns");
 }

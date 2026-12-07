@@ -5,6 +5,9 @@ import { layerOpenOver } from "@/lib/overlayLayer";
 const APP_BAND_ATTRIBUTE = "data-app-band";
 // How long after a press in the band its answer may still change the band.
 const BAND_PRESS_MS = 3000;
+// How long the page stays still — nothing pressed, moved, scrolled or typed —
+// before a band no longer wanted goes.
+const BAND_GOES_STILL_MS = 1500;
 
 /**
  * A band that only advises (a backup off or failing, a security release, an
@@ -16,8 +19,12 @@ const BAND_PRESS_MS = 3000;
  * reload a person only read, with no press to hold it back). It follows at
  * once when the press was in the band itself (its close, its button), and
  * while a window is open over the page (a save in settings takes it away), as
- * nothing on the page is being pressed or read then. A band saying changes
- * aren't kept is not one of these: it comes at once.
+ * nothing on the page is being pressed or read then. A band no longer wanted
+ * — what it said is over, as a replica going again — goes once the page has
+ * been still for a moment rather than waiting for the next page: one saying
+ * replication had stopped stayed up long after it went on again, asking for
+ * what there was no need to do (2026-12-06). A band saying changes aren't
+ * kept is not one of these: it comes at once.
  */
 export function useSteadyBand(notice: ReactNode, pathname: string): ReactNode {
   const wanted = Boolean(notice);
@@ -30,30 +37,51 @@ export function useSteadyBand(notice: ReactNode, pathname: string): ReactNode {
   // When the person last pressed in the band: what that press does (its close
   // taking the band away) follows at once, and only that.
   const pressedBandAt = useRef(0);
+  // When the page was last pressed, pointed at, scrolled or typed in.
+  const activeAt = useRef(0);
 
   useEffect(() => {
+    // A press in the band is one with the band above it: looking for the band
+    // through the page at each key read a long page whole (2026-12-06: about
+    // 22 ms a letter in a page of 30,000 lines at CPU ×2).
     const press = (event: Event) => {
-      const band = document.querySelector(`[${APP_BAND_ATTRIBUTE}]`);
-      pressedBandAt.current = event.target instanceof Node && band?.contains(event.target) ? Date.now() : 0;
+      const target = event.target instanceof Element ? event.target : event.target instanceof Node ? event.target.parentElement : null;
+      pressedBandAt.current = target?.closest(`[${APP_BAND_ATTRIBUTE}]`) ? Date.now() : 0;
     };
+    const active = () => { activeAt.current = Date.now(); };
     const hidden = () => { if (document.visibilityState === "hidden") setShown(wantedRef.current); };
     const kinds = ["pointerdown", "keydown"] as const;
+    const moves = ["pointerdown", "pointermove", "keydown", "wheel", "scroll"] as const;
     for (const kind of kinds) window.addEventListener(kind, press, { capture: true, passive: true });
+    for (const kind of moves) window.addEventListener(kind, active, { capture: true, passive: true });
     document.addEventListener("visibilitychange", hidden);
     return () => {
       for (const kind of kinds) window.removeEventListener(kind, press, { capture: true });
+      for (const kind of moves) window.removeEventListener(kind, active, { capture: true });
       document.removeEventListener("visibilitychange", hidden);
     };
   }, []);
 
   useEffect(() => {
-    if (wanted === shown) return;
+    if (wanted === shown) return undefined;
     const page = document.getElementById("app-main-content");
     const fromBand = Date.now() - pressedBandAt.current < BAND_PRESS_MS;
     if (fromBand || document.visibilityState === "hidden" || Boolean(page && layerOpenOver(page))) {
       pressedBandAt.current = 0;
       setShown(wanted);
+      return undefined;
     }
+    if (wanted) return undefined;
+    // Going: once nothing on the page has been pressed or moved for a moment,
+    // so no press lands where the page moved up.
+    let timer = 0;
+    const look = () => {
+      const still = Date.now() - activeAt.current;
+      if (still >= BAND_GOES_STILL_MS) setShown(false);
+      else timer = window.setTimeout(look, BAND_GOES_STILL_MS - still);
+    };
+    look();
+    return () => window.clearTimeout(timer);
   }, [wanted, shown]);
 
   // A new page is drawn anew, band and all, before it is painted: the band

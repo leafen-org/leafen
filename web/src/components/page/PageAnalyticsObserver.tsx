@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { newId } from "@/lib/ids";
 import { usePageAnalyticsRuntime } from "@/lib/pageAnalyticsRuntime";
+import { pageReadAlone } from "@/lib/pageReadAlone";
 
 export type PageAnalyticsObservation =
   | {
@@ -31,7 +32,8 @@ export function PageAnalyticsObserver({ input }: { input: PageAnalyticsObservati
   if (visit.current.scope !== scope) visit.current = { scope, id: newId() };
 
   useEffect(() => {
-    if (!runtime || (input.kind === "member" && input.inTrash)) return;
+    // Nor a page read for its databases alone, whose views aren't its reader's to count (pageReadAlone.ts).
+    if (!runtime || (input.kind === "member" && (input.inTrash || !input.rowId && pageReadAlone(input.pageId)))) return;
     if (input.kind === "member") {
       runtime.observeMember({
         workspaceId: input.workspaceId,

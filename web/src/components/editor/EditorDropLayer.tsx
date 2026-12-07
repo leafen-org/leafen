@@ -23,7 +23,7 @@ import { copiesOnServer } from "./nativeEditorGraphAdapter";
 import { copyBlocksTo, placeServerCopies, type EditorCopyHistory } from "./editorBlockDuplicate";
 import { focusEditable, keepTapCaret } from "./focus";
 import { caretBesideLine } from "./caretBesideLine";
-import { caretBesideMarginFrame, pressedTableRoom, pressTableRoom, shownEditorLines, type TableRoomPress } from "./blockFramePress";
+import { caretBesideMarginFrame, pressedFrameRoom, pressFrameRoom, shownEditorLines, type FrameRoomPress } from "./blockFramePress";
 import { caretToNewLine, pressedColumnRoom, pressColumnRoom, type ColumnRoomPress } from "./columnRoomPress";
 import { pageBodyFrame } from "./pageBodyFrame";
 import { pageFirstLine } from "./pageFirstLine";
@@ -361,7 +361,7 @@ export function EditorDropLayer({
   // between them ends the selection, one below them goes to the page's end
   // and one above them, under or beside the page's head, to the body's first
   // line.
-  function startMarquee(target: HTMLElement, start: Point, pointerId: number, place: "above" | "beside" | "below" | TableRoomPress | ColumnRoomPress = "beside") {
+  function startMarquee(target: HTMLElement, start: Point, pointerId: number, place: "above" | "beside" | "below" | FrameRoomPress | ColumnRoomPress = "beside") {
     marqueeCleanup.current?.();
     const onBlock = Boolean(target.closest("[data-block-id]"));
     let moved = false;
@@ -399,7 +399,7 @@ export function EditorDropLayer({
       if (!onBlock || typeof place === "object" || adapter.readOnly) setSelection(new Set());
       // A finger's caret put down here keeps its place through the browser's own tap (keepTapCaret); a table's and a column's room have their own.
       const placed = !adapter.readOnly && (typeof place === "object" ? "column" in place ? pressColumnRoom(adapter, place, up.pointerType === "touch")
-        : pressTableRoom(place, shownLines(), adapter.pageId, start.x)
+        : pressFrameRoom(place, shownLines(), adapter.pageId, start.x)
         : place === "below" ? focusPageEnd(up.pointerType === "touch") : place === "above" ? focusFirstLine(start)
         : !onBlock && (focusLineBeside(start) || (up.pointerType !== "touch" && caretBesideMarginFrame(rootRef.current, start, adapter.pageId))));
       if (placed && up.pointerType !== "mouse") keepTapCaret();
@@ -430,9 +430,9 @@ export function EditorDropLayer({
       if (selection.size) setSelection(new Set());
       roomPressTakesNoFocus(target, adapter.fixedBody ? null : caretKeptBy(target), !adapter.fixedBody && !target.closest("[data-view-type]"));
     } else if (!target.closest(OWN_POINTER)) {
-      // A mouse's press in a simple table's room off its grid is the page's, not the table's, and a press in a column's room under its blocks
-      // the column's end's: its mousedown reaches neither the engine nor the block (blockFramePress, columnRoomPress).
-      const room = adapter.readOnly || adapter.fixedBody ? null : (event.pointerType !== "touch" ? pressedTableRoom(target, event.clientY) : null)
+      // A mouse's press in a simple table's room off its grid or off a framed block's box is the page's, not the block's, and a press in a column's
+      // room under its blocks the column's end's: its mousedown reaches neither the engine nor the block (blockFramePress, columnRoomPress).
+      const room = adapter.readOnly || adapter.fixedBody ? null : (event.pointerType !== "touch" ? pressedFrameRoom(target, { x: event.clientX, y: event.clientY }) : null)
         ?? pressedColumnRoom(target, { x: event.clientX, y: event.clientY });
       if (room) event.preventDefault();
       startMarquee(target, { x: event.clientX, y: event.clientY }, event.pointerId, room ?? "beside");

@@ -42,6 +42,11 @@
     },
     "quoteSize": "Μέγεθος παράθεσης",
     "quoteLarge": "Μεγάλο",
+    "clickEffect": "Εφέ κλικ",
+    "clickEffects": {
+      "confetti": "Κομφετί",
+      "none": "Κανένα"
+    },
     "turnIntoPage": "Μετατροπή σε σελίδα",
     "turnIntoInline": "Μετατροπή σε ενσωματωμένη βάση δεδομένων",
     "turnIntoDatabase": "Μετατροπή σε βάση δεδομένων",

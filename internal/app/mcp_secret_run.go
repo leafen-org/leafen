@@ -31,7 +31,7 @@ func runMCPSecret(ctx context.Context, out io.Writer, entry mcpCallEntry, call m
 	body := map[string]any{}
 	if err := json.Unmarshal([]byte(call.Body), &body); err != nil || body == nil {
 		return fmt.Errorf("the body is one JSON object of the request's other fields ({} for none), without the secret ones: %s",
-			jsonCommandHere("leafen mcp secret "+call.Method+" "+call.Path, "<the body>", " --from-file <field>=<path>"))
+			jsonCommandHere(leafenCommand("mcp secret "+call.Method+" "+call.Path), "<the body>", " --from-file <field>=<path>"))
 	}
 	// Where the answer's secrets go is checked first: one made is not lost
 	// for a place that can't take it.

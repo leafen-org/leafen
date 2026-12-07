@@ -16,6 +16,7 @@
   "noAccessAccount": "Đã đăng nhập với tư cách <name>{{account}}</name>",
   "noAccessAddAccount": "Thêm tài khoản",
   "requestAccess": "Yêu cầu quyền truy cập",
+  "noAccessInviteHint": "Bạn đến từ liên kết mời khách? Liên kết chỉ mở được khi còn nguyên vẹn: hãy mở toàn bộ liên kết, gồm cả phần từ “#invitation=” trở đi, hoặc yêu cầu gửi lại liên kết.",
   "accessRequestSentTitle": "Đã gửi yêu cầu!",
   "accessRequestSentBody": "Khi yêu cầu truy cập của bạn được phê duyệt, bạn sẽ nhận được thông báo.",
   "noAccessBackToContent": "Quay lại nội dung của tôi",

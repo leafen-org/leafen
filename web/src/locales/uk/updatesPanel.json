@@ -40,8 +40,8 @@
       "propertyChanged": "Властивості змінено: <name>{{name}}</name>",
       "viewCreated": "Подання {{view}} створено: <name>{{name}}</name>",
       "rowAdded": "<name>{{name}}</name> додав(-ла) запис",
-      "rowEdited": "<name>{{name}}</name> змінив(ла) запис",
-      "rowRemoved": "<name>{{name}}</name> видалив(ла) запис",
+      "rowEdited": "<name>{{name}}</name> змінив(-ла) запис",
+      "rowRemoved": "<name>{{name}}</name> видалив(-ла) запис",
       "rowValue": "{{property}}: {{from}} → {{to}}",
       "through": "Через {{connection}}"
     },

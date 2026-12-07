@@ -11,6 +11,9 @@ import "ganigeorgiev.com/pocketbase/pocketbase/core"
 // page above: it says it was made, now that it is done
 // (workspace_activity_copy.go).
 func placePageDuplicationCopy(app core.App, job storedPageDuplicationJob, item storedPageDuplicationItem) error {
+	if err := settleDatabaseAloneCopyIcon(app, job, item); err != nil {
+		return err
+	}
 	target, err := app.FindRecordById(pagesCollection, item.TargetPageID)
 	if err != nil {
 		return err

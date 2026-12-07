@@ -16,6 +16,7 @@
   "noAccessAccount": "<name>{{account}}</name> ලෙස පිවිසී ඇත",
   "noAccessAddAccount": "ගිණුමක් එක් කරන්න",
   "requestAccess": "ප්‍රවේශය ඉල්ලන්න",
+  "noAccessInviteHint": "අමුත්තන්ගේ ආරාධනා සබැඳියකින් පැමිණියාද? එය සම්පූර්ණයෙන් පමණක් විවෘත වේ: “#invitation=” සිට ඇති කොටසද ඇතුළත්ව මුළු සබැඳියම විවෘත කරන්න, නැතහොත් එය නැවත ඉල්ලන්න.",
   "accessRequestSentTitle": "ඉල්ලීම යවා ඇත!",
   "accessRequestSentBody": "ඔබගේ ප්‍රවේශ ඉල්ලීම අනුමත වූ පසු ඔබට දැනුම්දීමක් ලැබේ.",
   "noAccessBackToContent": "මගේ අන්තර්ගතයට ආපසු",

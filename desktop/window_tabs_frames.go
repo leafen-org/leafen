@@ -5,7 +5,6 @@ package main
 import (
 	"encoding/json"
 	"os"
-	"path/filepath"
 	"runtime"
 	"strings"
 	"sync"
@@ -38,12 +37,16 @@ type savedTab struct {
 	SignIn string `json:"signIn,omitempty"`
 	// Group is the id of the group it was in, among its window's.
 	Group string `json:"group,omitempty"`
-	Index int    `json:"-"`
+	// Sidebar is the sidebar its page last told, which the strip draws
+	// till the page tells again (window_tabs_kept.go).
+	Sidebar *stripSidebar `json:"sidebar,omitempty"`
+	Index   int           `json:"-"`
 }
 
 // savedFrame is a window as kept: its tabs and where it was on the screen
 // (macOS's own frame, from the bottom left; on Windows its place when not
-// maximized, from the top left of the work area, and whether it was).
+// maximized, from the top left of the work area, and whether it was; one in
+// full screen as it was before it entered, keptPlace).
 type savedFrame struct {
 	Tabs      []savedTab  `json:"tabs"`
 	Frame     *[4]float64 `json:"frame,omitempty"`
@@ -56,7 +59,9 @@ type savedFrame struct {
 	Section string         `json:"section,omitempty"`
 	Shown   map[string]int `json:"shown,omitempty"`
 	// At is where on the screen a tab dragged out of its window was let go,
-	// and From that window, whose size the new one takes on Windows.
+	// and From that window, whose size the new one takes on Windows; a
+	// window asked for without either opens beside the one in front
+	// (tabFrame.beside, cascadeFrame).
 	At   *[2]int                    `json:"-"`
 	From *application.WebviewWindow `json:"-"`
 }
@@ -137,10 +142,20 @@ func (t *windowTabs) newFrame(kept *savedFrame, show bool) *tabFrame {
 // shown tab's page made once the strip's page has come (adopt); a window
 // shown by the app itself (the first) waits for that too.
 func (t *windowTabs) openFrame(tabs []*appTab, active *appTab, kept *savedFrame, show bool) *tabFrame {
-	frame := &tabFrame{section: &tabSection{tabs: tabs}, active: active, show: show, saved: kept}
+	frame := &tabFrame{section: &tabSection{tabs: tabs}, active: active, show: show, saved: kept, opened: time.Now()}
+	if kept != nil && kept.Frame == nil && kept.At == nil {
+		frame.beside = t.cascadeSource()
+		// Till its page tells, its strip draws the sidebar of the window it
+		// opens from, as Notion's app hands a new window that sidebar.
+		if from := frame.beside; from != nil {
+			frame.sidebar = shownSidebar(from)
+		}
+	}
 	t.focus++
 	frame.focused = t.focus
+	t.making = append(t.making, frame)
 	frame.window = application.Get().Window.NewWithOptions(frameOptions())
+	t.made(frame)
 	t.frames = append(t.frames, frame)
 	// The strip's page has come: the strip is set in place (adopt), once;
 	// the frame enters or leaves full screen (window_tabs_darwin.go,
@@ -187,7 +202,7 @@ func (t *windowTabs) frameFocused(frame *tabFrame) {
 	} else if keysLeftOnStrip(frame) {
 		focusStrip(frame)
 		frame.window.ExecJS("window.leafenStrip&&leafenStrip.keysBack()")
-	} else if tab := frame.active; tab != nil && tab.window != nil && frame.adopted && tab.host == frame {
+	} else if tab := keysTab(frame); tab != nil && tab.window != nil && frame.adopted && tab.host == frame {
 		focusTabView(frame, tab)
 	}
 }
@@ -210,9 +225,10 @@ func (t *windowTabs) focusFrame(frame *tabFrame) {
 }
 
 // adopt sets a frame's strip in place and shows its tab, once its strip's
-// page has come; a frame that shows itself shows then.
+// page has come — and, opened beside a window yet to show, once that one
+// has shown (waitsBeside); a frame that shows itself shows then.
 func (t *windowTabs) adopt(frame *tabFrame) {
-	if frame.adopted || !containsFrame(t.frames, frame) {
+	if frame.adopted || !containsFrame(t.frames, frame) || t.waitsBeside(frame) {
 		return
 	}
 	frame.adopted = true
@@ -222,6 +238,11 @@ func (t *windowTabs) adopt(frame *tabFrame) {
 	frame.lights = adoptFrameView(frame.window)
 	if kept := frame.saved; kept != nil {
 		placeFrame(frame.window, kept)
+	}
+	if from := frame.beside; from != nil {
+		cascadeFrame(frame.window, from.window)
+	} else if kept := frame.saved; kept == nil || kept.At == nil {
+		keepFrameOnScreen(frame.window)
 	}
 	for _, tab := range frame.section.tabs {
 		if tab == frame.active || tab.window != nil {
@@ -235,6 +256,12 @@ func (t *windowTabs) adopt(frame *tabFrame) {
 		frame.window.Show()
 		t.focusFrame(frame)
 	}
+	// Placed and shown: a window asked for beside it may follow now. Set
+	// with its place, the next one came on while this one still made its
+	// tab's page — Windows runs other work while it makes a window — and
+	// showed first, so this one showed last and stayed in front (the
+	// Windows VM).
+	frame.placedAt = time.Now()
 }
 
 // showOnceAdopted has a frame whose strip isn't in place yet show once it is
@@ -251,9 +278,15 @@ func (t *windowTabs) tabWindow(frame *tabFrame, tab *appTab) *application.Webvie
 	if tab.window != nil {
 		return tab.window
 	}
-	window := application.Get().Window.NewWithOptions(tabWindowOptions(tab.path))
+	noteKeysAtStart(frame, tab)
+	// One whose web view didn't start is made again later (window_tabs_missed.go).
+	window := t.newTabWindow(frame, tab)
+	if window == nil {
+		return nil
+	}
 	tab.window = window
 	keepTabWindowHidden(window)
+	watchTabRenderer(tab, window)
 	routeNewWindows(window)
 	window.RegisterHook(events.Common.WindowClosing, func(event *application.WindowEvent) {
 		if !tab.closing.Load() && !tabsQuitting.Load() {
@@ -317,11 +350,13 @@ func (t *windowTabs) leaveFrame(frame *tabFrame) {
 			break
 		}
 	}
+	t.spareLeaves(frame)
 	for _, tab := range frame.section.tabs {
 		t.dropTabWindow(tab)
 	}
 	frame.section.tabs, frame.groups, frame.active, frame.menu = nil, nil, nil, nil
 	frame.closing.Store(true)
+	forgetStripOrder(frame.window.ID())
 	frame.window.Close()
 	t.keep()
 }
@@ -329,7 +364,7 @@ func (t *windowTabs) leaveFrame(frame *tabFrame) {
 func (t *windowTabs) savedFrameOf(frame *tabFrame) *savedFrame {
 	kept := &savedFrame{Tabs: savedTabsOf(frame.section.tabs, frame.active), Groups: savedGroupsOf(frame.section.tabs)}
 	if frame.adopted {
-		kept.Frame, kept.Maximized = frameRect(frame.window), frameMaximized(frame.window)
+		kept.Frame, kept.Maximized = keptPlace(frame.window)
 	} else if frame.saved != nil {
 		kept.Frame, kept.Maximized = frame.saved.Frame, frame.saved.Maximized
 	}
@@ -415,13 +450,7 @@ func writeTabsFile(data []byte) {
 	}
 }
 
-func tabsPath() (string, error) {
-	local, err := localDataDir()
-	if err != nil {
-		return "", err
-	}
-	return filepath.Join(filepath.Dir(local), tabsFile), nil
-}
+func tabsPath() (string, error) { return besideData(tabsFile) }
 
 // loadSavedFrames reads the windows kept last time, each with at least one
 // tab whose page is one of the app's own or a tab space an earlier version

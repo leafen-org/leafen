@@ -128,8 +128,12 @@
     "repliesAndMentions": "Balasan dan @sebutan",
     "allUpdates": "Semua pembaruan",
     "shortAll": "Komentar",
+    "shortAllUpdates": "Semua",
     "shortMentions": "Sebutan",
     "allUpdatesHint": "Semua komentar dan perubahan properti",
+    "importantUpdates": "Pembaruan penting",
+    "shortImportant": "Penting",
+    "importantUpdatesHint": "Semua komentar dan perubahan pada Status, Penerima Tugas, atau Tenggat",
     "loadFailed": "Tidak dapat memuat"
   },
   "moveConfirm": {

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"crypto/rand"
 	"encoding/base64"
 	"encoding/hex"
@@ -10,6 +11,8 @@ import (
 	"strings"
 	"sync"
 	"unicode"
+
+	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
 // FileSaver saves a file the window hands over onto the device, as a page a
@@ -55,9 +58,11 @@ func savedFileName(name string) string {
 }
 
 // Begin asks where the file goes and opens it there, giving the save's ID,
-// or "" when the person cancelled.
-func (saver *FileSaver) Begin(name string) (string, error) {
-	path, err := chooseSavePath(savedFileName(name))
+// or "" when the person cancelled; the dialog stands over the asking page's
+// window.
+func (saver *FileSaver) Begin(ctx context.Context, name string) (string, error) {
+	caller, _ := ctx.Value(application.WindowKey).(application.Window)
+	path, err := chooseSavePath(savedFileName(name), caller)
 	if err != nil || path == "" {
 		return "", err
 	}

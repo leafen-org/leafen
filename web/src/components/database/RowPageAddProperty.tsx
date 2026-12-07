@@ -2,7 +2,9 @@ import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Plus } from "@/icons/leafen";
 import type { PropertyType } from "@/lib/types";
+import { useSidebarLayout } from "@/components/shell/AppShell";
 import { NewPropertyMenu } from "./NewPropertyMenu";
+import { PhoneNewPropertySheet } from "./PhoneNewPropertySheet";
 import { RelationPropertyCreationDialog } from "./RelationPropertyCreationDialog";
 import type { TableRelationCreation } from "./TablePropertyMenu";
 import { ROW_PAGE_ADD_PROPERTY_TYPES, type NewPropertySource } from "./tableAddPropertyModel";
@@ -18,7 +20,9 @@ const NONE: readonly PropertyType[] = [];
  * name, the icon tile, the types — and choosing one adds a property of that
  * type named as typed or for its type, whose settings then open at its name
  * (seen 2026-11-01); a relation first asks which database in the same
- * place, then opens its settings too.
+ * place, then opens its settings too. On a phone it is Notion's "새 속성"
+ * sheet instead, the layout's (PhoneNewPropertySheet; seen 2026-12-06 on the
+ * A90's Chrome at 411 in two tabs): the button keeps the focus behind it.
  */
 export function RowPageAddProperty({ onAdd, onRelationMade, relation, idSource }: {
   /** The data source, whose ID property dims "ID" and Verification leaves it out. */
@@ -30,7 +34,8 @@ export function RowPageAddProperty({ onAdd, onRelationMade, relation, idSource }
   /** Where a relation can be made, and its database's property names, which a new one's is told apart from. */
   relation?: { databaseId: string; creation: TableRelationCreation; takenNames?: readonly string[] };
 }) {
-  const { t } = useTranslation("rowProperties");
+  const { t } = useTranslation(["rowProperties", "pageLayout"]);
+  const phone = useSidebarLayout(true).phone;
   const [menuOpen, setMenuOpen] = useState(false);
   const [relationDraft, setRelationDraft] = useState<string | null>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -58,7 +63,11 @@ export function RowPageAddProperty({ onAdd, onRelationMade, relation, idSource }
         <Plus size="small" aria-hidden="true" />
         <span>{t("addProperty")}</span>
       </button>
-      {menuOpen ? (
+      {menuOpen && phone ? (
+        <PhoneNewPropertySheet label={t("pageLayout:newPropertyTitle")} source={idSource} types={ROW_PAGE_ADD_PROPERTY_TYPES.filter((type) => !omit.includes(type))}
+          onCreate={(type, name, icon) => finish(type, name, icon)} onClose={() => setMenuOpen(false)}
+          data={{ "data-row-add-property-menu": "" }} />
+      ) : menuOpen ? (
         <NewPropertyMenu anchor={buttonRef} label={t("newPropertyType")} idSource={idSource}
           types={ROW_PAGE_ADD_PROPERTY_TYPES.filter((type) => !omit.includes(type))}
           onCreate={(type, name, icon) => finish(type, name, icon)} onClose={() => setMenuOpen(false)}

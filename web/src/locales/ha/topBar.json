@@ -1,6 +1,7 @@
 {
   "canComment": "Iya yin sharhi",
   "canEdit": "Iya gyara",
+  "canEditContent": "Ana iya gyara abun ciki",
   "canView": "Iya gani",
   "closePageMenu": "Rufe menu na shafi",
   "closeSidebar": "Rufe sandar gefe",
@@ -20,6 +21,9 @@
   "hiddenBreadcrumbPages": "Shafukan breadcrumb ɓoye",
   "crumbMenuRest_one": "sauran {{count}}",
   "crumbMenuRest_other": "sauran {{count}}",
+  "crumbMenuViews": "Ra'ayoyi",
+  "crumbMenuDatabasePages": "Sauran shafuka a cikin {{name}}",
+  "crumbMenuMorePages": "Ƙarin shafuka",
   "verified": "An tabbatar",
   "availableOffline": "Akwai ba tare da intanet",
   "updatesAndAnalytics": "Sabuntawa da nazari",
@@ -134,6 +138,7 @@
   "emailNoLink": "Imel ɗin ba shi da hanyar haɗi",
   "fullAccessDescription": "Gyara, ba da shawara, yin sharhi da rabawa",
   "canEditDescription": "Gyara, ba da shawara da yin sharhi",
+  "canEditContentDescription": "Canza layuka da ƙimominsu, ba kallo ko sifofi ba.",
   "canCommentDescription": "Ba da shawara da yin sharhi",
   "youMark": "(Kai)",
   "generalAccess": "Damar gama gari",
@@ -357,6 +362,7 @@
     "listHead": "Za a iya ba da damar karantawa ga",
     "allow": "Ba da damar karantawa",
     "ok": "To",
+    "allowed": "Duk wanda ka gayyata yanzu zai iya karanta abubuwan da aka haɗa.",
     "refused": "Ba a iya buɗe wasu abubuwa gare su ba."
   },
   "shareOffline": {

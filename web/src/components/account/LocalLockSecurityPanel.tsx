@@ -1,7 +1,7 @@
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { isDeviceStoreLockWaitExceeded } from "@/lib/deviceStoreLock";
-import { localEncryptionMode, type LocalEncryptionMode } from "@/lib/localLock";
+import { localEncryptionMode, onLocalEncryptionModeChange, type LocalEncryptionMode } from "@/lib/localLock";
 import type { BrowserLocalLockSettings } from "@/lib/localLockBrowserSettings";
 import type { LocalLockChangeResult } from "@/lib/localLockSettings";
 import { styles } from "./accountSettingsStyles";
@@ -31,6 +31,16 @@ export function LocalLockSecurityPanel({
   // turning it off — each from its own button, as two-step verification
   // offers its own (2026-10-16: turning it off was only inside the change).
   const [open, setOpen] = useState<"enable" | "change" | "disable" | null>(null);
+  // Turned on or off in another tab of this device, the row says so here too,
+  // and a window for the state it left goes: read once, it offered to turn on
+  // a lock another tab had turned on. This tab's own change, under way, ends
+  // its window itself.
+  const working = useRef(false);
+  useEffect(() => onLocalEncryptionModeChange(() => {
+    const now = localEncryptionMode();
+    setMode(now);
+    if (!working.current) setOpen((current) => (current === "enable") === (now === "passphrase") ? null : current);
+  }), []);
 
   // The field a refusal is about, marked with its line (rejected-entry focus).
   const errorField = !error ? "" : error === t("passphraseTooShort") ? "enable" : error === t("passphraseMismatch") ? "enableConfirm"
@@ -54,6 +64,7 @@ export function LocalLockSecurityPanel({
     onSuccess: () => void,
   ) {
     setBusy(true);
+    working.current = true;
     setError("");
     setNotice("");
     try {
@@ -68,6 +79,7 @@ export function LocalLockSecurityPanel({
       // Another tab kept this device's store past the wait (deviceStoreLock.ts).
       setError(t(isDeviceStoreLockWaitExceeded(caught) ? "lockStoreBusy" : unavailable));
     } finally {
+      working.current = false;
       setBusy(false);
     }
   }

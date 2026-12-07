@@ -20,6 +20,7 @@ import { PageHistoryRelationRows } from "./pageHistoryRelationRows";
 import changeMarks from "./PageHistoryChangeMarks.module.css";
 import styles from "./PageHistoryProperties.module.css";
 import { pagesByIdOf } from "@/lib/pageIndex";
+import { ownWords } from "@/lib/textDirection";
 
 type HistoryValues = NonNullable<PageHistorySnapshotResponse["values"]>;
 
@@ -119,7 +120,7 @@ export function HistoryValue({ property, value, version }: {
       item && typeof item === "object" ? String((item as { id?: unknown }).id ?? "") : String(item));
     const options = (config?.options ?? []) as HistoryOption[];
     return ids.map((id) => options.find((option) => option.id === id)).filter((option): option is HistoryOption => Boolean(option))
-      .map((option) => <span key={option.id} className={sheet.chip} style={chipStyle(option.color)}><span className={sheet.chipText}>{option.name}</span></span>);
+      .map((option) => <span key={option.id} className={sheet.chip} style={chipStyle(option.color)} {...ownWords()}><span className={sheet.chipText}>{option.name}</span></span>);
   }
   // People by name, as the cells show them, not by their ids; a page's maker
   // and last editor too, which the version's preview reads from its versions
@@ -169,7 +170,7 @@ export function PageHistoryProperties({ properties, values, pageId, title, chang
         <div key={property.id} className={styles.property}>
           <dt className={styles.name}>
             <span className={styles.icon} aria-hidden="true"><PropertyIcon property={property} size="small" /></span>
-            <span className={styles.nameText}>{property.name}</span>
+            <span className={styles.nameText} {...ownWords()}>{property.name}</span>
           </dt>
           <dd className={`${styles.value} ${changeMarks.value}`} data-history-changed={changed?.has(property.id) ? "true" : undefined}
             data-history-pages={property.type === "relation" && !pageHistoryValueEmpty(property, values[property.id]?.value) ? "" : undefined}

@@ -49,9 +49,11 @@ const (
 )
 
 // mcpConnectionSwitchesUsage is how an agent turns its own connection's
-// switches, which the instructions name (mcp_instructions.go): told in
-// leafen_call's description, as the instructions stay within what Claude
-// Code keeps (mcpInstructionsLimit).
+// switches, which leafen_operations' this-connection group lists: told in
+// leafen_call's description, read as the agent takes it up to turn one —
+// the one that stops Leafen asking only at the person's word, as the
+// instructions, which stay within what Claude Code keeps
+// (mcpInstructionsLimit), only say that Leafen asks (mcp_instructions.go).
 const mcpConnectionSwitchesUsage = `PUT ` + mcpNotionToolsPath + ` {"notionTools": true} puts every notion-* tool on your list, ` +
 	`those Notion's MCP doesn't list too, and false takes those off; PUT ` + mcpHandsAllOverPath + ` {"handsAllOver": true} ` +
 	`stops Leafen asking before irreversible actions — only if the person says to stop asking.`

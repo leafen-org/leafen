@@ -2,11 +2,26 @@ import { useEffect, useMemo, useState } from "react";
 import { inlineDatabaseAddressPage } from "@/lib/inlineDatabaseAddress";
 import { inlineDatabaseOpenedAlone } from "@/lib/inlineDatabaseFullPage";
 import { organizationModule } from "@/lib/organizationModule";
-import { publicMutationService } from "@/lib/publicMutationService";
+import { databaseShareSubject, publicMutationService } from "@/lib/publicMutationService";
 import type { PublicMutationPageRuleInput, PublicMutationState } from "@/publicMutationWire.generated";
 import type { Session } from "@/types";
 import type { PageRulesAccess } from "./TopBarSharePageRules";
 import type { SharePage } from "./topBarShareModel";
+
+/** The database of the page the address opens on its own, when it is one of this page's. */
+export function shareDatabaseOf(page: SharePage) {
+  const block = page.kind === "database" ? null : inlineDatabaseOpenedAlone();
+  return block && (inlineDatabaseAddressPage(block) ?? page.id) === page.id ? block : "";
+}
+
+/**
+ * What a share window shares: its page, or the database of it opened on its own, which has its own sharing as
+ * Notion's (database_share_window.go) — its people, its page's as one row, how its page is open.
+ */
+export function shareSubjectOf(page: SharePage) {
+  const database = shareDatabaseOf(page);
+  return database ? databaseShareSubject(page.id, database) : page.id;
+}
 
 /**
  * Whose rules a share window reads in "고급". A database's page reads its own. A page holding an inline database
@@ -19,11 +34,7 @@ import type { SharePage } from "./topBarShareModel";
  */
 export function useShareRules(session: Session, page: SharePage, state: PublicMutationState | null,
   stateRef: { current: PublicMutationState | null }, setState: (next: PublicMutationState) => void) {
-  // The database the address opens on its own, when it is one of this page's.
-  const [databaseId] = useState(() => {
-    const block = page.kind === "database" ? null : inlineDatabaseOpenedAlone();
-    return block && (inlineDatabaseAddressPage(block) ?? page.id) === page.id ? block : "";
-  });
+  const [databaseId] = useState(() => shareDatabaseOf(page));
   const [count, setCount] = useState<number | null>(null);
   useEffect(() => {
     if (!databaseId) return;

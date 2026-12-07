@@ -136,7 +136,7 @@ func createMCPConnection(event *core.RequestEvent, runtime *mcpCredentialComplet
 		return apiError(event, http.StatusBadRequest, errorCodeMCPConnectionInvalid, "Check the MCP connection details.")
 	}
 	if len(workspaceIDs) > 1 {
-		return apiError(event, http.StatusBadRequest, errorCodeMCPConnectionInvalid, errMCPTokenOneWorkspace.Error())
+		return apiError(event, http.StatusBadRequest, errorCodeMCPConnectionInvalid, mcpTokenOneWorkspaceRefusal())
 	}
 	// The address the person gives an agent, which may be elsewhere.
 	origin, err := outwardServerOrigin(event.Request)

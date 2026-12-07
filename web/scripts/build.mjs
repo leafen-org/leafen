@@ -171,6 +171,8 @@ export const buildChecks = [
   ["../scripts/generate-business-calendar.mjs", "--check"],
   ["../scripts/generate-code-languages.mjs", "--check"],
   ["../scripts/check-vendored-libraries.mjs"],
+  // The release and packaging scripts run as far as they go without compiling, signing or publishing.
+  ["../scripts/check-release-scripts.mjs"],
   ["../scripts/generate-export-katex.mjs", "--check"],
 ];
 

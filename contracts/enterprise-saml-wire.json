@@ -148,7 +148,8 @@
       "tsName": "SAMLExchangeInput",
       "fields": [
         { "goName": "Code", "jsonName": "code", "goType": "string", "tsType": "string" },
-        { "goName": "Verifier", "jsonName": "verifier", "goType": "string", "tsType": "string", "optional": true }
+        { "goName": "Verifier", "jsonName": "verifier", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Choice", "jsonName": "choice", "goType": "string", "tsType": "\"account\" | \"new\"", "optional": true }
       ]
     }
   ]

@@ -6,6 +6,7 @@ import { NativeMenuItem, useNativeMenu } from "@/lib/nativeMenu";
 import { PhoneSheet, PhoneSheetGroup, PhoneSheetRow } from "../shell/PhoneSheet";
 import { DatabaseSprintContext } from "./databaseSprintContext";
 import styles from "./DatabaseMoreSettingsMenu.module.css";
+import { Backdrop } from "@/lib/overlayLayer";
 
 /** The settings "추가 설정" opens, in the view settings' panel. */
 export type DatabaseSettingsStart = "subitems" | "dependencies" | "taskDatabase" | "sprints";
@@ -56,8 +57,7 @@ export function DatabaseMoreSettingsMenu({ anchor, subitemsOn = false, taskDatab
   const place = usePopoverPlacement(menuRef, placeAtRow(anchor),
     [anchor], undefined, { kind: "menu", onEscape: onClose, onOutsidePress: onClose });
   return <>
-    <button type="button" className={styles.backdrop} style={popoverBackdropStyle(place)} tabIndex={-1}
-      aria-label={t("databaseView:closeMoreSettings")} onClick={onClose} />
+    <Backdrop under="menu" className={styles.backdrop} style={popoverBackdropStyle(place)} onClick={onClose} />
     <div {...picker.menuProps} ref={menuRef} className={styles.menu} data-more-settings-menu
       style={{ width: MENU_WIDTH, ...popoverPlacementStyle(place) }}>
       {items.map(item => <Fragment key={item.id}>
@@ -86,8 +86,7 @@ export function DatabaseTypeSwitchMenu({ anchor, taskDatabase, onPick, onClose }
   const place = usePopoverPlacement(menuRef, placeAtRow(anchor),
     [anchor], undefined, { kind: "menu", onEscape: onClose, onOutsidePress: onClose });
   return <>
-    <button type="button" className={styles.backdrop} style={popoverBackdropStyle(place)} tabIndex={-1}
-      aria-label={t("closeMoreSettings")} onClick={onClose} />
+    <Backdrop under="menu" className={styles.backdrop} style={popoverBackdropStyle(place)} onClick={onClose} />
     <div {...picker.menuProps} ref={menuRef} className={styles.menu} data-convert-type-menu
       style={{ width: MENU_WIDTH, ...popoverPlacementStyle(place) }}>
       <NativeMenuItem state={picker.state} itemKey="taskDatabase" className={styles.item} data-more-setting="taskDatabase">

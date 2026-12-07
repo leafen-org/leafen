@@ -27,18 +27,26 @@ const lines = readFileSync(join(root, 'docs', 'screen-words.md'), 'utf8').split(
 for (const line of lines.slice(lines.findIndex((each) => /^\|\s*-/u.test(each)) + 1)) {
   if (!line.startsWith('|')) break
   const [meaning, korean, english, koreanAvoid = '', englishAvoid = ''] = cells(line)
-  for (const item of patterns(koreanAvoid)) avoid.ko.push({ ...item, use: korean, meaning })
-  for (const item of patterns(englishAvoid)) avoid.en.push({ ...item, use: english, meaning })
+  const product = english === 'Leafen'
+  for (const item of patterns(koreanAvoid)) avoid.ko.push({ ...item, use: korean, meaning, product })
+  for (const item of patterns(englishAvoid)) avoid.en.push({ ...item, use: english, meaning, product })
 }
+
+// A system's settings screens list the app as Leafen in every language, so
+// the Korean catalog lines the doc names under "System settings paths" may
+// name the product as that screen shows it; no other line may.
+const settingsPathLine = lines.find((line) => line.startsWith('System settings paths:')) ?? ''
+const settingsPaths = new Set(patterns(settingsPathLine.slice('System settings paths:'.length)).map((item) => item.text))
 
 function found(item, text) {
   return item.pattern ? item.pattern.test(text) : text.includes(item.text)
 }
 
 const failures = []
-function check(where, text, languages) {
+function check(where, text, languages, settingsPath = false) {
   for (const language of languages) {
     for (const item of avoid[language]) {
+      if (settingsPath && item.product) continue
       if (found(item, text)) failures.push(`${where}: write “${item.use}” (${item.meaning}), not ${item.text}: ${text.replace(/\s+/gu, ' ').slice(0, 90)}`)
     }
   }
@@ -49,7 +57,7 @@ for (const language of ['ko', 'en']) {
   const directory = join(root, 'web', 'src', 'locales', language)
   for (const file of readdirSync(directory).filter((name) => name.endsWith('.json') && !name.startsWith('_')).sort()) {
     const visit = (value, path) => {
-      if (typeof value === 'string') check(`${language}/${path}`, value, [language])
+      if (typeof value === 'string') check(`${language}/${path}`, value, [language], language === 'ko' && settingsPaths.has(path))
       else if (value && typeof value === 'object') for (const [key, child] of Object.entries(value)) visit(child, `${path}.${key}`)
     }
     visit(JSON.parse(readFileSync(join(directory, file), 'utf8')), file.replace(/\.json$/u, ''))

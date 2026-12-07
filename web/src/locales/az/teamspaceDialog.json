@@ -21,7 +21,7 @@
   "approve": "Təsdiqlə",
   "deny": "Rədd et",
   "ownersOnlyCreate": "Komanda sahələrini yalnız iş sahəsinin sahibləri yarada bilər",
-  "archive": "Komanda məkanını arxivləşdir",
+  "archive": "Komanda sahəsini arxivləşdir",
   "restore": "Bərpa et",
   "restoreTeamspace": "Komanda sahəsini bərpa et",
   "restoreNoDefault": "Bu komanda sahəsini bərpa etmək üçün arxivlənməmiş standart komanda sahəsi tələb olunur.",
@@ -140,7 +140,7 @@
     "descriptionEmpty": "Təsvir yoxdur"
   },
   "security": {
-    "menu": "Komanda məkanı təhlükəsizliyi",
+    "menu": "Komanda sahəsi təhlükəsizliyi",
     "default": "Standart",
     "defaultDescription": "{{workspace}} daxilində hər kəs üzv olmalıdır.",
     "open": "Açıq",
@@ -184,14 +184,14 @@
     "none": "Giriş yoxdur"
   },
   "manageSection": {
-    "title": "Komanda məkanını idarə et",
+    "title": "Komanda sahəsini idarə et",
     "leave": "Komanda sahəsindən çıx",
     "leaveDescription": "Komanda sahəsini yan panelinizdən silir",
     "leaveTip": "Komanda sahəsindən çıxmaq üçün klikləyin",
     "leaveDefault": "İş sahəsindəki hər kəs bu komanda sahəsinə aiddir, ona görə ondan çıxmaq mümkün deyil",
     "leaveOnlyOwner": "Bu komanda sahəsindən çıxmazdan əvvəl başqa birini sahib təyin edin",
     "leaveGroup": "Siz bu komanda sahəsinə {{groupNames}} qrupu vasitəsilə qoşulduğunuz üçün ondan çıxa bilməzsiniz.",
-    "archive": "Komanda məkanını arxivləşdir",
+    "archive": "Komanda sahəsini arxivləşdir",
     "archiveDescription": "Komanda sahəsini bütün üzvlərin yan panelindən gizlədir",
     "archiveMultipleMembers": "Bu, yalnız iş sahəsində bir üzv olduqda arxivləşdirilə bilər",
     "archiveOtherTeamspaces": "Əvvəlcə başqa komanda sahəsini standart təyin edin və ya bütün digər komanda sahələrini arxivləşdirin"
@@ -206,7 +206,7 @@
     "confirmTeamspace": "Komanda sahəsindən çıx"
   },
   "securityTab": {
-    "title": "Komanda məkanı təhlükəsizliyi",
+    "title": "Komanda sahəsi təhlükəsizliyi",
     "invite": "Komanda sahəsi üzvlərini dəvət edə və ya çıxara bilənlər",
     "sidebar": "Komanda sahəsi yan panelini redaktə edə bilənlər",
     "sidebarDescription": "Yan panel səhifələrinin əlavə edilməsi, silinməsi və ya yenidən sıralanması",
@@ -225,11 +225,11 @@
     "inviteLinkChangeFailed": "Dəvət linki dəyişdirilə bilmədi. Yenidən cəhd edin."
   },
   "archiveConfirm": {
-    "title": "Bu komanda məkanı arxivləşdirilsin?",
+    "title": "Bu komanda sahəsi arxivləşdirilsin?",
     "body": "Bütün üzvlər giriş imkanını itirir və komanda sahəsi onların yan panelindən yox olur. Davam etmək üçün adını yazın.",
     "nameLabel": "Komanda sahəsinin adı",
     "mismatch": "Davam etmək üçün “{{name}}” yazın",
-    "confirm": "Komanda məkanını arxivləşdir"
+    "confirm": "Komanda sahəsini arxivləşdir"
   },
   "sidebarDuplicate": "Komanda sahəsinin dublikatını yarat",
   "sidebarDuplicateDescription": "Yalnız icazələri və parametrləri kopyalayır — səhifə və üzv olmadan",

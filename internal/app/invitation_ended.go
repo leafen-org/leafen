@@ -67,7 +67,7 @@ var invitationEndedSaid = map[string]string{
 	nameInvitationUnknown:       "No invitation has this code: check the whole link was copied, or ask whoever invited you for a new one.",
 	nameInvitationOtherPerson:   "This invitation was written for someone of another name, so this account can't take it: open it where that person logs in, or ask whoever invited you to add this account.",
 	inviteLinkOff:               "This invite link was turned off: ask whoever sent it for a new one.",
-	inviteLinkUnknown:           "No invite link has this code; it may have been replaced by a new one: ask whoever sent it for the current link.",
+	inviteLinkUnknown:           "No invite link has this code: check the whole link was copied; it may also have been replaced by a new one: ask whoever sent it for the current link.",
 	invitationWorkspaceDeleted:  "This invitation's workspace has been deleted.",
 	invitationMemberAddsStopped: "This server doesn't let workspaces add members now, so this invitation can't be used: ask its administrator.",
 }

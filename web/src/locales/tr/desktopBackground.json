@@ -8,7 +8,7 @@
   "keepRunningHelp": "Son penceresini kapattığınızda Leafen kapanmak yerine gizlenir; böylece Komut Araması ve diğer cihazlara sunma işlemi devam eder.",
   "openAtLogin": "Oturum açılışında başlat",
   "openAtLoginHelp": "Bu bilgisayar çalışma alanını diğer cihazlara sunarken, oturum açtığınızda Leafen açılır.",
-  "openAtLoginApproval": "Sistem Ayarları → Genel → Giriş Öğeleri bölümünde Leafen'e izin verin.",
+  "openAtLoginApproval": "Leafen'e Sistem Ayarları → Genel → Açılış Öğeleri ve Uzantılar bölümünden izin verin.",
   "openAtLoginApprovalWindows": "Windows Ayarları → Uygulamalar → Başlangıç bölümünde Leafen'i açın.",
   "keepAwake": "Sunarken bu bilgisayarı uyanık tut",
   "keepAwakeHelp": "Bilgisayar, çalışma alanını diğer cihazlara sunarken uykuya geçmez. Ekran yine de kapanır.",

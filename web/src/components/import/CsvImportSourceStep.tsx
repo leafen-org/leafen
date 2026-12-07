@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 
 import styles from "./CsvImportDialog.module.css";
 import { ImportPlaceButton } from "./ImportPlaceButton";
+import { ownWords } from "@/lib/textDirection";
 
 export type CsvImportMethod = "new" | "merge";
 
@@ -46,7 +47,7 @@ export function CsvImportSourceStep({
         {file ? (
           <div className={styles.file} data-csv-file={file.name}>
             <FileText size="regular" aria-hidden="true" />
-            <span title={file.name}>{file.name}</span>
+            <span title={file.name} {...ownWords()}>{file.name}</span>
             <button type="button" aria-label={t("importDialog:csvWindow.removeFile")} onClick={() => onFile(null)}>
               <X size="regular" aria-hidden="true" />
             </button>

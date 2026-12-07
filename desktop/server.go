@@ -131,6 +131,22 @@ func (local *localServer) restart() error {
 	return err
 }
 
+// restartToTakeOver starts the server again to finish a standby's takeover,
+// the primary's data in place of the app's; a tab shown on a page that went
+// with the app's opens home (window_tabs_restored.go).
+func (local *localServer) restartToTakeOver() error {
+	if err := local.restart(); err != nil {
+		return err
+	}
+	local.mu.RLock()
+	product := local.product
+	local.mu.RUnlock()
+	if product != nil {
+		openGoneTabPagesHome(product)
+	}
+	return nil
+}
+
 // current is the server as it is now, for those reading it while a restart
 // may replace it.
 func (local *localServer) current() (ready chan struct{}, err error, url string, owner *app.LocalOwner) {
@@ -159,6 +175,9 @@ func (local *localServer) run() error {
 		_ = listener.Close()
 		return err
 	}
+	// To finish a standby's takeover the server starts again here, as the
+	// window starts it again to finish a restore, the app going on.
+	app.RestartsWith(product, local.restartToTakeOver)
 	// A screen the server opens for the person — an agent's `leafen setup
 	// notion`, or its wait for the Notion token — comes to the front in the
 	// window, as a link handed to the app does (links.go): the window is

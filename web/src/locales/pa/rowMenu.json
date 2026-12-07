@@ -129,8 +129,12 @@
     "repliesAndMentions": "ਜਵਾਬ ਅਤੇ @ਮੈਂਸ਼ਨ",
     "allUpdates": "ਸਾਰੇ ਅੱਪਡੇਟ",
     "shortAll": "ਟਿੱਪਣੀਆਂ",
+    "shortAllUpdates": "ਸਭ",
     "shortMentions": "ਜ਼ਿਕਰ",
     "allUpdatesHint": "ਸਾਰੀਆਂ ਟਿੱਪਣੀਆਂ ਅਤੇ ਪ੍ਰਾਪਰਟੀ ਤਬਦੀਲੀਆਂ",
+    "importantUpdates": "ਜ਼ਰੂਰੀ ਅਪਡੇਟ",
+    "shortImportant": "ਜ਼ਰੂਰੀ",
+    "importantUpdatesHint": "ਸਾਰੀਆਂ ਟਿੱਪਣੀਆਂ, ਅਤੇ ਸਥਿਤੀ, ਜ਼ਿੰਮੇਵਾਰ ਵਿਅਕਤੀ ਜਾਂ ਨਿਯਤ ਤਾਰੀਖ ਵਿੱਚ ਹੋਣ ਵਾਲੇ ਬਦਲਾਅ",
     "loadFailed": "ਲੋਡ ਨਹੀਂ ਹੋ ਸਕਿਆ"
   },
   "moveConfirm": {

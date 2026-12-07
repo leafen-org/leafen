@@ -3,7 +3,7 @@ import { propertyTypeLabel } from "@/components/database/propertyTypes";
 import type { PropertyType } from "@/lib/types";
 import { formatFileSize } from "../database/files";
 import { appText } from "./administratorAppsApi";
-import { languageIntlLocale, activeDateLocale } from "@/lib/i18n";
+import { languageIntlLocale, activeDateLocale, shortTimeFields } from "@/lib/i18n";
 
 /**
  * An app's declarations in the reader's words (the serverConsole namespace):
@@ -23,7 +23,7 @@ function list(items: string[], language: string) {
 }
 
 function clock(language: string, hour: number, minute: number) {
-  return new Intl.DateTimeFormat(activeDateLocale(language), { hour: "numeric", minute: "2-digit", timeZone: "UTC" })
+  return new Intl.DateTimeFormat(activeDateLocale(language), { ...shortTimeFields(activeDateLocale(language)), timeZone: "UTC" })
     .format(new Date(Date.UTC(2024, 0, 1, hour, minute)));
 }
 

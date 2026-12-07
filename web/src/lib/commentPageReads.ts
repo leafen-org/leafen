@@ -2,6 +2,7 @@ import type { CommentApi } from "@/commentApi";
 import { commentBounds, commentErrorCodes, type CommentListResponse } from "@/commentWire.generated";
 import type { Session } from "@/types";
 import { errorField } from "@/lib/errorField";
+import { pageReadAlone } from "./pageReadAlone";
 
 const CHANGED_WHILE_READ = Symbol("comments changed while read");
 
@@ -27,6 +28,8 @@ export async function readWholeCommentPage(
   signal: AbortSignal,
   onPart?: (parts: readonly CommentListResponse[]) => void,
 ): Promise<CommentListResponse[]> {
+  // A page read for its databases alone has no comments of its reader's (pageReadAlone.ts).
+  if (pageReadAlone(pageId)) return [];
   for (;;) {
     const parts: CommentListResponse[] = [];
     let cursor: string | undefined;

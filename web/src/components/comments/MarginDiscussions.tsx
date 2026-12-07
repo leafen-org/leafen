@@ -271,7 +271,8 @@ export function MarginDiscussions({ pageId, rowId, session, workspaceId, canEdit
         const block = thread.blockId ? commentBlockElement(thread.blockId, element) ?? commentMarkBlockElement(thread.id, element) : null;
         const property = block ? null : element.querySelector<HTMLElement>(`[data-row-property-id="${CSS.escape(commentPropertyId(thread.body))}"]`);
         // One a closed toggle hides stands in the toggle's one card (foldedDiscussions.tsx); a reaction's chip there is not drawn.
-        const fold = block ? foldedCardPlace(block, origin) : null;
+        // A closed toggle's lines aren't drawn: a block without an element is looked for in its toggles.
+        const fold = block ? foldedCardPlace(block, origin) : thread.blockId ? foldedCardPlace(thread.blockId, origin) : null;
         if (fold && !isReactionThread(thread)) {
           next.set(fold.key, fold.top);
           nextFolds.set(fold.key, [...(nextFolds.get(fold.key) ?? []), thread.id]);

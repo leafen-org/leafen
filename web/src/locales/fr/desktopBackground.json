@@ -8,7 +8,7 @@
   "keepRunningHelp": "Masquer Leafen au lieu de le quitter quand vous fermez sa dernière fenêtre, pour que la recherche rapide et le partage continuent.",
   "openAtLogin": "Ouvrir à la connexion",
   "openAtLoginHelp": "Lorsque cet ordinateur partage son espace de travail avec d’autres appareils, Leafen s’ouvre à la connexion.",
-  "openAtLoginApproval": "Autorisez Leafen dans Réglages Système → Général → Ouverture.",
+  "openAtLoginApproval": "Autorisez Leafen dans Réglages Système → Général → Ouverture à la connexion et extensions.",
   "openAtLoginApprovalWindows": "Activez Leafen dans Paramètres Windows → Applications → Démarrage.",
   "keepAwake": "Maintenir cet ordinateur en éveil pendant le partage",
   "keepAwakeHelp": "L’ordinateur ne se met pas en veille pendant qu’il partage son espace de travail avec d’autres appareils. L’écran s’éteint tout de même.",

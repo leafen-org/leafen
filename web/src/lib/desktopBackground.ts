@@ -4,7 +4,7 @@ import { isPackagedClient } from "./packagedClient";
 // The desktop app keeping on behind its last window once it is closed, as
 // Notion's app (desktop/background_desktop.go), and while this computer
 // serves: in the menu bar or tray, opening at login, keeping the computer
-// awake when allowed; and the app's command search,
+// awake unless turned off; and the app's command search,
 // ⇧⌘K (Ctrl+Shift+K) from anywhere or the key chosen, written as Notion
 // writes it ("shift+command+k", none for the default), and on a Mac its
 // menu bar icon (desktop/command_search_desktop.go).

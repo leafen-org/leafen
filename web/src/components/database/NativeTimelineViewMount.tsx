@@ -5,9 +5,13 @@ import type { GraphDataSource, GraphProperty, GraphRow, GraphView } from "@/cont
 import type { DatabaseSubitemsFeature } from "@/lib/types";
 import type { NativeTableProductAdapter } from "@/lib/nativeTableProductAdapter";
 import type { NativeTimelineProductAdapter } from "@/lib/nativeTimelineProductAdapter";
+import { rowNotYetMade } from "@/lib/rowMadeHere";
+import { errorField } from "@/lib/errorField";
+import { databaseQueryErrorCodes } from "@/databaseQueryWire.generated";
 import type { TimelineRowOpenMode } from "./TimelineRows";
 import {
   TimelineView,
+  type TimelineDependencyPage,
   type TimelineViewOperationContext,
   type TimelineViewOperations,
   type TimelineViewSnapshot,
@@ -24,6 +28,23 @@ import { rowsById } from "./presentedPages";
 import { moveShownRows, movedRowsValues } from "./viewRowMove";
 
 const NO_ROWS: ReadonlySet<string> = new Set();
+
+/**
+ * The links the rows shown (`of` them) name in their own Blocked by
+ * (`predecessorPropertyId`), as this device has them: drawn until a read
+ * gives the server's, with no ID of their own, so no ✕ takes one away
+ * meanwhile (timelineDependencyEdits).
+ */
+function linksNamedHere(rows: readonly GraphRow[], predecessorPropertyId: string, shown: ReadonlySet<string>, of: (rowId: string) => boolean = () => true) {
+  return rows.filter((row) => shown.has(row.id) && of(row.id)).flatMap((row) => {
+    const value = row.values[predecessorPropertyId]?.value;
+    return (Array.isArray(value) ? value : []).filter((id): id is string => typeof id === "string" && id !== row.id && shown.has(id))
+      .map((predecessorRowId) => ({ id: "", predecessorRowId, successorRowId: row.id }));
+  });
+}
+
+/** A link read refused for a row shown that the server doesn't have now (LEAFEN_DATABASE_DEPENDENCY_NOT_FOUND). */
+const rowNotThere = (error: unknown) => errorField(error, "code") === databaseQueryErrorCodes.dependencyNotFound;
 
 type NativeTimelineViewMountProps = {
   adapter?: NativeTimelineProductAdapter;
@@ -162,7 +183,7 @@ export function NativeTimelineViewMount({
     };
     return {
       // The rows shown take it in as it shows, with its title's editor (TimelineView): drawn together.
-      createDatedRow: async (dayKey, seeds, context, alongside) => {
+      createDatedRow: async (dayKey, seeds, context, alongside, after) => {
         let shown = false;
         const along = (row: GraphRow) => {
           shown = true;
@@ -178,7 +199,8 @@ export function NativeTimelineViewMount({
             rowOrder: viewRowOrderPlacing(now.view.config, rowsInViewOrder(now.rows, now.view.config).map(({ id }) => id), [row.id]) } }, () => isCurrent(context)).catch(() => undefined);
           alongside?.(row);
         };
-        const row = await adapter?.createDatedRow(dataSource, view, dayKey, seeds, () => isCurrent(context), along) ?? null;
+        const row = await adapter?.createDatedRow(dataSource, view, dayKey, seeds, () => isCurrent(context), along,
+          after && revision > 0 ? { predecessorRowId: after, revision } : undefined) ?? null;
         if (row && !shown) along(row);
         return row;
       },
@@ -243,22 +265,31 @@ export function NativeTimelineViewMount({
           Promise.resolve(false),
       deleteDependency: (edgeIds, expectedRevision, context) => adapter?.deleteDependency(dataSource, edgeIds, expectedRevision, () => isCurrent(context)) ?? Promise.resolve(false),
       async loadMoreDependencies(cursor, visibleRowIds, context) {
-        if (!adapter || revision < 1 || visibleRowIds.length === 0) {
-          return { dependencySnapshotIdentity: context.dependencyVisibleIdentity, edges: [], hasMore: false, nextCursor: null };
+        // A row made here that the server hasn't made yet is not asked about — the server knows no such row and
+        // refused the whole read, every line gone till the bars changed again — and the links its own Blocked by
+        // makes (a link released on "+ 새로 만들기") come with the first page, as the server makes them with it.
+        const made = visibleRowIds.filter((rowId) => !rowNotYetMade(rowId)), shown = new Set(visibleRowIds);
+        const now = currentSnapshot.current, predecessors = now.dependencyPropertyId ?? "";
+        const answer = (edges: TimelineDependencyPage["edges"], hasMore = false, nextCursor: string | null = null) =>
+          ({ dependencySnapshotIdentity: context.dependencyVisibleIdentity, edges, hasMore, nextCursor });
+        try {
+          const response = !adapter || revision < 1 || made.length === 0 ? null : await adapter.loadDependencies({
+            cursor,
+            dataSourceId: dataSource.id,
+            expectedRevision: revision,
+            signal: context.signal,
+            visibleRowIds: made,
+          });
+          return answer([...response?.edges ?? [], ...cursor === null && revision > 0 ? linksNamedHere(now.rows, predecessors, shown, rowNotYetMade) : []],
+            response?.hasMore, response?.nextCursor);
+        } catch (error) {
+          // Refused for a row the server doesn't have now — one brought back from the trash by ⌘⇧Z whose way back
+          // is still being sent, or one gone elsewhere — the links are those the rows' own Blocked by draw, and the
+          // page read again once it went reads them anew. Nothing failed to save: no notice (it said "변경 사항을
+          // 저장하지 못했습니다." after a redone bar though the bar came back).
+          if (!rowNotThere(error)) throw error;
+          return answer(linksNamedHere(now.rows, predecessors, shown));
         }
-        const response = await adapter.loadDependencies({
-          cursor,
-          dataSourceId: dataSource.id,
-          expectedRevision: revision,
-          signal: context.signal,
-          visibleRowIds,
-        });
-        return {
-          dependencySnapshotIdentity: context.dependencyVisibleIdentity,
-          edges: response.edges,
-          hasMore: response.hasMore,
-          nextCursor: response.nextCursor,
-        };
       },
       isCurrent,
       onError,

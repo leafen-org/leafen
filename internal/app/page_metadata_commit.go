@@ -70,20 +70,33 @@ func commitPageMetadataRecord(
 	actorID string,
 	apply func(*core.Record, int64),
 ) (pageMetadataCommitResult, error) {
-	return commitPageMetadata(app, authorization, actorID, apply, markSearchDirty, false)
+	return commitPageMetadata(app, authorization, actorID, apply, markSearchDirty, pageMetadataKeepNothing)
 }
 
+// pageMetadataKeep is what a change of a page's fields leaves as it was.
+type pageMetadataKeep int
+
+const (
+	// pageMetadataKeepNothing: the change is its writer's edit.
+	pageMetadataKeepNothing pageMetadataKeep = iota
+	// pageMetadataKeepLastEdit: the page keeps who edited it last and when,
+	// and the change is no version of it (pageMetadataKeepsLastEdit).
+	pageMetadataKeepLastEdit
+	// pageMetadataLeafenUpkeep: Leafen's own upkeep (page_metadata_upkeep.go)
+	// keeps them so, and makes no line in the workspace's updates either.
+	pageMetadataLeafenUpkeep
+)
+
 // commitPageMetadataRecordKept commits a page's fields as
-// commitPageMetadataRecord does; kept (pageMetadataKeepsLastEdit), the page
-// keeps who edited it last and when, and the change is no version of it.
+// commitPageMetadataRecord does, keeping what keep says.
 func commitPageMetadataRecordKept(
 	app core.App,
 	authorization pageAuthorization,
 	actorID string,
-	kept bool,
+	keep pageMetadataKeep,
 	apply func(*core.Record, int64),
 ) (pageMetadataCommitResult, error) {
-	return commitPageMetadata(app, authorization, actorID, apply, markSearchDirty, kept)
+	return commitPageMetadata(app, authorization, actorID, apply, markSearchDirty, keep)
 }
 
 // commitPageMetadata commits a page's fields, marking its search entry as
@@ -95,8 +108,9 @@ func commitPageMetadata(
 	actorID string,
 	apply func(*core.Record, int64),
 	markSearch func(core.App, *core.Record) error,
-	keepLastEdit bool,
+	keep pageMetadataKeep,
 ) (pageMetadataCommitResult, error) {
+	keepLastEdit := keep != pageMetadataKeepNothing
 	// The page's history starts from what it was before its first change.
 	if err := ensurePageHistoryBaseline(app, authorization.Page.Id); err != nil {
 		return pageMetadataCommitResult{}, err
@@ -122,6 +136,15 @@ func commitPageMetadata(
 	}
 	if err := app.Save(page); err != nil {
 		return pageMetadataCommitResult{}, err
+	}
+	// Out of the trash, or moved out from under a page in it, its databases'
+	// sources whose time in the trash ended meanwhile go
+	// (wakeTrashRetentionForReturnedSources).
+	if fmt.Sprint(fieldsBefore["in_trash"]) == "true" && !page.GetBool("in_trash") ||
+		fmt.Sprint(fieldsBefore["parent_id"]) != page.GetString("parent_id") {
+		if err := wakeTrashRetentionForReturnedSources(app, ""); err != nil {
+			return pageMetadataCommitResult{}, err
+		}
 	}
 	if keepLastEdit {
 		if err := restorePageLastEdit(app, page, lastEditedAt, lastEditedBy); err != nil {
@@ -153,8 +176,10 @@ func commitPageMetadata(
 			return pageMetadataCommitResult{}, err
 		}
 	}
-	if err := recordWorkspacePageMetadata(app, page, activityBefore, actorID, editedAt, version); err != nil {
-		return pageMetadataCommitResult{}, err
+	if keep != pageMetadataLeafenUpkeep {
+		if err := recordWorkspacePageMetadata(app, page, activityBefore, actorID, editedAt, version); err != nil {
+			return pageMetadataCommitResult{}, err
+		}
 	}
 	return pageMetadataCommitResult{Page: page, Cursor: nextCursor, EditedAt: editedAt}, nil
 }

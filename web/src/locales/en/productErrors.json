@@ -651,6 +651,20 @@
         "uncertainEffect": "Leafen could not confirm whether the change was saved.",
         "stateCheckAction": "Reload the setting to see whether outside connections are on before changing it again."
       }
+    },
+    "administratorCommercialLicense": {
+      "read": {
+        "operation": "Load the commercial license",
+        "deniedEffect": "The commercial license was not loaded; nothing was changed.",
+        "uncertainEffect": "Leafen could not confirm which license file this server holds.",
+        "stateCheckAction": "Reload the license before changing it."
+      },
+      "save": {
+        "operation": "Add, replace, remove or check the license file",
+        "deniedEffect": "The license file stayed as it was.",
+        "uncertainEffect": "Leafen could not confirm whether the change was saved.",
+        "stateCheckAction": "Reload the license to see the file in effect before trying again."
+      }
     }
   },
   "correctable": {

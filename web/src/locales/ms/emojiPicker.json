@@ -71,7 +71,18 @@
     },
     "chooseEachTime": "Tanya setiap kali",
     "noColor": "tiada warna",
-    "colorChoicesLabel": "Warna ikon {{name}}"
+    "colorChoicesLabel": "Warna ikon {{name}}",
+    "groupsLabel": "Kumpulan ikon",
+    "groups": {
+      "people": "Orang",
+      "nature": "Haiwan & alam",
+      "food": "Makanan & minuman",
+      "activity": "Aktiviti",
+      "travel": "Perjalanan & tempat",
+      "objects": "Objek",
+      "shapes": "Anak panah & bentuk",
+      "symbols": "Simbol & kawalan"
+    }
   },
   "custom": {
     "uploadFailed": "Tidak dapat memuat naik imej itu",
@@ -107,5 +118,8 @@
   },
   "pageIconCard": {
     "title": "Ikon halaman"
+  },
+  "propertyIconCard": {
+    "title": "Ikon"
   }
 }

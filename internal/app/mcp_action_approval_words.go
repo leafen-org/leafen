@@ -90,7 +90,8 @@ var mcpActionFamilyNames = map[string]mcpWords{
 
 // Fields a body carries for the request itself, not for what it changes.
 var mcpActionQuietFields = map[string]bool{"action": true, "expectedRevision": true, "requestId": true, "revision": true,
-	"baseRevision": true, "version": true, "expectedPolicyVersion": true, "policyVersion": true}
+	"baseRevision": true, "version": true, "expectedPolicyVersion": true, "policyVersion": true, "baseCursor": true, "mutationId": true,
+	"expectedAuthorityRevision": true}
 
 const mcpActionChangesMax = 12
 
@@ -135,23 +136,6 @@ func mcpActionRequestParts(preview string) (string, []byte) {
 	return path, []byte(body)
 }
 
-// mcpActionPathValues reads a route's path values from the path it was
-// called with, in the route's order.
-func mcpActionPathValues(operation, path string) [][2]string {
-	_, template, _ := strings.Cut(operation, " ")
-	names, values := strings.Split(strings.Trim(template, "/"), "/"), strings.Split(strings.Trim(path, "/"), "/")
-	if len(names) != len(values) {
-		return nil
-	}
-	found := [][2]string{}
-	for index, name := range names {
-		if strings.HasPrefix(name, "{") && strings.HasSuffix(name, "}") {
-			found = append(found, [2]string{strings.Trim(name, "{}"), values[index]})
-		}
-	}
-	return found
-}
-
 // describeMCPAction words a request waiting for the person in the
 // language; current, when there is one, reads a path as the asking token
 // does, for what a change replaces (mcp_action_current_values.go).
@@ -165,7 +149,7 @@ func describeMCPAction(app core.App, current func(path string) map[string]any, p
 		words.Action = self.in(language)
 	}
 	for _, value := range values {
-		if kind, name, found := namer.pathValue(value[0], value[1], values); found {
+		if kind, name, found := namer.pathValue(mcpActionPathName(operation, value[0]), value[1], values); found {
 			words.Targets = append(words.Targets, mcpActionTarget{Kind: mcpActionKindNames[kind].in(language), Name: name})
 		}
 	}
@@ -455,6 +439,9 @@ func (namer *mcpActionNamer) value(field string, value any, fields map[string]an
 			return words.in(language)
 		}
 		lookup := field
+		if alias, found := mcpActionIDFields[field]; found {
+			lookup = alias
+		}
 		if field == "principalId" {
 			// A share's principal is named as its kind says; an email or a
 			// connection reads as sent.

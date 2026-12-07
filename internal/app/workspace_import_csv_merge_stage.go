@@ -43,7 +43,9 @@ func parseWorkspaceCSVMerge(
 		return nil, 0, err
 	}
 	if len(admission.MergeColumns) == 0 {
-		admission.MergeColumns, admission.MergeNewProperties, err = workspaceCSVMergeColumnsByHeader(records, admission.Input.Locale, stored)
+		admission.MergeColumns, admission.MergeNewProperties, err = workspaceCSVMergeColumnsByHeader(
+			records, workspaceImportCSVOptionSample(admission.Input.CSV), admission.Input.Locale, stored,
+		)
 		if err != nil {
 			return nil, 0, err
 		}
@@ -354,7 +356,7 @@ func stageWorkspaceCSVMergeRows(
 			// merge, as Notion's fails (seen 2026-10-14).
 			if target.tooLong {
 				return workspaceImportInvalid(fmt.Sprintf("line %d: a new option for %q is longer than %d characters",
-					firstLine+index, target.property.Name, maxDatabaseRowPageNewOptionNameRune))
+					firstLine+index, target.property.Name, workspaceCSVMergeNewOptionNameRunes))
 			}
 		}
 		row := &graphDatabaseRow{

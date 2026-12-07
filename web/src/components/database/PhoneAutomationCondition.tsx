@@ -29,6 +29,7 @@ import { fieldFocusOnOpen, phoneScreen } from "@/lib/screenKind";
 import { ConditionPersonRow, ConditionPicksField, ConditionSentencePeople } from "./AutomationConditionPicks";
 import { PhoneRelationConditionPages, RelationConditionPage, relationPageName, useTriggerRelationPages } from "./AutomationRelationCondition";
 import relationStyles from "./AutomationRelationCondition.module.css";
+import { ownWords } from "@/lib/textDirection";
 
 export type TriggerConditionValue = { operator?: TriggerOperator; value?: unknown };
 const NAME = "\u0001", VALUES = "\u0002";
@@ -89,7 +90,7 @@ export function TriggerConditionSentence({ property, condition }: { property: Db
     if (index < values.length - 2) return [<span key={`joint-${index}`}>{chip}{", "}</span>];
     return index === values.length - 2 ? [chip, <span key={`joint-${index}`}>{t("automationTriggerOr")}</span>] : [chip];
   }).flat();
-  const name = <strong>{sentence.name}</strong>;
+  const name = <strong {...ownWords()}>{sentence.name}</strong>;
   if (sentence.form === "compare") {
     return <span className={styles.sentence} data-valued={sentence.values.length ? "compare" : undefined}>
       {name}<span>{` ${sentence.operator} `}</span>{chips(sentence.values)}</span>;
@@ -114,7 +115,7 @@ export function TriggerConditionSentence({ property, condition }: { property: Db
   const line = <span className={styles.sentence} data-people-line={peopleLine ? "" : undefined} data-valued={pills.length && !states ? "set" : undefined}
     data-checkbox={states ? "" : undefined}
     data-card-words={!person && pageIds && pageIds.length > 1 ? undefined : words}>
-    {template.split(/(\u0001|\u0002)/u).filter(Boolean).map((part, index) => part === NAME ? <strong key={index}>{sentence.name}</strong>
+    {template.split(/(\u0001|\u0002)/u).filter(Boolean).map((part, index) => part === NAME ? <strong key={index} {...ownWords()}>{sentence.name}</strong>
       : part === VALUES ? peopleLine ? <span key={index} className={styles.values}>{values}</span> : <Fragment key={index}>{values}</Fragment>
         : <span key={index}>{part}</span>)}
   </span>;
@@ -306,7 +307,7 @@ export function PhoneTriggerConditionScreen({ property, condition, onChange, onB
                   <input type="checkbox" checked={all || (chosen ?? []).includes(item.id)} data-phone-trigger-item={item.id} onChange={() => choices.toggle(item.id)} />
                   {item.color !== undefined || choices.pills
                     ? <span className={styles.pill} style={chipStyle(item.color)} data-status-pill={property.type === "status" ? "" : undefined}>{item.name}</span>
-                    : <span className={sheetStyles.rowLabel}>{item.name}</span>}
+                    : <span className={sheetStyles.rowLabel} {...ownWords()}>{item.name}</span>}
                 </label>)}
             </PhoneSheetGroup> : null}
           </>;

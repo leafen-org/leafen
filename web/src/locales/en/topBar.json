@@ -1,6 +1,7 @@
 {
   "canComment": "Can comment",
   "canEdit": "Can edit",
+  "canEditContent": "Can edit content",
   "canView": "Can view",
   "closePageMenu": "Close page menu",
   "closeSidebar": "Close sidebar",
@@ -20,6 +21,9 @@
   "hiddenBreadcrumbPages": "Hidden breadcrumb pages",
   "crumbMenuRest_one": "{{count}} more",
   "crumbMenuRest_other": "{{count}} more",
+  "crumbMenuViews": "Views",
+  "crumbMenuDatabasePages": "Other pages in {{name}}",
+  "crumbMenuMorePages": "More pages",
   "verified": "Verified",
   "availableOffline": "Available offline",
   "updatesAndAnalytics": "Updates & analytics",
@@ -134,6 +138,7 @@
   "emailNoLink": "Email has no link",
   "fullAccessDescription": "Edit, suggest, comment, and share",
   "canEditDescription": "Edit, suggest, and comment",
+  "canEditContentDescription": "Change rows and their values, not views or properties",
   "canCommentDescription": "Suggest and comment",
   "youMark": "(You)",
   "generalAccess": "General access",
@@ -357,6 +362,7 @@
     "listHead": "You can give read access to",
     "allow": "Give read access",
     "ok": "OK",
+    "allowed": "Everyone you invited can now read the linked items.",
     "refused": "Some items couldn’t be opened to them."
   },
   "shareOffline": {

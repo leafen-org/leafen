@@ -651,6 +651,20 @@
         "uncertainEffect": "Leafen nije mogao potvrditi je li promjena spremljena.",
         "stateCheckAction": "Ponovno učitajte postavku da biste vidjeli jesu li vanjske veze uključene prije nego što je ponovno promijenite."
       }
+    },
+    "administratorCommercialLicense": {
+      "read": {
+        "operation": "Učitavanje komercijalne licence",
+        "deniedEffect": "Komercijalna licenca nije učitana; ništa nije promijenjeno.",
+        "uncertainEffect": "Leafen nije mogao potvrditi koju licencnu datoteku sadrži ovaj poslužitelj.",
+        "stateCheckAction": "Ponovno učitajte licencu prije nego što je promijenite."
+      },
+      "save": {
+        "operation": "Dodavanje, zamjena, uklanjanje ili provjera licencne datoteke",
+        "deniedEffect": "Licencna datoteka ostala je nepromijenjena.",
+        "uncertainEffect": "Leafen nije mogao potvrditi je li promjena spremljena.",
+        "stateCheckAction": "Ponovno učitajte licencu kako biste vidjeli koja je licencna datoteka na snazi prije ponovnog pokušaja."
+      }
     }
   },
   "correctable": {

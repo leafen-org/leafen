@@ -18,7 +18,7 @@ change.
 
 | Meaning | 한국어 | English | 쓰지 않는 말 | Avoid |
 |---|---|---|---|---|
-| The product | 리펜 | Leafen | `/(?<![/\w])Leafen(?! backups)/` | |
+| The product (a system settings path names it as that screen does: below the table) | 리펜 | Leafen | `/(?<![/\w])Leafen(?! backups)/` | |
 | Workspace | 워크스페이스 | workspace | 작업공간 | |
 | Member | 멤버 | member | 구성원 | |
 | Guest | 게스트 | guest | 손님 | |
@@ -80,3 +80,13 @@ change.
 | An export of many files | 묶음 | bundle | | |
 | How long ago a page or block was edited | 지금 편집 · 〈N〉분 전 편집 · 〈N〉시간 전 편집 · 1일 전 편집 · 〈날짜〉 편집 | Edited just now · Edited 5m ago · Edited 1d ago · Edited Oct 24 | 방금 편집됨 · `/전 편집[됨함]/` · `/\}\} 편집[됨함]/` | |
 | A page, row or database with no title | 새 페이지 · 새 데이터베이스 | New page · New database | | |
+
+A system's settings screens (Android's app list, the Mac's Login Items &
+Extensions and Location Services, the iPhone's Location Services, Windows'
+Startup apps, the notification settings) list the app as Leafen in every
+language. A Korean line that leads the person through one of them names the
+app as that screen shows it, Leafen, since those are the letters they look for
+there; Leafen's own screens still say 리펜. The check lets only these catalog
+lines write it:
+
+System settings paths: `propertyCell.placeLocationRefusedMacApp` · `propertyCell.placeLocationRefusedIphone` · `propertyCell.placeLocationRefusedAndroid` · `desktopBackground.openAtLoginApproval` · `desktopBackground.openAtLoginApprovalWindows` · `workspaceSettingsDialog.notificationsAppDenied`

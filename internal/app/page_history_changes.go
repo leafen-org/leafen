@@ -59,7 +59,7 @@ func listPageHistoryChanges(event *core.RequestEvent) error {
 	}
 	response := pageHistoryChangesResponse{}
 	err = runReadSnapshot(event.Request.Context(), event.App, func(txApp core.App) error {
-		if _, err := authorizePage(txApp, user.Id, pageID, permissionWorkspaceRead); err != nil {
+		if _, err := authorizePageHistoryContents(txApp, user.Id, pageID); err != nil {
 			return err
 		}
 		version, err := loadPageHistoryVersion(txApp, pageID, versionID)

@@ -10,6 +10,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -94,11 +95,46 @@ func (owner *LocalOwner) register(event *core.ServeEvent) {
 	event.Router.Bind(&hook.Handler[*core.RequestEvent]{
 		Id: "leafenLocalOwnerGuard", Priority: localOwnerGuardPriority, Func: owner.guard,
 	})
-	event.Router.POST(localOwnerSessionPath, owner.exchange)
-	event.Router.POST(localOwnerSettledPath, owner.settle)
-	event.Router.GET(localOwnerAgentRequestsPath, owner.readAgentRequests)
-	event.Router.GET(localOwnerWaitingPath, owner.waitingPage)
-	event.Router.GET(localOwnerWaitingStatusPath, owner.waitingStatus)
+	for _, route := range owner.routes() {
+		event.Router.Route(route.method, route.path, route.action)
+	}
+}
+
+// localOwnerRoute is one route a packaged client's own server adds.
+type localOwnerRoute struct {
+	method, path string
+	action       func(*core.RequestEvent) error
+}
+
+// routes are what a packaged client's own server adds (register). Every
+// server's start checks them with its own (localOwnerRoutesChecked): only
+// the desktop app's server, a release build, adds them, so the development
+// build's start, which stops on a route with no class, key rule or group,
+// never met them — three sat in no group of leafen_operations until the
+// app's log named them.
+func (owner *LocalOwner) routes() []localOwnerRoute {
+	return []localOwnerRoute{
+		{http.MethodPost, localOwnerSessionPath, owner.exchange},
+		{http.MethodPost, localOwnerSettledPath, owner.settle},
+		{http.MethodGet, localOwnerAgentRequestsPath, owner.readAgentRequests},
+		{http.MethodGet, localOwnerWaitingPath, owner.waitingPage},
+		{http.MethodGet, localOwnerWaitingStatusPath, owner.waitingStatus},
+	}
+}
+
+// localOwnerRoutesChecked are a server's API routes with those a packaged
+// client's own server adds (routes), each once.
+func localOwnerRoutesChecked(routes []nativeRoute) []nativeRoute {
+	for _, route := range (&LocalOwner{}).routes() {
+		if !strings.HasPrefix(route.path, apiRoot+"/") {
+			continue
+		}
+		added := nativeRoute{Method: route.method, Path: strings.TrimPrefix(route.path, apiRoot)}
+		if !slices.ContainsFunc(routes, func(each nativeRoute) bool { return each.Method == added.Method && each.Path == added.Path }) {
+			routes = append(routes, added)
+		}
+	}
+	return routes
 }
 
 // Capability is what the shell hands its window to sign an earlier version's

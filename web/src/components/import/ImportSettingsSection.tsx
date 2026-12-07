@@ -1,4 +1,3 @@
-import { useEffect } from "react";
 import type { Session } from "../../types";
 import { CsvImportDialog } from "./CsvImportDialog";
 import type { ImportDestination, ImportSource } from "./ImportDialog";
@@ -9,7 +8,8 @@ import type { NotionImportArrival } from "./useNotionImportController";
  * The settings window's "가져오기", as Notion's settings hold their import
  * (seen 2026-10-02): the sources and what each imports into the workspace. A
  * page's own "가져오기" opens it with that page as the place, and a slash
- * menu's kind with that kind's window over it (seen 2026-11-05).
+ * menu's kind but CSV with that kind's window over it (seen 2026-11-05);
+ * "/csv" opens its window alone (ImportDialog).
  */
 export function ImportSettingsSection({
   session,
@@ -36,9 +36,6 @@ export function ImportSettingsSection({
   onNavigate?: (path: string) => void;
 }) {
   const sources = useImportSources({ active: true, initialSource, initialArrival: arrival, session, workspaceId });
-  const { setCSVWindow } = sources;
-  const openCSV = destination?.format === "csv";
-  useEffect(() => { if (openCSV) setCSVWindow(true); }, [openCSV, setCSVWindow]);
   return (
     <>
       <ImportSourcePanels
@@ -59,9 +56,9 @@ export function ImportSettingsSection({
           page={destination ? { pageId: destination.pageId, title: destination.title } : null}
           merge={false}
           // "가져오기 방법" is asked where the window opens with no page to
-          // fill — from the settings, or a "/csv" line — and not from a page's
-          // own "가져오기", as Notion's (seen 2026-11-09).
-          methodChoice={(openCSV || !destination) && !sources.csvFile}
+          // fill — from the settings (or a "/csv" line, ImportDialog) — and not
+          // from a page's own "가져오기", as Notion's (seen 2026-11-09).
+          methodChoice={!destination && !sources.csvFile}
           initialFile={sources.csvFile}
           onImported={() => destination?.onImported?.()}
           onNavigate={onNavigate}

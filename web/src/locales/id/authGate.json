@@ -3,6 +3,7 @@
   "pageWallTitle": "Anda hampir selesai!",
   "pageWall": "Masuk untuk melihat halaman ini di <name>{{workspace}}</name>",
   "pageWallShareHint": "Jika seseorang membagikan halaman ini di web, mintalah tautan yang mereka dapatkan dari “Salin tautan” di jendela berbagi.",
+  "pageWallInviteHint": "Tautan undangan tamu hanya terbuka secara utuh, termasuk bagiannya mulai dari “#invitation=”.",
   "providerNotReady": "Penyedia login sosial tersebut belum siap",
   "signupRestricted": "Pendaftaran di server ini ditutup berdasarkan kebijakan administrator. Untuk mendapatkan undangan, tanyakan kepada administrator atau orang yang memberi tahu Anda tentang server ini.",
   "signupClosedWhoMay": "Pendaftaran di server ini ditutup: hanya alamat yang diundang atau alamat perusahaan yang diizinkan yang dapat membuat akun. Untuk mendapatkan undangan, tanyakan kepada administrator.",
@@ -26,7 +27,8 @@
   "nameInvitationExpired": "Undangan ini sudah melewati masa berlaku 7 hari. Minta undangan baru kepada orang yang mengundang Anda.",
   "nameInvitationUnknown": "Undangan ini tidak dapat ditemukan. Periksa apakah seluruh tautan sudah disalin, atau minta undangan baru kepada orang yang mengundang Anda.",
   "inviteLinkOff": "Tautan undangan ini telah dinonaktifkan. Minta tautan baru kepada orang yang mengirimkannya.",
-  "inviteLinkUnknown": "Tautan undangan ini tidak dapat ditemukan. Tautan ini mungkin sudah diganti dengan yang baru: minta tautan yang berlaku saat ini kepada orang yang mengirimkannya.",
+  "inviteLinkUnknown": "Tautan undangan ini tidak ditemukan. Periksa apakah seluruh tautan sudah disalin. Tautan ini mungkin juga sudah diganti dengan yang baru: mintalah tautan yang berlaku sekarang kepada orang yang mengirimnya.",
+  "inviteLinkCut": "Alamat ini adalah tautan undangan tanpa bagian setelah “#”. Tautan undangan hanya terbuka secara utuh: buka seluruh tautan yang Anda terima, atau minta orang yang mengirimnya mengirim ulang.",
   "invitationWorkspaceDeleted": "Ruang kerja untuk undangan ini telah dihapus.",
   "invitationMemberAddsStopped": "Server ini tidak mengizinkan ruang kerja menambahkan anggota saat ini, sehingga undangan ini tidak dapat digunakan. Hubungi administrator server.",
   "sessionEnded": "Login Anda telah kedaluwarsa atau diakhiri. Masuk lagi untuk kembali ke tempat Anda sebelumnya.",
@@ -142,7 +144,7 @@
     "agentIntro": "<client>{{client}}</client> meminta untuk terhubung ke Leafen sebagai Anda",
     "access": "Di ruang kerja yang dipilih, aplikasi ini dapat melakukan semua yang Anda dapat lakukan, sebagai Anda: membaca, mengedit, dan, jika Anda administrator, mengelola. Ruang kerja yang tidak Anda pilih tetap tersembunyi.",
     "agentAccess": "Ini bekerja sebagai Anda, dengan semua yang dapat Anda lakukan di Leafen, di semua ruang kerja Anda — membaca, mengedit, dan, jika Anda administrator, mengelola — dengan nama Anda pada apa pun yang diubahnya. Anda dapat memutuskan koneksinya kapan saja di pengaturan Leafen.",
-    "agentAccessGuest": "Agen ini bekerja sebagai Anda, seorang tamu di sini: hanya pada halaman yang dibagikan kepada Anda, membaca dan mengedit sejauh yang Anda izinkan, dan nama Anda tercantum pada apa pun yang diubahnya. Untuk memutus koneksinya, mintalah kepada agen tersebut.",
+    "agentAccessGuest": "Ini bekerja sebagai Anda, seorang tamu di sini: hanya pada halaman yang dibagikan kepada Anda, membaca dan mengedit sejauh yang Anda boleh, dengan nama Anda pada apa pun yang diubahnya. Anda dapat memutus koneksinya kapan saja di pengaturan Leafen.",
     "agentRefusedGuest": "Anda adalah tamu di sini, dan organisasi yang membagikan halaman kepada Anda telah menonaktifkan agen milik tamu, sehingga agen Anda tidak dapat terhubung. Administrator di sana dapat mengaktifkannya kembali.",
     "workspacesLegend": "Ruang kerja untuk dihubungkan",
     "moreWorkspaces": "Tampilkan lebih banyak ruang kerja",
@@ -403,6 +405,8 @@
   "setupRestorePlaceUnreadable": "Tidak dapat membaca tempat itu. Periksa alamat atau jalurnya dan detail loginnya.",
   "setupRestorePlaceInvalid": "Sebutkan lokasi cadangan. Folder ditulis dengan jalur lengkapnya.",
   "setupRestoreUnavailable": "Cadangan itu tidak dapat dibuka atau isinya tidak sesuai dengan daftarnya.",
+  "setupRestorePrimarySending": "Server lama yang menulis replika ini masih mengirim perubahan ke replika ini, sehingga belum diambil alih. Setelah diambil alih, server itu tidak lagi menyimpan perubahan. Hentikan dulu server tersebut lalu coba lagi, atau pilih “Tetap ambil alih”.",
+  "setupRestoreTakeOverAnyway": "Tetap ambil alih",
   "setupRestoreEarlierLeafen": "Cadangan itu berasal dari Leafen versi sebelumnya, yang tidak dibuka versi ini. Mulai dari awal di sini, lalu pindahkan ruang kerjanya satu per satu: buat ruang kerja baru di sini dan jalankan dengan “Pindahkan dari server lain”, lalu tempel kodenya di pengaturan ruang kerja Leafen sebelumnya, di bagian Pindahkan ruang kerja ini.",
   "setupRestoreNewerLeafen": "Cadangan itu berasal dari Leafen yang lebih baru dari versi ini. Instal versi tersebut atau yang lebih baru, lalu pulihkan.",
   "setupRestoreAgentOpen": "Serahkan ke agent",
@@ -492,5 +496,15 @@
   "twoStepConfirmCta": "Konfirmasi dan lanjutkan",
   "twoStepRecoveryTitle": "Simpan kode pemulihan ini",
   "twoStepRecoveryBody": "Jika Anda kehilangan aplikasi autentikator, setiap kode dapat dipakai untuk masuk satu kali sebagai pengganti kode aplikasi. Simpan di tempat lain, bukan di perangkat ini.",
-  "twoStepContinue": "Lanjutkan"
+  "twoStepContinue": "Lanjutkan",
+  "providerChoice": {
+    "title": "Ada akun yang memiliki alamat ini",
+    "body": "Sebuah akun di server ini memiliki {{email}}, tetapi alamat itu belum terbukti milik akun tersebut.",
+    "account": "Masuk ke akun tersebut",
+    "accountHelp": "Jika akun itu milik Anda, masuk ke akun itu satu kali dengan kode, kata sandi, atau passkey-nya. Cara yang baru saja Anda gunakan akan digabungkan ke akun itu, dan perangkat lain di akun itu tetap masuk.",
+    "newAccount": "Buat akun baru",
+    "newAccountHelp": "Akun yang lain tetap seperti semula; hanya alamat ini yang dipindahkan ke akun baru.",
+    "signInNotice": "Masuk ke akun dengan {{email}}. Setelah itu, cara yang baru saja Anda gunakan akan digabungkan ke akun tersebut.",
+    "otherAccount": "Itu akun yang berbeda. Masuk ke akun dengan {{email}}, atau buat akun baru."
+  }
 }

@@ -1124,6 +1124,9 @@
   "emailMissing": "Cette adresse n’est plus associée à ce compte.",
   "emailChanged": "Vos adresses e-mail ont été modifiées ailleurs. Vérifiez la liste actuelle, puis réessayez.",
   "emailAdded": "Adresse e-mail ajoutée !",
+  "emailUnverified": "Non vérifiée",
+  "emailProveDescription": "Saisissez le code que nous avons envoyé à cette adresse pour confirmer qu’elle vous appartient.",
+  "emailVerified": "Adresse e-mail vérifiée",
   "emailSendFailed": "Impossible d’envoyer le code. Vérifiez que l’envoi d’e-mails est configuré sur le serveur.",
   "emailUpdateFailed": "Impossible de mettre à jour vos adresses e-mail. Actualisez la page et réessayez.",
   "emailSecondaryPolicy": "Adresses e-mail secondaires autorisées",
@@ -2085,6 +2088,7 @@
       "placeHidden": "{{address}} (au-delà du réseau Docker ; l’adresse réelle est masquée)",
       "placeUnknown": "une adresse inconnue",
       "effect": "Il agit en votre nom et peut faire tout ce que vous pouvez faire dans Leafen, dans tous vos espaces de travail. Il reste connecté jusqu’au {{date}}, sauf si vous le déconnectez avant, dans « {{screen}} » de Leafen.",
+      "effectGuest": "Il agit en votre nom, en tant qu’invité·e : uniquement sur les pages partagées avec vous, en lecture et en modification dans la limite de vos droits. Il reste connecté jusqu’au {{date}}, sauf si vous le déconnectez avant dans « {{screen}} » de Leafen.",
       "own": "Ne l’autorisez que si vous avez vous-même lancé cette connexion sur votre autre ordinateur."
     },
     "connectorHint": "Ajoutez un connecteur avec cette adresse dans Claude (Personnaliser → Connecteurs → Ajouter → Ajouter un connecteur personnalisé) ou ChatGPT (Plugins → + → Ajouter un serveur MCP personnalisé), puis connectez-vous à Leafen lorsque cela vous est demandé.",
@@ -3080,5 +3084,8 @@
   "auditSettingOthers_other": "{{count}} autres paramètres",
   "emailRemove": "Supprimer",
   "emailRemoved": "Adresse e-mail supprimée",
-  "auditOutwardConnectionsUpdate": "Connexions extérieures activées ou désactivées"
+  "auditOutwardConnectionsUpdate": "Connexions extérieures activées ou désactivées",
+  "auditCommercialLicenseUpdate": "Fichier de licence commerciale modifié",
+  "auditCommercialLicenseRevokedUpdate": "Révocation de la licence commerciale modifiée",
+  "auditDetailRevoked": "Révoquée : {{value}}"
 }

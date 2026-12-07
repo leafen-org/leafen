@@ -3,7 +3,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { DbProperty, Page } from "@/lib/types";
-import { useOverlayLayer } from "@/lib/overlayLayer";
+import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { placeAround, popoverPlacementStyle, usePopoverPlacement, type PopoverRect } from "@/lib/popoverPlacement";
 import { CheckIcon, ChevronDown, FileText, X } from "@/components/icons";
 import { QuestionCircleIcon } from "@/icons/leafen/automationIcons";
@@ -485,7 +485,7 @@ export function FormulaEditorDialog({ prop, props, pagesById, propsByDb, bounds,
   );
   const dialog = (
     <div ref={overlayRef} className={styles.overlay} style={{ zIndex }} {...contain}>
-      <button type="button" className={styles.backdrop} tabIndex={-1} aria-label={t("common:actions.close")} onClick={close} />
+      <Backdrop className={styles.backdrop} onClick={close} />
       {section}
     </div>
   );

@@ -36,7 +36,8 @@ func sameShareholderSQL(first, second string) string {
 		return `(` + user + `.[[principal_type]]='user' AND ` + email + `.[[principal_type]]='email'
 			AND lower(trim(` + email + `.[[principal_id]])) IN (SELECT +[[shareholder_email]].[[email]]
 				FROM {{leafen_account_emails}} [[shareholder_email]]
-				WHERE [[shareholder_email]].[[user_id]]=` + user + `.[[principal_id]] AND ` + provenAccountEmailSQL("[[shareholder_email]].") + `))`
+				WHERE [[shareholder_email]].[[user_id]]=` + user + `.[[principal_id]]
+					AND ` + provenAccountEmailInSQL("[[shareholder_email]].", email+`.[[workspace_id]]`) + `))`
 	}
 	return `((` + first + `.[[principal_type]]=` + second + `.[[principal_type]] AND ` +
 		first + `.[[principal_id]]=` + second + `.[[principal_id]]) OR ` +

@@ -326,7 +326,8 @@ export function edgeBlockSelection(
 ): Set<string> {
   const order = selectableOrder(graph, rootId);
   const target = edge === "first" ? 0 : order.length - 1;
-  if (target < 0) return new Set(selection);
+  // A page with no block to choose: its first one too (↓ or ⌘↑ from nothing chosen on an empty page).
+  if (!order.length) return new Set(selection);
   const indexes = order.flatMap((block, index) => selection.has(block.id) ? [index] : []);
   if (!extend || indexes.length === 0) return new Set([order[target]!.id]);
   const [from, to] = edge === "first" ? [0, Math.max(...indexes)] : [Math.min(...indexes), target];

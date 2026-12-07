@@ -2,10 +2,13 @@ import { request } from "@/apiTransport";
 import { newId } from "@/lib/ids";
 import type { PublicMutationPrincipalType } from "@/publicMutationWire.generated";
 import type { Session } from "@/types";
-import { publicMutationService } from "./publicMutationService";
+import { databaseShareSubject, publicMutationService } from "./publicMutationService";
 
-/** A page the shared page links to that someone just invited can't open, which the sharer may share. */
-export type ShareLinkedClosedPage = { id: string; title: string; icon: string; iconType: string; kind: string };
+/**
+ * A page the shared page links to that someone just invited can't open, which the sharer may share; a linked view's
+ * database inside a page is listed alone, its `page` the page it is in, and shared alone (database_share_window.go).
+ */
+export type ShareLinkedClosedPage = { id: string; title: string; icon: string; iconType: string; kind: string; page?: string };
 
 /** Whom a share went to, as the window chose them. */
 export type ShareLinkedPrincipal = { principalType: PublicMutationPrincipalType; principalId: string };
@@ -37,8 +40,9 @@ export async function shareLinkedPagesToRead(session: Session, pages: readonly S
   for (const page of pages) {
     for (const principal of principals.filter(shareable)) {
       try {
-        const { state } = await publicMutationService.state(session, page.id, controller.signal);
-        await publicMutationService.mutate(session, page.id, {
+        const subject = page.page ? databaseShareSubject(page.page, page.id) : page.id;
+        const { state } = await publicMutationService.state(session, subject, controller.signal);
+        await publicMutationService.mutate(session, subject, {
           requestId: newId(), expectedRevision: state.revision, action: "grant_permission",
           principalType: principal.principalType, principalId: principal.principalId, role: "view",
         }, controller.signal);

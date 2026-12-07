@@ -118,7 +118,7 @@ type notionMCPPageOutput struct {
 	PageID string `json:"page_id"`
 	// Warnings are what an update left out or changed, as Notion's MCP says
 	// them (mcpMarkdownWarning).
-	Warnings []mcpMarkdownWarning `json:"warnings,omitempty" jsonschema:"What the update left out or changed: an update_content replacement whose old_str the page didn't hold (no_match), and what reading the Markdown changed or kept as text (markdown_parser_warning, its category the kind)"`
+	Warnings []mcpMarkdownWarning `json:"warnings,omitempty" jsonschema:"What the update left out or changed: an update_content replacement whose old_str the page didn't hold (no_match), and what reading the Markdown changed or kept as text (markdown_parser_warning, its category the kind); and the people it newly mentioned who can't open the page, so get no notice (mention_not_notified)"`
 }
 
 // mcpPageMutationOutput is a page write's answer to an agent: the page with
@@ -128,7 +128,7 @@ type mcpPageMutationOutput struct {
 	Page      pageResponse            `json:"page"`
 	Receipt   mutationReceiptResponse `json:"receipt"`
 	Truncated bool                    `json:"truncated,omitempty" jsonschema:"The page's content stops before its end: the page holds more blocks than one read gives"`
-	Warnings  []mcpMarkdownWarning    `json:"warnings,omitempty" jsonschema:"What the change left out or changed: an update_content replacement whose old_str the page didn't hold (no_match), and what reading the Markdown changed or kept as text (markdown_parser_warning, its category the kind)"`
+	Warnings  []mcpMarkdownWarning    `json:"warnings,omitempty" jsonschema:"What the change left out or changed: an update_content replacement whose old_str the page didn't hold (no_match), and what reading the Markdown changed or kept as text (markdown_parser_warning, its category the kind); and the people it newly mentioned who can't open the page, so get no notice (mention_not_notified)"`
 }
 
 func registerMCPPageTools(
@@ -373,7 +373,8 @@ func updateMCPPage(
 	if err != nil {
 		return nil, mcpPageMutationOutput{}, err
 	}
-	prepare := mcpMarkdownWritePrepare(authority, &reader, input.CreatedBody, input.PreserveInternalLinks)
+	mentioned := &mcpWrittenMentions{} // whom it newly mentions, said if they can't open the page (mcp_mention_unnotified.go)
+	prepare := mentioned.watch(mcpMarkdownWritePrepare(authority, &reader, input.CreatedBody, input.PreserveInternalLinks))
 	change.reread = notionMarkdownRereaderFor(app, reader, pageID, pageID)
 	mcpBringPageUploads(app, authority, authorize, input) // uploads from other workspaces (mcp_file_attach.go)
 	result, err := persistence.replacePageMarkdown(ctx, app, pageMarkdownReplacement{
@@ -415,7 +416,7 @@ func updateMCPPage(
 		page.Content = result.Before.Markdown
 	}
 	return nil, mcpPageMutationOutput{
-		Page: page, Warnings: append(mcpMarkdownWarnings(matchWarnings, result.Warnings), presented.Warnings...),
+		Page: page, Warnings: append(append(mcpMarkdownWarnings(matchWarnings, result.Warnings), presented.Warnings...), mentioned.unnotified(app, authority)...),
 		Receipt: mutationReceiptResponse{
 			MutationID: mutationID, Cursor: page.Cursor, Duplicate: result.Receipt.Duplicate,
 		},

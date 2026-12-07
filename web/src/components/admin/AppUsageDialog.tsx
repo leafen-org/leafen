@@ -5,7 +5,7 @@ import type { AppUsage } from "@/appPlatformWire.generated";
 import { triggerBrowserFileDownload } from "@/lib/browserFileDownload";
 import { formatFileSize } from "@/components/database/files";
 import { countText } from "@/lib/i18n";
-import { useOverlayLayer } from "@/lib/overlayLayer";
+import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { settingsErrorMessage } from "@/lib/settingsErrors";
 import type { Session } from "@/types";
 import { exportAppLog, getAppUsage } from "./administratorAppsApi";
@@ -71,7 +71,7 @@ export function AppUsageDialog({ session, installId, name, slug, onClose }: {
   const number = countText;
   return createPortal(
     <div ref={overlayRef} className={styles.overlay} style={{ zIndex }} data-app-usage>
-      <button type="button" className={styles.backdrop} tabIndex={-1} aria-label={t("common:actions.close")} disabled={busy} onClick={onClose} />
+      <Backdrop className={styles.backdrop} disabled={busy} onClick={onClose} />
       <section ref={dialogRef} className={styles.dialog} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-busy={busy || undefined}>
         <h2 id={titleId} className={styles.dialogTitle}>{t("apps.usage.title", { name })}</h2>
         {usage ? (

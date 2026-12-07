@@ -34,9 +34,12 @@ const (
 	errorCodeUserKeyApprovalRefused  = "LEAFEN_USER_KEY_APPROVAL_REFUSED"
 )
 
-// userKeyMCPCall is an agent's call through Leafen's MCP: its connection.
+// userKeyMCPCall is an agent's call through Leafen's MCP: its connection,
+// and whether its person said yes to what the tool's move opens
+// (agent_page_opening_ask.go).
 type userKeyMCPCall struct {
-	Authority mcpAuthority
+	Authority    mcpAuthority
+	OpeningAsked bool
 }
 
 // mcpActionApprovalPending is a request waiting for the person, as the agent
@@ -184,6 +187,13 @@ func mcpActionAsk(app core.App, current func(path string) map[string]any, person
 // request, or to this action on the token for an hour — and otherwise
 // answers that it waits for them (handled), or that they declined it.
 func requireMCPActionApproval(event *core.RequestEvent, key userKeyAuthority, rule userKeyRule, inputHash string, body []byte) (bool, error) {
+	return requireMCPActionApprovalSaying(event, key, rule, inputHash, body, nil)
+}
+
+// requireMCPActionApprovalSaying is requireMCPActionApproval whose question
+// also says what more the action does (more, in the person's language).
+func requireMCPActionApprovalSaying(event *core.RequestEvent, key userKeyAuthority, rule userKeyRule, inputHash string, body []byte,
+	more func(language string) []string) (bool, error) {
 	app := event.App
 	authority := mcpActionAuthority(event, key)
 	operation := event.Request.Method + " " + rule.path
@@ -218,6 +228,9 @@ func requireMCPActionApproval(event *core.RequestEvent, key userKeyAuthority, ru
 		}
 	}
 	ask := mcpActionAsk(app, current, authority.owner(), operation, preview)
+	if more != nil {
+		ask.Question = strings.Join(append([]string{ask.Question}, more(ask.Language)...), "\n")
+	}
 	if authority.Agent {
 		ask.Effect = mcpActionAskEffectAgent.in(ask.Language)
 	}

@@ -2,7 +2,7 @@
 // Date/time parts are display-only and never alter the underlying value.
 
 import { i18next } from "@/i18n";
-import { activeDateLocale } from "@/lib/i18n";
+import { activeDateLocale, shortTimeFields } from "@/lib/i18n";
 import { recentTimeStep } from "@/lib/recentTime";
 
 export function relativeTimeLabels() {
@@ -65,10 +65,7 @@ export function menuTimestampLabel(value?: string | null): string {
   const now = new Date();
   const yesterday = new Date(now);
   yesterday.setDate(now.getDate() - 1);
-  const time = new Intl.DateTimeFormat(activeDateLocale(), {
-    hour: "numeric",
-    minute: "2-digit",
-  }).format(date);
+  const time = new Intl.DateTimeFormat(activeDateLocale(), shortTimeFields()).format(date);
 
   if (isSameLocalDay(date, now)) return labels.todayAt(time);
   if (isSameLocalDay(date, yesterday)) return labels.yesterdayAt(time);
@@ -88,7 +85,7 @@ export function menuTimestampLabel(value?: string | null): string {
 export function timeTodayLabel(value?: string | null): string {
   const date = value ? new Date(value) : null;
   if (!date || Number.isNaN(date.getTime()) || !isSameLocalDay(date, new Date())) return menuTimestampLabel(value);
-  return new Intl.DateTimeFormat(activeDateLocale(), { hour: "numeric", minute: "2-digit" }).format(date);
+  return new Intl.DateTimeFormat(activeDateLocale(), shortTimeFields()).format(date);
 }
 
 /**
@@ -195,7 +192,7 @@ export function createdAtLabel(value: string | undefined | null): string {
   if (!date || Number.isNaN(date.getTime())) return "";
   return String(i18next.t("relativeTime:createdAt", {
     date: date.toLocaleString(activeDateLocale(), {
-      year: "numeric", month: "long", day: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit",
+      year: "numeric", month: "long", day: "numeric", ...shortTimeFields(), second: "2-digit",
     }),
   }));
 }

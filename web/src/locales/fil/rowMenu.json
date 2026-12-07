@@ -129,8 +129,12 @@
     "repliesAndMentions": "Mga sagot at @mention",
     "allUpdates": "Lahat ng update",
     "shortAll": "Mga komento",
+    "shortAllUpdates": "Lahat",
     "shortMentions": "Mga mention",
     "allUpdatesHint": "Lahat ng komento at pagbabago sa property",
+    "importantUpdates": "Mahahalagang update",
+    "shortImportant": "Mahalaga",
+    "importantUpdatesHint": "Lahat ng komento, at mga pagbabago sa status, nakatalagang tao, o takdang petsa",
     "loadFailed": "Hindi ma-load"
   },
   "moveConfirm": {

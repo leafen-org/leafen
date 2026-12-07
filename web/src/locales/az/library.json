@@ -94,7 +94,7 @@
     "security": "Giriş",
     "members": "Üzvlər"
   },
-  "teamspaceHandle": "{{name}} komanda məkanını köçürmək üçün sürükləyin",
+  "teamspaceHandle": "{{name}} komanda sahəsini köçürmək üçün sürükləyin",
   "rowHandle": "Yerini dəyişmək üçün sürükləyin, menyunu açmaq üçün klikləyin",
   "manualSort": {
     "question": "Əl ilə çeşidləməyə keçilsin?",
@@ -105,11 +105,11 @@
   "newTeamspace": "Yeni komanda sahəsi",
   "openTeamspace": "{{name}} səhifələrini göstər",
   "addTeamspacePage": "Yenisini əlavə et",
-  "myTeamspaces": "Mənim komanda məkanlarım",
+  "myTeamspaces": "Mənim komanda sahələrim",
   "moreTeamspaces": "Digər komanda sahələri",
-  "noJoinedTeamspaces": "Qoşulduğunuz komanda məkanı yoxdur",
+  "noJoinedTeamspaces": "Qoşulduğunuz komanda sahəsi yoxdur",
   "noTeamspacesToJoin": "Qoşulmaq üçün komanda sahəsi yoxdur",
-  "moreTeamspaceSettings": "{{name}} komanda məkanına qoşulun, üzvlərə baxın və ya onun dublikatını yaradın",
+  "moreTeamspaceSettings": "{{name}} komanda sahəsinə qoşulun, üzvlərə baxın və ya onun dublikatını yaradın",
   "moreClosedTeamspaceSettings": "Qoşulma xahişi, üzvlərə baxış, {{name}} dublikatı",
   "editView": "Görünüşü redaktə et",
   "hideSidebarSection": "Bölməni yan paneldə gizlət",

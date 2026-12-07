@@ -71,7 +71,18 @@
     },
     "chooseEachTime": "ਹਰ ਵਾਰ ਪੁੱਛੋ",
     "noColor": "ਕੋਈ ਰੰਗ ਨਹੀਂ",
-    "colorChoicesLabel": "{{name}} ਆਈਕਨ ਦੇ ਰੰਗ"
+    "colorChoicesLabel": "{{name}} ਆਈਕਨ ਦੇ ਰੰਗ",
+    "groupsLabel": "ਆਈਕਨ ਸਮੂਹ",
+    "groups": {
+      "people": "ਲੋਕ",
+      "nature": "ਜਾਨਵਰ ਤੇ ਕੁਦਰਤ",
+      "food": "ਖਾਣਾ ਤੇ ਪੀਣਾ",
+      "activity": "ਗਤੀਵਿਧੀ",
+      "travel": "ਸਫ਼ਰ ਤੇ ਥਾਵਾਂ",
+      "objects": "ਵਸਤੂਆਂ",
+      "shapes": "ਤੀਰ ਤੇ ਆਕਾਰ",
+      "symbols": "ਚਿੰਨ੍ਹ ਤੇ ਕੰਟਰੋਲ"
+    }
   },
   "custom": {
     "uploadFailed": "ਉਹ ਚਿੱਤਰ ਅੱਪਲੋਡ ਨਹੀਂ ਕੀਤਾ ਜਾ ਸਕਿਆ",
@@ -107,5 +118,8 @@
   },
   "pageIconCard": {
     "title": "ਪੰਨਾ ਆਈਕਨ"
+  },
+  "propertyIconCard": {
+    "title": "ਆਈਕਨ"
   }
 }

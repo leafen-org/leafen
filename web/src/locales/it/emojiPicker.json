@@ -71,7 +71,18 @@
     },
     "chooseEachTime": "Chiedi ogni volta",
     "noColor": "nessun colore",
-    "colorChoicesLabel": "Colori dell'icona {{name}}"
+    "colorChoicesLabel": "Colori dell'icona {{name}}",
+    "groupsLabel": "Gruppi di icone",
+    "groups": {
+      "people": "Persone",
+      "nature": "Animali e natura",
+      "food": "Cibo e bevande",
+      "activity": "Attività",
+      "travel": "Viaggi e luoghi",
+      "objects": "Oggetti",
+      "shapes": "Frecce e forme",
+      "symbols": "Simboli e controlli"
+    }
   },
   "custom": {
     "uploadFailed": "Impossibile caricare l'immagine",
@@ -107,5 +118,8 @@
   },
   "pageIconCard": {
     "title": "Icona della pagina"
+  },
+  "propertyIconCard": {
+    "title": "Icona"
   }
 }

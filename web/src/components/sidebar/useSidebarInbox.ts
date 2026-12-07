@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "@/api";
 import { useSidebarUnreadRefresh } from "@/components/useSidebarUnreadRefresh";
 import {
@@ -42,7 +42,13 @@ export function useSidebarInbox({ session, workspaceId, mobile, collapsed }: {
     shareKey: session.user.id,
   });
 
+  // Another workspace closes it; the first one read as the page starts
+  // keeps a press made while it was read, and opens then.
+  const lastWorkspace = useRef(workspaceId);
   useEffect(() => {
+    const last = lastWorkspace.current;
+    lastWorkspace.current = workspaceId;
+    if (last === undefined) return;
     setOpen(false);
     setUnread(0);
   }, [workspaceId]);

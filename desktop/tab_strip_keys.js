@@ -136,7 +136,8 @@
     function press(node) {
       if (node.classList.contains("tab")) {
         const slot = node.parentNode;
-        if (!slot.classList.contains("active")) strip.send({ do: "select", id: slot.dataset.id, keys: true });
+        // Shown already or not, the app says (window_tabs_strip.go): the strip may not have drawn the choice before it yet.
+        strip.send({ do: "select", id: slot.dataset.id, keys: true });
         strip.ring.set(target(node));
         return;
       }

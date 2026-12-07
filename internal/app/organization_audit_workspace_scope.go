@@ -22,7 +22,9 @@ import (
 // page's read log and the workspace's updates show them page by page to
 // those the page lets read them — a member's private page to no workspace
 // owner, a read log a compliance admin kept to compliance admins to no one
-// else.
+// else. The lines of a page's 30 days after a deletion for good, which name
+// it as the updates' line of its deletion does, are left out with them
+// (page_deletion_hold_audit.go).
 
 // organizationAuditWorkspaceQuery names the workspace a reading is narrowed to.
 const organizationAuditWorkspaceQuery = "workspace"
@@ -108,7 +110,8 @@ func organizationAuditScopeConditions(filter organizationAuditFilter, params dbx
 		// go through that workspace's lines alone.
 		conditions = append(conditions,
 			"[[action]] NOT GLOB '"+readLogAction+"*'",
-			"[[action]] NOT GLOB '"+workspaceActivityPrefix+"*'")
+			"[[action]] NOT GLOB '"+workspaceActivityPrefix+"*'",
+			"[[action]] NOT IN ('"+strings.Join(pageDeletionHoldAuditActions, "', '")+"')")
 	}
 	return conditions
 }

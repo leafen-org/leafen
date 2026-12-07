@@ -8,8 +8,8 @@
 //   :hover selector stands under @media (hover: hover), or under a touch
 //   screen's own (hover: none) query, where src/app/touchHoverCells.css
 //   writes the grey cell a tap leaves.
-// - Heights follow the window a person sees: no vh length ships, only dvh
-//   (postcss.config.mjs).
+// - Heights follow the window a person sees: no vh or dvh length ships
+//   outside the window unit, --window-vh (postcss.config.mjs).
 // - The keys' own mark draws as the keyboard's ring does: every :focus-visible
 //   ships beside data-key-focus (postcss.config.mjs), and none inside :has(),
 //   where a row asks its own data-keys-within instead (lib/lastPress.ts
@@ -147,8 +147,8 @@ export function shippedStyleRules() {
           if (within.some((outer) => outer.startsWith("@media") && /hover:\s*(?:hover|none)/u.test(outer))) continue;
           failures.push(`${file.fileName}: ${prelude.slice(0, 120)} — a :hover outside @media (hover: hover)`);
         }
-        for (const match of css.matchAll(/[^;{}]*\dvh\b[^;{}]*/gu)) {
-          failures.push(`${file.fileName}: ${match[0].trim().slice(0, 120)} — a vh height (dvh, as postcss.config.mjs writes them)`);
+        for (const match of css.replace(/var\(--window-vh,\s*1dvh\)/gu, "").matchAll(/[^;{}]*\dd?vh\b[^;{}]*/gu)) {
+          failures.push(`${file.fileName}: ${match[0].trim().slice(0, 120)} — a vh or dvh height outside the window unit (--window-vh, as postcss.config.mjs writes them)`);
         }
       }
       if (failures.length) this.error(`The shipped styles break the build's own rules:\n  ${failures.join("\n  ")}`);

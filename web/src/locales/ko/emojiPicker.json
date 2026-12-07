@@ -71,7 +71,18 @@
     },
     "chooseEachTime": "매번 선택하기",
     "noColor": "색상 없음",
-    "colorChoicesLabel": "{{name}} 아이콘 색"
+    "colorChoicesLabel": "{{name}} 아이콘 색",
+    "groupsLabel": "아이콘 분류",
+    "groups": {
+      "people": "사용자",
+      "nature": "동물과 자연",
+      "food": "음식과 음료",
+      "activity": "활동",
+      "travel": "여행과 장소",
+      "objects": "사물",
+      "shapes": "화살표와 도형",
+      "symbols": "기호와 컨트롤"
+    }
   },
   "custom": {
     "uploadFailed": "이미지를 업로드할 수 없습니다.",
@@ -107,5 +118,8 @@
   },
   "pageIconCard": {
     "title": "페이지 아이콘"
+  },
+  "propertyIconCard": {
+    "title": "아이콘"
   }
 }

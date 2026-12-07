@@ -121,7 +121,7 @@ export function SimpleTableAddBars({ adapter, block, rows, width, shape, rtl, ce
   const add = (edge: AddEdge, label: string, tip: string, onClick: () => void, disabled = false) => (
     <button key={edge} type="button" className={styles.simpleTableAdd} contentEditable={false} data-table-add={edge}
       data-shown={!menuOpen && edge !== "corner" && (hoverEdge === edge || grow?.edge === edge) ? "true" : undefined}
-      aria-label={label} data-icon-tip={tip} disabled={disabled} style={barShift(edge)}
+      aria-label={label} data-icon-tip={tip} data-tip-centred disabled={disabled} style={barShift(edge)}
       // A press takes no focus: the caret stays where it was and what is typed
       // next goes there, in a cell or nowhere, as Notion's bars (seen
       // 2026-11-20 in Chrome 1440, a letter typed after each press: the

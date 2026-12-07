@@ -154,7 +154,7 @@ func pageLinkWithView(app core.App, principalID, path, view string) (string, err
 	if err != nil {
 		return "", err
 	}
-	if _, err := authorizePage(app, principalID, pageID, permissionWorkspaceRead); isPermissionDenied(err) {
+	if _, _, err := authorizeGraphReader(app, principalID, pageID); isPermissionDenied(err) {
 		return path, nil
 	} else if err != nil {
 		return "", err
@@ -211,6 +211,12 @@ func loadDatabaseAddress(app core.App, userID, id string) (databaseAddress, erro
 	}
 	authorization, err := authorizePage(app, userID, found.PageID, permissionWorkspaceRead)
 	if isPermissionDenied(err) {
+		// One shared on its own opens alone for someone its page is closed to (database_share_access.go).
+		if _, err := authorizeDatabaseAlone(app, userID, found.PageID, found.ID, pageAccessRoleView); err == nil {
+			return databaseAddress{pageID: found.PageID, blockID: found.ID}, nil
+		} else if !isPermissionDenied(err) {
+			return databaseAddress{}, err
+		}
 		return databaseAddress{}, nil
 	}
 	if err != nil {

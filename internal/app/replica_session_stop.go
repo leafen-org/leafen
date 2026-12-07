@@ -119,6 +119,8 @@ func (session *replicationSession) close() {
 		logger.Warn("replica: closed before the last files reached it; they go at its next sending",
 			"error", err, "limit", replicaStopLimit.String())
 	}
+	// A catching up still going ends with the place, by the stop's time.
+	session.catching.wait.Wait()
 	closeScheduledBackupStore(session.store)
 	session.ending.end()
 }

@@ -28,17 +28,25 @@ function notificationPreferencePath(pageId: string, database?: string) {
   return `${page}${database ? `/databases/${encodeURIComponent(database)}` : ""}/notification-preference`;
 }
 
-export type PageNotificationPreference = {
+/** A page's "알림 받기". A database row's page, read or saved by its page's
+ *  address, answers as its row's does: its level as the row's kind reads it,
+ *  and the levels the row offers — a caller that may read one asks for
+ *  DatabaseRowNotificationLevel. */
+export type PageNotificationPreference<Level extends DatabaseRowNotificationLevel = PageNotificationLevel> = {
   pageId: string;
-  level: PageNotificationLevel;
+  level: Level;
+  /** A database row's page: the levels it offers, in its menu's order. */
+  levels?: Level[];
 };
 
-/** A database row page is followed for all updates, important updates, or replies and @mentions. */
-export type DatabaseRowNotificationLevel = "all_updates" | "all_comments" | "replies_and_mentions";
+/** A database row page is followed for all updates, all comments (a task's row: important updates), or replies and @mentions. */
+export type DatabaseRowNotificationLevel = "all_updates" | "all_comments" | "important_updates" | "replies_and_mentions";
 
 export type DatabaseRowNotificationPreference = {
   rowId: string;
   level: DatabaseRowNotificationLevel;
+  /** The levels the row offers, in its menu's order: a task's row important updates where another all comments. */
+  levels?: DatabaseRowNotificationLevel[];
 };
 
 /** The key a browser subscribes to desktop push with. */
@@ -74,14 +82,18 @@ export function createNotificationSettingsApi() {
       )
     ),
     // With a database on the page, that database's own: an inline database opened alone has its own "알림 받기".
-    readPageNotificationPreference: (session: Session, pageId: string, signal?: AbortSignal, database?: string) => (
-      request<PageNotificationPreference>(
+    readPageNotificationPreference: <Level extends DatabaseRowNotificationLevel = PageNotificationLevel>(
+      session: Session, pageId: string, signal?: AbortSignal, database?: string,
+    ) => (
+      request<PageNotificationPreference<Level>>(
         `${notificationPreferencePath(pageId, database)}`, { signal }, session,
       )
     ),
     // Which discussions are unread goes by what the person follows (announceCommentFollowingChange).
-    savePageNotificationPreference: (session: Session, pageId: string, level: PageNotificationLevel, database?: string) => (
-      request<PageNotificationPreference>(
+    savePageNotificationPreference: <Level extends DatabaseRowNotificationLevel = PageNotificationLevel>(
+      session: Session, pageId: string, level: Level, database?: string,
+    ) => (
+      request<PageNotificationPreference<Level>>(
         `${notificationPreferencePath(pageId, database)}`,
         { method: "PUT", body: JSON.stringify({ level }) },
         session,

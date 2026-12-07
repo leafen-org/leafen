@@ -133,6 +133,7 @@
     "filesRetry": "Gửi lại",
     "filesRetrying": "Đang gửi lại…",
     "filesAllIn": "Các tệp chưa được nhập giờ đã ở đúng vị trí.",
+    "someFailed_other": "{{failed}} trong số {{total}} mục không nhập được.",
     "unfinished": "Quá trình nhập “{{names}}” chưa hoàn tất — đã nhập {{imported}} trên {{total}}. Hãy chọn lại các tệp đó cho cùng một vị trí để nhập {{remaining}} mục còn lại.",
     "unfinishedSending": "Quá trình nhập “{{names}}” chưa hoàn tất — việc gửi đã dừng ở {{imported}} trên {{total}}, nên chưa có gì được nhập. Hãy chọn lại các tệp đó cho cùng một vị trí để gửi {{remaining}} mục còn lại và nhập chúng.",
     "endedShort": "Đã nhập {{imported}} trên {{total}}. Hãy chọn lại các tệp đó cho cùng một vị trí để nhập {{remaining}} mục còn lại.",
@@ -390,7 +391,8 @@
     "dayFirst": "ngày trước",
     "monthFirst": "tháng trước",
     "dayOrderHint": "Định dạng ngày Ngày/Tháng/Năm hoặc Tháng/Ngày/Năm sẽ đọc chúng theo đúng thứ tự đó.",
-    "numbersUnread_other": "{{count}} ô trong “{{column}}” không đọc được thành số nên sẽ được để trống."
+    "numbersUnread_other": "{{count}} ô trong “{{column}}” không đọc được thành số nên sẽ được để trống.",
+    "automationsNotRun_other": "Tệp CSV này có nhiều hơn {{count}} hàng nên các quy trình tự động hóa của cơ sở dữ liệu sẽ không chạy cho những hàng được thêm vào."
   },
   "tabs": {
     "browse": "Khám phá",

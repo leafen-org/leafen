@@ -71,7 +71,18 @@
     },
     "chooseEachTime": "ஒவ்வொரு முறையும் கேள்",
     "noColor": "நிறம் இல்லை",
-    "colorChoicesLabel": "{{name}} ஐகானின் நிறங்கள்"
+    "colorChoicesLabel": "{{name}} ஐகானின் நிறங்கள்",
+    "groupsLabel": "ஐகான் குழுக்கள்",
+    "groups": {
+      "people": "நபர்கள்",
+      "nature": "விலங்குகள் & இயற்கை",
+      "food": "உணவு & பானம்",
+      "activity": "செயல்பாடு",
+      "travel": "பயணம் & இடங்கள்",
+      "objects": "பொருள்கள்",
+      "shapes": "அம்புகள் & வடிவங்கள்",
+      "symbols": "குறியீடுகள் & கட்டுப்பாடுகள்"
+    }
   },
   "custom": {
     "uploadFailed": "அந்தப் படத்தைப் பதிவேற்ற முடியவில்லை.",
@@ -107,5 +118,8 @@
   },
   "pageIconCard": {
     "title": "பக்க ஐகான்"
+  },
+  "propertyIconCard": {
+    "title": "ஐகான்"
   }
 }

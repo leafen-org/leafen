@@ -18,7 +18,7 @@ import { activeDateLocale } from "@/lib/i18n";
 import { localFirstProductCache as recordCache } from "@/lib/localFirstProductCache";
 import type { NativePageMutationBrowser } from "@/lib/nativePageMutationBrowser";
 import { useOverlayLayer } from "@/lib/overlayLayer";
-import { openRestoredAfresh } from "@/lib/restoredPlace";
+import { openRestoredAfresh, restoredAfterOpening } from "@/lib/restoredPlace";
 import { logProductError } from "@/lib/safeErrorLog";
 import { useAfterTyping } from "@/lib/typingHold";
 import type { Session } from "@/types";
@@ -94,10 +94,12 @@ export function ServerRestoredDialog<TResult>({
     return () => { current = false; };
   }, [mutationOutbox, open, held, session]);
 
-  // Counted, the window that had the server restored takes it anew, or asks.
+  // Counted, the window that had the server restored takes it anew, or asks —
+  // on the restored server opened afresh, in a page opened before it.
   useEffect(() => {
     if (!chosenHere || count === undefined) return;
     if (count === 0) void takeAnew();
+    else if (restoredAfterOpening()) void openRestoredAfresh(session);
     else setChosenHere(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- takeAnew reads only the session and outbox, as the count does
   }, [chosenHere, count]);

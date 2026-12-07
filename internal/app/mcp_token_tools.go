@@ -38,7 +38,7 @@ var mcpTaskTools = map[string]bool{
 	"leafen_services": true, "leafen_service_call": true, "leafen_gmail_guide": true,
 	"leafen_remote_access": true, "leafen_server_move": true, "leafen_workspace_move": true, "leafen_standby": true,
 	"leafen_connection_requests": true, "leafen_sign_in_requests": true, "leafen_server_version": true,
-	"leafen_bug_report": true,
+	"leafen_bug_report": true, "leafen_commercial_license": true,
 }
 
 // The order Notion's token page lists its tools in, group by group (seen
@@ -215,27 +215,17 @@ func mcpSourceReadRefusal(app core.App, authority mcpAuthority, pageID string, r
 // mcpAuthorityReachesPage says whether a token reaches a page: any page while
 // its page's "모든 페이지" is on, else a chosen page or one under it, a
 // database's pages under the page holding the database — none with none
-// chosen.
+// chosen (mcpAuthorityReachedFrom).
 func mcpAuthorityReachesPage(app core.App, authority mcpAuthority, page *core.Record) bool {
 	if !authority.PagesNarrowed {
 		return true
 	}
-	for current, seen := page, map[string]bool{}; current != nil && !seen[current.Id]; {
-		seen[current.Id] = true
-		if slices.Contains(authority.PageIDs, current.Id) {
-			return true
-		}
-		parentID, err := pageAncestryParentID(app, current)
-		// dropped read: unread, the page is taken as outside what the connection reaches, the narrower side
-		if err != nil || parentID == "" {
-			return false
-		}
-		// dropped read: unread, the page is taken as outside what the connection reaches, the narrower side
-		if current, err = app.FindRecordById(pagesCollection, parentID); err != nil {
-			return false
-		}
+	if page == nil {
+		return false
 	}
-	return false
+	reached, err := mcpAuthorityReachedFrom(app, authority, map[string]*core.Record{page.Id: page})
+	// dropped read: unread, the page is taken as outside what the connection reaches, the narrower side
+	return err == nil && reached[page.Id]
 }
 
 // mcpReachKey names a token's reach for what is kept by it: every page, or
@@ -247,12 +237,14 @@ func mcpReachKey(authority mcpAuthority) []string {
 	return append([]string{"narrowed"}, authority.PageIDs...)
 }
 
-// mcpAuthorityReachesPageID is mcpAuthorityReachesPage for a page's ID.
+// mcpAuthorityReachesPageID is mcpAuthorityReachesPage for a page's ID, or
+// for a database's held in a page's body, through that page
+// (mcpAuthorityReachedIDs).
 func mcpAuthorityReachesPageID(app core.App, authority mcpAuthority, pageID string) bool {
 	if !authority.PagesNarrowed {
 		return true
 	}
-	page, err := app.FindRecordById(pagesCollection, pageID)
+	reached, err := mcpAuthorityReachedIDs(app, authority, []string{pageID})
 	// dropped read: unread, the page is taken as outside what the connection reaches, the narrower side
-	return err == nil && mcpAuthorityReachesPage(app, authority, page)
+	return err == nil && reached[pageID]
 }

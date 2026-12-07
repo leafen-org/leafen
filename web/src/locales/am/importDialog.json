@@ -118,7 +118,7 @@
   "batch": {
     "failedTitle": "ማስገባት አልተሳካም",
     "backToApp": "ወደ Leafen ተመለስ",
-    "archiveRoot": "{{name}} {{date}} አስገባ",
+    "archiveRoot": "{{name}} {{date}} ማስገባት",
     "failed": "አልተሳካም",
     "skipped": "አይደገፍም",
     "tooLarge": "ፋይሉ ወይም ጽሑፉ ከ50 MiB ይበልጣል።",
@@ -137,6 +137,8 @@
     "filesRetry": "እንደገና ይላኳቸው",
     "filesRetrying": "እንደገና እየተላኩ ነው…",
     "filesAllIn": "ያልመጡት ፋይሎች አሁን በቦታቸው ናቸው።",
+    "someFailed_one": "ከ{{total}} ውስጥ {{failed}} አልገባም።",
+    "someFailed_other": "ከ{{total}} ውስጥ {{failed}} አልገቡም።",
     "unfinished": "“{{names}}” ማስገባት አልተጠናቀቀም — ከ{{total}} ውስጥ {{imported}} ገብተዋል። ቀሪውን {{remaining}} ለማስገባት ተመሳሳይ ፋይሎችን ለተመሳሳይ ቦታ እንደገና ይምረጡ።",
     "unfinishedSending": "“{{names}}” ማስገባት አልተጠናቀቀም — መላክ ከ{{total}} ውስጥ በ{{imported}} ላይ ቆመ፣ ስለዚህ እስካሁን ምንም አልገባም። ቀሪውን {{remaining}} ለመላክና ለማስገባት ተመሳሳይ ፋይሎችን ለተመሳሳይ ቦታ እንደገና ይምረጡ።",
     "endedShort": "ከ{{total}} ውስጥ {{imported}} ገብተዋል። ቀሪውን {{remaining}} ለማስገባት ተመሳሳይ ፋይሎችን ለተመሳሳይ ቦታ እንደገና ይምረጡ።",
@@ -447,7 +449,9 @@
     "monthFirst": "ወር መጀመሪያ",
     "dayOrderHint": "የቀን/ወር/ዓመት ወይም የወር/ቀን/ዓመት የቀን ቅርጸት በዚያ ቅደም ተከተል ያነባቸዋል።",
     "numbersUnread_one": "በ“{{column}}” ውስጥ {{count}} ሕዋስ እንደ ቁጥር አይነበብም፣ ስለዚህ ባዶ ይቀራል።",
-    "numbersUnread_other": "በ“{{column}}” ውስጥ {{count}} ሕዋሶች እንደ ቁጥር አይነበቡም፣ ስለዚህ ባዶ ይቀራሉ።"
+    "numbersUnread_other": "በ“{{column}}” ውስጥ {{count}} ሕዋሶች እንደ ቁጥር አይነበቡም፣ ስለዚህ ባዶ ይቀራሉ።",
+    "automationsNotRun_one": "ይህ CSV ከ{{count}} ረድፍ በላይ ስላለው የውሂብ ጎታው አውቶሜሽኖች ለሚጨምራቸው ረድፎች አይሰሩም።",
+    "automationsNotRun_other": "ይህ CSV ከ{{count}} ረድፎች በላይ ስላለው የውሂብ ጎታው አውቶሜሽኖች ለሚጨምራቸው ረድፎች አይሰሩም።"
   },
   "tabs": {
     "browse": "ዳስሱ",

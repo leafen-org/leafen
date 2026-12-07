@@ -7,6 +7,7 @@ import {
   type DatabaseToolbarConfigMutationInput,
   type DatabaseToolbarConfigMutationResponse,
 } from "@/databaseToolbarConfigWire.generated";
+import { noteDependencyShiftSettings } from "@/lib/dependencyShiftShown";
 import type { Session } from "@/types";
 
 function sessionIdentity(session: Session) {
@@ -52,8 +53,13 @@ function appendMetadataPage(
  */
 export function createDatabaseToolbarConfigService(
   session: Session,
-  publish: (snapshot: DatabaseToolbarConfigMetadataResponse) => void,
+  show: (snapshot: DatabaseToolbarConfigMetadataResponse) => void,
 ) {
+  // The dependency settings read go where a change shows the rows it moves (dependencyShiftShown.ts).
+  const publish = (snapshot: DatabaseToolbarConfigMetadataResponse) => {
+    noteDependencyShiftSettings(snapshot.dataSourceId, snapshot.taskFeatures?.dependencies);
+    show(snapshot);
+  };
   const ownerSessionIdentity = sessionIdentity(session);
   let generation = 0;
   let activeKey = "";

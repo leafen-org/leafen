@@ -247,6 +247,7 @@ func NewWithDataDir(dataDir string) *pocketbase.PocketBase {
 		registerURLMetadataRoutes(event, urlMetadata)
 		registerHealthRoutes(event)
 		registerServerVersionRoute(event)
+		registerCommercialLicenseRoutes(event)
 		event.Router.GET(apiRoot+"/collaboration/{room}", func(request *core.RequestEvent) error {
 			roomAuthorization.ServeHTTP(request.Response, request.Request)
 			return nil
@@ -327,8 +328,13 @@ func NewWithDataDir(dataDir string) *pocketbase.PocketBase {
 		Func: func(event *core.TerminateEvent) error {
 			// Requests that come from here on are told the server is busy,
 			// and those under way that fail are the server's, not their
-			// clients' (server_stopping.go).
-			markServerStopping(event.App)
+			// clients' (server_stopping.go). One stopped already — on Windows,
+			// a server whose program started anew to finish a restore, which
+			// PocketBase stops again as its command ends
+			// (server_restart_windows.go) — stops nothing again.
+			if !markServerStopping(event.App) {
+				return event.Next()
+			}
 			// Nor does the server's clock begin a job (server_background.go).
 			event.App.Cron().Stop()
 			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)

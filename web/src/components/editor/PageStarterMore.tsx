@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { type ReactNode, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { useButton, useMenuTrigger } from "react-aria";
@@ -13,11 +13,17 @@ import styles from "./editorStyles.generated.module.css";
 
 const VIEWS = ["table", "board", "list", "timeline", "calendar", "gallery"] as const satisfies readonly GraphViewType[];
 
-/** The starter's last pill, "⋯": the page as a database in each view, then
- * an import, in a menu 200px wide over the pill's left edge, no row lit
- * when a click opens it (Notion's, seen 2026-10-31). */
-export function PageStarterMore({ disabled, onView, onImport }: {
+/** A pill of the starter's row before "⋯". */
+export type StarterPill = { id: string; label: string; icon: ReactNode; disabled: boolean; onPress(): void };
+
+/** The starter's last pill, "⋯": the pills the row had no room for, then
+ * the page as a database in each view, then an import, in a menu 200px wide
+ * over the pill's left edge, no row lit when a click opens it (Notion's,
+ * seen 2026-10-31; its folded pills first, with no line after them, seen
+ * 2026-12-06). */
+export function PageStarterMore({ disabled, folded = [], onView, onImport }: {
   disabled: boolean;
+  folded?: readonly StarterPill[];
   onView(view: GraphViewType): void;
   onImport?: () => void;
 }) {
@@ -42,6 +48,10 @@ export function PageStarterMore({ disabled, onView, onImport }: {
     {state.isOpen ? createPortal(<div ref={menu} className={`${rowMenuStyles.menu} ${rowMenuStyles.contextMenu} ${styles.pageStarterMenu}`}
       style={popoverPlacementStyle(placement)}>
       <NativeActionMenu {...menuProps} aria-label={t("starter.moreOptions")} autoFocus={state.focusStrategy ?? true}>
+        {folded.map((pill) => <NativeActionMenuItem key={pill.id} id={pill.id} className={rowMenuStyles.item} data-page-starter-folded-item={pill.id}
+          disabled={pill.disabled} onClick={() => choose(pill.onPress)}>
+          {pill.icon}<span>{pill.label}</span>
+        </NativeActionMenuItem>)}
         {VIEWS.map((view) => <NativeActionMenuItem key={view} id={view} className={rowMenuStyles.item} data-page-starter-view={view}
           onClick={() => choose(() => onView(view))}>
           <ViewTypeIcon type={view} size="regular" /><span>{t(`databaseView:viewTypes.${view}`)}</span>

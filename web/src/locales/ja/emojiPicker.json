@@ -71,7 +71,18 @@
     },
     "chooseEachTime": "毎回選択",
     "noColor": "未選択",
-    "colorChoicesLabel": "{{name}}アイコンの色"
+    "colorChoicesLabel": "{{name}}アイコンの色",
+    "groupsLabel": "アイコンのグループ",
+    "groups": {
+      "people": "人々",
+      "nature": "動物と自然",
+      "food": "食べ物と飲み物",
+      "activity": "活動",
+      "travel": "旅行と場所",
+      "objects": "物",
+      "shapes": "矢印と図形",
+      "symbols": "記号とコントロール"
+    }
   },
   "custom": {
     "uploadFailed": "画像をアップロードできませんでした",
@@ -107,5 +118,8 @@
   },
   "pageIconCard": {
     "title": "ページアイコン"
+  },
+  "propertyIconCard": {
+    "title": "アイコン"
   }
 }

@@ -12,12 +12,12 @@ import (
 // {"text": …} was stored and showed as an empty comment).
 
 // commentBodyKeys are a body's parts: CommentBody's, and what Leafen itself
-// writes too — the "rich_text" mark, a suggestion thread's facts and an
-// imported comment's origin.
+// writes too — the "rich_text" mark, a suggestion thread's facts, an
+// imported comment's origin and where its quote's mentions lie.
 var commentBodyKeys = map[string]bool{
 	"rich": true, "attachmentIds": true, "quote": true, "quoteStart": true, "quoteEnd": true,
 	"quoteField": true, "quoteBlocks": true, "propertyId": true, "propertyName": true,
-	"type": true, "suggestion": true, "notion": true,
+	"type": true, "suggestion": true, "notion": true, commentQuoteMentionsPart: true,
 }
 
 // commentBodyShapeError is a body of another shape, and what is wrong.
@@ -98,7 +98,10 @@ func refuseConnectionCommentPart(body json.RawMessage) error {
 }
 
 // keepConnectionCommentPart gives an edited body the "notion" part its
-// comment was stored with, or none.
+// comment was stored with, or none — and a first comment that keeps where its
+// quote's mentions lie keeps its quote and them as stored: an edit changes its
+// words, not what it was left on, and the quote its writer reads may hold a
+// mention as they read it now (comment_quote_mentions.go).
 func keepConnectionCommentPart(body json.RawMessage, stored string) (json.RawMessage, error) {
 	parts := map[string]json.RawMessage{}
 	before := map[string]json.RawMessage{}
@@ -106,12 +109,18 @@ func keepConnectionCommentPart(body json.RawMessage, stored string) (json.RawMes
 		return nil, errCommentInvalid
 	}
 	kept, had := before["notion"]
-	if _, has := parts["notion"]; !has && !had {
+	places, placed := before[commentQuoteMentionsPart]
+	_, sent := parts[commentQuoteMentionsPart]
+	if _, has := parts["notion"]; !has && !had && !placed && !sent {
 		return body, nil
 	}
 	delete(parts, "notion")
 	if had {
 		parts["notion"] = kept
+	}
+	delete(parts, commentQuoteMentionsPart)
+	if quote, quoted := before["quote"]; placed && quoted {
+		parts["quote"], parts[commentQuoteMentionsPart] = quote, places
 	}
 	var out bytes.Buffer
 	encoder := json.NewEncoder(&out)
@@ -120,4 +129,26 @@ func keepConnectionCommentPart(body json.RawMessage, stored string) (json.RawMes
 		return nil, errCommentInvalid
 	}
 	return json.RawMessage(bytes.TrimRight(out.Bytes(), "\n")), nil
+}
+
+// withoutCommentQuoteMentions is a new comment's body without where its
+// quote's mentions lie: Leafen writes that as it marks the thread's words
+// (comment_quote_mentions.go), and a body read back from Leafen holds them as
+// its reader read them.
+func withoutCommentQuoteMentions(body json.RawMessage) json.RawMessage {
+	parts := map[string]json.RawMessage{}
+	if json.Unmarshal(body, &parts) != nil {
+		return body
+	}
+	if _, found := parts[commentQuoteMentionsPart]; !found {
+		return body
+	}
+	delete(parts, commentQuoteMentionsPart)
+	var out bytes.Buffer
+	encoder := json.NewEncoder(&out)
+	encoder.SetEscapeHTML(false)
+	if encoder.Encode(parts) != nil {
+		return body
+	}
+	return json.RawMessage(bytes.TrimRight(out.Bytes(), "\n"))
 }

@@ -1,10 +1,28 @@
-import { useEffect, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useMemo, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { afterNextPaint } from "@/lib/afterPress";
 import depStyles from "./timelineDeps.module.css";
 import { timelineDependencyLine } from "./timelineDependencyLine";
 
 /** A dependency link as the timeline draws it, from its predecessor bar's end to its successor bar's start, along the reading direction (timelineDependencyLine places it). */
 export type TimelineArrow = { key: string; predecessor: string; successor: string; x1: number; x2: number; y1: number; y2: number };
+/** The open arrowhead at a line's end, its tip 1.5 past it (timelineDependencyLine). */
+export function TimelineArrowhead({ id }: { id: string }) {
+  return <defs><marker id={id} markerUnits="userSpaceOnUse" viewBox="-6 -8 12 16" refX="0" refY="0" markerWidth="12" markerHeight="16" orient="auto" overflow="visible">
+    <polyline className={depStyles.depArrowHead} points="-3.5,-6 1.5,0 -3.5,6" />
+  </marker></defs>;
+}
+
+/** A bar as measured on its lanes along the reading direction: its start, its end and its middle's height (TimelineCanvas measureBars). */
+export type TimelineBarRect = { left: number; right: number; midY: number };
+
+/** Each link between two drawn bars, as a successor and its predecessor, from the one's end to the other's start. */
+export function useTimelineArrows(rects: Readonly<Record<string, TimelineBarRect>>, pairs: readonly (readonly [string, string])[]) {
+  return useMemo(() => pairs.flatMap(([successorId, predecessorId]) => {
+    const successor = rects[successorId], predecessor = rects[predecessorId];
+    return successor && predecessor ? [{ key: `${predecessorId}->${successorId}`, predecessor: predecessorId, successor: successorId,
+      x1: predecessor.right, y1: predecessor.midY, x2: successor.left, y2: successor.midY }] : [];
+  }), [rects, pairs]);
+}
 
 /**
  * The timeline's dependency links, as Notion's (read 2026-11-24 in Chrome
@@ -55,12 +73,7 @@ export function TimelineDependencyArrows({ arrows, markerId, onDelete, choosing 
   const hold = (event: ReactPointerEvent<SVGGElement>) => { event.stopPropagation(); event.preventDefault(); };
   return (
     <>
-      <svg className={depStyles.depMarkers} aria-hidden="true">
-        {/* The open arrowhead at the line's end, its tip 1.5 past it (timelineDependencyLine). */}
-        <defs><marker id={markerId} markerUnits="userSpaceOnUse" viewBox="-6 -8 12 16" refX="0" refY="0" markerWidth="12" markerHeight="16" orient="auto" overflow="visible">
-          <polyline className={depStyles.depArrowHead} points="-3.5,-6 1.5,0 -3.5,6" />
-        </marker></defs>
-      </svg>
+      <svg className={depStyles.depMarkers} aria-hidden="true"><TimelineArrowhead id={markerId} /></svg>
       {arrows.map((arrow) => {
         if (arrow.key === gone) return null;
         const shown = onDelete && pointed === arrow.key;

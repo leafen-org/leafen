@@ -1,7 +1,6 @@
 package app
 
 import (
-	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -45,8 +44,6 @@ type SetupApp struct {
 	// the account it signed in as, or why it was refused; not answered yet
 	// while the window hasn't taken it.
 	SignedIn func(at int64) (account, refused string, answered bool)
-	// The app's program as a command it prints is typed to run it again.
-	Program string
 }
 
 var setupApp *SetupApp
@@ -70,7 +67,7 @@ func setupCommand(pb *pocketbase.PocketBase) *cobra.Command {
 			"chooses the language (language), leaves a step for later (skip), opens the Notion import's own token field for a person who " +
 			"would rather paste it there (notion) and, in the desktop app, logs in to a Leafen used already with a one-time code the person " +
 			"got from a device logged in there (sign-in). The public address is " +
-			"`leafen tailscale` or `leafen address`. Works with the running server.",
+			"`" + leafenCommand("tailscale") + "` or `" + leafenCommand("address") + "`. Works with the running server.",
 		SilenceUsage: true,
 	}
 	var asJSON bool
@@ -148,13 +145,18 @@ func leaveSetupRequest(dir string, request *setupRequest) error {
 	return nil
 }
 
-// setupNoServer says that no server answered for the data in dir, and what to do.
+// setupNoServer says that no server answered for the data in dir, and what
+// to do, in the words of the program that runs (serverStartWords).
 func setupNoServer(dir string) string {
 	if absolute, err := filepath.Abs(dir); err == nil {
 		dir = absolute
 	}
-	words := "No running Leafen server answered for the data in " + dir + ". Start it — open the Leafen app, run `leafen serve`, " +
-		"or start the container — and run this again."
+	start := serverStartWords()
+	if typedDesktopProgram == "" {
+		// The server's program may be pointed at a desktop app's data too.
+		start = "open the Leafen app, " + start
+	}
+	words := "No running Leafen server answered for the data in " + dir + ". Start it — " + start + " — and run this again."
 	if setupApp == nil {
 		words += " If the server keeps its data in another folder, name that one with --dir."
 	}
@@ -170,13 +172,13 @@ func appFirstScreen(out io.Writer) bool {
 	case "":
 		fmt.Fprintln(out, "Leafen's first screen is open, and nothing is chosen yet.")
 		fmt.Fprintln(out, "Ask the person first: start new on this computer, or log in to a Leafen they use already (a company or team server, or another device)?")
-		fmt.Fprintln(out, "Then: leafen setup start --name \"<their name>\" --language <code>   or, for logging in, ask for the address and a "+
-			"one-time code from a device logged in there (the workspace name in the sidebar › Add a device): "+
-			"leafen setup sign-in <invite link or address> --code <code>")
+		fmt.Fprintln(out, "Then: "+leafenCommand("setup start --name \"<their name>\" --language <code>")+"   or, for logging in, ask for "+
+			"the address and a one-time code from a device logged in there (the workspace name in the sidebar › Add a device): "+
+			leafenCommand("setup sign-in <invite link or address> --code <code>"))
 		return true
 	case "server":
 		fmt.Fprintln(out, "This app logs in to another Leafen; that Leafen's administrator set it up. Nothing here is left to set up.")
-		fmt.Fprintln(out, setupAddLeafenNext)
+		fmt.Fprintln(out, setupAddLeafenNext())
 		return true
 	}
 	return false
@@ -278,15 +280,14 @@ func writeSetupFacts(out io.Writer, state setupState) {
 	switch {
 	case !facts.Configured && setupNameWaiting(state) != "":
 		fmt.Fprintf(out, "run %s again: it gives the words to ask the person in, and how to pass their yes on.\n",
-			setupStartCommand("leafen", setupNameWaiting(state), "", ""))
+			setupStartCommand(leafenTypedProgram(), setupNameWaiting(state), "", ""))
 	case !facts.Configured:
-		fmt.Fprintln(out, "ask which language Leafen should use and the person's name, then: leafen setup start --name \"<their name>\" --language <code>")
+		fmt.Fprintln(out, "ask which language Leafen should use and the person's name, then: "+
+			leafenCommand("setup start --name \"<their name>\" --language <code>"))
 	case facts.Language == "":
-		fmt.Fprintln(out, "ask which language Leafen should use, then: leafen setup language <code> (ko, en, ja, zh-Hans, …)")
+		fmt.Fprintln(out, "ask which language Leafen should use, then: "+leafenCommand("setup language <code>")+" (ko, en, ja, zh-Hans, …)")
 	case slices.Contains(facts.StepsLeft, "address"):
-		fmt.Fprintln(out, "ask whether Leafen should open from anywhere (phones, people they work with and AI chat apps on the internet "+
-			"reach it by an address of its own; for this computer alone it can wait). Tailscale, recommended: leafen tailscale. "+
-			"Their own domain: leafen address --address https://…  Later: leafen setup skip address")
+		fmt.Fprintln(out, setupAddressNext(facts.setupAddressFacts))
 	case slices.Contains(facts.StepsLeft, "agents") && len(facts.Agents) == 0:
 		fmt.Fprintln(out, setupConnectNext(facts.AgentAsk, facts.AgentClaudeCodeLine))
 	case facts.StartOffered:
@@ -301,15 +302,17 @@ func writeSetupFacts(out io.Writer, state setupState) {
 		fmt.Fprintln(out, setupSignInNext(facts))
 	}
 	if setupApp != nil {
-		fmt.Fprintln(out, setupAddLeafenNext)
+		fmt.Fprintln(out, setupAddLeafenNext())
 	}
 }
 
-// What the agent does next, where the person never opens a Leafen screen.
-const (
-	setupAddLeafenNext = "To add another Leafen to this app (a company or team server), ask the person for its address and a one-time code " +
-		"from a device logged in there (the workspace name in the sidebar › Add a device): leafen setup sign-in <address> --code <code>"
-)
+// setupAddLeafenNext is what the agent does next to add a Leafen to the app,
+// where the person never opens a Leafen screen.
+func setupAddLeafenNext() string {
+	return "To add another Leafen to this app (a company or team server), ask the person for its address and a one-time code " +
+		"from a device logged in there (the workspace name in the sidebar › Add a device): " +
+		leafenCommand("setup sign-in <address> --code <code>")
+}
 
 // runSetupStart asks the running server to start with a name: the first
 // time, it gives the words to ask the person in; with their yes passed on
@@ -358,12 +361,8 @@ func runSetupStart(cmd *cobra.Command, dir, name, language, confirmation string)
 		if chosen == "" {
 			chosen = state.Language
 		}
-		program := "leafen"
-		if setupApp != nil {
-			program = cmp.Or(setupApp.Program, "leafen-desktop")
-		}
 		fmt.Fprintln(out, personAskConversation(setupStartPersonAsk(name, chosen),
-			"run this command: `"+setupStartCommand(program, name, language, start.ID)+"`."))
+			"run this command: `"+setupStartCommand(leafenTypedProgram(), name, language, start.ID)+"`."))
 		return nil
 	}
 	// The yes was passed on: the server makes the first administrator and
@@ -385,7 +384,7 @@ func runSetupStart(cmd *cobra.Command, dir, name, language, confirmation string)
 		}
 		state = readSetupState(dir)
 	}
-	return errors.New("the server didn't finish starting Leafen; `leafen setup status` says where it stands")
+	return errors.New("the server didn't finish starting Leafen; `" + leafenCommand("setup status") + "` says where it stands")
 }
 
 func runSetupLanguage(out io.Writer, dir, language string) error {
@@ -425,7 +424,7 @@ func runSetupSkip(out io.Writer, dir, step string) error {
 	case !answered:
 		fmt.Fprintln(out, setupNoServer(dir))
 	case !state.Facts.Configured:
-		fmt.Fprintln(out, "Leafen isn't set up yet: start it first (leafen setup start).")
+		fmt.Fprintln(out, "Leafen isn't set up yet: start it first ("+leafenCommand("setup start")+").")
 	default:
 		fmt.Fprintf(out, "Left for later: %s. %s brings it back.\n", step, mcpScreen("", "settings", "preferences", "install", "finishSkipped"))
 	}

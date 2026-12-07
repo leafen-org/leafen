@@ -1,6 +1,7 @@
 {
   "canComment": "Izoh qoldira oladi",
   "canEdit": "Tahrirlay oladi",
+  "canEditContent": "Kontentni tahrirlay oladi",
   "canView": "Ko‘ra oladi",
   "closePageMenu": "Sahifa menyusini yopish",
   "closeSidebar": "Yon panelni yopish",
@@ -20,6 +21,9 @@
   "hiddenBreadcrumbPages": "Yashirin yo‘l sahifalari",
   "crumbMenuRest_one": "yana {{count}} ta",
   "crumbMenuRest_other": "yana {{count}} ta",
+  "crumbMenuViews": "Ko‘rinishlar",
+  "crumbMenuDatabasePages": "{{name}}dagi boshqa sahifalar",
+  "crumbMenuMorePages": "Ko‘proq sahifalar",
   "verified": "Tasdiqlangan",
   "availableOffline": "Oflayn mavjud",
   "updatesAndAnalytics": "Yangilanishlar va analitika",
@@ -134,6 +138,7 @@
   "emailNoLink": "Emailda havola yo‘q",
   "fullAccessDescription": "Tahrirlash, taklif qilish, izoh qoldirish va ulashish",
   "canEditDescription": "Tahrirlash, taklif qilish va izoh qoldirish",
+  "canEditContentDescription": "Qatorlar va ularning qiymatlarini o‘zgartiradi, ko‘rinishlar va xususiyatlarni emas",
   "canCommentDescription": "Taklif qilish va izoh qoldirish",
   "youMark": "(Siz)",
   "generalAccess": "Umumiy kirish",
@@ -357,6 +362,7 @@
     "listHead": "Quyidagilarga o‘qish huquqini berishingiz mumkin",
     "allow": "O‘qish huquqini berish",
     "ok": "OK",
+    "allowed": "Endi siz taklif qilgan barcha kishilar bog‘langan elementlarni o‘qiy oladi.",
     "refused": "Ayrim elementlarni ularga ochib bo‘lmadi."
   },
   "shareOffline": {

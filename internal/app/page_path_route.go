@@ -53,8 +53,11 @@ type pagePathPieceWire struct {
 	Icon        string          `json:"icon"`
 	IconType    string          `json:"iconType"`
 	TeamspaceID string          `json:"teamspaceId,omitempty"`
-	// Row says the page is a database's page.
-	Row bool `json:"row,omitzero"`
+	// Row says the page is a database's page, and DataSourceID its source,
+	// whose other pages its piece's menu lists (TopBarCrumbRows.tsx); a
+	// template's names it as TemplateOf instead.
+	Row          bool   `json:"row,omitzero"`
+	DataSourceID string `json:"dataSourceId,omitempty"`
 	// UntitledName is what a database's page without a title is called, as
 	// its own title's place calls it (pagePathUntitledName).
 	UntitledName string `json:"untitledName,omitempty"`
@@ -162,6 +165,8 @@ func pagePathAboveFor(ctx context.Context, app core.App, principalID string, pag
 			})
 			if isDatabaseTemplatePageRecord(record) {
 				pieces[len(pieces)-1].TemplateOf = record.GetString("data_source_id")
+			} else if isDatabaseRowPageRecord(record) {
+				pieces[len(pieces)-1].DataSourceID = record.GetString("data_source_id")
 			}
 			if strings.TrimSpace(title) == "" && isDatabaseRowPageRecord(record) {
 				if pieces[len(pieces)-1].UntitledName, err = pagePathUntitledName(ctx, app, principalID, record); err != nil {

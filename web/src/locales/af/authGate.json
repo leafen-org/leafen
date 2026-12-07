@@ -3,6 +3,7 @@
   "pageWallTitle": "Jy is amper daar!",
   "pageWall": "Meld aan om hierdie bladsy in <name>{{workspace}}</name> te sien.",
   "pageWallShareHint": "As iemand hierdie bladsy op die web gedeel het, vra hulle vir die skakel wat hulle by “Kopieer skakel” in die deelvenster gekry het.",
+  "pageWallInviteHint": "’n Gas-uitnodigingskakel werk net heeltemal oop, saam met sy deel van “#invitation=” af.",
   "providerNotReady": "Daardie sosiale aanmeldverskaffer is nie gereed nie.",
   "signupRestricted": "Registrasie op hierdie bediener is gesluit volgens die administrateur se beleid. Om 'n uitnodiging te kry, vra 'n administrateur of die persoon wat jou van hierdie bediener vertel het.",
   "signupClosedWhoMay": "Registrasie op hierdie bediener is gesluit: net 'n genooide adres of 'n toegelate maatskappyadres kan 'n rekening skep. Om 'n uitnodiging te kry, vra die administrateur.",
@@ -26,7 +27,8 @@
   "nameInvitationExpired": "Hierdie uitnodiging se 7 dae is verstreke. Vra die persoon wat jou uitgenooi het vir 'n nuwe een.",
   "nameInvitationUnknown": "Hierdie uitnodiging kan nie gevind word nie. Kyk of die hele skakel gekopieer is, of vra die persoon wat jou uitgenooi het vir 'n nuwe een.",
   "inviteLinkOff": "Hierdie uitnodigingskakel is afgeskakel. Vra die persoon wat dit gestuur het vir 'n nuwe een.",
-  "inviteLinkUnknown": "Hierdie uitnodigingskakel kan nie gevind word nie. Dit is dalk deur 'n nuwe een vervang: vra die persoon wat dit gestuur het vir die huidige skakel.",
+  "inviteLinkUnknown": "Hierdie uitnodigingskakel kan nie gevind word nie. Kyk of die hele skakel gekopieer is. Dit kan ook deur ’n nuwe een vervang wees: vra die persoon wat dit gestuur het vir die huidige skakel.",
+  "inviteLinkCut": "Hierdie adres is ’n uitnodigingskakel sonder sy deel ná “#”. ’n Uitnodigingskakel werk net heeltemal oop: maak die hele skakel oop wat jy gekry het, of vra die persoon wat dit gestuur het om dit weer te stuur.",
   "invitationWorkspaceDeleted": "Hierdie uitnodiging se werkruimte is uitgevee.",
   "invitationMemberAddsStopped": "Hierdie bediener laat tans nie toe dat werkruimtes lede byvoeg nie, so hierdie uitnodiging kan nie gebruik word nie. Vra die bediener se administrateur.",
   "sessionEnded": "Jou aanmelding het verval of is beëindig. Meld weer aan om terug te gaan na waar jy was.",
@@ -144,7 +146,7 @@
     "agentIntro": "<client>{{client}}</client> versoek om as jy by Leafen aan te sluit",
     "access": "In die gekose werkruimtes kan dit alles doen wat jy kan, namens jou: lees, wysig en, as jy 'n administrateur is, bestuur. Werkruimtes wat jy nie kies nie, bly verborge.",
     "agentAccess": "Dit tree as jy op, met alles wat jy in Leafen kan doen, in al jou werkruimtes — lees, wysig en, as jy ’n administrateur is, bestuur — jou naam op alles wat dit verander. Jy kan dit enige tyd in Leafen se instellings ontkoppel.",
-    "agentAccessGuest": "Dit tree op as jy, ’n gas hier: net op die bladsye wat met jou gedeel is, en lees en wysig so ver as jy mag; jou naam staan op wat dit verander. Om dit te ontkoppel, vra die agent om dit te doen.",
+    "agentAccessGuest": "Dit werk as jy, ’n gas hier: net op die bladsye wat met jou gedeel is, en lees en wysig so ver as wat jy mag; jou naam staan op wat dit verander. Jy kan dit enige tyd in Leafen se instellings ontkoppel.",
     "agentRefusedGuest": "Jy is ’n gas hier, en die organisasie wat bladsye met jou gedeel het, het gaste se agente afgeskakel, so ’n agent van jou kan nie koppel nie. ’n Administrateur daar kan hulle weer aanskakel.",
     "workspacesLegend": "Werkruimtes om te verbind",
     "moreWorkspaces": "Wys meer werkruimtes",
@@ -409,6 +411,8 @@
   "setupRestorePlaceUnreadable": "Kon nie daardie ligging lees nie. Kontroleer die adres of pad en die intekenbesonderhede.",
   "setupRestorePlaceInvalid": "Noem die plek waar die rugsteune is. Vir 'n gids gebruik jy die volledige pad.",
   "setupRestoreUnavailable": "Daardie rugsteun kan nie oopgemaak word nie, of dit bevat nie wat die lys aandui nie.",
+  "setupRestorePrimarySending": "Die ou bediener wat hierdie replika skryf, stuur nog veranderinge daarheen, so dit is nie oorgeneem nie. Sodra dit oorgeneem is, stoor daardie bediener geen veranderinge meer nie. Stop dit eers en probeer weer, of kies “Neem tog oor”.",
+  "setupRestoreTakeOverAnyway": "Neem tog oor",
   "setupRestoreEarlierLeafen": "Daardie rugsteun kom van ’n vroeëre Leafen, wat hierdie weergawe nie oopmaak nie. Begin liewer hier van voor af en skuif dan die werkruimtes daarvan een vir een oor: maak hier ’n nuwe werkruimte en begin dit met “Skuif vanaf ’n ander bediener”, plak dan die kode daarvan in die vroeëre Leafen se werkruimte-instellings, onder Skuif hierdie werkruimte.",
   "setupRestoreNewerLeafen": "Daardie rugsteun kom van ’n nuwer Leafen as hierdie een. Installeer daardie weergawe of ’n later een en herstel dit dan.",
   "setupRestoreAgentOpen": "Laat dit aan ’n agent oor",
@@ -500,5 +504,15 @@
   "twoStepConfirmCta": "Bevestig en gaan voort",
   "twoStepRecoveryTitle": "Bewaar hierdie herstelkodes",
   "twoStepRecoveryBody": "As jy die verifikasiertoep verloor, laat elke kode jou een keer aanmeld in plaas van die toep se kode. Hou hulle op ’n ander plek as hierdie toestel.",
-  "twoStepContinue": "Gaan voort"
+  "twoStepContinue": "Gaan voort",
+  "providerChoice": {
+    "title": "’n Rekening het hierdie adres",
+    "body": "’n Rekening op hierdie bediener het {{email}}, maar daar is nog nie bewys dat daardie adres aan daardie rekening behoort nie.",
+    "account": "Meld by daardie rekening aan",
+    "accountHelp": "As dit joune is, meld een keer by daardie rekening aan met sy kode, wagwoord of toegangssleutel. Die manier wat jy pas gebruik het, word daaraan gekoppel, en sy ander toestelle bly aangemeld.",
+    "newAccount": "Skep ’n nuwe rekening",
+    "newAccountHelp": "Die ander rekening bly soos dit is; net hierdie adres skuif na die nuwe een.",
+    "signInNotice": "Meld by die rekening met {{email}} aan. Sodra jy dit doen, word die manier wat jy pas gebruik het daaraan gekoppel.",
+    "otherAccount": "Dit is ’n ander rekening. Meld by die rekening met {{email}} aan, of skep ’n nuwe rekening."
+  }
 }

@@ -16,6 +16,7 @@
   "noAccessAccount": "Zalogowano jako <name>{{account}}</name>",
   "noAccessAddAccount": "Dodaj konto",
   "requestAccess": "Poproś o dostęp",
+  "noAccessInviteHint": "Przyszedłeś z linku zaproszenia dla gościa? Otwiera się tylko w całości: otwórz go całego, razem z częścią od „#invitation=”, albo poproś o nowy link.",
   "accessRequestSentTitle": "Wysłano prośbę!",
   "accessRequestSentBody": "Po zatwierdzeniu prośby o dostęp otrzymasz powiadomienie.",
   "noAccessBackToContent": "Wróć do moich treści",

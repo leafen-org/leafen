@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/sha256"
 	"database/sql"
-	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -105,7 +104,7 @@ func authorizePublicContentPage(
 		authorization, err = authorizePublicSitePages(app, input.SiteSlug, requestedPageIDs, now)
 	}
 	if errors.Is(err, errPublicVisibilityNotFound) && input.PageID != "" && input.SourceKind != publicContentSourceView {
-		authorization, err = authorizePublicLinkedContentPage(app, *input, now)
+		authorization, err = authorizePublicDatabaseRootRead(app, *input, now)
 	}
 	if err != nil {
 		return publicVisibilityAuthorization{}, nil, nil, err
@@ -175,9 +174,7 @@ func readPublicContentSnapshotTransaction(
 	if err != nil {
 		return publicContentSnapshotResponse{}, refusalAt(err, "graphCursor ")
 	}
-	graph, err := loadContentGraphWindow(
-		app, authorization.Workspace.GetString("owner"), pageID, graphCursor, maxPublicContentGraphItems,
-	)
+	graph, err := loadPublicContentGraphWindow(app, input, viewSecret, authorization, pageID, graphCursor, now)
 	if err != nil {
 		return publicContentSnapshotResponse{}, err
 	}
@@ -238,10 +235,17 @@ func readPublicContentSnapshotTransaction(
 	if err != nil {
 		return publicContentSnapshotResponse{}, err
 	}
+	// A database published alone is read at its page as the database alone,
+	// none of the page's own name, look or words (public_database_root.go).
+	if alone := authorization.databasesAlone(pageID); alone != nil {
+		pageResponse = pageResponseOfDatabasesAlone(page, alone)
+	}
 	// Its names as its visitor reads them (public_content_names.go).
 	closer := publicVisitorCloser(app, authorization, now, pageID)
-	publicPageAsRead(app, closer, &pageResponse)
-	publicSummariesAsRead(app, closer, pages)
+	if authorization.databasesAlone(pageID) == nil {
+		publicPageAsRead(app, closer, &pageResponse)
+	}
+	publicListedAsRead(app, closer, authorization, pages)
 	publicGraphNamesAsRead(graph.Items, closer)
 	// Their titles' emoji show to the visitor (public_content_custom_emoji.go).
 	customEmoji, err := publicReadTitleCustomEmoji(app, input.SourceKind, authorization, now, &pageResponse, pages)
@@ -374,14 +378,14 @@ func loadPublicContentSearchRows(
 		WHERE [[member]].[[share_link_id]] = {:authorityId}
 			AND [[member]].[[root_page_id]] = {:rootPageId}
 			AND [[member]].[[source_revision]] = {:sourceRevision}
-			AND [[member]].[[state]] = 'complete'
+			AND [[member]].[[state]] = 'complete' AND ` + publicRootShownSQL("[[member]]") + `
 			AND [[page]].[[workspace]] = {:workspaceId} AND [[page]].[[owner]] = {:ownerId}
 			AND [[page]].[[notion_import_staging]] = 0 AND [[page]].[[in_trash]] = 0
 			AND instr(lower([[page]].[[title]]), lower({:query})) > 0
 			AND ([[member]].[[position]] || char(0) || [[member]].[[page_id]]) > {:cursor}
 		ORDER BY [[member]].[[position]], [[member]].[[page_id]] LIMIT {:limit}
 	`).Bind(dbx.Params{
-		"authorityId": authorization.AuthorityID, "rootPageId": authorization.RootPageID,
+		"authorityId": authorization.AuthorityID, "rootPageId": authorization.RootPageID, "rootContainerId": authorization.RootContainerID,
 		"sourceRevision": authorization.SourceRevision, "workspaceId": authorization.WorkspaceID,
 		"ownerId": authorization.Workspace.GetString("owner"), "query": query,
 		"cursor": cursor, "limit": maxPublicContentSearchResults + 1,
@@ -404,11 +408,11 @@ func loadPublicSiteConfiguration(
 		FROM {{leafen_public_sites}}
 		WHERE [[id]] = {:siteId} AND [[share_link_id]] = {:authorityId}
 			AND [[workspace_id]] = {:workspaceId} AND [[root_page_id]] = {:rootPageId}
-			AND [[published]] = 1
+			AND [[root_container_id]] = {:rootContainerId} AND [[published]] = 1
 		LIMIT 2
 	`).Bind(dbx.Params{
-		"siteId": authorization.SiteID, "authorityId": authorization.AuthorityID,
-		"workspaceId": authorization.WorkspaceID, "rootPageId": authorization.RootPageID,
+		"siteId": authorization.SiteID, "authorityId": authorization.AuthorityID, "workspaceId": authorization.WorkspaceID,
+		"rootPageId": authorization.RootPageID, "rootContainerId": authorization.RootContainerID,
 	}).One(&stored)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
@@ -426,8 +430,8 @@ func loadPublicSiteConfiguration(
 	}
 	if len(navigationPageIDs) > 0 {
 		_, err := authorizePublicVisibilityPages(app, storedPublicShareAuthority{
-			LinkID: authorization.AuthorityID, WorkspaceID: authorization.WorkspaceID,
-			RootPageID: authorization.RootPageID, SourceRevision: authorization.SourceRevision,
+			LinkID: authorization.AuthorityID, WorkspaceID: authorization.WorkspaceID, RootPageID: authorization.RootPageID,
+			RootContainerID: authorization.RootContainerID, SourceRevision: authorization.SourceRevision,
 		}, navigationPageIDs)
 		if err != nil {
 			if errors.Is(err, errPublicVisibilityNotFound) {
@@ -451,77 +455,6 @@ func loadPublicSiteConfiguration(
 		AllowDuplicate: stored.AllowDuplicate == 1,
 		ShowShare:      stored.ShowShare == 1,
 	}, nil
-}
-
-func encodePublicContentCursor(cursor publicContentCursor) (string, error) {
-	payload, err := json.Marshal(cursor)
-	if err != nil {
-		return "", err
-	}
-	encoded := base64.RawURLEncoding.EncodeToString(payload)
-	if len(encoded) > maxPublicContentCursorBytes {
-		return "", errPublicContentInvalid
-	}
-	return encoded, nil
-}
-
-// errPublicContentCursorNotGiven is a cursor the last answer for this page,
-// at this revision and query, didn't give: one from another page, an older
-// revision, or written by hand.
-var errPublicContentCursorNotGiven = refuse(errPublicContentInvalid,
-	"isn't one the last answer gave for this page, revision and query: start again without it")
-
-func decodePublicContentCursor(
-	input string,
-	scope string,
-	authorization publicVisibilityAuthorization,
-	pageID string,
-	queryHash string,
-) (string, error) {
-	if input == "" {
-		return "", nil
-	}
-	if len(input) > maxPublicContentCursorBytes {
-		return "", refuse(errPublicContentInvalid, "is at most %d characters", maxPublicContentCursorBytes)
-	}
-	payload, err := base64.RawURLEncoding.DecodeString(input)
-	if err != nil {
-		return "", errPublicContentCursorNotGiven
-	}
-	var cursor publicContentCursor
-	if err := json.Unmarshal(payload, &cursor); err != nil || cursor.Value == "" ||
-		cursor.Scope != scope || cursor.AuthorityID != authorization.AuthorityID ||
-		cursor.SourceRevision != authorization.SourceRevision || cursor.PageID != pageID ||
-		cursor.QueryHash != queryHash {
-		return "", errPublicContentCursorNotGiven
-	}
-	canonical, err := encodePublicContentCursor(cursor)
-	if err != nil || canonical != input {
-		return "", errPublicContentCursorNotGiven
-	}
-	return cursor.Value, nil
-}
-
-func wrapPublicContentGraphCursor(
-	authorization publicVisibilityAuthorization,
-	pageID string,
-	inner *string,
-) (*string, error) {
-	if inner == nil {
-		return nil, nil
-	}
-	raw, err := decodeGraphCursor(*inner)
-	if err != nil {
-		return nil, err
-	}
-	encoded, err := encodePublicContentCursor(publicContentCursor{
-		Scope: publicContentCursorGraph, AuthorityID: authorization.AuthorityID,
-		SourceRevision: authorization.SourceRevision, PageID: pageID, Value: raw,
-	})
-	if err != nil {
-		return nil, err
-	}
-	return &encoded, nil
 }
 
 func publicContentQueryHash(query string) string {

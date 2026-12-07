@@ -69,8 +69,15 @@ You hear about mentions of you, replies and comments in discussions you are
 in, invitations and access given to you, access requests to pages you hold,
 reminders you set, and the pages you follow. Each page's menu sets what it
 tells you: **Notify me** › **All comments** (how a page starts) or **Replies
-and @mentions** ([Pages](pages.md#the-page-menu)). A discussion's ⋯ › **Mute
-replies** stops one discussion.
+and @mentions** ([Pages](pages.md#the-page-menu)). A database's page also
+offers **All updates** (every comment and property change), and a task
+database's page offers **Important updates** — every comment, and changes to
+its status, assignee or due date — in place of **All comments**. Whoever makes
+a task, and whoever is put in its assignee, follows it for important updates.
+The bell at the top of a page's discussions, and **Change page notification
+settings** on its notifications in the inbox, offer the same choices as its
+menu.
+A discussion's ⋯ › **Mute replies** stops one discussion.
 
 ## Notification settings
 

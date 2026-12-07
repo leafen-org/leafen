@@ -1,6 +1,7 @@
 {
   "canComment": "Makapagkomento",
   "canEdit": "Makapag-edit",
+  "canEditContent": "Puwedeng mag-edit ng nilalaman",
   "canView": "Makapag-view",
   "closePageMenu": "Isara ang menu ng page",
   "closeSidebar": "Isara ang sidebar",
@@ -20,6 +21,9 @@
   "hiddenBreadcrumbPages": "Mga nakatagong page sa breadcrumb",
   "crumbMenuRest_one": "{{count}} pa",
   "crumbMenuRest_other": "{{count}} pa",
+  "crumbMenuViews": "Mga view",
+  "crumbMenuDatabasePages": "Iba pang pahina sa {{name}}",
+  "crumbMenuMorePages": "Higit pang pahina",
   "verified": "Na-verify",
   "availableOffline": "Magagamit offline",
   "updatesAndAnalytics": "Mga update at analytics",
@@ -134,6 +138,7 @@
   "emailNoLink": "Walang link ang email",
   "fullAccessDescription": "Mag-edit, magmungkahi, magkomento, at magbahagi",
   "canEditDescription": "Mag-edit, magmungkahi, at magkomento",
+  "canEditContentDescription": "Baguhin ang mga row at ang mga value nito, hindi ang mga view o property",
   "canCommentDescription": "Magmungkahi at magkomento",
   "youMark": "(Ikaw)",
   "generalAccess": "Pangkalahatang access",
@@ -357,6 +362,7 @@
     "listHead": "Maaari mong bigyan ng read access ang",
     "allow": "Bigyan ng read access",
     "ok": "OK",
+    "allowed": "Mababasa na ngayon ng lahat ng inimbita mo ang mga naka-link na item.",
     "refused": "Hindi mabuksan ang ilang item para sa kanila."
   },
   "shareOffline": {

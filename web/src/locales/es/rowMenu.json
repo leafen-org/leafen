@@ -130,8 +130,12 @@
     "repliesAndMentions": "Respuestas y menciones",
     "allUpdates": "Todas las notificaciones",
     "shortAll": "Comentarios",
+    "shortAllUpdates": "Todas",
     "shortMentions": "Menciones",
     "allUpdatesHint": "Todos los comentarios y cambios de propiedades",
+    "importantUpdates": "Actualizaciones importantes",
+    "shortImportant": "Importante",
+    "importantUpdatesHint": "Todos los comentarios y cambios de estado, responsable o fecha límite",
     "loadFailed": "No se pudo cargar"
   },
   "moveConfirm": {

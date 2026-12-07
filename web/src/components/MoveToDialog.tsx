@@ -13,7 +13,8 @@ import { MOVE_LOAD_MORE_KEY, MoveLoadMoreRow, moveSearchShown } from "./moveSear
 import { moveRefusalWords as moveFailure } from "@/lib/moveRefusalWords";
 import { pathLeavesOwnPages } from "@/lib/pagePathPieces";
 import { usePagePathsAbove } from "@/lib/usePagePathsAbove";
-import { useOverlayLayer } from "@/lib/overlayLayer";
+import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
+import { fieldFocusOnOpen } from "@/lib/screenKind";
 import type { DatabaseRowMoveDestination } from "@/lib/databaseRowPageService";
 import type { Page, Session } from "@/types";
 import { type MovePopoverAnchor, useMovePopoverStyle } from "./movePopoverPlacement";
@@ -537,15 +538,14 @@ export function MoveToDialog({
     workspaceId]);
 
   // A modal layer: Escape closes it once nothing opened over it (the workspace menu) takes the key.
-  const closeRef = useRef<() => void>(() => undefined);
-  closeRef.current = () => close();
+  const closeRef = useRef<() => void>(() => undefined); closeRef.current = () => close();
   const { zIndex } = useOverlayLayer(Boolean(movingPage) && !asking, {
     kind: "dialog", ref: dialogRef, modalOwned: () => [dialogRef.current?.parentElement], restoreFocus: false, onEscape: () => closeRef.current(),
   });
 
-  // The search takes the keys as soon as the dialog shows, so none typed right after choosing "Move to" are lost.
+  // The search takes the keys as soon as the dialog shows, so none typed right after choosing "Move to" are lost — on a touch screen it waits for a tap, the keyboard down, as Notion's iPad move window opens with no focus in its search (seen 2026-12-05, twice) (fieldFocusOnOpen).
   useLayoutEffect(() => {
-    inputRef.current?.focus();
+    if (fieldFocusOnOpen()) inputRef.current?.focus();
     return () => {
       operationRef.current?.abort();
       operationRef.current = null;
@@ -600,7 +600,7 @@ export function MoveToDialog({
   // opens this over it — Notion's stays in view while its bar is away (seen 2026-11-07).
   return createPortal(
     <div className={styles.overlay} style={{ zIndex }} {...ownPresses}>
-      <button type="button" className={styles.backdrop} onClick={() => close()} tabIndex={-1} aria-label={t("moveToDialog:dialog.closeLabel")} />
+      <Backdrop className={styles.backdrop} onClick={() => close()} />
       <div ref={dialogRef} className={styles.dialog} style={popoverStyle} role="dialog" aria-modal="true"
         aria-label={t("moveToDialog:title")} data-move-popover={anchor ? "anchored" : undefined} data-searching={query.trim() ? "true" : undefined} data-copying={copying ? "true" : undefined}
         data-workspace-foot={addTo ? "none" : undefined}>

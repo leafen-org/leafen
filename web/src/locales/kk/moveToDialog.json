@@ -5,7 +5,7 @@
     "path": "Бұл беттерді тек сіз көре аласыз"
   },
   "teamspace": {
-    "path": "Топ кеңістігі"
+    "path": "Командалық кеңістік"
   },
   "search": {
     "label": "Жылжыту орындарын іздеу",
@@ -20,7 +20,7 @@
     "loadMore": "Көбірек жүктеу",
     "suggested": "Ұсынылған",
     "pages": "Беттер",
-    "teamspaces": "Топ кеңістіктері"
+    "teamspaces": "Командалық кеңістіктер"
   },
   "locked": {
     "parent": "Құлыпталған аталық бет"
@@ -44,7 +44,7 @@
   "intoTeamspaceConfirm": "Осы бетті {{teamspace}} ішіне жылжытасыз ба?",
   "intoTeamspaceConfirmDetail": "Осы беттің жеке ортақтастыру параметрлерінің орнына {{teamspace}} мүшелерінің рұқсаттары қолданылады.",
   "intoTeamspaceConfirmAction": "Жылжыту",
-  "intoTeamspaceFallback": "осы команда кеңістігі",
+  "intoTeamspaceFallback": "осы командалық кеңістік",
   "tree": {
     "expand": "Жаю",
     "collapse": "Жию",

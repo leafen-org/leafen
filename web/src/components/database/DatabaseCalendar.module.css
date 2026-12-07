@@ -210,8 +210,9 @@
 /* The cell takes the state its day's "+" reads: a pointer or focus state
    over a "button" restyled every button on the page at each focus move
    (2026-11-12: about 10 ms a move on a table of 30 rows by 40 properties). */
+/* Not a focus on one of its cards (Notion's, seen 2026-12-07: a card a menu gave the focus back to, no "+" on its day). */
 .calendarCell:hover,
-.calendarCell:focus-within {
+.calendarCell:focus-within:not(:has(> .calendarCards :focus)) {
   --day-add-display: inline-flex;
 }
 .calendarDayHead > button:hover,
@@ -286,10 +287,18 @@
 .calendarCard[data-dragging="true"] {
   cursor: grabbing;
 }
+/* The pointer lightens it, and so does a focus on it, ringed or not, as a menu
+   gives it back by Escape or a press outside: in dark to rgb(55, 55, 55), not
+   the page's wash over its own ground (Notion's, seen 2026-12-07 in a front
+   Edge window, under the pointer and holding the focus). Holding the focus
+   chosen, or once ↓ moved the choice off it, it wears no ring. */
 .calendarCard:hover,
-.calendarCard:focus-visible {
-  background: var(--bg-hover);
+.calendarCard:focus {
+  background: var(--calendar-card-hover, var(--bg-hover));
   outline: none;
+}
+.calendarCard:focus-visible:is(:has(> [data-card-chosen]), [data-choice-moved-on]) {
+  box-shadow: var(--calendar-card-shadow);
 }
 /* The name on a 21px line, 4px under the card's top, 3px over the values
    (Notion's, seen 2026-11-06), its time after it at the line's end. */

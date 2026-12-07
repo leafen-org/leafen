@@ -187,6 +187,8 @@ func (keeper *setupKeeper) startAdministrator(app core.App, name string, at int6
 	}
 	language := keeper.read().Language
 	keeper.begin(app, administrator.Id)
+	// The address step comes next: its way is measured meanwhile.
+	measured := keeper.measuringForAddressStep(app)
 	// The workspace the window's language step would make, so the agent can
 	// connect and move Notion in before any window opens.
 	if _, err := startFirstWorkspace(app, administrator, language); err != nil {
@@ -203,6 +205,7 @@ func (keeper *setupKeeper) startAdministrator(app core.App, name string, at int6
 	); err != nil {
 		app.Logger().Warn("leafen setup first workspace listing waits", "error", err)
 	}
+	measured()
 	keeper.change(app, func(state *setupState) {
 		state.Handoff = &setupHandoff{At: time.Now().UnixMilli()}
 		state.Started = at

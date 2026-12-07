@@ -22,7 +22,7 @@ import { noticeConnectionAuthor } from "../comments/commentModel";
 import { SuggestionSummary } from "../comments/SuggestionSummary";
 import { suggestionFacts } from "../comments/suggestionModel";
 import { PropertyTypeIcon } from "../database/PropertyTypeIcon";
-import { PageIconGlyph, WorkspaceIconGlyph, workspaceIconKind } from "../page/PageIcon";
+import { listedPageIcon, PageIconGlyph, WorkspaceIconGlyph, workspaceIconKind } from "../page/PageIcon";
 import type { useAccessRequestDecisions } from "./useAccessRequestDecisions";
 import { InboxAccessRequest } from "./InboxAccessRequest";
 import { InboxPermissionChange } from "./InboxPermissionChange";
@@ -127,14 +127,19 @@ function personPropertyLineNodes(notification: NotificationActivity["notificatio
  */
 function PageMark({ activity, workspaceIcon, children }: { activity: NotificationActivity; workspaceIcon?: string; children?: ReactNode }) {
   const letter = workspaceIconKind(workspaceIcon) === "letter";
+  // A database the notice names, which the reader's list holds no page for (one shared on its own), draws as a mention
+  // of it does: its own icon, else a database's table (notification_lines_now.go) — never a page's.
+  const { itemIcon, itemIconType } = activity.notification;
+  const page = activity.page || !itemIconType ? activity.page
+    : listedPageIcon(undefined, { icon: itemIcon ?? "", iconType: itemIconType, pageKind: "database" });
   // An emoji icon is bare text; held in a box it keeps its gap before the title as an icon does (Notion's, seen 2026-11-06).
-  const icon = activity.page ? <span className={markStyles.pageMarkIcon} aria-hidden="true"><PageIconGlyph page={activity.page} size={14} /></span>
+  const icon = page ? <span className={markStyles.pageMarkIcon} aria-hidden="true"><PageIconGlyph page={page} size={14} /></span>
     : isWorkspaceNotice(activity.notification) ? <span className={markStyles.pageMarkIcon} aria-hidden="true"
       data-workspace-letter={letter ? nameInitial(activity.notification.title, { asWritten: true }) : undefined}>
       {letter ? null : <WorkspaceIconGlyph icon={workspaceIcon} size={14} fallback="" />}</span>
     : isPagelessNotice(activity.notification) ? null
       : <FileText size="tiny" aria-hidden="true" />;
-  const emoji = activity.page ? activity.page.iconType === "emoji" && Boolean(activity.page.icon)
+  const emoji = page ? page.iconType === "emoji" && Boolean(page.icon)
     : isWorkspaceNotice(activity.notification) && workspaceIconKind(workspaceIcon) === "emoji";
   return (
     <span className={markStyles.pageMark}>

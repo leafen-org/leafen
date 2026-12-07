@@ -109,7 +109,7 @@ func authorizeDatabaseSQLQueryPlanTransaction(
 		if err != nil {
 			return databaseSQLAuthorizedPlan{}, mcpDataSourceQueryError(err)
 		}
-		page, err := authorizePage(app, authority.PrincipalID, location.PageID, permissionWorkspaceRead)
+		page, err := authorizeSourceReader(app, authority.PrincipalID, location.PageID, dataSourceID)
 		if err != nil || page.Workspace.WorkspaceID != location.WorkspaceID ||
 			page.Workspace.OwnerID != location.OwnerID {
 			return databaseSQLAuthorizedPlan{}, mcpRefusedUnlessStorage(errMCPCantRead, err)
@@ -222,7 +222,7 @@ func loadDatabaseSQLSourceContainerID(
 		return "", err
 	}
 	if len(rows) != 1 {
-		return "", mcpDenied("that data source is gone, or isn't one this connection reaches")
+		return "", mcpFoundNone(errorCodePageNotFound, "that data source is gone, or isn't one this connection reaches")
 	}
 	return rows[0].ID, nil
 }

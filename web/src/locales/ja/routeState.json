@@ -16,6 +16,7 @@
   "noAccessAccount": "<name>{{account}}</name>としてログイン",
   "noAccessAddAccount": "アカウントを追加する",
   "requestAccess": "アクセスをリクエスト",
+  "noAccessInviteHint": "ゲスト招待リンクから来ましたか？リンクは完全な形でのみ開けます。「#invitation=」以降の部分も含めてすべて開くか、リンクをもう一度受け取ってください。",
   "accessRequestSentTitle": "リクエストが送信されました！",
   "accessRequestSentBody": "アクセスリクエストが承認されると、通知が届きます。",
   "noAccessBackToContent": "自分のコンテンツに戻る",

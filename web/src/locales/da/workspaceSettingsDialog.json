@@ -1084,6 +1084,9 @@
   "emailMissing": "Denne adresse er ikke længere tilknyttet denne konto.",
   "emailChanged": "Dine e-mailadresser er ændret et andet sted. Tjek listen, som den er nu, og prøv igen.",
   "emailAdded": "E-mailadresse tilføjet!",
+  "emailUnverified": "Ikke verificeret",
+  "emailProveDescription": "Indtast koden, vi sendte til denne adresse, for at vise, at den er din.",
+  "emailVerified": "E-mailadresse verificeret",
   "emailSendFailed": "Kunne ikke sende koden. Kontrollér, at serveren er konfigureret til at sende e-mail.",
   "emailUpdateFailed": "Kunne ikke opdatere dine e-mailadresser. Opdater, og prøv igen.",
   "emailSecondaryPolicy": "Tilladte sekundære e-mailadresser",
@@ -2026,6 +2029,7 @@
       "placeHidden": "{{address}} (uden for Docker-netværket; den rigtige adresse er skjult)",
       "placeUnknown": "en ukendt adresse",
       "effect": "Det virker som dig og kan gøre alt, hvad du kan i Leafen, i alle dine arbejdsområder. Det forbliver forbundet til {{date}}, medmindre du afbryder det tidligere i Leafens \"{{screen}}\".",
+      "effectGuest": "Det virker på dine vegne som gæst: kun på de sider, der er delt med dig, hvor det læser og redigerer så langt, som du må der. Det forbliver forbundet indtil {{date}}, medmindre du afbryder det tidligere i Leafens “{{screen}}”.",
       "own": "Tillad det kun, hvis du selv startede denne forbindelse på din anden computer."
     },
     "connectorHint": "Tilføj en forbindelse med denne adresse i Claude (Tilpas → Forbindelser → Tilføj → Tilføj tilpasset forbindelse) eller ChatGPT (Plugins → + → Tilføj tilpasset MCP-server), og log derefter ind på Leafen, når den beder om det.",
@@ -2995,5 +2999,8 @@
   "auditSettingOthers_other": "{{count}} andre indstillinger",
   "emailRemove": "Fjern",
   "emailRemoved": "E-mailadressen blev fjernet",
-  "auditOutwardConnectionsUpdate": "Udgående forbindelser slået til eller fra"
+  "auditOutwardConnectionsUpdate": "Udgående forbindelser slået til eller fra",
+  "auditCommercialLicenseUpdate": "Kommerciel licensfil ændret",
+  "auditCommercialLicenseRevokedUpdate": "Tilbagekaldelse af kommerciel licens ændret",
+  "auditDetailRevoked": "Tilbagekaldt: {{value}}"
 }

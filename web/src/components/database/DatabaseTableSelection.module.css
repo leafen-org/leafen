@@ -122,6 +122,19 @@
   line-height: 21px;
   outline: none;
 }
+/* A text value's own editor there (CardTextValueEditor) sits as that field
+   did, its words wrapping as they grow the box down, as a pinned line's box. */
+.slotTypedMenu .cellInput.cellInput {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-height: 21px;
+  padding: 0;
+  line-height: 21px;
+  overflow: visible;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
 .selectionTypedField {
   width: 100%;
   height: 30px;

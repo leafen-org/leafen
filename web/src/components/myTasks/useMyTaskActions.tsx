@@ -137,7 +137,7 @@ export function useMyTaskActions({ session, workspaceId, read, openHref, onSourc
   const dialogs = <>
     {menuOpen ? (
       <SidebarActionMenu button={button} label={t("newTask")} heading={t("whereToCreate")} highlightFirst data={{ "data-my-task-menu": "" }}
-        width={330} rows={menuRows()} backdropLabel={t("close")} close={() => setMenuOpen(false)} />
+        width={330} rows={menuRows()} close={() => setMenuOpen(false)} />
     ) : null}
     {sourcesOpen && sources ? (
       <MyTaskSourcesDialog candidates={sources.candidates} picked={[...picked]} onSave={saveSources} onClose={() => setSourcesOpen(false)} />

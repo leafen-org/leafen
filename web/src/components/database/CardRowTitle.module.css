@@ -12,7 +12,8 @@
 .cardTools button:hover, .inlineTools button:hover { background: var(--bg-hover); }
 .cardTools button:focus-visible, .inlineTools button:focus-visible { outline: none; box-shadow: var(--keyboard-focus-ring); }
 /* A card being made shows its tools only while pointed at, its name typed or not (Notion's, seen 2026-11-06). */
-[data-row-card]:hover .cardTools, [data-row-card]:focus-within .cardTools, [data-board-draft-card]:hover .cardTools { opacity: 1; }
+/* A chosen card holding the focus itself (a right press's menu closed with Escape, ↑ ↓), or one ↓ moved the choice off, shows none: its tools answer the pointer and a focus inside them or its title (Notion's board and gallery, seen 2026-12-07 in a front Edge window). */
+[data-row-card]:hover .cardTools, [data-row-card]:focus-within:not(:focus:is(:has(> [data-card-chosen]), [data-choice-moved-on])) .cardTools, [data-board-draft-card]:hover .cardTools { opacity: 1; }
 /* A touch screen's cards and list rows have no tools, a member's as a visitor's, as Notion's phone board, gallery and list (seen 2026-11-12 in iOS Safari at 402pt, signed in as an editor: each card or row is a link alone, a long press bringing the browser's own link menu) and its iPad's (seen 2026-11-12 in iPad Safari at 834 and 1194: title and properties alone); a row's actions are in its opened page's "⋯". The body's touch mark covers both (screenKind.ts); the phone's mark stays for the phone's own frames. */
 :global(:is([data-touch="true"], [data-phone="true"])) .cardTools, :global(:is([data-touch="true"], [data-phone="true"])) .inlineTools { display: none; }
 /* A list row's side view button while its title is typed: 26×20, always shown, 16 past the text, as Notion's (seen 2026-11-05). */

@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useReducer, useRef } from "react";
 import type { ContentGraph, GraphProperty, GraphRow, GraphRowValue } from "@/contentGraph";
 import type { TextSpan } from "@/lib/types";
-import { itemsReplacedFrom, noteItemsReplaced, replaceItems } from "./rowsReplaced";
+import { itemsReplacedFrom, itemsSplicedFrom, noteItemsReplaced, replaceItems } from "./rowsReplaced";
 import {
   flushPageNames, followPageNames, newerPageName, notedPageName, notePageName, pageNameKnown, sameName, type HeldPageName, type PageNameFields,
 } from "./pageNameRecords";
@@ -93,10 +93,15 @@ function indexOf(drawn: Drawn, rows: readonly GraphRow[]) {
  */
 function noteRows(drawn: Drawn, rows: readonly GraphRow[], titles: ReadonlyMap<string, string>) {
   if (rows === drawn.rows) return;
-  const before = drawn.rows, made = itemsReplacedFrom(rows);
+  const before = drawn.rows, made = itemsReplacedFrom(rows), spliced = made ? undefined : itemsSplicedFrom(rows);
   const note = (row: GraphRow, name: HeldPageName, from: "local" | "read") => {
     if (notePageName(row.id, name, from, name, drawn)) drawn.stale.delete(row.id);
     else if (!notedPageName(name)) drawn.stale.add(row.id);
+  };
+  const read = (row: GraphRow) => {
+    if (!pageNameKnown(row.id)) return;
+    const name = rowName(row, titles.get(row.dataSourceId));
+    if (!notedPageName(name)) note(row, name, "read");
   };
   if (before && made?.from === before) {
     for (const at of made.at) {
@@ -104,15 +109,15 @@ function noteRows(drawn: Drawn, rows: readonly GraphRow[], titles: ReadonlyMap<s
       if (was?.id === row.id && sameName(rowName(was, titles.get(was.dataSourceId)), name)) continue;
       note(row, name, "local");
     }
+  } else if (before && spliced?.from === before) {
+    // Rows put in or moved (another session's, a CSV merged) are read as a
+    // read's rows are; the others are the rows already noted.
+    for (const at of spliced.added) read(rows[at]);
   } else {
     // A read names anew only the rows named elsewhere already, or typed: one
     // nothing else names has nothing to tell and nothing newer to be named
     // by (a 100,000-row table read again noted every row).
-    for (const row of rows) {
-      if (!pageNameKnown(row.id)) continue;
-      const name = rowName(row, titles.get(row.dataSourceId));
-      if (!notedPageName(name)) note(row, name, "read");
-    }
+    for (const row of rows) read(row);
   }
   drawn.rows = rows;
 }

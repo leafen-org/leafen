@@ -9,6 +9,7 @@ import { PropertyIcon } from "./PropertyIcon";
 import { RowPagePropertyMenu } from "./RowPagePropertyMenu";
 import { usePageLayoutDrag } from "./usePageLayoutDrag";
 import popoverStyles from "./PageLayoutCardPopover.module.css";
+import { ownWords } from "@/lib/textDirection";
 
 type RelationsModule = Extract<PageLayoutModule, { kind: "relations" }>;
 
@@ -53,7 +54,7 @@ export function PageLayoutRelationsCard({ module, properties, editing, onDisplay
         data-open={shown || undefined} {...drag.target(relation.propertyId)}>
         <button type="button" className={popoverStyles.action} aria-haspopup="menu" aria-expanded={shown}
           onClick={(event) => open(relation.propertyId, event.currentTarget)}>
-          <PropertyIcon property={property} size="regular" /><span>{property.name}</span>
+          <PropertyIcon property={property} size="regular" /><span {...ownWords()}>{property.name}</span>
         </button>
         <span role="button" tabIndex={-1} className={popoverStyles.relationHandle} aria-label={t("dragRow", { name: property.name })}
           {...drag.handle(relation.propertyId)} onClick={(event) => open(relation.propertyId, event.currentTarget.parentElement)}>

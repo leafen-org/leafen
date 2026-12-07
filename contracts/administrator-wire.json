@@ -89,6 +89,7 @@
     { "goName": "errorCodeDataFromNewerLeafen", "tsName": "dataFromNewerLeafen", "value": "LEAFEN_DATA_FROM_NEWER_LEAFEN" },
     { "goName": "errorCodeReplicaOwnedElsewhere", "tsName": "replicaOwnedElsewhere", "value": "LEAFEN_REPLICA_OWNED_ELSEWHERE" },
     { "goName": "errorCodeReplicaUnavailable", "tsName": "replicaUnavailable", "value": "LEAFEN_REPLICA_UNAVAILABLE" },
+    { "goName": "errorCodeReplicaPrimarySending", "tsName": "replicaPrimarySending", "value": "LEAFEN_REPLICA_PRIMARY_SENDING" },
     { "goName": "errorCodeServerMoved", "tsName": "serverMoved", "value": "LEAFEN_SERVER_MOVED" },
     { "goName": "errorCodeServerPaused", "tsName": "serverPaused", "value": "LEAFEN_SERVER_PAUSED" },
     { "goName": "errorCodeServerStandby", "tsName": "serverStandby", "value": "LEAFEN_SERVER_STANDBY" },
@@ -1401,7 +1402,9 @@
         { "goName": "ContainerFolder", "jsonName": "containerFolder", "goType": "string", "tsType": "string" },
         { "goName": "NoKeptFolder", "jsonName": "noKeptFolder", "goType": "bool", "tsType": "boolean" },
         { "goName": "FolderNotKept", "jsonName": "folderNotKept", "goType": "bool", "tsType": "boolean" },
+        { "goName": "WindowsFolders", "jsonName": "windowsFolders", "goType": "bool", "tsType": "boolean" },
         { "goName": "SnapshotsMissing", "jsonName": "snapshotsMissing", "goType": "int", "tsType": "number" },
+        { "goName": "OtherServerSnapshots", "jsonName": "otherServerSnapshots", "goType": "int", "tsType": "number" },
         { "goName": "RestorePending", "jsonName": "restorePending", "goType": "string", "tsType": "string" },
         { "goName": "RestorePendingSnapshot", "jsonName": "restorePendingSnapshot", "goType": "string", "tsType": "string" },
         { "goName": "RestoreRestart", "jsonName": "restoreRestart", "goType": "string", "tsType": "string" },
@@ -1505,6 +1508,13 @@
       ]
     },
     {
+      "goName": "administratorReplicaRestoreInput",
+      "tsName": "AdministratorReplicaRestoreInput",
+      "fields": [
+        { "goName": "TakeOver", "jsonName": "takeOver", "goType": "bool", "tsType": "boolean", "optional": true }
+      ]
+    },
+    {
       "goName": "administratorReplica",
       "tsName": "AdministratorReplica",
       "fields": [
@@ -1532,7 +1542,8 @@
         { "goName": "Bytes", "jsonName": "bytes", "goType": "int64", "tsType": "number" },
         { "goName": "Files", "jsonName": "files", "goType": "int", "tsType": "number" },
         { "goName": "Sealed", "jsonName": "sealed", "goType": "bool", "tsType": "boolean" },
-        { "goName": "Readable", "jsonName": "readable", "goType": "bool", "tsType": "boolean" }
+        { "goName": "Readable", "jsonName": "readable", "goType": "bool", "tsType": "boolean" },
+        { "goName": "OtherServer", "jsonName": "otherServer", "goType": "bool", "tsType": "boolean" }
       ]
     },
     {

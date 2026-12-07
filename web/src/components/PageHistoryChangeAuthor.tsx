@@ -5,6 +5,7 @@ import { PersonAvatar } from "./people/PersonAvatar";
 import changeMarks from "./PageHistoryChangeMarks.module.css";
 import type { PageHistoryMarks } from "./usePageHistoryMarks";
 import styles from "./PageHistoryChangeAuthor.module.css";
+import { ownWords } from "@/lib/textDirection";
 
 type ChangeAuthor = NonNullable<ReturnType<PageHistoryMarks["author"]>>;
 
@@ -47,7 +48,7 @@ export function usePageHistoryChangeAuthor(articleRef: RefObject<HTMLElement | n
   const shown = at && marks ? (
     <span className={styles.author} data-over={at.over ? "true" : undefined} style={{ top: at.top, left: at.left }} aria-hidden="true" data-history-change-author>
       <PersonAvatar userId={at.author.userId} name={at.author.name} avatar={at.author.avatar} bot={at.author.bot} size={16} />
-      <span className={styles.name}>{at.author.name}</span>
+      <span className={styles.name} {...ownWords()}>{at.author.name}</span>
       <span className={styles.time}>· {at.author.time}</span>
     </span>
   ) : null;

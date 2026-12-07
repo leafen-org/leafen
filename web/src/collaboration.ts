@@ -7,7 +7,7 @@ import { notePageTextDocument } from "./lib/pageTextStored";
 import { serverWebSocketUrl } from "./lib/serverOrigin";
 import { afterPageMade } from "./lib/pagesNotYetMade";
 import { afterKeptChangesWent, holdRoomTextBehindKeptChanges } from "./lib/pageTextBehindKeptChanges";
-import { forgetYgoRecoveryPage, listYgoRecoveryLocalEdits, replayYgoRecoveryUpdates, writeDownPageText } from "./offline";
+import { forgetYgoRecoveryPage, hearPageTextLeft, listYgoRecoveryLocalEdits, replayYgoRecoveryUpdates, writeDownPageText } from "./offline";
 import { recoveryIntake, tryingRecoveryAgain } from "./lib/collaborationRecovery";
 import { keepPageCopy, type PageCopyFailureStage } from "./lib/pageCopyKeeping";
 import { keepRoomConnectionAsked } from "./lib/pageRoomLiveness";
@@ -51,6 +51,7 @@ import { openWordsWithBlocks, wordsCameWithBlocks } from "./lib/pageWordsWithBlo
 import { hearRoomGraphFrame, ROOM_GRAPH_CHANGE_FRAME } from "./lib/roomGraphChange";
 import { createGraphCursorWord, type GraphCursorWord } from "./lib/graphCursorWord";
 import { holdRoomTextOnJoin } from "./lib/roomTextOnJoin";
+import { applyHeardText } from "./lib/heardTextApply";
 import { pageTextAhead, takePageTextAhead } from "./lib/pageTextAhead";
 import { serverAway } from "./lib/serverAnswers";
 
@@ -227,7 +228,7 @@ export function usePageCollaboration(
     let provider: WebsocketProvider | null = null;
     let forgetTextDocument = () => {};
     let sendHeldText = () => {};
-    let stopOnRestore = () => {};
+    let stopOnRestore = () => {}, stopHearingLeft = () => {};
     let stopConnectingOnSight = () => {};
     // A connection closed and coming back reads the page's comments; a return
     // meanwhile waits for that read (lib/commentRefreshEvents.ts).
@@ -265,9 +266,9 @@ export function usePageCollaboration(
 
     // The room's updates are kept as they come, this tab's own text as it goes (lib/collaborationRecovery.ts).
     const { collect: collectRecovery, keepOwn: keepOwnText } = recoveryIntake(recovery, recoveryOrigin, () => provider);
-    // What another tab here wrote while away and closed before it could send is in the page's copy: a return reads it in
-    // behind the page's changes kept here, and the room takes it (2026-11-13: a line written in a tab closed offline came
-    // back empty, here and on the server, until the page was opened again; lib/pageTextBehindKeptChanges.ts).
+    // What another tab here wrote while away, or wrote down as it closed, is in the page's copy: a return, or that tab's going, reads it
+    // in behind the page's changes kept here, and the room takes it (2026-11-13: a line written in a tab closed offline came back
+    // empty, here and on the server, until the page was opened again; lib/pageTextBehindKeptChanges.ts, pageTextLeaving.ts).
     const takeKeptText = () => void afterKeptChangesWent(pageId, roomWait.signal).then(() => replayYgoRecoveryUpdates(session.user.id, pageId, (update) => {
       if (!disposed) Y.applyUpdate(ydoc, update, recoveryOrigin);
     })).catch(() => undefined);
@@ -333,7 +334,7 @@ export function usePageCollaboration(
       // What the room brings as it opens waits for the page's blocks to stand where its did, as do words of a change not drawn.
       joinGate.current = holdRoomTextOnJoin(provider, ydoc, (settled) => blocksShownAt.current?.(settled) ?? Number.MAX_SAFE_INTEGER);
       // After the text held goes as the page goes: written down at once, the copy's store having no time (lib/pageTextLeaving.ts).
-      window.addEventListener("pagehide", flushForPageHide);
+      window.addEventListener("pagehide", flushForPageHide); stopHearingLeft = hearPageTextLeft(session.user.id, pageId, takeKeptText);
       // What the server tells the room: block changes, comments and rows read (lib/pageRoomAnnouncements.ts).
       hearRoomAnnouncements(provider.awareness, pageId, graphCursor, () => disposed);
       presenceController = createPagePresenceController({
@@ -368,7 +369,7 @@ export function usePageCollaboration(
       };
       // A change of the page's lines told as it is committed, with its text, held for its blocks when not drawn (lib/roomGraphChange.ts).
       provider.messageHandlers[ROOM_GRAPH_CHANGE_FRAME] = (_encoder, decoder, room) => {
-        if (!disposed) hearRoomGraphFrame(pageId, decoder, (words) => Y.applyUpdate(ydoc, words, room), joinGate.current?.holdWords);
+        if (!disposed) hearRoomGraphFrame(pageId, decoder, (words) => applyHeardText(ydoc, words, room), joinGate.current?.holdWords);
       };
       // The connection is kept by asking it, and started again when it doesn't open (lib/pageRoomLiveness.ts).
       stopAsking = keepRoomConnectionAsked(provider, () => disposed);
@@ -510,10 +511,9 @@ export function usePageCollaboration(
       };
       forgetTextDocument = notePageTextDocument(pageId, ydoc, session.user.id);
       setDocument(ydoc);
-      // Its words read ahead come as the room's own update: neither sent back
-      // nor kept as an edit made here. A copy here holds them already.
+      // Its words read ahead come as the room's own update, as they came: neither sent back nor kept as an edit made here. A copy here holds them already.
       if (fromCopy) wordsAhead.abort();
-      else void words.then((update) => { if (update && !disposed && provider) Y.applyUpdate(ydoc, update, provider); });
+      else void words.then((update) => { if (update && !disposed && provider) applyHeardText(ydoc, update, provider); });
       setCollaborationState(nextCollaborationState("connecting"));
       // Once the server is known to be restored, the copy stays here,
       // unsent, until it is let go. A page made on this device has its room
@@ -540,7 +540,7 @@ export function usePageCollaboration(
       followSignIn.current = null;
       roomWait.abort();
       stopAsking();
-      stopOnRestore();
+      stopOnRestore(); stopHearingLeft();
       stopConnectingOnSight();
       reconnectNotAwaited();
       storageStatusOwner.retire();

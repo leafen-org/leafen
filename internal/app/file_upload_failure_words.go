@@ -55,7 +55,7 @@ func fileUploadFailureWords(couldnt, stage string) string {
 // answered, when it is one: a full disk, or storage the server can't write.
 func fileUploadStorageFailure(event *core.RequestEvent, err error, stage string) (error, bool) {
 	switch {
-	case errors.Is(err, syscall.ENOSPC), errors.Is(err, syscall.EDQUOT):
+	case diskFull(err):
 		return writeServerDiskLow(event, "file-upload", errors.Join(errServerDiskLow, err)), true
 	case errors.Is(err, fs.ErrPermission), errors.Is(err, syscall.EROFS):
 		return writeAPIError(event, http.StatusServiceUnavailable, errorCodeFileUploadStorageUnavailable,

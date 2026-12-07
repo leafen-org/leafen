@@ -10,7 +10,7 @@ import { keepFreshDatabasesThroughStep } from "@/lib/freshDatabases";
 import { invalidateNativeDomSelection } from "@/lib/tiptapDomSelection";
 import { TiptapReadOnlyMark } from "@/lib/tiptapReadOnlyMark";
 import { Editor, Extension, type Extensions, type NodeViewRenderer } from "@tiptap/core";
-import { Plugin } from "@tiptap/pm/state";
+import { historyStepDrawing } from "./historyStepDrawing";
 import { ReplaceStep } from "@tiptap/pm/transform";
 import type { Mark, Node } from "@tiptap/pm/model";
 import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
@@ -54,11 +54,11 @@ import { NativeTiptapLinkTarget } from "./nativeTiptapLinkTarget";
 import { NativeTiptapEquationDraft } from "./nativeTiptapEquationDraft";
 import { NativeTiptapQuoteHolder } from "./nativeTiptapQuoteHolder";
 import { NativeTiptapBlockRuns } from "./nativeTiptapBlockRuns";
-import { nativeTiptapTextFields } from "./nativeTiptapTextFields";
+import { nativeTiptapFieldHolding } from "./nativeTiptapTextFields";
 import { NativeTiptapInputRules } from "./nativeTiptapInputRules";
 import { nativeTiptapProductKeys } from "./nativeTiptapProductKeys";
 import { createNativeTiptapSuggestions } from "./nativeTiptapSuggestions";
-import { NodeSelection, Selection, TextSelection } from "@tiptap/pm/state";
+import { NodeSelection, Plugin, Selection, TextSelection } from "@tiptap/pm/state";
 import { pmOffsetAt } from "./nativeTiptapInline";
 import type { SuggestingMode } from "./suggestingMode";
 import { chordLetter, primaryModifier } from "@/lib/keyboardShortcuts";
@@ -133,7 +133,7 @@ export function createNativeTiptapController(
       else if (!caretInDatabaseBack() && saved.caret) editor.view.focus();
     }, () => held(), (forward) => { historyStep(forward); });
   }
-  const databaseRedo = databaseRedoCaret(() => getAdapter().graph, initial.pageId, ids => options.chooseBlocks?.(ids));
+  const databaseRedo = databaseRedoCaret(() => getAdapter().graph, initial.pageId, ids => options.chooseBlocks?.(ids)), drawing = historyStepDrawing(() => binding);
   /**
    * A database a history step leaves chosen leaves the caret in the page, at
    * the start of the line before it, not in its title nor the whole of it
@@ -260,16 +260,15 @@ export function createNativeTiptapController(
   acquireHistory();
   const typedOver = typingOverLines<NonNullable<ReturnType<ReturnType<typeof createNativeEditorUndoOwner<Held>>["run"]>>>();
   const binding = document ? createNativeTiptapBinding({
-    document, canWrite: canInput, deferProjection: suggestions.deferProjection,
+    document, canWrite: canInput, deferProjection: () => drawing.holds() || suggestions.deferProjection(),
     changeStructure(before, after) {
       getAdapter().changeLayout(graph => nativeTiptapGraphChange(graph, before, after, rootId));
     },
-    captureLocal(before, after, change, transaction) {
+    captureLocal(before, after, change, transaction, structureChanged) {
       if (suggestions.active()) return;
-      const structural = nativeTiptapStructureChanged(projectedBlocks(before.doc), projectedBlocks(after.doc))
+      const structural = (structureChanged ?? nativeTiptapStructureChanged(projectedBlocks(before.doc), projectedBlocks(after.doc)))
         || !!transaction.getMeta("uiEvent") || !!transaction.getMeta("nativeInputRule") || transaction.steps.some(step => !(step instanceof ReplaceStep));
-      const activeField = (state: typeof before) => nativeTiptapTextFields(projectedBlocks(state.doc)).find(field =>
-        field.field !== "text" && state.selection.from >= field.contentFrom && state.selection.to <= field.contentFrom + field.node.content.size);
+      const activeField = (state: typeof before) => nativeTiptapFieldHolding(state.doc, state.selection.from, state.selection.to, () => projectedBlocks(state.doc));
       const typing = transaction.steps.length > 0 && transaction.steps.every(step => {
         if (!(step instanceof ReplaceStep)) return false;
         let textOnly = true;
@@ -297,7 +296,7 @@ export function createNativeTiptapController(
     const titleLines = apply === false ? [] : linesTitleMade(initial.pageId, getAdapter().graph);
     if (apply !== false) keepFreshDatabasesThroughStep();
     databaseRedo.stepping(forward && apply !== false);
-    if (owner?.undo(forward, apply)) {
+    if (drawing.step(apply !== false, () => owner?.undo(forward, apply))) {
       // The line a title's Enter made going, the caret goes back to the title; coming back, to it, as Notion's (seen 2026-11-05); in a body kept unseen, it stays in the title (pageBodyFrame).
       const stands = (id: string) => getAdapter().graph.blocks.some(block => block.id === id);
       if (!forward && titleLines.some(id => !stands(id))) {
@@ -447,10 +446,10 @@ export function createNativeTiptapController(
     suggestions.syncMode();
     if (!canInput()) binding?.cancelComposition();
     if (editor.isEditable !== canInput()) editor.setEditable(canInput());
-    if (!suggestions.active()) binding?.flushDeferred();
-    if (previousGraph === adapter.graph && !modeChanged) return;
-    previousGraph = adapter.graph;
-    project(nativeTiptapBlocks(previousGraph, document, editor.schema, rootId, initial.pageId, options.onlyBlockId, projected));
+    const landed = drawing.land(); // a history step's texts are drawn after its blocks (historyStepDrawing)
+    if (!suggestions.active() && !landed) binding?.flushDeferred();
+    if (previousGraph !== adapter.graph || modeChanged) project(nativeTiptapBlocks(previousGraph = adapter.graph, document, editor.schema, rootId, initial.pageId, options.onlyBlockId, projected));
+    if (!suggestions.active() && landed) binding?.flushDeferred();
   }
 
   return {

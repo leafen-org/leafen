@@ -6,6 +6,7 @@ import (
 	"reflect"
 	"runtime"
 	"syscall"
+	"time"
 	"unsafe"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -71,19 +72,32 @@ func frameOptions() application.WebviewWindowOptions {
 // kept a database view's box choosing as it went (the Windows VM at 100%,
 // 175% and 200%, 2026-12-04). The frame's own edges size the window, as
 // Notion's Windows app's do (no sizing edge inside its page).
+//
+// Nor is it put in the middle of the screen, as Wails puts a window it
+// makes: it does so last, with a move that activates the window — hidden
+// as it is — and Wails gives an activated window's web view the keyboard.
+// So each page made afresh took the keys from the page typed in, and what
+// was typed till the app gave them back went nowhere or came late (the
+// Windows VM, 2026-12-07: a title typed right after a second Ctrl+N's "새
+// 페이지", no page started ahead, lost its first letters in 2 tries of 3).
+// Put at its own place, which Wails sets without activating it, it stays
+// behind and the keys stay with the page they were in.
 func tabWindowOptions(path string) application.WebviewWindowOptions {
 	options := appWindowOptions(path)
 	options.Hidden = true
 	options.Windows.HiddenOnTaskbar = true
 	options.DisableResize = true
 	options.KeyBindings = tabKeyBindings()
+	options.InitialPosition = application.WindowXY
 	return options
 }
 
 // watchFrame calls ready once the frame's strip page has loaded, and
-// fullscreen as the frame enters or leaves full screen.
+// fullscreen as the frame enters or leaves full screen; the app's keys
+// pressed on the strip are the app's alone (answerAppKeys).
 func watchFrame(window *application.WebviewWindow, ready func(), fullscreen func(bool)) {
 	window.RegisterHook(events.Windows.WebViewNavigationCompleted, func(*application.WindowEvent) { ready() })
+	answerAppKeys(window, tabKeyBindings())
 	window.OnWindowEvent(events.Windows.WindowFullscreen, func(*application.WindowEvent) { fullscreen(true) })
 	window.OnWindowEvent(events.Windows.WindowUnFullscreen, func(*application.WindowEvent) { fullscreen(false) })
 	// A window hidden in the background hides its tabs' pages too, and
@@ -100,9 +114,9 @@ func frameTabViewsShown(window *application.WebviewWindow, shown bool) {
 		if frame.window != window {
 			continue
 		}
-		for _, tab := range desktopTabs.allTabs() {
+		for _, tab := range desktopTabs.pageTabs() {
 			if tab.host == frame && tab.window != nil {
-				showTabWebView(tab, shown && frame.active == tab)
+				placeTabWebView(frame, tab, shown)
 			}
 		}
 	}
@@ -196,7 +210,7 @@ func scaled(hwnd w32.HWND, length int) int32 {
 // tabViewRect is where a tab's page shows in its frame: under the strip.
 func tabViewRect(frame w32.HWND) w32.RECT {
 	rect := w32.RECT{}
-	if client := w32.GetClientRect(frame); client != nil {
+	if client := clientRect(frame); client != nil {
 		rect = *client
 	}
 	rect.Top = min(scaled(frame, stripHeight()), rect.Bottom)
@@ -204,7 +218,9 @@ func tabViewRect(frame w32.HWND) w32.RECT {
 }
 
 // attachTabView puts a tab's WebView2 in its frame under the strip unless it
-// is there, and says whether it is.
+// is there, and says whether it is. One coming from its own window comes
+// hidden, for its caller to show: a WebView2 is made shown, and would come
+// in at its own window's size, over the whole frame, strip and all.
 func attachTabView(frame *tabFrame, tab *appTab) bool {
 	controller, host := controllerOf(tab.window), hwndOf(frame.window)
 	if controller == nil || host == 0 {
@@ -213,9 +229,11 @@ func attachTabView(frame *tabFrame, tab *appTab) bool {
 	var parent uintptr
 	controller.call(controllerGetParentWindow, uintptr(unsafe.Pointer(&parent)))
 	if parent != uintptr(host) {
+		tabViewChild(tab.window)
+		controller.call(controllerPutIsVisible, 0)
 		controller.call(controllerPutParentWindow, uintptr(host))
 	}
-	putBounds(controller, tabViewRect(host))
+	putBounds(controller, tabViewPlace(host, tab))
 	tab.host = frame
 	return true
 }
@@ -251,7 +269,7 @@ func placeFrame(frame *application.WebviewWindow, kept *savedFrame) {
 			}
 			w32.SetWindowPlacement(hwnd, &placement)
 			if !visible && kept.Maximized {
-				maximizeOnShow(hwnd)
+				enterOnShow(hwnd, showMaximized)
 			}
 		}
 	}
@@ -260,18 +278,23 @@ func placeFrame(frame *application.WebviewWindow, kept *savedFrame) {
 		// its corner where it was let go, as Notion 7.44.1's Windows app
 		// opens one (measured at two drops). The page's screen point is in
 		// CSS pixels; the window's left edge lies the resizing border
-		// before what shows.
+		// before what shows. Dragged out of a maximized or full-screen
+		// window, whose size is the screen's, it keeps its own size there
+		// and enters that window's state as it shows (takeFrontState).
 		scale := dpiScale(hwnd)
 		x, y := int(float64(at[0])*scale)-int(resizeBorder(hwnd)), int(float64(at[1])*scale)
 		flags := uint(w32.SWP_NOZORDER | w32.SWP_NOACTIVATE)
 		width, height := 0, 0
-		if from := hwndOf(kept.From); from != 0 && !w32.IsZoomed(from) {
+		if from := hwndOf(kept.From); from != 0 && !w32.IsZoomed(from) && !kept.From.IsFullscreen() {
 			rect := w32.GetWindowRect(from)
 			width, height = int(rect.Right-rect.Left), int(rect.Bottom-rect.Top)
 		} else {
 			flags |= w32.SWP_NOSIZE
 		}
 		w32.SetWindowPos(hwnd, 0, x, y, width, height, flags)
+		if kept.From != nil {
+			takeFrontState(frame, kept.From)
+		}
 	}
 }
 
@@ -291,21 +314,24 @@ func frameRect(frame *application.WebviewWindow) *[4]float64 {
 }
 
 // stripPointIn says whether a screen point a strip gave (CSS pixels) is
-// over a frame's strip, and where along it.
-func stripPointIn(frame *application.WebviewWindow, px, py int) (int, bool) {
+// over a frame's strip or within so many pixels (at 96 dpi) around it, and
+// whether it is over the frame at all.
+func stripPointIn(frame *application.WebviewWindow, px, py, margin int) (onStrip, onWindow bool) {
 	hwnd := hwndOf(frame)
 	if hwnd == 0 || !w32.IsWindowVisible(hwnd) {
-		return 0, false
+		return false, false
 	}
 	scale := dpiScale(hwnd)
 	x, y := int(float64(px)*scale), int(float64(py)*scale)
 	left, top := w32.ClientToScreen(hwnd, 0, 0)
-	client := w32.GetClientRect(hwnd)
-	if client == nil || x < left || x >= left+int(client.Right) || y < top || y >= top+int(scaled(hwnd, stripHeight())) {
-		return 0, false
+	client := clientRect(hwnd)
+	if client == nil {
+		return false, false
 	}
-	// Pixels along the window, as the zoomed strip's CSS pixels.
-	return int(float64(x-left) / scale / desktopTabs.zoomFactor()), true
+	right, bottom, around := left+int(client.Right), top+int(client.Bottom), int(scaled(hwnd, margin))
+	onWindow = x >= left && x < right && y >= top && y < bottom
+	onStrip = x >= left-around && x < right+around && y >= top-around && y < top+int(scaled(hwnd, stripHeight()))+around
+	return onStrip, onWindow
 }
 
 // frameMaximized says whether the frame is maximized, to keep.
@@ -314,23 +340,39 @@ func frameMaximized(frame *application.WebviewWindow) bool {
 	return hwnd != 0 && w32.IsZoomed(hwnd)
 }
 
-// addTabView puts a tab's web view in its frame, behind the shown one.
+// addTabView puts a tab's web view in its frame, behind the shown one,
+// hidden (attachTabView).
 func addTabView(frame *tabFrame, tab *appTab) {
-	if attachTabView(frame, tab) {
-		showTabWebView(tab, false)
-	}
+	attachTabView(frame, tab)
 }
 
 // showTabView shows a tab's web view in its frame, the frame's other tabs
-// behind it, with the keyboard when focus says.
+// behind it — hidden, or under it those in view as they start
+// (window_tabs_windows_behind.go) — with the keyboard when focus says. A
+// page hidden till now goes over the page over the frame, which stays shown
+// under it till the new one has drawn (riseShown).
 func showTabView(frame *tabFrame, tab *appTab, focus bool) {
 	if !attachTabView(frame, tab) {
 		return
 	}
-	showTabWebView(tab, true)
-	for _, other := range desktopTabs.allTabs() {
-		if other != tab && other.host == frame && other.window != nil {
-			showTabWebView(other, false)
+	over := pageOver(frame, tab)
+	if over != nil {
+		showTabWebView(tab, true)
+		raiseTabView(frame, tab)
+		frame.rising, frame.leaving = tab, over
+		time.AfterFunc(riseAtMost, func() { onMain(func() { riseShown(frame, tab) }) })
+	} else {
+		frame.rising, frame.leaving = nil, nil
+		showTabWebView(tab, true)
+		raiseTabView(frame, tab)
+	}
+	for _, other := range desktopTabs.pageTabs() {
+		if other != tab && other != over && other.host == frame && other.window != nil {
+			if inViewBehind(other) {
+				keepBehind(other)
+			} else {
+				showTabWebView(other, false)
+			}
 		}
 	}
 	if focus {
@@ -346,13 +388,16 @@ func focusTabView(frame *tabFrame, tab *appTab) {
 		return
 	}
 	if hwnd := hwndOf(frame.window); hwnd != 0 {
-		if view := viewWithKeys(hwnd); view != 0 && !isStripView(hwnd, view) && w32.IsWindowVisible(view) {
+		view := viewWithKeys(hwnd)
+		if own := tabViewChild(tab.window); own != 0 {
+			if view == own {
+				return
+			}
+		} else if view != 0 && !isStripView(hwnd, view) && w32.IsWindowVisible(view) {
 			return
 		}
 	}
-	if controller := controllerOf(tab.window); controller != nil {
-		controller.call(controllerMoveFocus, 0)
-	}
+	moveKeysInto(frame, controllerOf(tab.window))
 }
 
 // releaseTabView takes a tab's web view out of its frame, back into the
@@ -364,24 +409,24 @@ func releaseTabView(window *application.WebviewWindow) {
 	}
 }
 
-// wakeTabPage and restTabPage: a tab's page not shown starts as Chrome's
-// tabs behind do in WebView2 (window_tabs_start.go; not measured on Windows).
-func wakeTabPage(*application.WebviewWindow) {}
-
-func restTabPage(*application.WebviewWindow) {}
-
 // keepTabWindowHidden: a tab's own window never shows (it is made hidden and
 // off the taskbar). Wails hides a hidden window's WebView2 once its first
 // page has loaded, and makes a new one after its browser process ends: each
-// load puts the tab's page back in its frame, shown if it is the shown tab.
+// load puts the tab's page back in its frame, shown if it is the shown tab,
+// or in view under it while it starts — the first in its room under the
+// strip (tabViewPlace). The app's keys pressed in its page are the app's
+// alone (answerAppKeys).
 func keepTabWindowHidden(window *application.WebviewWindow) {
+	answerAppKeys(window, tabKeyBindings())
 	window.OnWindowEvent(events.Windows.WebViewNavigationCompleted, func(*application.WindowEvent) {
 		onMain(func() {
-			for _, tab := range desktopTabs.allTabs() {
+			tabViewsLoaded[window.ID()] = true
+			for _, tab := range desktopTabs.pageTabs() {
 				if tab.window == window && tab.host != nil && containsFrame(desktopTabs.frames, tab.host) {
 					frame := tab.host
 					if attachTabView(frame, tab) {
-						showTabWebView(tab, frame.active == tab)
+						placeTabWebView(frame, tab, true)
+						keysAfterFirstLoad(frame, tab)
 					}
 				}
 			}

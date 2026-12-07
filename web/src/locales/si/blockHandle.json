@@ -42,6 +42,11 @@
     },
     "quoteSize": "උපුටන ප්‍රමාණය",
     "quoteLarge": "විශාල",
+    "clickEffect": "ක්ලික් ප්‍රභාවය",
+    "clickEffects": {
+      "confetti": "කොන්ෆෙටි",
+      "none": "කිසිවක් නැත"
+    },
     "turnIntoPage": "පිටුවක් බවට හරවන්න",
     "turnIntoInline": "ඉන්ලයින් දත්ත සමුදායක් බවට හරවන්න",
     "turnIntoDatabase": "දත්ත සමුදායක් බවට හරවන්න",

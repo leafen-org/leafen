@@ -4,12 +4,17 @@
    own in #ada9a3 (2026-10-28). The ring is drawn inside the tip, as every
    dark tip of Notion's draws it (seen 2026-11-21 at 1440, dpr 1, dark: the
    top bar's "링크 복사하기", a property's and a type's ⓘ tips), and as the
-   property tips (PropertyDescriptionTip) and the slash menu's do. */
+   property tips (PropertyDescriptionTip) and the slash menu's do. As wide as
+   its words up to 300px, then wrapped, a word too long for a line broken
+   inside it and the lines evened out, as every one of Notion's dark tips
+   (seen 2026-12-07 in Chrome at 1440, dpr 2, dark, in two tabs: a card's
+   "⋯", a database's tool icons, a block's "+" and "⋮⋮", and a view's long
+   name wrapped to two lines in a 300px tip). */
 .tip {
   position: fixed;
   z-index: 10000;
   width: max-content;
-  max-width: 240px;
+  max-width: 300px;
   padding: 5px 8px;
   border-radius: 6px;
   background: rgb(44, 44, 43);
@@ -19,7 +24,8 @@
   font-weight: 400;
   line-height: 16.8px;
   pointer-events: none;
-  white-space: nowrap;
+  overflow-wrap: break-word;
+  text-wrap: pretty;
   animation: tipIn 50ms ease-out;
 }
 /* It comes in and goes out over 50 ms, as Notion's (lib/tipTiming.ts). */
@@ -63,10 +69,22 @@
   display: block;
 }
 
-/* A tip's own lines wrap within its width, as a long name in the lock's tip does. */
-.tipLine {
+/* A block's or a row's "+" and "⋮⋮" tips, their words centred in the box, a
+   line wrapped too, as Notion's (seen 2026-12-07 in Chrome at 1440, dpr 2,
+   dark, in two tabs), where its other tips of more than one line — a
+   shortcut under a name, the sidebar edge's, a locked page's — keep to the start. */
+.tipCentred {
   display: block;
-  white-space: normal;
+  text-align: center;
+}
+
+/* A table's "+" bars' (lib/iconTips.ts): each line as wide as its words and
+   centred in the box, a line that wraps keeping its words to its start, as
+   Notion's lines stacked in a column (seen the same day, the same way). */
+.tipLinesCentred {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
 
 /* Words a tip holds in <strong> are 600; at no weight, so a part it holds keeps its own (a template's sketch). */
@@ -74,23 +92,20 @@
   font-weight: 600;
 }
 
-/* A tip as wide as its words up to 300px, then wrapped (Notion's over a dim settings button, seen 2026-11-11). */
+/* The tip's own 300px, named where a tip asks for it (Notion's over a dim settings button, seen 2026-11-11). */
 .tipWide {
   max-width: 300px;
-  white-space: normal;
 }
 
 /* The same up to 400px (Notion's on a guest's dimmed "휴지통으로 이동", seen 2026-11-29; lib/iconTips.ts). */
 .tipWidest {
   max-width: 400px;
-  white-space: normal;
 }
 
 /* A sentence wrapped at 200px, as Notion's tip on its top bar's "오프라인"
    (seen 2026-11-14: 216 wide with its 8px sides; lib/iconTips.ts). */
 .tipWrap {
   max-width: 216px;
-  white-space: normal;
 }
 
 /* A picture's tip, as Notion's on a workspace emoji in text (seen 2026-11-07):
@@ -134,7 +149,7 @@
   line-height: 18px;
 }
 
-/* As wide as its words up to the tip's 240px, then wrapped (an option's ⓘ, OptionInfoTip). */
+/* As wide as its words up to 240px, then wrapped (an option's ⓘ, OptionInfoTip; a dimmed "옮기기"). */
 .tipWrapped {
-  white-space: normal;
+  max-width: 240px;
 }

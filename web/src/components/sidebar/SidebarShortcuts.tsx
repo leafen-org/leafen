@@ -9,7 +9,7 @@ import { PersonAvatar } from "@/components/people/PersonAvatar";
 import { CheckIcon, CheckboxIcon, ComposeIcon, DragHandleIcon, FileText, LibraryIcon, Plus, ServerAppsIcon, Settings, TableIcon, X } from "@/icons/leafen";
 import { pageNamesNow } from "@/lib/pageNames";
 import { NativeMenuItem, useNativeMenu } from "@/lib/nativeMenu";
-import { useOverlayLayer } from "@/lib/overlayLayer";
+import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { useDragReorder } from "@/lib/useDragReorder";
 import type { Page, Session } from "@/types";
 import { workspaceMembershipBounds, type SidebarLayoutShortcut, type SidebarShortcutKind } from "@/workspaceMembershipWire.generated";
@@ -22,6 +22,7 @@ import { styles } from "./sidebarStyles";
 import { SidebarChromeMenu } from "./SidebarChromeMenu";
 import { pageMapOf } from "@/lib/pageIndex";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
+import { ownWords } from "@/lib/textDirection";
 
 type Labels = (key: string, options?: Record<string, unknown>) => string;
 
@@ -170,7 +171,7 @@ export function SidebarShortcuts({ shortcuts, pages, session, onOpen, menu, onRe
                 <button type="button" className={styles.shortcutRow} data-sidebar-shortcut={shortcut.kind}
                   onClick={() => onOpen(shortcut)}>
                   <span className={styles.viewRowIcon}><SidebarShortcutIcon shortcut={shortcut} page={page} /></span>
-                  <span className={styles.viewRowTitle}>{label}</span>
+                  <span className={styles.viewRowTitle} {...ownWords("words", label)}>{label}</span>
                 </button>
                 <span className={styles.shortcutItemActions}>{menu(shortcut, label, () => setRenaming(shortcut.key), titles.get(shortcut.key))}</span>
               </>
@@ -266,7 +267,7 @@ export function SidebarShortcutsEditor({ shortcuts, pages, session, workspaceId,
   // The menu's search finds a shortcut by name, as Notion's does (seen 2026-10-08).
   const needle = query.trim().toLocaleLowerCase();
   const addChoices = needle ? allChoices.filter((choice) => choice.label.toLocaleLowerCase().includes(needle)) : allChoices;
-  const menuRef = useRef<HTMLDivElement>(null), shadeRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null), shadeRef = useRef<HTMLDivElement>(null);
   // Its shade is its own: a press outside a page list beside it closes it too (sidebarPickerBesideRow).
   const layer = useOverlayLayer(open, { kind: "menu", floats: false, ref: menuRef, onEscape: () => setOpen(false), inside: () => [addRef.current],
     modalOwned: () => [shadeRef.current], returnFocusRef: addRef });
@@ -320,7 +321,7 @@ export function SidebarShortcutsEditor({ shortcuts, pages, session, workspaceId,
         </p>
       ) : null}
       {open ? (
-        <button ref={shadeRef} type="button" className={styles.moreMenuBackdrop} tabIndex={-1} aria-label={t("addShortcut")}
+        <Backdrop under="menu" ref={shadeRef} className={styles.moreMenuBackdrop}
           onClick={() => setOpen(false)} />
       ) : null}
       {open ? createPortal(

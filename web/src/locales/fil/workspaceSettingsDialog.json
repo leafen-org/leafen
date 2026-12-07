@@ -1084,6 +1084,9 @@
   "emailMissing": "Wala na ang address na ito sa account na ito.",
   "emailChanged": "Nagbago ang mga email address mo sa ibang lugar. Tingnan ang listahan ngayon, pagkatapos ay subukan muli.",
   "emailAdded": "Naidagdag ang email address!",
+  "emailUnverified": "Hindi pa na-verify",
+  "emailProveDescription": "Ilagay ang code na ipinadala namin sa address na ito para patunayang iyo ito.",
+  "emailVerified": "Na-verify ang email address",
   "emailSendFailed": "Hindi maipadala ang code. Tingnan kung naka-configure ang email delivery sa server.",
   "emailUpdateFailed": "Hindi na-update ang mga email address mo. I-refresh at subukan muli.",
   "emailSecondaryPolicy": "Mga pinapayagang secondary email",
@@ -2026,6 +2029,7 @@
       "placeHidden": "{{address}} (lampas sa Docker network; nakatago ang tunay na address)",
       "placeUnknown": "hindi kilalang address",
       "effect": "Kumikilos ito bilang ikaw, at magagawa ang lahat ng kaya mong gawin sa Leafen, sa lahat ng workspace mo. Nananatili itong konektado hanggang {{date}}, maliban kung idiskonekta mo ito nang mas maaga sa “{{screen}}” ng Leafen.",
+      "effectGuest": "Gumagana ito bilang ikaw, isang bisita: sa mga page na ibinahagi sa iyo lamang, nagbabasa at nag-e-edit hangga’t pinapayagan ka roon. Nananatiling konektado ito hanggang {{date}}, maliban kung idiskonekta mo ito nang mas maaga sa “{{screen}}” ng Leafen.",
       "own": "Payagan lamang ito kung ikaw mismo ang nagsimula ng koneksyong ito sa iba mong computer."
     },
     "connectorHint": "Magdagdag ng connector gamit ang address na ito sa Claude (I-customize → Mga Connector → Magdagdag → Magdagdag ng custom connector) o ChatGPT (Mga Plugin → + → Magdagdag ng custom MCP server), pagkatapos mag-log in sa Leafen kapag hiniling.",
@@ -2995,5 +2999,8 @@
   "auditSettingOthers_other": "{{count}} pang setting",
   "emailRemove": "Alisin",
   "emailRemoved": "Naalis ang email address",
-  "auditOutwardConnectionsUpdate": "Pag-on o pag-off ng panlabas na koneksyon"
+  "auditOutwardConnectionsUpdate": "Pag-on o pag-off ng panlabas na koneksyon",
+  "auditCommercialLicenseUpdate": "Binago ang file ng komersyal na lisensya",
+  "auditCommercialLicenseRevokedUpdate": "Binago ang pagbawi ng komersyal na lisensya",
+  "auditDetailRevoked": "Binawi: {{value}}"
 }

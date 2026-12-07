@@ -246,6 +246,13 @@
 .rowPropertyValue > * {
   width: 100%;
 }
+/* A button is its ringed box at its name's width where a value's text starts, not the line's width: Notion's
+   (seen 2026-12-06 at 1440, dpr 1, and on the A90's Chrome at 411: "버튼" in a 38.2×24 box 10px into the value's
+   cell and 5 down its 34px line). */
+.rowPropertyValue > .databaseButtonCell {
+  width: auto;
+  margin-inline: 0;
+}
 /* In a row page's 34px line a cell keeps no box height of its own. */
 .rowPropertyValue .chips,
 .rowPropertyValue .personChips,

@@ -9,6 +9,8 @@ import { commentBlockElement } from "./commentBlockElement";
 import { openComments } from "./commentPanelEvents";
 import { noteGoneDiscussionLink } from "./GoneDiscussionCard";
 import { unfoldAround, whenBlockDrawn } from "./foldedDiscussions";
+import { openTogglesAroundBlock } from "@/components/editor/foldedBlocks";
+import { viewsWaiting } from "@/components/editor/NativeEditorContent";
 import { serverUrl } from "@/lib/serverOrigin";
 
 // A thread's address, as Notion's "Copy link" (seen 2026-09-30): the page
@@ -116,8 +118,9 @@ export function useCommentLinkOpen(service: CommentService | null, pageId: strin
       // view and opened its card beside its words). Before, its card opened
       // unseen in the margin, the toggle left shut.
       // A block drawn only later is unfolded as it is found (revealBlock).
+      // A block a closed toggle's lines hold isn't drawn: its toggles are the page's editor's (foldedBlocks.ts).
       const folded = root.blockId ? commentBlockElement(root.blockId) : null;
-      const unfolded = Boolean(folded && unfoldAround(folded));
+      const unfolded = Boolean(root.blockId && (folded ? unfoldAround(folded) : openTogglesAroundBlock(root.blockId)));
       if (root.blockId && unfolded) {
         const blockId = root.blockId;
         await new Promise((drawn) => whenBlockDrawn(blockId, drawn));
@@ -156,8 +159,9 @@ export function useCommentLinkOpen(service: CommentService | null, pageId: strin
         if (choose && !block.hasAttribute("data-table-cell")) requestEditorBlockSelection(blockId, false, block);
         return;
       }
-      if (block && !unfolded) unfolded = unfoldAround(block) > 0;
-      if (!cancelled && Date.now() - since < BLOCK_WAIT_MS) blockTimer = setTimeout(() => revealBlock(blockId, since, choose, unfolded), 100);
+      if (!unfolded) unfolded = block ? unfoldAround(block) > 0 : openTogglesAroundBlock(blockId);
+      // A long toggle's lines are drawn a part a frame as it opens.
+      if (!cancelled && (Date.now() - since < BLOCK_WAIT_MS || viewsWaiting())) blockTimer = setTimeout(() => revealBlock(blockId, since, choose, unfolded), 100);
     }
 
     const onHashChange = () => void open(true);

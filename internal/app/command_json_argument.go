@@ -44,3 +44,19 @@ func jsonCommandWords(command, json, flags string, powerShellToo bool) string {
 func jsonCommandHere(command, json, flags string) string {
 	return jsonCommandWords(command, json, flags, runtime.GOOS == "windows")
 }
+
+// leafenJSONCommandWords is a command of this program that takes JSON as a
+// text the server gives an agent: the server's program for an agent anywhere,
+// for a POSIX shell and Windows PowerShell both; the desktop app's, typed as
+// a terminal on this computer types it (leafenCommand), in this computer's
+// shell alone — its path names nothing on another system, and on Windows it
+// is typed as PowerShell takes it.
+func leafenJSONCommandWords(line, json, flags string) string {
+	if typedDesktopProgram == "" {
+		return jsonCommandWords("leafen "+line, json, flags, true)
+	}
+	if runtime.GOOS == "windows" {
+		return "`" + jsonCommandPowerShell(leafenCommand(line), json, flags) + "`"
+	}
+	return "`" + jsonCommand(leafenCommand(line), json, flags) + "`"
+}

@@ -14,10 +14,19 @@
   background: var(--bg-elevated);
   box-shadow: var(--shadow-menu);
 }
+/* A property's settings as Notion's "속성 편집" (seen 2026-12-06 at 1440, the
+   full page's and the side peek's alike): the icon and the name 12 from the
+   top and the start, the rows 8 in from either side and the last 8 over the
+   foot — the screen's own spacing (DatabaseSourceProperties .sourcePropertiesMenu)
+   inside 0 8 1. Its type list keeps the menu's 6 all round. */
 .menu[data-panel="rename"],
 .menu[data-panel="edit"],
 .menu[data-panel="new"] {
   width: 290px;
+  padding: 0 8px 1px;
+}
+.menu:is([data-panel="rename"], [data-panel="edit"], [data-panel="new"]):has([data-property-type-choices]) {
+  padding: 6px;
 }
 .item,
 .back {

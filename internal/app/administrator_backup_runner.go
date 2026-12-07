@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"errors"
 	"strings"
-	"syscall"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -119,7 +118,7 @@ func (r *durableJobRunner) failAdministratorBackupJob(job storedJob, code string
 // time), or anything else.
 func administratorBackupFailureCode(cause error) string {
 	switch {
-	case errors.Is(cause, syscall.ENOSPC), errors.Is(cause, syscall.EDQUOT):
+	case diskFull(cause):
 		return errorCodeAdministratorBackupNoSpace
 	case cause != nil && strings.Contains(cause.Error(), "another backup/restore operation has already been started"):
 		return errorCodeAdministratorBackupBusy

@@ -294,7 +294,8 @@ func pageDuplicationMentionTargetMappings(app core.App, jobID string, sourceIDs 
 			}
 		}
 	}
-	return pages, nil
+	// The page holding a database copied alone isn't copied: it is named as it is.
+	return pages, leaveDatabaseAloneHolder(app, jobID, pages)
 }
 
 func pageDuplicationReferenceMappings(

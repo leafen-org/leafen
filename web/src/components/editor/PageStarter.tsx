@@ -1,4 +1,4 @@
-import { type KeyboardEvent, type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type KeyboardEvent, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNativeToolbar } from "@/lib/nativeToolbar";
 import { createFocusManager } from "@react-aria/focus";
@@ -7,8 +7,10 @@ import { DocPlainTextIcon, TableIcon } from "@/icons/leafen";
 import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
 import { useOptionalProductToast } from "@/lib/productToast";
 import { useProductPages } from "@/components/product/productPagesContext";
+import { inDesktopTab } from "@/lib/desktopTabs";
 import { PageDatabaseStartPicker } from "./PageDatabaseStartPicker";
-import { PageStarterMore } from "./PageStarterMore";
+import { PageStarterMore, type StarterPill } from "./PageStarterMore";
+import { useStarterPillsFolded } from "./pageStarterFold";
 import type { EditorPageStarterActions, NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 import styles from "./editorStyles.generated.module.css";
 
@@ -21,6 +23,15 @@ const STARTER_SETTLES_MS = 400;
  * an empty page reaches under it is the editor's (EditorCanvas). Without a
  * scroller it stays in the flow. */
 const STARTER_FOOT = 254;
+
+/** In the Mac and Windows apps Notion's tab bar (40 tall) is in its page's
+ * own document, over the page, and the starter keeps its place over that
+ * document's foot: 40 lower over the page than in the browser — the pills'
+ * middle 38–39 above the window's bottom at 488 and 640 tall, its sidebar
+ * open or folded (Notion 7.44.1's Windows app, measured 2026-12-06), where
+ * it stood 78 above it here. The strip here is a view of its own over the
+ * page's, so the page reaches that foot by the strip's height. */
+const DESKTOP_TAB_BAR = 40;
 
 /**
  * How far a page discussion under the title pushes the starter down from the
@@ -69,7 +80,7 @@ function usePinnedToScrollerFoot(ref: RefObject<HTMLDivElement | null>, visible:
     const place = () => {
       const top = surface.getBoundingClientRect().top - foot.getBoundingClientRect().top + foot.scrollTop;
       const push = discussionPush(discussion?.getBoundingClientRect().height ?? 0);
-      starter.style.top = `${foot.clientHeight - STARTER_FOOT + push - top}px`;
+      starter.style.top = `${foot.clientHeight - STARTER_FOOT + (inDesktopTab() ? DESKTOP_TAB_BAR : 0) + push - top}px`;
       starter.dataset.pinned = "true";
     };
     place();
@@ -111,7 +122,7 @@ export function PageStarter({ actions, adapter, onAddDatabase, onText, hint, vis
   const work = useRef<AbortController | null>(null);
   useEffect(() => () => { work.current?.abort(); }, []);
   useEffect(() => { if (!visible) { setPickerOpen(false); work.current?.abort(); } }, [visible]);
-  const starterRef = useRef<HTMLDivElement>(null);
+  const starterRef = useRef<HTMLDivElement>(null), rowRef = useRef<HTMLDivElement>(null);
   const { toolbarProps } = useNativeToolbar({ "aria-label": t("starter.region"), orientation: "horizontal" }, starterRef);
   usePinnedToScrollerFoot(starterRef, visible && !hint);
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
@@ -144,9 +155,19 @@ export function PageStarter({ actions, adapter, onAddDatabase, onText, hint, vis
   }
   const openImport = productPages?.openImport;
   const busy = creating !== null;
-  const button = (label: string, icon: ReactNode, onClick: () => void, disabled = false) => <button type="button"
-    className={styles.pageStarterButton} data-page-starter-action disabled={disabled} onClick={onClick}>
-    <span className={styles.pageStarterIcon}>{icon}</span><span className={styles.pageStarterText}>{label}</span>
+  // The pills before "⋯"; those a narrow row has no room for go into its menu (pageStarterFold.ts).
+  const pills: StarterPill[] = [
+    { id: "database", label: t("starter.database"), icon: <TableIcon size="regular" aria-hidden="true" />,
+      disabled: busy, onPress: () => actions ? setPickerOpen(true) : onAddDatabase() },
+    ...(actions && !guest ? [{ id: "form", label: creating === "form" ? t("starter.creating") : t("starter.form"),
+      icon: <DocPlainTextIcon size="regular" aria-hidden="true" />, disabled: busy, onPress: () => void startView("form") }] : []),
+  ];
+  const shown = pills.length - useStarterPillsFolded(rowRef, visible && !hint && Boolean(actions), pills.length);
+  const button = (pill: StarterPill, folded: boolean) => <button key={pill.id} type="button"
+    className={styles.pageStarterButton} data-page-starter-action data-page-starter-pill
+    data-page-starter-folded={folded || undefined} aria-hidden={folded || undefined} tabIndex={folded ? -1 : undefined}
+    disabled={pill.disabled} onClick={pill.onPress}>
+    <span className={styles.pageStarterIcon}>{pill.icon}</span><span className={styles.pageStarterText}>{pill.label}</span>
   </button>;
   if (hint) {
     return visible ? <div className={styles.pageStarterHint} contentEditable={false}>
@@ -156,13 +177,11 @@ export function PageStarter({ actions, adapter, onAddDatabase, onText, hint, vis
   return <>
     {visible ? <div {...toolbarProps} ref={starterRef} className={styles.pageStarter} contentEditable={false} onKeyDown={onKeyDown}>
       <div className={styles.pageStarterLabel}>{t("starter.getStarted")}</div>
-      <div className={styles.pageStarterPrimary} role="group" aria-label={t("starter.actions")}>
-        {button(t("starter.database"), <TableIcon size="regular" aria-hidden="true" />,
-          () => actions ? setPickerOpen(true) : onAddDatabase(), busy)}
-        {actions && !guest ? button(creating === "form" ? t("starter.creating") : t("starter.form"), <DocPlainTextIcon size="regular" aria-hidden="true" />,
-          () => void startView("form"), busy) : null}
-        {actions ? <PageStarterMore disabled={busy} onView={(view) => void startView(view)} onImport={openImport ? () => openImport({ pageId: adapter.pageId,
-          title: productPages?.pages.find((page) => page.id === adapter.pageId)?.title ?? "" }) : undefined} /> : null}
+      <div ref={rowRef} className={styles.pageStarterPrimary} role="group" aria-label={t("starter.actions")}>
+        {pills.map((pill, index) => button(pill, index >= shown))}
+        {actions ? <PageStarterMore disabled={busy} folded={pills.slice(shown)} onView={(view) => void startView(view)}
+          onImport={openImport ? () => openImport({ pageId: adapter.pageId,
+            title: productPages?.pages.find((page) => page.id === adapter.pageId)?.title ?? "" }) : undefined} /> : null}
       </div>
     </div> : null}
     {pickerOpen && actions && visible ? <PageDatabaseStartPicker actions={actions} onClose={() => setPickerOpen(false)} /> : null}

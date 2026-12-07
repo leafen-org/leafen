@@ -71,7 +71,18 @@
     },
     "chooseEachTime": "Mindig kérdezzen rá",
     "noColor": "nincs szín",
-    "colorChoicesLabel": "{{name}} ikon színei"
+    "colorChoicesLabel": "{{name}} ikon színei",
+    "groupsLabel": "Ikoncsoportok",
+    "groups": {
+      "people": "Emberek",
+      "nature": "Állatok és természet",
+      "food": "Ételek és italok",
+      "activity": "Tevékenység",
+      "travel": "Utazás és helyek",
+      "objects": "Tárgyak",
+      "shapes": "Nyilak és alakzatok",
+      "symbols": "Szimbólumok és vezérlők"
+    }
   },
   "custom": {
     "uploadFailed": "Nem sikerült feltölteni ezt a képet.",
@@ -107,5 +118,8 @@
   },
   "pageIconCard": {
     "title": "Oldal ikonja"
+  },
+  "propertyIconCard": {
+    "title": "Ikon"
   }
 }

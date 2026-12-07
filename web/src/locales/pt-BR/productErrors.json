@@ -651,6 +651,20 @@
         "uncertainEffect": "O Leafen não conseguiu confirmar se a alteração foi salva.",
         "stateCheckAction": "Recarregue a configuração para ver se as conexões externas estão ativadas antes de alterá-la novamente."
       }
+    },
+    "administratorCommercialLicense": {
+      "read": {
+        "operation": "Carregar a licença comercial",
+        "deniedEffect": "A licença comercial não foi carregada; nada foi alterado.",
+        "uncertainEffect": "O Leafen não pôde confirmar qual arquivo de licença este servidor armazena.",
+        "stateCheckAction": "Recarregue a licença antes de alterá-la."
+      },
+      "save": {
+        "operation": "Adicionar, substituir, remover ou verificar o arquivo de licença",
+        "deniedEffect": "O arquivo de licença permaneceu como estava.",
+        "uncertainEffect": "O Leafen não pôde confirmar se a alteração foi salva.",
+        "stateCheckAction": "Recarregue a licença para ver o arquivo em vigor antes de tentar novamente."
+      }
     }
   },
   "correctable": {

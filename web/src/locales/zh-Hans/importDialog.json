@@ -133,6 +133,7 @@
     "filesRetry": "重新发送",
     "filesRetrying": "正在重新发送…",
     "filesAllIn": "此前未能导入的文件现在都已放回原位。",
+    "someFailed_other": "{{total}} 个中有 {{failed}} 个未能导入。",
     "unfinished": "“{{names}}”的导入未完成——已导入 {{imported}} 个，共 {{total}} 个。再次为同一位置选择相同的文件，即可导入剩余的 {{remaining}} 个。",
     "unfinishedSending": "“{{names}}”的导入未完成——发送在 {{imported}} 个（共 {{total}} 个）处停止，因此尚未导入任何内容。再次为同一位置选择相同的文件，即可发送剩余的 {{remaining}} 个并导入它们。",
     "endedShort": "已导入 {{imported}} 个，共 {{total}} 个。再次为同一位置选择相同的文件，即可导入剩余的 {{remaining}} 个。",
@@ -390,7 +391,8 @@
     "dayFirst": "日/月",
     "monthFirst": "月/日",
     "dayOrderHint": "日期格式为日/月/年或月/日/年时，就会按该顺序读取。",
-    "numbersUnread_other": "“{{column}}”中有 {{count}} 个单元格无法读取为数字，因此将留空。"
+    "numbersUnread_other": "“{{column}}”中有 {{count}} 个单元格无法读取为数字，因此将留空。",
+    "automationsNotRun_other": "此 CSV 文件的行数超过 {{count}} 行，因此本次导入新增的行不会触发数据库自动化。"
   },
   "tabs": {
     "browse": "探索",

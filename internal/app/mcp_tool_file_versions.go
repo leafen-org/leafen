@@ -264,7 +264,7 @@ func authorizeMCPPageFileBlock(
 		return storedNotionBlock{}, graphFileBlockContent{}, failedBecause(errMCPToolFailed, err)
 	}
 	if !found {
-		return storedNotionBlock{}, graphFileBlockContent{}, mcpDenied("that file block is gone")
+		return storedNotionBlock{}, graphFileBlockContent{}, mcpFoundNone(errorCodeBlockNotFound, "that file block is gone")
 	}
 	if _, err := selectMCPWorkspace(app, authority, mcpWorkspaceInput{PageChecked: true, WorkspaceID: block.WorkspaceID}, requirement); err != nil {
 		return storedNotionBlock{}, graphFileBlockContent{}, mcpRefusedUnlessStorage(errMCPOutsideConnection, err)

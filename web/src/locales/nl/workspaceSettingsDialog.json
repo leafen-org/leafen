@@ -1084,6 +1084,9 @@
   "emailMissing": "Dit adres staat niet meer op dit account.",
   "emailChanged": "Je e-mailadressen zijn ergens anders gewijzigd. Controleer de huidige lijst en probeer het daarna opnieuw.",
   "emailAdded": "E-mailadres toegevoegd!",
+  "emailUnverified": "Niet geverifieerd",
+  "emailProveDescription": "Voer de code in die we naar dit adres hebben verzonden om te bevestigen dat het van jou is.",
+  "emailVerified": "E-mailadres geverifieerd",
   "emailSendFailed": "Kan de code niet verzenden. Controleer of e-mailbezorging op de server is geconfigureerd.",
   "emailUpdateFailed": "Kon je e-mailadressen niet bijwerken. Vernieuw de pagina en probeer het opnieuw.",
   "emailSecondaryPolicy": "Toegestane secundaire e-mails",
@@ -2026,6 +2029,7 @@
       "placeHidden": "{{address}} (buiten het Docker-netwerk; het echte adres is verborgen)",
       "placeUnknown": "een onbekend adres",
       "effect": "Het werkt namens jou en kan alles doen wat jij in Leafen kunt, in al je workspaces. Het blijft verbonden tot {{date}}, tenzij je het eerder loskoppelt in “{{screen}}” van Leafen.",
+      "effectGuest": "Het werkt onder jouw naam als gast: alleen op de pagina's die met je zijn gedeeld, met lezen en bewerken voor zover jij daar mag. Het blijft verbonden tot {{date}}, tenzij je het eerder loskoppelt in het “{{screen}}” van Leafen.",
       "own": "Sta het alleen toe als je deze verbinding zelf op je andere computer hebt gestart."
     },
     "connectorHint": "Voeg een connector met dit adres toe in Claude (Aanpassen → Connectors → Toevoegen → Aangepaste connector toevoegen) of in ChatGPT (Plug-ins → + → Aangepaste MCP-server toevoegen), en log daarna in bij Leafen wanneer daarom wordt gevraagd.",
@@ -2995,5 +2999,8 @@
   "auditSettingOthers_other": "{{count}} andere instellingen",
   "emailRemove": "Verwijderen",
   "emailRemoved": "E-mailadres verwijderd",
-  "auditOutwardConnectionsUpdate": "Externe verbindingen aan- of uitgezet"
+  "auditOutwardConnectionsUpdate": "Externe verbindingen aan- of uitgezet",
+  "auditCommercialLicenseUpdate": "Commercieel licentiebestand gewijzigd",
+  "auditCommercialLicenseRevokedUpdate": "Intrekking van commerciële licentie gewijzigd",
+  "auditDetailRevoked": "Ingetrokken: {{value}}"
 }

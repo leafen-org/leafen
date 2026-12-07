@@ -3,6 +3,7 @@
   "pageWallTitle": "Skoro ste gotovi!",
   "pageWall": "Prijavite se da biste vidjeli ovu stranicu u <name>{{workspace}}</name>",
   "pageWallShareHint": "Ako je netko podijelio ovu stranicu na webu, zamolite ga za poveznicu koju je dobio putem “Kopiraj poveznicu” u prozoru za dijeljenje.",
+  "pageWallInviteHint": "Poveznica za gostujući poziv otvara se samo u cijelosti, zajedno s dijelom koji počinje na „#invitation=”.",
   "providerNotReady": "Taj davatelj prijave putem društvenih mreža nije spreman",
   "signupRestricted": "Registracija na ovom poslužitelju zatvorena je pravilima administratora. Da biste dobili pozivnicu, obratite se administratoru ili osobi koja vam je rekla za ovaj poslužitelj.",
   "signupClosedWhoMay": "Registracija na ovom poslužitelju je zatvorena: račun mogu stvoriti samo pozvane adrese ili dopuštene adrese tvrtke. Za pozivnicu se obratite administratoru.",
@@ -26,7 +27,8 @@
   "nameInvitationExpired": "Ovoj je pozivnici istekao rok od 7 dana. Zatražite novu od osobe koja vas je pozvala.",
   "nameInvitationUnknown": "Ovu pozivnicu nije moguće pronaći. Provjerite je li poveznica kopirana u cijelosti ili zatražite novu od osobe koja vas je pozvala.",
   "inviteLinkOff": "Ova je poveznica za poziv isključena. Zatražite novu poveznicu od osobe koja ju je poslala.",
-  "inviteLinkUnknown": "Ovu poveznicu za poziv nije moguće pronaći. Možda ju je zamijenila nova: zatražite trenutačnu poveznicu od osobe koja ju je poslala.",
+  "inviteLinkUnknown": "Ova poveznica za poziv nije pronađena. Provjerite je li poveznica kopirana u cijelosti. Možda ju je zamijenila nova: zatražite od pošiljatelja aktualnu poveznicu.",
+  "inviteLinkCut": "Ova adresa je poveznica za poziv bez dijela iza „#”. Poveznica za poziv otvara se samo u cijelosti: otvorite cijelu poveznicu koju ste dobili ili zamolite pošiljatelja da vam je ponovno pošalje.",
   "invitationWorkspaceDeleted": "Radni prostor ove pozivnice je izbrisan.",
   "invitationMemberAddsStopped": "Ovaj poslužitelj trenutačno ne dopušta radnim prostorima dodavanje članova pa se ova pozivnica ne može iskoristiti. Obratite se administratoru poslužitelja.",
   "sessionEnded": "Vaša je prijava istekla ili je završena. Prijavite se ponovno da biste se vratili tamo gdje ste bili.",
@@ -146,7 +148,7 @@
     "agentIntro": "<client>{{client}}</client> želi se povezati s Leafenom u vaše ime",
     "access": "U odabranim radnim prostorima može raditi sve što i vi, u vaše ime: čitati, uređivati i, ako ste administrator, upravljati. Radni prostori koje ne odaberete ostaju skriveni.",
     "agentAccess": "Djeluje kao vi, sa svime što možete raditi u Leafenu, u svim vašim radnim prostorima — čita, uređuje i, ako ste administrator, upravlja — a vaše ime stoji na svemu što promijeni. Vezu s njim možete prekinuti u bilo kojem trenutku u postavkama Leafena.",
-    "agentAccessGuest": "Radi kao vi, ovdje kao gost: samo na stranicama koje su s vama podijeljene, čita i uređuje u granicama vaših ovlasti, a na onome što promijeni stoji vaše ime. Da biste ga odspojili, zatražite to od njega.",
+    "agentAccessGuest": "Radi kao vi, ovdje gost: samo na stranicama koje su podijeljene s vama, čita i uređuje onoliko koliko smijete, a vaše ime stoji na onome što promijeni. Možete ga odspojiti u bilo kojem trenutku u Leafenovim postavkama.",
     "agentRefusedGuest": "Ovdje ste gost, a organizacija koja je s vama podijelila stranice isključila je agente gostiju pa se vaš agent ne može povezati. Administrator u toj organizaciji može ih ponovno uključiti.",
     "workspacesLegend": "Radni prostori za povezivanje",
     "moreWorkspaces": "Prikaži još radnih prostora",
@@ -415,6 +417,8 @@
   "setupRestorePlaceUnreadable": "Nije moguće pročitati to mjesto. Provjerite njegovu adresu ili putanju i podatke za prijavu.",
   "setupRestorePlaceInvalid": "Navedite mjesto na kojem se nalaze sigurnosne kopije. Za mapu upišite punu putanju.",
   "setupRestoreUnavailable": "Ta se sigurnosna kopija ne može otvoriti ili ne sadrži ono što piše na njezinu popisu.",
+  "setupRestorePrimarySending": "Stari poslužitelj koji piše u ovu repliku još joj šalje promjene pa preuzimanje nije izvršeno. Nakon preuzimanja taj poslužitelj više ne sprema promjene. Najprije ga zaustavite i pokušajte ponovno ili odaberite „Ipak preuzmi”.",
+  "setupRestoreTakeOverAnyway": "Ipak preuzmi",
   "setupRestoreEarlierLeafen": "Ta je sigurnosna kopija iz starijeg Leafena, koju ova verzija ne otvara. Umjesto toga počnite ispočetka ovdje, pa prenesite njegove radne prostore jedan po jedan: ovdje stvorite novi radni prostor i pokrenite ga s „Premjesti s drugog poslužitelja“, zatim zalijepite njegov kod u postavkama radnog prostora starijeg Leafena, pod „Premjesti ovaj radni prostor“.",
   "setupRestoreNewerLeafen": "Ta je sigurnosna kopija iz novijeg Leafena od ovoga. Instalirajte tu ili noviju verziju pa je vratite.",
   "setupRestoreAgentOpen": "Prepustite agentu",
@@ -508,5 +512,15 @@
   "twoStepConfirmCta": "Potvrdi i nastavi",
   "twoStepRecoveryTitle": "Sačuvajte ove kodove za oporavak",
   "twoStepRecoveryBody": "Ako izgubite aplikaciju za autentifikaciju, svaki od ovih kodova omogućuje jednokratnu prijavu umjesto koda iz aplikacije. Čuvajte ih izvan ovog uređaja.",
-  "twoStepContinue": "Nastavite"
+  "twoStepContinue": "Nastavite",
+  "providerChoice": {
+    "title": "Postoji račun s ovom adresom",
+    "body": "Na ovom poslužitelju postoji račun s adresom {{email}}, ali još nije potvrđeno da je ta adresa njegova.",
+    "account": "Prijavite se na taj račun",
+    "accountHelp": "Ako je vaš, prijavite se na njega jednom s njegovim kodom, zaporkom ili pristupnim ključem. Način na koji ste se upravo prijavili pridružit će se njemu, a ostali uređaji ostat će prijavljeni.",
+    "newAccount": "Stvorite novi račun",
+    "newAccountHelp": "Drugi račun ostaje kakav jest; samo se ova adresa prenosi na novi.",
+    "signInNotice": "Prijavite se na račun s adresom {{email}}. Nakon toga način na koji ste se upravo prijavili pridružit će se tom računu.",
+    "otherAccount": "To je drugi račun. Prijavite se na račun s adresom {{email}} ili stvorite novi račun."
+  }
 }

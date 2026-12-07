@@ -130,8 +130,12 @@
     "repliesAndMentions": "Одговори и @спомињања",
     "allUpdates": "Сва ажурирања",
     "shortAll": "Коментари",
+    "shortAllUpdates": "Све",
     "shortMentions": "Спомињања",
     "allUpdatesHint": "Сви коментари и промене својстава",
+    "importantUpdates": "Важна ажурирања",
+    "shortImportant": "Важно",
+    "importantUpdatesHint": "Сви коментари и промене статуса, додељене особе или рока",
     "loadFailed": "Није могуће учитати"
   },
   "moveConfirm": {

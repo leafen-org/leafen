@@ -71,7 +71,18 @@
     },
     "chooseEachTime": "Elke keer vragen",
     "noColor": "geen kleur",
-    "colorChoicesLabel": "Kleuren van het {{name}}-pictogram"
+    "colorChoicesLabel": "Kleuren van het {{name}}-pictogram",
+    "groupsLabel": "Pictogramgroepen",
+    "groups": {
+      "people": "Mensen",
+      "nature": "Dieren en natuur",
+      "food": "Eten en drinken",
+      "activity": "Activiteiten",
+      "travel": "Reizen en plaatsen",
+      "objects": "Objecten",
+      "shapes": "Pijlen en vormen",
+      "symbols": "Symbolen en bediening"
+    }
   },
   "custom": {
     "uploadFailed": "Kan deze afbeelding niet uploaden",
@@ -107,5 +118,8 @@
   },
   "pageIconCard": {
     "title": "Paginapictogram"
+  },
+  "propertyIconCard": {
+    "title": "Pictogram"
   }
 }

@@ -3,7 +3,7 @@ import { i18next } from "@/i18n";
 import { createErrorReference } from "@/lib/errorReport";
 import { reloadWhenAtRest } from "@/lib/reloadAtRest";
 import { logProductError } from "@/lib/safeErrorLog";
-import { isScreenLoadFailure, screenCodeStillComing, withLoadDeadline } from "@/lib/screenLoad";
+import { isScreenLoadFailure, LATE_CODE_GRACE_MS, screenCodeStillComing, withLoadDeadline } from "@/lib/screenLoad";
 import { loadScreenCodeAgain } from "@/lib/appFileAgain";
 import { retryWhenServerMayAnswer } from "@/lib/serverReach";
 import { buildAssetGone, failedBuildAsset } from "@/lib/staleBuild";
@@ -40,7 +40,8 @@ type ScreenLoadBoundaryState = {
  * Keeps a screen's code that didn't come to the place the screen draws — its
  * window, panel or view — and draws that place again once the code can come:
  * when the server answers again and still has the file, or the late code
- * arrives. The rest of the app goes on meanwhile. A file the server no longer
+ * arrives; code that neither comes nor fails comes by a new load of the
+ * page. The rest of the app goes on meanwhile. A file the server no longer
  * has (a new build went up) goes to the boundary above, which moves the app
  * to the new build (ErrorBoundary); any other failure of the screen too.
  */
@@ -68,8 +69,25 @@ export class ScreenLoadBoundary extends Component<ScreenLoadBoundaryProps, Scree
     if (coming) {
       // Late code is drawn the moment it comes; code that fails at last is asked after as any.
       void coming.then(() => this.retry(false), (cause: unknown) => this.waitForServer(cause));
-      // A load that neither comes nor fails is tried again as the server may answer.
-      this.stopWaiting = retryWhenServerMayAnswer(() => this.retry(false));
+      // A load that neither comes nor fails may be stuck in this page: asked
+      // for again here, it waits on the same request (a browser fetches a
+      // module once a page), and only a new load of the page asks anew —
+      // made once that takes nothing from the person and lands on the app
+      // (reloadAtRest.ts), and withdrawn if the code comes meanwhile. At once
+      // where the page's own requests hear nothing at all while a new load
+      // is answered; where the page hears the server the code may still be
+      // on its way over a slow link, and is waited for as late code is
+      // (LATE_CODE_GRACE_MS) before the page loads again for it.
+      const stuckReload = reloadWhenAtRest({ shown: true, why: "screen-code-stuck", stuckOnly: true });
+      let lateReload = () => {};
+      const grace = window.setTimeout(() => {
+        if (!this.over) lateReload = reloadWhenAtRest({ shown: true, why: "screen-code-stuck" });
+      }, LATE_CODE_GRACE_MS);
+      this.stopWaiting = () => {
+        window.clearTimeout(grace);
+        stuckReload();
+        lateReload();
+      };
       return;
     }
     this.waitForServer(error);

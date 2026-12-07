@@ -16,6 +16,7 @@
   "noAccessAccount": "Sesión iniciada como <name>{{account}}</name>",
   "noAccessAddAccount": "Agregar cuenta",
   "requestAccess": "Solicitar acceso",
+  "noAccessInviteHint": "¿Llegaste desde un enlace de invitación de invitado? Solo se abre completo: ábrelo entero, con la parte desde “#invitation=”, o pide que te lo envíen de nuevo.",
   "accessRequestSentTitle": "¡Solicitud enviada!",
   "accessRequestSentBody": "Cuando se apruebe tu solicitud de acceso, recibirás una notificación.",
   "noAccessBackToContent": "Volver a mi contenido",

@@ -24,6 +24,7 @@ import { withCurrentMentionName } from "@/lib/peopleDirectory";
 import { otherServerContent, otherServerLine, pastedContent, type OtherServerCopy } from "./otherServerBlocks";
 import { suggestionSplitsPlugin } from "./nativeTiptapSuggestionSplits";
 import { underlineByItsKey } from "./underlineKey";
+import { closedToggleLines } from "./closedToggleLines";
 
 const NativeDocument = Node.create({ name: "doc", topNode: true, content: "nativeBlock*" });
 
@@ -88,6 +89,8 @@ const NativeChildren = Node.create({
   name: "nativeChildren", content: "nativeBlock+",
   parseHTML: () => [{ tag: "div[data-native-children]" }],
   renderHTML: () => ["div", { "data-native-children": "true" }, 0],
+  // A closed toggle's are marked, its lines not drawn till it opens.
+  addProseMirrorPlugins: () => [closedToggleLines()],
 });
 
 const NativeText = Node.create({

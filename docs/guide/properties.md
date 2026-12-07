@@ -61,6 +61,12 @@ they apply to the type:
 | **Duplicate property** | adds a copy of it right after it |
 | **Delete property** | moves it to **Deleted properties** |
 
+A name typed in the name field that another property of the data source
+already has is not taken: a red line under the field says so, and the
+property keeps its name when the menu closes. The same holds for the name in
+a property's settings, from the view settings or a row's page. An agent's
+rename or an import names it apart with a number instead.
+
 The Name column's menu has **Show page icon** instead of **Edit property**,
 and it can't be deleted: every data source has exactly one Title property.
 
@@ -161,7 +167,8 @@ A number. **Edit property** has:
 - **Show as**: **Number**, **Bar** or **Ring**. A bar or a ring has a
   **Color**, **Divide by** (the value that fills it, 100 by default; a
   percent fills it at 1) and **Show number**. "Every view that shows this
-  property uses the change."
+  property uses the change." closes these settings in a view and on a page;
+  the page layout editor's settings leave that note out.
 
 In MCP schemas it is `NUMBER`, with `NUMBER FORMAT 'dollar'` for a format.
 

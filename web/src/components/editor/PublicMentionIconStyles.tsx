@@ -4,6 +4,7 @@ import { setMentionPageTitles } from "@/lib/peopleDirectory";
 import type { PublicContentPageSummary } from "@/publicContentWire.generated";
 import type { Page } from "@/types";
 import { MentionImageIconRule, useMentionWindow } from "./mentionedOnScreen";
+import { watchMentions } from "./mentionWatch";
 import { databaseMentionIconCss, databaseMentionSelector, MENTION_ICON_LIMIT, pageMentionIconCss, type MentionIconPage } from "./pageMentionIconCss";
 
 // The most mentioned pages, and databases, whose icons a published page draws
@@ -13,42 +14,28 @@ import { databaseMentionIconCss, databaseMentionSelector, MENTION_ICON_LIMIT, pa
 // one scrolled (2026-11-25).
 const PUBLIC_MENTION_ICON_LIMIT = MENTION_ICON_LIMIT;
 const PUBLIC_MENTION_PICTURE_LIMIT = 200;
-const MENTION_SCAN_DELAY_MS = 200;
 const MENTION_WITH_ICON = 'a[data-mention="page"][data-page-id]:is([data-mention-icon-type][data-mention-icon], [data-mention-has-content])';
 const DATABASE_MENTION_WITH_ICON = 'a[data-mention="database"][data-database-id][data-mention-icon-type][data-mention-icon]';
 
-/** The icons the page or database mentions on screen carry, every one, read again as the screen changes. */
+/** The icons the page or database mentions on screen carry, every one, read again as the screen changes (mentionWatch.ts). */
 function usePublicMentionIcons(workspaceId: string, selector: string, idOf: (element: HTMLElement) => string | undefined) {
   const [pages, setPages] = useState<readonly MentionIconPage[]>([]);
-  useEffect(() => {
-    let timer = 0;
-    const scan = () => {
-      const found = new Map<string, MentionIconPage>();
-      for (const element of document.querySelectorAll<HTMLElement>(selector)) {
-        const id = idOf(element) ?? "";
-        if (!id || found.has(id)) continue;
-        found.set(id, {
-          id, icon: element.dataset.mentionIcon ?? "", iconType: (element.dataset.mentionIconType ?? "none") as Page["iconType"],
-          hasContent: element.dataset.mentionHasContent === "true", inTrash: false, workspaceId,
-        });
-      }
-      const next = [...found.values()];
-      setPages((current) => current.length === next.length && current.every((page, index) => (
-        page.id === next[index].id && page.icon === next[index].icon && page.iconType === next[index].iconType
-        && page.hasContent === next[index].hasContent
-      )) ? current : next);
-    };
-    const observer = new MutationObserver(() => {
-      window.clearTimeout(timer);
-      timer = window.setTimeout(scan, MENTION_SCAN_DELAY_MS);
-    });
-    observer.observe(document.body, { childList: true, subtree: true });
-    scan();
-    return () => {
-      window.clearTimeout(timer);
-      observer.disconnect();
-    };
-  }, [idOf, selector, workspaceId]);
+  useEffect(() => watchMentions(selector, (elements) => {
+    const found = new Map<string, MentionIconPage>();
+    for (const element of elements) {
+      const id = idOf(element) ?? "";
+      if (!id || found.has(id)) continue;
+      found.set(id, {
+        id, icon: element.dataset.mentionIcon ?? "", iconType: (element.dataset.mentionIconType ?? "none") as Page["iconType"],
+        hasContent: element.dataset.mentionHasContent === "true", inTrash: false, workspaceId,
+      });
+    }
+    const next = [...found.values()];
+    setPages((current) => current.length === next.length && current.every((page, index) => (
+      page.id === next[index].id && page.icon === next[index].icon && page.iconType === next[index].iconType
+      && page.hasContent === next[index].hasContent
+    )) ? current : next);
+  }), [idOf, selector, workspaceId]);
   return pages;
 }
 /** Of the mentioned (`mentioned`, by `selector` and `idOf`), those drawn nearest the view, `limit` at most (useMentionWindow). */

@@ -3,14 +3,12 @@ package app
 import (
 	"context"
 	"errors"
-	"io/fs"
 	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
 	"time"
 
-	"ganigeorgiev.com/pocketbase/pocketbase"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"github.com/benbjohnson/litestream"
 )
@@ -18,12 +16,17 @@ import (
 // Restoring from the continuous replica: another server
 // given the same backup place puts the replica's database and files
 // together — a few seconds behind the server that wrote it — and takes the
-// replica over, so that server, back again, takes no more changes. From the
+// replica over, so that server, back again, takes no more changes. One that
+// still sends to the replica isn't taken over unless asked to
+// (replica_restore_watch.go): it would save no more changes. From the
 // screen it goes the way a snapshot restore does: put together beside the
 // data, switched in at the next start, the data from before kept to undo
 // it. From the command line, into a fresh data folder:
 //
 //	leafen restore --replica --input "/path/to/Leafen backups"
+//
+// There a replica whose server still sends to it comes back as a copy kept
+// apart, as --test always does, and --take-over takes it over all the same.
 
 // replicaSource is a place's replica opened to read.
 type replicaSource struct {
@@ -137,18 +140,11 @@ func (source *replicaSource) assemble(ctx context.Context, target string) (int, 
 }
 
 // takeOver names this server the replica's owner, so the one that wrote it
-// takes no more changes once it reads the name.
+// takes no more changes once it reads the name; this server goes on as it,
+// its backups in the place this server's own (replica_takeover_lineage.go).
 func (source *replicaSource) takeOver(dataDir string, place string) error {
-	holder, err := loadReplicaHolder(dataDir)
-	if err != nil {
-		return err
-	}
-	if err := writeReplicaOwner(source.store, replicaOwner{Holder: holder.Holder, Origin: configuredPublicOrigin(),
-		KeyID: source.keyID, Since: time.Now().UnixMilli()}); err != nil {
-		return err
-	}
-	_, err = claimReplicaPlace(dataDir, place)
-	return err
+	return succeedReplicaOwner(source.store, dataDir, source.owner, replicaOwner{Origin: configuredPublicOrigin(),
+		KeyID: source.keyID, Since: time.Now().UnixMilli()}, func(holder *replicaHolder) { holder.Claimed = place })
 }
 
 // requestReplicaRestore puts the place's replica together beside the data,
@@ -199,11 +195,25 @@ func requestReplicaRestore(event *core.RequestEvent) error {
 	if !source.readable {
 		return apiError(event, http.StatusUnprocessableEntity, errorCodeReplicaUnavailable, "The backup password doesn't open this replica.")
 	}
+	input := administratorReplicaRestoreInput{}
+	if err := event.BindBody(&input); err != nil {
+		return apiError(event, http.StatusBadRequest, errorCodeScheduledBackupInputInvalid, "The restore request is not valid.")
+	}
 	// A key's call asks its person once the replica is there and opens
 	// (user_key_acting_ask.go); whether it can be put together shows only as
 	// it is.
 	if asked, err := askBeforeActing(event); asked {
 		return err
+	}
+	holder, err := loadReplicaHolder(event.App.DataDir())
+	if err != nil {
+		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeScheduledBackupRestoreFailed, "Couldn't read the restore state.", err)
+	}
+	// Watched while the replica is put together: its writer still sending
+	// to it isn't taken over unless the request says to.
+	var watch *replicaPrimaryWatch
+	if !input.TakeOver {
+		watch = watchReplicaPrimary(context.WithoutCancel(event.Request.Context()), source, holder.Holder)
 	}
 	// Put together apart from the request, showing how far it has got
 	// (backup_restore_background.go).
@@ -211,7 +221,7 @@ func requestReplicaRestore(event *core.RequestEvent) error {
 	return runRestoreAnswering(event, stagedRestore{
 		operation: "replica",
 		stage: func(ctx context.Context, progress *backupProgress) error {
-			return stageReplicaRestore(withBackupProgress(ctx, progress), event.App, source, schedule, work)
+			return stageReplicaRestore(withBackupProgress(ctx, progress), event.App, source, watch, schedule, work)
 		},
 		release: source.close,
 		codeOf:  replicaRestoreFailureCode,
@@ -260,9 +270,13 @@ func (refusal replicaRestoreRefusal) Error() string { return refusal.message }
 
 func (refusal replicaRestoreRefusal) Unwrap() error { return refusal.cause }
 
+// saidWhole is a refusal without a cause: its message is all of why.
+func (refusal replicaRestoreRefusal) saidWhole() bool { return refusal.cause == nil }
+
 // stageReplicaRestore puts the replica together beside the data, takes it
-// over and leaves the note the next start follows.
-func stageReplicaRestore(ctx context.Context, app core.App, source *replicaSource, schedule storedScheduledBackup, work string) error {
+// over and leaves the note the next start follows; with a watch, not from a
+// server that still sends to it.
+func stageReplicaRestore(ctx context.Context, app core.App, source *replicaSource, watch *replicaPrimaryWatch, schedule storedScheduledBackup, work string) error {
 	staged := filepath.Join(work, restoreStagedName)
 	if err := errors.Join(os.RemoveAll(staged), os.MkdirAll(staged, 0o700)); err != nil {
 		return replicaRestoreRefusal{http.StatusInternalServerError, errorCodeScheduledBackupRestoreFailed, "Couldn't put the replica together.", err}
@@ -283,6 +297,13 @@ func stageReplicaRestore(ctx context.Context, app core.App, source *replicaSourc
 			_ = os.RemoveAll(staged)
 			return replicaRestoreRefusal{http.StatusInternalServerError, errorCodeScheduledBackupRestoreFailed, "Couldn't put the replica together.", err}
 		}
+	}
+	if err := watch.refuseIfSending(ctx); errors.Is(err, errReplicaPrimarySending) {
+		_ = os.RemoveAll(staged)
+		return replicaRestoreRefusal{http.StatusConflict, errorCodeReplicaPrimarySending, replicaPrimarySendingMessage, nil}
+	} else if err != nil {
+		_ = os.RemoveAll(staged)
+		return replicaRestoreRefusal{http.StatusInternalServerError, errorCodeScheduledBackupRestoreFailed, "Couldn't put the replica together.", err}
 	}
 	// Taken over before the note: a start that finds the note runs on the
 	// replica this server now holds.
@@ -305,80 +326,4 @@ func stageReplicaRestore(ctx context.Context, app core.App, source *replicaSourc
 // name goes.
 func replicaRestoreName(now time.Time) string {
 	return "replica-" + now.UTC().Format("20060102T150405Z")
-}
-
-// restoreReplicaIntoFreshRoot restores a replica from the command line: from
-// a "Leafen backups" folder given, or else from the place the backup
-// environment names, into a fresh data folder, then takes it over.
-func restoreReplicaIntoFreshRoot(ctx context.Context, pb *pocketbase.PocketBase, input string, secret scheduledBackupSecret) (restoreReceipt, error) {
-	var store scheduledBackupStore
-	place, folderGiven := "", ""
-	if strings.TrimSpace(input) != "" {
-		folder, err := filepath.Abs(strings.TrimSpace(input))
-		if err != nil {
-			return restoreReceipt{}, err
-		}
-		if pathWithin(pb.DataDir(), folder) {
-			return restoreReceipt{}, errors.New("input path must be outside the Leafen data root")
-		}
-		// The folder given is "Leafen backups" itself; the store is the
-		// folder holding it.
-		if filepath.Base(folder) != scheduledBackupRootName {
-			folder = filepath.Join(folder, scheduledBackupRootName)
-		}
-		if _, err := os.Stat(filepath.Join(folder, replicaFolderName)); errors.Is(err, fs.ErrNotExist) {
-			return restoreReceipt{}, errors.New("the folder holds no replica")
-		}
-		store = newFolderBackupStore(filepath.Dir(folder))
-		folderGiven = filepath.Dir(folder)
-		place = replicaPlace(storedScheduledBackup{Target: scheduledBackupTargetFolder, Folder: filepath.Dir(folder)})
-	} else {
-		stored, err := loadScheduledBackup(pb)
-		if err != nil {
-			return restoreReceipt{}, err
-		}
-		if !stored.SetByEnvironment {
-			return restoreReceipt{}, errors.New("give the backup folder with --input, or name the place in the backup environment")
-		}
-		if store, err = openScheduledBackupStore(ctx, pb, stored); err != nil {
-			return restoreReceipt{}, err
-		}
-		place = replicaPlace(stored)
-	}
-	defer closeScheduledBackupStore(store)
-	source, err := readReplicaSource(store, secret)
-	if err != nil {
-		return restoreReceipt{}, err
-	}
-	if source.owner == nil {
-		return restoreReceipt{}, errors.New("there's no replica in this place")
-	}
-	if !source.readable {
-		if secret.empty() {
-			return restoreReceipt{}, errScheduledBackupSealed
-		}
-		return restoreReceipt{}, errScheduledBackupPassword
-	}
-	if err := requireFreshRestoreTarget(pb); err != nil {
-		return restoreReceipt{}, err
-	}
-	var bytes int64
-	dataRoot, err := restoreDataRoot(pb, func(extractedRoot string) error {
-		var assembleErr error
-		_, bytes, assembleErr = source.assemble(ctx, extractedRoot)
-		if assembleErr != nil {
-			return assembleErr
-		}
-		if folderGiven != "" {
-			if err := keepBackupFolderAfterRestore(filepath.Join(extractedRoot, dataDatabaseFile), folderGiven); err != nil {
-				return err
-			}
-		}
-		// The restored folder carries this server's mark, now the owner's.
-		return source.takeOver(extractedRoot, place)
-	})
-	if err != nil {
-		return restoreReceipt{}, err
-	}
-	return restoreReceipt{Status: "restored", Path: dataRoot, Bytes: bytes}, nil
 }

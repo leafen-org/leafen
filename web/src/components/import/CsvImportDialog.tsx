@@ -1,8 +1,9 @@
-import { ArrowLeft, CheckIcon, FileText, X } from "@/icons/leafen";
+import { ArrowLeft, ArrowRight, CheckIcon, FileText, X } from "@/icons/leafen";
 import {
   csvChoiceType,
   csvColumnNames,
   csvFileTitle,
+  csvOptionSampleRecords,
   csvPreviewDayOrders,
   defaultCSVNewDatabaseChoices,
   readCSVRecords,
@@ -29,7 +30,7 @@ import { productErrorMessage, productErrorReceiptPresentation } from "@/lib/prod
 import { longestLength } from "@/lib/longLists";
 import { LocalizedError } from "@/lib/settingsErrors";
 import { pushRoute } from "@/lib/router";
-import { useOverlayLayer } from "@/lib/overlayLayer";
+import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -54,6 +55,7 @@ import { CsvImportPreview } from "./CsvImportPreview";
 import { CsvImportSourceStep, type CsvImportMethod } from "./CsvImportSourceStep";
 import { useImportTeamspaces } from "./useImportTeamspaces";
 import styles from "./CsvImportDialog.module.css";
+import outcomeStyles from "./ImportOutcome.module.css";
 
 /** The rows the preview shows; the import takes them all. */
 const PREVIEW_ROWS = 50;
@@ -112,6 +114,8 @@ export function CsvImportDialog({
   const [error, setError] = useState("");
   /** The database page rows were added to, once they were. */
   const [merged, setMerged] = useState<string | null>(null);
+  // Rows being added to a database: the window says so until they are in.
+  const [adding, setAdding] = useState(false);
   // The cells the merge left empty, their property not reading what they said.
   const [unread, setUnread] = useState<readonly WorkspaceImportUnreadColumn[]>([]);
   const requestId = useRef(newId());
@@ -207,11 +211,18 @@ export function CsvImportDialog({
   const screenDayFirst = dayOrderOf(activeDateLocale()) === "dmy";
   // Its numbers read in the person's decimal mark, the server told so too (csvNumbers.ts).
   const decimalComma = writesDecimalComma();
+  // A merge of more rows than this sets off none of the database's
+  // automations, as Notion's, whose window says so over its button.
+  const rowsAdded = csv ? csv.records.length - (header ? 1 : 0) : 0;
+  const notice = merging && rowsAdded > workspaceImportBounds.csvMergeAutomationRows
+    ? t("importDialog:csvWindow.automationsNotRun", { count: workspaceImportBounds.csvMergeAutomationRows }) : undefined;
 
   function openColumns() {
     if (!csv) return;
-    setNewChoices(defaultCSVNewDatabaseChoices(csv.records, csv.width));
-    setMergeChoices(target ? defaultCSVMergeChoices(names, target.properties, csv.records) : []);
+    // A select's names are read from the rows the file's first bytes hold, as Notion's window reads them.
+    const sample = csvOptionSampleRecords(csv.text);
+    setNewChoices(defaultCSVNewDatabaseChoices(csv.records, csv.width, undefined, sample));
+    setMergeChoices(target ? defaultCSVMergeChoices(names, target.properties, csv.records, sample) : []);
     setHeader(true);
     setStep("columns");
   }
@@ -300,11 +311,15 @@ export function CsvImportDialog({
         job = await api.createWorkspaceImport(session, workspaceId, input);
       }
       rememberDirectWorkspaceImport(session.user.id, workspaceId, job.id);
+      if (merging) setAdding(true);
       await finish(job, run.signal);
     } catch (caught) {
       if (!run.signal.aborted) setError(productErrorMessage(caught, "workspaceImport.start"));
     } finally {
-      if (controller.current === run) setBusy(false);
+      if (controller.current === run) {
+        setBusy(false);
+        setAdding(false);
+      }
     }
   }
 
@@ -331,10 +346,10 @@ export function CsvImportDialog({
 
   return (
     <div className={styles.overlay} style={{ zIndex }}>
-      <button type="button" className={styles.backdrop} tabIndex={-1} aria-label={t("importDialog:close")} onClick={onClose} />
+      <Backdrop className={styles.backdrop} onClick={onClose} />
       <section ref={dialogRef} className={styles.dialog} role="dialog" aria-modal="true" aria-labelledby={titleId} data-csv-dialog="true"
-        data-done={merged ? "true" : undefined}>
-        {step === "columns" && !merged ? (
+        data-done={merged || adding ? "true" : undefined}>
+        {step === "columns" && !merged && !adding ? (
           <button type="button" className={styles.close} aria-label={t("importDialog:wizard.back")} data-csv-back="true" onClick={() => setStep("source")}>
             <ArrowLeft size="small" aria-hidden="true" />
           </button>
@@ -343,17 +358,31 @@ export function CsvImportDialog({
             <X size="small" aria-hidden="true" />
           </button>
         )}
-        {merged ? (
-          <div className={styles.done} data-csv-done="true">
-            <div className={styles.doneMarks} aria-hidden="true">
-              <span className={styles.doneTile}><FileText size="regular" /></span>
-              <span className={styles.doneCheck}><CheckIcon size="small" /></span>
+        {adding && !merged ? (
+          // As Notion's "CSV와 병합" once its import starts (seen 2026-12-05 in
+          // two tabs): the window says the rows are coming and may close
+          // meanwhile, the import going on, its end in Completed.
+          <div className={outcomeStyles.done} data-csv-adding="true">
+            <div className={outcomeStyles.progressMarks} aria-hidden="true">
+              <span className={outcomeStyles.progressTile}><FileText size="regular" /></span>
+              <ArrowRight size="small" className={outcomeStyles.progressArrow} />
+              <img src="/mark-128.png" alt="" width={32} height={32} />
+            </div>
+            <h2 id={titleId} className={outcomeStyles.doneTitle}>{t("importDialog:migration.running")}</h2>
+            <p className={`${outcomeStyles.doneHint} ${outcomeStyles.progressHint}`}>{t("importDialog:migration.closeAnytime")}</p>
+            <button type="button" className={outcomeStyles.doneOpen} onClick={onClose}>{t("importDialog:batch.backToApp")}</button>
+          </div>
+        ) : merged ? (
+          <div className={outcomeStyles.done} data-csv-done="true">
+            <div className={outcomeStyles.doneMarks} aria-hidden="true">
+              <span className={outcomeStyles.doneTile}><FileText size="regular" /></span>
+              <span className={outcomeStyles.doneCheck}><CheckIcon size="small" /></span>
               <img src="/mark-128.png" alt="" width={48} height={48} />
             </div>
-            <h2 id={titleId} className={styles.doneTitle}>{t("importDialog:csvWindow.doneTitle")}</h2>
-            <p className={styles.doneHint}>{t("importDialog:csvWindow.doneHint")}</p>
+            <h2 id={titleId} className={outcomeStyles.doneTitle}>{t("importDialog:csvWindow.doneTitle")}</h2>
+            <p className={outcomeStyles.doneHint}>{t("importDialog:csvWindow.doneHint")}</p>
             {unread.length ? (
-              <p className={styles.doneHint} data-csv-unread="true">
+              <p className={outcomeStyles.doneHint} data-csv-unread="true">
                 {t("importDialog:csvWindow.doneUnread", {
                   count: unread.reduce((cells, column) => cells + column.cells, 0),
                   columns: unread.map((column) => t("importDialog:csvWindow.unreadColumn", {
@@ -363,7 +392,7 @@ export function CsvImportDialog({
                 })}
               </p>
             ) : null}
-            <button type="button" className={styles.doneOpen} data-csv-open-import="true" onClick={() => {
+            <button type="button" className={outcomeStyles.doneOpen} data-csv-open-import="true" onClick={() => {
               onClose();
               (onNavigate ?? pushRoute)(pageHref(merged));
             }}>
@@ -403,6 +432,7 @@ export function CsvImportDialog({
                     : { mode: "new", choices: newChoices, onChoices: setNewChoices }}
                   busy={busy}
                   error={error}
+                  notice={notice}
                   onImport={() => void startImport()}
                   onCancel={onClose}
                 />

@@ -8,6 +8,7 @@ import { statusGroupLabelKey, type statusGroupColumns } from "./propertyStatusPo
 import { useCellText } from "./cellText";
 import styles from "./databaseSheet";
 import own from "./PropertyStatusSheet.module.css";
+import { ownWords } from "@/lib/textDirection";
 
 /**
  * A status's picker on a touch screen, as Notion's phone sheet (seen
@@ -42,7 +43,7 @@ export function PropertyStatusSheet({ prop, options, groups, label, sheetRef, on
             <PhoneSheetGroup key={group.id} label={<span className={own.groupLabel}>{key ? t(`propertyCell:${key}`) : group.name}</span>}>
               {shown.map((option) => (
                 <button key={option.id} type="button" className={own.option} data-option-id={option.id} onClick={() => onChoose(option.id)}>
-                  <span className={styles.chip} style={chipStyle(option.color)} data-status-chip="">
+                  <span className={styles.chip} style={chipStyle(option.color)} {...ownWords()} data-status-chip="">
                     <span className={styles.chipText}>{option.name}</span>
                   </span>
                 </button>

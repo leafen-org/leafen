@@ -217,27 +217,20 @@ func admitPageDuplicationWith(
 		if err := pageDuplicationPlacementFailure(txApp, surface, actorID, sourcePageID, destination, placeholderID != ""); err != nil {
 			return err
 		}
-		var active int
-		if err := txApp.DB().NewQuery(`
-			SELECT COUNT(*) FROM {{leafen_page_duplication_jobs}}
-			WHERE [[owner_id]]={:ownerId} AND [[source_root_page_id]]={:sourcePageId}
-				AND [[phase]] NOT IN ('completed','failed')
-		`).Bind(dbx.Params{
-			"ownerId": workspace.OwnerID, "sourcePageId": sourcePageID,
-		}).Row(&active); err != nil {
-			return err
-		}
-		if active != 0 || source.Page.GetString("duplication_source_job_id") != "" {
+		if busy, err := pageDuplicationSourceBusy(txApp, source.Page, workspace.OwnerID); err != nil || busy {
+			if err != nil {
+				return err
+			}
 			return errPageDuplicationConflict
 		}
 
 		// A page duplicated in its workspace, from its menu, its block's or a
-		// connection (Notion's MCP names it so too, seen 2026-11-05), is named
-		// as a copy (pageDuplicationCopyTitle); one sent to another workspace,
-		// or carried by a copy of other blocks, keeps its name.
+		// connection (Notion's MCP names it so too, seen 2026-11-05), is named as a
+		// copy (pageDuplicationCopyTitle); one sent to another workspace, or carried
+		// by a copy of other blocks, keeps its name, a database copied alone its own.
 		title := input.Title
 		if title == "" {
-			if title, err = pageDuplicationCopyTitle(txApp, source.Page, placeholderID == "" && target.WorkspaceID == workspace.WorkspaceID); err != nil {
+			if title, err = pageDuplicationTopTitle(txApp, source.Page, publicLinkID, placeholderID == "" && target.WorkspaceID == workspace.WorkspaceID); err != nil {
 				return err
 			}
 		}

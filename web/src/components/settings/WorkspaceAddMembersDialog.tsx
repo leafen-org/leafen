@@ -9,7 +9,7 @@ import { useSidebarLayout } from "@/components/shell/AppShell";
 import { PersonAvatar } from "@/components/people/PersonAvatar";
 import { ChevronLeft, EnvelopeIcon, UserPlusIcon, XMarkIcon } from "@/icons/leafen";
 import { organizationModule } from "@/lib/organizationModule";
-import { useOverlayLayer } from "@/lib/overlayLayer";
+import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import type { Session, Workspace } from "@/types";
 import { workspaceMembershipBounds, type WorkspaceGuestDirectoryItem, type WorkspaceMemberCandidate } from "@/workspaceMembershipWire.generated";
 import { accessRequestBounds } from "@/accessRequestWire.generated";
@@ -20,6 +20,7 @@ import requestStyles from "./WorkspaceMemberRequest.module.css";
 import { WorkspaceAddMembersTouch } from "./WorkspaceAddMembersPhone";
 import { AddMembersRoleCard, AddMembersRoleRow, type AddMembersRole } from "./WorkspaceAddMembersRole";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
+import { ownWords } from "@/lib/textDirection";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/u;
 const SUGGESTIONS_MOST = 8;
@@ -286,7 +287,7 @@ export function WorkspaceAddMembersDialog({
       onClick={(event) => fieldPressed(event.target as Element)}>
       {chosenPeople.map((person) => (
         <span key={person.userId} className={styles.chip} data-add-members-chip={`user:${person.userId}`}>
-          <span>{person.name}</span>
+          <span {...ownWords()}>{person.name}</span>
           <button type="button" aria-label={t("addMembersRemove", { email: person.name })} disabled={busy} data-focus-leaves
             onClick={() => { setChosenPeople((current) => current.filter((other) => other.userId !== person.userId)); chipRemoved(); }}>
             <XMarkIcon size="small" aria-hidden="true" />
@@ -349,7 +350,7 @@ export function WorkspaceAddMembersDialog({
               onMouseDown={(event) => event.preventDefault()} onClick={() => pick(suggestion)}>
               {suggestion.address || suggestion.unfound ? <EnvelopeIcon size="regular" aria-hidden="true" />
                 : <PersonAvatar userId={suggestion.userId ?? suggestion.email} avatar={suggestion.avatar} name={suggestion.label} size={20} />}
-              <span className={styles.suggestionName}>{suggestion.label}</span>
+              <span className={styles.suggestionName} {...ownWords()}>{suggestion.label}</span>
               {suggestion.here ? <span className={styles.badge}>{t("addMembersHere")}</span> : null}
             </div>
           ))}
@@ -402,7 +403,7 @@ export function WorkspaceAddMembersDialog({
 
   return createPortal(
     <div className={styles.overlay} style={{ zIndex }}>
-      <button type="button" className={styles.backdrop} tabIndex={-1} aria-label={t("common:actions.close")} onClick={() => { if (!busy) onClose(); }} />
+      <Backdrop className={styles.backdrop} onClick={() => { if (!busy) onClose(); }} />
       <div ref={dialogRef} className={`${styles.dialog} ${request ? requestStyles.dialog : ""}`} role="dialog" aria-modal="true"
         aria-labelledby={titleId} data-workspace-add-members data-member-request={request ? "" : undefined}>
         {view === "name" ? nameView

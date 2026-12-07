@@ -3,6 +3,7 @@ import type { WorkspacePermissionGroup } from "@/workspaceMembershipApi";
 import { WorkspaceGroupIcon } from "./WorkspaceGroupIcon";
 import { WorkspaceGroupNameMarks } from "./WorkspaceGroupNameMarks";
 import styles from "./WorkspaceMemberPhoneList.module.css";
+import { ownWords } from "@/lib/textDirection";
 
 /**
  * A phone's groups, in its members' shape (WorkspaceMemberPhoneList, as
@@ -25,7 +26,7 @@ export function WorkspaceGroupPhoneList({ groups, onOpen }: {
             <span className={styles.avatar}><WorkspaceGroupIcon icon={group.icon} size={28} filled /></span>
             <span className={styles.text}>
               <span className={styles.nameLine}>
-                <strong className={styles.name}>{group.name}</strong>
+                <strong className={styles.name} {...ownWords()}>{group.name}</strong>
                 <WorkspaceGroupNameMarks group={group} phone />
               </span>
               <span className={styles.sub}>

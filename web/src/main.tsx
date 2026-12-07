@@ -3,6 +3,7 @@ import { StrictMode, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { announce } from "react-aria/private/live-announcer/LiveAnnouncer";
 import { keepDroppedFilesInApp } from "./lib/fileDropGuard";
+import { keepStripTabDragsOffPage } from "./lib/stripTabDragGuard";
 import { composePastedText } from "./lib/composedPastes";
 import { appStylesReady } from "./lib/appStyles";
 import { KeychainPromptNotice } from "@/components/loading/KeychainPromptNotice";
@@ -109,6 +110,8 @@ if (!rootElement) {
 }
 
 keepDroppedFilesInApp();
+// A tab dragged from the desktop app's strip is never the page's to take (stripTabDragGuard.ts).
+keepStripTabDragsOffPage();
 // Text pasted in is read composed (composedPastes.ts).
 composePastedText();
 // React Aria's live announcer puts its box at the start of the body the first

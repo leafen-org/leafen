@@ -10,7 +10,9 @@ import (
 )
 
 // checkRouteClasses names, as the server starts, each native route it
-// registered without its class (routeClasses), with two, or with one a key
+// registered — and each a packaged client's own server adds, which only the
+// desktop app's server registers (localOwnerRoutesChecked) — without its
+// class (routeClasses), with two, or with one a key
 // can't meet — a route keys reach without a person (userKeyPlacePublic)
 // whose class asks for one — and then each without its key rule
 // (user_key_*_routes.go), each leafen_operations lists that its groups' data
@@ -20,7 +22,7 @@ import (
 // refusing a route with no class (admitRouteClass) and leaving one with no
 // key rule to the person's own permission (userKeyUnclassifiedRule).
 func checkRouteClasses(app core.App, group any) error {
-	routes := nativeRoutes(group)
+	routes := localOwnerRoutesChecked(nativeRoutes(group))
 	unclassified, keyless := []string{}, []string{}
 	for _, route := range routes {
 		class := routeClassOf(route.Method, route.Path)

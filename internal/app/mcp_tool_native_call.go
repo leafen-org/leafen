@@ -48,7 +48,10 @@ func mcpNativeCall(ctx context.Context, method, path, query string, body any) (n
 		return nativeOperationResult{}, failedBecause(errMCPToolFailed, err)
 	}
 	encoded, header := nativeJSONRequestBody(encoded)
-	result, err := callNativeOperationWith(ctx, mcpNativeKey(authority), method, path, query, encoded, header, "")
+	key := mcpNativeKey(authority)
+	// A move its person said yes to doesn't ask again on its way (agent_page_opening_ask.go).
+	key.MCP.OpeningAsked = ctx.Value(mcpOpeningAskedKey{}) != nil
+	result, err := callNativeOperationWith(ctx, key, method, path, query, encoded, header, "")
 	if err != nil {
 		return nativeOperationResult{}, failedBecause(errMCPToolFailed, err)
 	}

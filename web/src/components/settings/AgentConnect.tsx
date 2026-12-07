@@ -199,8 +199,8 @@ export function AgentConnect({
   const shownPrompt = useMemo(() => prompt || agentConnectionPrompt({
     localOrigin: serverOrigin(), publicOrigin: address.outside ? address.origin : "", code: "lcc_…",
     expiresAt: Date.now() + CODE_LIFETIME_MS, canTurnOnPublic: address.outside ? undefined : mayChooseAddress,
-    keyEnds, offerStart,
-  }), [prompt, address, mayChooseAddress, keyEnds, offerStart]);
+    keyEnds, offerStart, guest,
+  }), [prompt, address, mayChooseAddress, keyEnds, offerStart, guest]);
 
   // A copy button keeps its label and a toast says it copied (lib/copyNotice;
   // 2026-10-16: "명령 복사" copied and said nothing).
@@ -224,7 +224,7 @@ export function AgentConnect({
         const may = address.outside ? undefined : (await mayChoose.current) ?? await askMayChoose().catch(() => undefined);
         const { text, offerStart: offered } = await makeAgentConnection(session, {
           workspaceId, clientName: t("agents.otherClientName"), expiresIn: lifetime, keyEnds,
-          publicAddress: address.outside ? address.origin : "", signal: controller.signal, canTurnOnPublic: may,
+          publicAddress: address.outside ? address.origin : "", signal: controller.signal, canTurnOnPublic: may, guest,
         });
         if (controller.signal.aborted) return "";
         setOfferStart(offered);

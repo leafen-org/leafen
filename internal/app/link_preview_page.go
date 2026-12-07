@@ -129,18 +129,20 @@ func publishedPageAuthorization(app core.App, pageID string, now time.Time) (pub
 	rows := []storedPublicShareAuthority{}
 	err = app.DB().NewQuery(`
 		SELECT [[link]].[[id]] AS [[link_id]], '' AS [[site_id]], [[link]].[[workspace_id]], [[link]].[[root_page_id]],
-			[[link]].[[source_revision]], [[link]].[[expires_at]]
+			[[link]].[[root_container_id]], [[link]].[[source_revision]], [[link]].[[expires_at]]
 		FROM {{leafen_public_share_links}} [[link]]
 		WHERE [[link]].[[workspace_id]] = {:workspaceId} AND [[link]].[[enabled]] = 1
 			AND ([[link]].[[web_enabled]] = 1 OR EXISTS (
 				SELECT 1 FROM {{leafen_public_sites}} [[site]]
 				WHERE [[site]].[[share_link_id]] = [[link]].[[id]] AND [[site]].[[published]] = 1
-					AND [[site]].[[workspace_id]] = [[link]].[[workspace_id]] AND [[site]].[[root_page_id]] = [[link]].[[root_page_id]]))
+					AND [[site]].[[workspace_id]] = [[link]].[[workspace_id]] AND [[site]].[[root_page_id]] = [[link]].[[root_page_id]]
+					AND [[site]].[[root_container_id]] = [[link]].[[root_container_id]]))
 			AND ([[link]].[[root_page_id]] = {:pageId} OR EXISTS (
 				SELECT 1 FROM {{leafen_public_share_graph_memberships}} [[membership]]
 				WHERE [[membership]].[[share_link_id]] = [[link]].[[id]] AND [[membership]].[[page_id]] = {:pageId}
 					AND [[membership]].[[root_page_id]] = [[link]].[[root_page_id]]
-					AND [[membership]].[[source_revision]] = [[link]].[[source_revision]] AND [[membership]].[[state]] = 'complete'))
+					AND [[membership]].[[source_revision]] = [[link]].[[source_revision]] AND [[membership]].[[state]] = 'complete'
+					AND ` + publicGraphMemberShownSQL("[[membership]]", "[[link]]") + `))
 		ORDER BY [[link]].[[root_page_id]] = {:pageId} DESC, [[link]].[[id]]
 	`).Bind(dbx.Params{"workspaceId": page.GetString("workspace"), "pageId": pageID}).All(&rows)
 	if err != nil {
@@ -178,7 +180,7 @@ func publishedPageDocument(event *core.RequestEvent, document, origin string) (s
 		// made one of the touch icon, stretched and blurred.
 		picture = linkPreviewCardURL(origin)
 	}
-	return publicPreviewDocumentHTML(document, title, publicPageDescription(event.App, authorization.WorkspaceID, pageID),
+	return publicPreviewDocumentHTML(document, title, publicHeadDescription(event.App, authorization, pageID),
 		publicHeadSiteName(origin), origin+"/p/"+url.PathEscape(address), picture), true
 }
 

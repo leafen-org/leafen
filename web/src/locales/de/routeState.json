@@ -16,6 +16,7 @@
   "noAccessAccount": "Angemeldet als <name>{{account}}</name>",
   "noAccessAddAccount": "Konto hinzufügen",
   "requestAccess": "Zugriff anfordern",
+  "noAccessInviteHint": "Aus einer Gast-Einladung gekommen? Der Link öffnet nur vollständig: Öffne ihn ganz, einschließlich des Teils ab „#invitation=“, oder fordere ihn erneut an.",
   "accessRequestSentTitle": "Anfrage gesendet!",
   "accessRequestSentBody": "Sobald deine Zugriffsanfrage genehmigt ist, wirst du benachrichtigt.",
   "noAccessBackToContent": "Zurück zu meinen Inhalten",

@@ -137,6 +137,8 @@
     "filesRetry": "Yeniden gönder",
     "filesRetrying": "Yeniden gönderiliyor…",
     "filesAllIn": "Gelmeyen dosyalar artık yerlerinde.",
+    "someFailed_one": "{{total}} öğenin {{failed}} tanesi içe aktarılamadı.",
+    "someFailed_other": "{{total}} öğenin {{failed}} tanesi içe aktarılamadı.",
     "unfinished": "“{{names}}” içe aktarma işlemi tamamlanmadı — {{total}} dosyadan {{imported}} tanesi içe aktarıldı. Kalan {{remaining}} dosyayı içe aktarmak için aynı dosyaları aynı yer için yeniden seçin.",
     "unfinishedSending": "“{{names}}” içe aktarma işlemi tamamlanmadı — gönderme {{total}} dosyadan {{imported}} tanesinde durdu, bu yüzden henüz hiçbir şey içe aktarılmadı. Kalan {{remaining}} dosyayı gönderip içe aktarmak için aynı dosyaları aynı yer için yeniden seçin.",
     "endedShort": "{{total}} dosyadan {{imported}} tanesi içe aktarıldı. Kalan {{remaining}} dosyayı içe aktarmak için aynı dosyaları aynı yer için yeniden seçin.",
@@ -447,7 +449,9 @@
     "monthFirst": "ay/gün",
     "dayOrderHint": "Gün/Ay/Yıl veya Ay/Gün/Yıl biçimindeki bir tarih formatı, tarihleri bu sırayla okur.",
     "numbersUnread_one": "“{{column}}” sütunundaki {{count}} hücre sayı olarak okunmuyor, bu yüzden boş bırakılacak.",
-    "numbersUnread_other": "“{{column}}” sütunundaki {{count}} hücre sayı olarak okunmuyor, bu yüzden boş bırakılacak."
+    "numbersUnread_other": "“{{column}}” sütunundaki {{count}} hücre sayı olarak okunmuyor, bu yüzden boş bırakılacak.",
+    "automationsNotRun_one": "Bu CSV'de {{count}} satırdan fazla satır olduğu için veritabanının otomasyonları, eklediği satırlarda çalışmaz.",
+    "automationsNotRun_other": "Bu CSV'de {{count}} satırdan fazla satır olduğu için veritabanının otomasyonları, eklediği satırlarda çalışmaz."
   },
   "tabs": {
     "browse": "Keşfet",

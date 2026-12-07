@@ -1084,6 +1084,9 @@
   "emailMissing": "Den här adressen finns inte längre på det här kontot.",
   "emailChanged": "Dina e-postadresser har ändrats någon annanstans. Kontrollera listan som den ser ut nu och försök igen.",
   "emailAdded": "E-postadress tillagd!",
+  "emailUnverified": "Inte verifierad",
+  "emailProveDescription": "Ange koden som vi skickade till den här adressen för att visa att den är din.",
+  "emailVerified": "E-postadressen har verifierats",
   "emailSendFailed": "Det gick inte att skicka koden. Kontrollera att e-postleverans är konfigurerad på servern.",
   "emailUpdateFailed": "Det gick inte att uppdatera dina e-postadresser. Uppdatera och försök igen.",
   "emailSecondaryPolicy": "Tillåtna sekundära e-postadresser",
@@ -2026,6 +2029,7 @@
       "placeHidden": "{{address}} (utanför Docker-nätverket; den riktiga adressen är dold)",
       "placeUnknown": "en okänd adress",
       "effect": "Den arbetar som du och kan göra allt du kan i Leafen, i alla dina arbetsytor. Den förblir ansluten till {{date}}, om du inte kopplar från den tidigare i Leafens ”{{screen}}”.",
+      "effectGuest": "Det fungerar som du, som gäst: endast på sidor som delas med dig, och läser och redigerar så långt du får där. Det förblir anslutet till {{date}}, om du inte kopplar bort det tidigare i Leafens ”{{screen}}”.",
       "own": "Tillåt den bara om du själv startade den här anslutningen på din andra dator."
     },
     "connectorHint": "Lägg till en anslutning med den här adressen i Claude (Anpassa → Anslutningar → Lägg till → Lägg till anpassad anslutning) eller ChatGPT (Plugin → + → Lägg till anpassad MCP-server) och logga sedan in på Leafen när den frågar.",
@@ -2995,5 +2999,8 @@
   "auditSettingOthers_other": "{{count}} andra inställningar",
   "emailRemove": "Ta bort",
   "emailRemoved": "E-postadressen har tagits bort",
-  "auditOutwardConnectionsUpdate": "Externa anslutningar aktiverades eller inaktiverades"
+  "auditOutwardConnectionsUpdate": "Externa anslutningar aktiverades eller inaktiverades",
+  "auditCommercialLicenseUpdate": "Kommersiell licensfil ändrad",
+  "auditCommercialLicenseRevokedUpdate": "Återkallningsstatus för kommersiell licens ändrad",
+  "auditDetailRevoked": "Återkallad: {{value}}"
 }

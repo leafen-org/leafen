@@ -16,6 +16,7 @@
   "noAccessAccount": "Log masuk sebagai <name>{{account}}</name>",
   "noAccessAddAccount": "Tambah akaun",
   "requestAccess": "Minta akses",
+  "noAccessInviteHint": "Anda datang daripada pautan jemputan tetamu? Pautan itu hanya boleh dibuka sepenuhnya: buka keseluruhan pautan, termasuk bahagian daripada “#invitation=” dan seterusnya, atau minta pautan itu sekali lagi.",
   "accessRequestSentTitle": "Permintaan dihantar!",
   "accessRequestSentBody": "Setelah permintaan akses anda diluluskan, anda akan menerima pemberitahuan.",
   "noAccessBackToContent": "Kembali ke kandungan saya",

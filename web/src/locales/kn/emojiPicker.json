@@ -71,7 +71,18 @@
     },
     "chooseEachTime": "ಪ್ರತಿ ಬಾರಿಯೂ ಕೇಳಿ",
     "noColor": "ಬಣ್ಣವಿಲ್ಲ",
-    "colorChoicesLabel": "{{name}} ಐಕಾನ್‌ನ ಬಣ್ಣಗಳು"
+    "colorChoicesLabel": "{{name}} ಐಕಾನ್‌ನ ಬಣ್ಣಗಳು",
+    "groupsLabel": "ಐಕಾನ್ ಗುಂಪುಗಳು",
+    "groups": {
+      "people": "ಜನರು",
+      "nature": "ಪ್ರಾಣಿಗಳು ಮತ್ತು ಪ್ರಕೃತಿ",
+      "food": "ಆಹಾರ ಮತ್ತು ಪಾನೀಯ",
+      "activity": "ಚಟುವಟಿಕೆ",
+      "travel": "ಪ್ರಯಾಣ ಮತ್ತು ಸ್ಥಳಗಳು",
+      "objects": "ವಸ್ತುಗಳು",
+      "shapes": "ಬಾಣಗಳು ಮತ್ತು ಆಕಾರಗಳು",
+      "symbols": "ಚಿಹ್ನೆಗಳು ಮತ್ತು ನಿಯಂತ್ರಣಗಳು"
+    }
   },
   "custom": {
     "uploadFailed": "ಆ ಚಿತ್ರವನ್ನು ಅಪ್‌ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ",
@@ -107,5 +118,8 @@
   },
   "pageIconCard": {
     "title": "ಪುಟ ಐಕಾನ್"
+  },
+  "propertyIconCard": {
+    "title": "ಐಕಾನ್"
   }
 }

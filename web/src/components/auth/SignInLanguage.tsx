@@ -33,8 +33,9 @@ const CARRIED_STEPS = new Set<AuthGateStep>(["setup", "invitation"]);
  * on its top, up to 70% of the window high. A choice asks first whether to
  * change the language, as Notion's does, then the screen reads in it at once and keeps it
  * with the first screen's choice (lib/firstRunLanguage.ts): this browser's
- * next sign-in screens read in it, and the language step after signing in
- * offers it first. Notion's login page on a touch screen has none (seen on
+ * next sign-in screens read in it, and an account without a language yet
+ * that signs in after it takes it without a language step of its own
+ * (AuthenticatedAccountGates). Notion's login page on a touch screen has none (seen on
  * an iPhone's twice, an iPad's and a touch screen's), nor does this.
  *
  * At a page's address (PageLoginWall.tsx) it stands under the card, its row

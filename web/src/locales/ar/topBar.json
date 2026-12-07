@@ -1,6 +1,7 @@
 {
   "canComment": "يستطيع التعليق",
   "canEdit": "يستطيع التحرير",
+  "canEditContent": "يستطيع تحرير المحتوى",
   "canView": "يستطيع العرض",
   "closePageMenu": "إغلاق قائمة الصفحة",
   "closeSidebar": "إغلاق الشريط الجانبي",
@@ -28,6 +29,9 @@
   "crumbMenuRest_few": "{{count}} إضافية",
   "crumbMenuRest_many": "{{count}} إضافية",
   "crumbMenuRest_other": "{{count}} إضافية",
+  "crumbMenuViews": "طرق العرض",
+  "crumbMenuDatabasePages": "صفحات أخرى في {{name}}",
+  "crumbMenuMorePages": "المزيد من الصفحات",
   "verified": "تم التحقق",
   "availableOffline": "متاحة دون اتصال بالإنترنت",
   "updatesAndAnalytics": "التحديثات والتحليلات",
@@ -150,6 +154,7 @@
   "emailNoLink": "لا يحتوي البريد الإلكتروني على رابط",
   "fullAccessDescription": "التحرير والاقتراح والتعليق والمشاركة",
   "canEditDescription": "تحرير، واقتراح، وتعليق",
+  "canEditContentDescription": "تغيير الصفوف وقيمها، دون طرق العرض أو الخصائص",
   "canCommentDescription": "اقتراح وتعليق",
   "youMark": "(أنت)",
   "generalAccess": "الوصول العام",
@@ -409,6 +414,7 @@
     "listHead": "يمكنك منح صلاحية القراءة إلى",
     "allow": "منح صلاحية القراءة",
     "ok": "موافق",
+    "allowed": "يمكن الآن لجميع من دعوتهم قراءة العناصر المرتبطة.",
     "refused": "تعذّر منح الوصول إلى بعض العناصر لهم."
   },
   "shareOffline": {

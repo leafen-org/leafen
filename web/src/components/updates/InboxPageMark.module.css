@@ -3,9 +3,19 @@
    (WorkspaceActivityFeed): its small icon, then its name — out of
    UpdatesPanelFeed.module.css, the feed's rows, which keeps its size. */
 
+/* Its icon goes with its name's first word: the mark breaks nowhere between
+   them, its name where its words do, so a line that cannot hold the first
+   word takes the icon down with it, as Notion's inbox (its page mark nowrap,
+   its title breaking at its spaces — seen 2026-12-05 in Chrome at 1440, two
+   tabs at different times). */
 .pageMark {
   display: inline;
   font-weight: 500;
+  white-space: nowrap;
+}
+
+.pageMarkTitle {
+  white-space: normal;
 }
 
 .pageMark > svg,

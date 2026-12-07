@@ -5,10 +5,10 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { CheckIcon, ChevronLeft, iconAtSize, SheetChevronRight } from "@/icons/leafen";
+import { ArrowLeft, CheckIcon, ChevronLeft, iconAtSize, SheetChevronRight } from "@/icons/leafen";
 import { appleTouchDevice } from "@/lib/iosViewport";
 import { useOpeningPress } from "@/lib/openingPress";
-import { topLayerZIndex } from "@/lib/overlayLayer";
+import { Backdrop, topLayerZIndex } from "@/lib/overlayLayer";
 import { holdSheetLayer, sheetLayerTop } from "@/lib/sheetLayers";
 import frameStyles from "./PhoneSheet.module.css";
 import rowStyles from "./PhoneSheetRows.module.css";
@@ -30,7 +30,8 @@ import { imeComposing } from "@/lib/fieldKeyBoundary";
 const styles = mergeStyleModules(frameStyles, rowStyles);
 
 /** What a screen inside a sheet says its head is, in place of the sheet's own. */
-type SheetHead = { title?: ReactNode; onBack?(): void };
+/** A screen's head: its title, its "‹" back (or Notion's grey "←", `arrow`), its own right action and a white body (`plain`). */
+type SheetHead = { title?: ReactNode; onBack?(): void; arrow?: boolean; action?: { label: string; onPress(): void; disabled?: boolean }; plain?: boolean };
 
 /**
  * How a sheet's rows are drawn: a menu of actions, as Notion's "작업", its
@@ -77,12 +78,13 @@ const SheetContext = createContext<{
 export function usePhoneSheetHead(head: SheetHead | null) {
   const sheet = useContext(SheetContext);
   const [key] = useState(() => Symbol("sheet head"));
-  const back = useRef(head?.onBack);
-  back.current = head?.onBack;
-  const title = head?.title, shown = head !== null, backs = Boolean(head?.onBack);
+  const live = useRef(head);
+  live.current = head;
+  const title = head?.title, shown = head !== null, backs = Boolean(head?.onBack), arrow = head?.arrow, acts = head?.action?.label, plain = head?.plain;
   useLayoutEffect(() => {
-    sheet?.nameHead(key, shown ? { title, onBack: backs ? () => back.current?.() : undefined } : null);
-  }, [sheet, key, shown, title, backs]);
+    sheet?.nameHead(key, shown ? { title, onBack: backs ? () => live.current?.onBack?.() : undefined, arrow, plain,
+      action: acts ? { label: acts, onPress: () => live.current?.action?.onPress() } : undefined } : null);
+  }, [sheet, key, shown, title, backs, arrow, acts, plain]);
   useLayoutEffect(() => () => sheet?.nameHead(key, null), [sheet, key]);
   return sheet !== null;
 }
@@ -151,7 +153,7 @@ function useShadePress(onClose: () => void, overAnother: () => boolean) {
   // The long press that opened the sheet ends on its shade (useOpeningPress).
   const opening = useOpeningPress();
   return {
-    onPointerUp(event: PointerEvent<HTMLButtonElement>) {
+    onPointerUp(event: PointerEvent<HTMLDivElement>) {
       if (event.pointerType === "mouse" || !appleTouchDevice() || !overAnother() || opening()) return;
       closed.current = true;
       onClose();
@@ -268,23 +270,22 @@ export function PhoneSheet({ title, label, size = "full", head = true, start, ti
   const layerIndex = useSheetLayer(zIndex);
   const layer: CSSProperties | undefined = layerIndex === undefined ? undefined : { zIndex: layerIndex };
   // A screen's own "‹" takes the head's start from the sheet's, as Notion's "고급" from "공유 설정"'s "?" (seen 2026-12-03).
-  const shownTitle = inner?.title ?? title, back = inner?.onBack ?? onBack, lead = inner?.onBack ? undefined : start;
+  const shownTitle = inner?.title ?? title, back = inner?.onBack ?? onBack, lead = inner?.onBack ? undefined : start, headAction = inner?.action ?? action;
   const underTone = useContext(SheetContext)?.tone;
   const rowTone = tone ?? underTone ?? "actions";
   const context = useMemo(() => ({ layer: layerIndex ?? 1000, tone: rowTone, nameHead }), [layerIndex, rowTone, nameHead]);
   // An iPhone's or iPad's sheet stands higher, with a narrower grip, as Notion's there (PhoneSheet.module.css).
   const apple = appleTouchDevice() ? "true" : "false";
-  const closes = closeButton && !action;
+  const closes = closeButton && !headAction;
   const sheet = (
     <SheetContext.Provider value={context}>
       {/* Over a modal window (the share window on a phone) a sheet is the modal's own top layer: its page-wide inert leaves it alone. */}
-      <button type="button" className={windowed && size === "full" ? `${styles.shade} ${windowStyles.goesOn}` : styles.shade} style={layer} tabIndex={-1}
-        aria-label={t("actions.close")} {...shadePress} data-phone-sheet-shade data-press-keeps-focus
+      <Backdrop className={windowed && size === "full" ? `${styles.shade} ${windowStyles.goesOn}` : styles.shade} style={layer} {...shadePress} data-phone-sheet-shade data-press-keeps-focus
         data-react-aria-top-layer="" data-apple={apple} />
       <div ref={sheetRef} className={windowed ? `${styles.sheet} ${windowStyles.window}` : styles.sheet} style={layer} role="dialog"
         data-react-aria-top-layer="" data-apple={apple} data-sheet-window={windowed ? "true" : undefined}
         aria-label={label ?? (typeof title === "string" ? title : undefined)}
-        tabIndex={-1} data-phone-sheet={size} data-expanded={expanded ? "true" : undefined} data-plain={plain ? "true" : undefined}
+        tabIndex={-1} data-phone-sheet={size} data-expanded={expanded ? "true" : undefined} data-plain={(inner?.plain ?? plain) ? "true" : undefined}
         data-tone={rowTone} {...data}
         {...(halfOpen ? dragDown : {})}
         // A key in a sheet opened over this one reaches it through React's tree alone: it is that sheet's.
@@ -297,15 +298,17 @@ export function PhoneSheet({ title, label, size = "full", head = true, start, ti
           data-even={headEven ? "true" : undefined} data-back={!lead && back ? "true" : undefined} {...edgeDrag}>
           <span className={styles.headSide}>
             {lead ?? (back ? (
-              <button type="button" className={`${styles.headButton} ${styles.headBack}`} aria-label={t("actions.back")} data-phone-sheet-back onClick={back}>
-                <ChevronLeft size="regular" aria-hidden="true" />
+              <button type="button" className={`${styles.headButton} ${styles.headBack}`} aria-label={t("actions.back")} data-phone-sheet-back
+                data-arrow={inner?.arrow ? "true" : undefined} onClick={back}>
+                {inner?.arrow ? <ArrowLeft size="regular" aria-hidden="true" /> : <ChevronLeft size="regular" aria-hidden="true" />}
               </button>
             ) : null)}
           </span>
           <strong className={closes ? `${styles.title} ${closeStyles.title}` : styles.title}>{shownTitle}</strong>
           <span className={`${styles.headSide} ${styles.headEnd}`}>
-            {action ? (
-              <button type="button" className={styles.headButton} data-phone-sheet-action disabled={action.disabled} onClick={action.onPress}>{action.label}</button>
+            {headAction ? (
+              <button type="button" className={styles.headButton} data-phone-sheet-action disabled={headAction.disabled} onClick={headAction.onPress}>
+                {headAction.label}</button>
             ) : closes ? <PhoneSheetCloseButton onClose={onClose} small={closeButton === "small"} /> : null}
           </span>
         </div> : null}
@@ -371,7 +374,6 @@ export function PhoneSheetMenu({ label, zIndex, marks, className, onClose, child
   className?: string;
   onClose(): void; children: ReactNode;
 }) {
-  const { t } = useTranslation("common");
   useSheetEscape(onClose);
   const opening = useOpeningPress();
   const layerIndex = useSheetLayer(zIndex);
@@ -382,7 +384,7 @@ export function PhoneSheetMenu({ label, zIndex, marks, className, onClose, child
   // A short list goes over a darker shade than a sheet, as Notion's on both phones (PhoneSheet.module.css).
   const menu = (
     <SheetContext.Provider value={context}>
-      <button type="button" className={`${styles.shade} ${styles.menuShade}`} style={layer} tabIndex={-1} aria-label={t("actions.close")}
+      <Backdrop className={`${styles.shade} ${styles.menuShade}`} style={layer}
         onClick={() => { if (!opening()) onClose(); }} data-phone-sheet-shade data-press-keeps-focus data-react-aria-top-layer="" />
       <div className={[styles.menu, className, windowed ? `${windowStyles.window} ${windowStyles.rows}` : ""].filter(Boolean).join(" ")} style={layer}
         role="dialog" aria-label={label} data-phone-sheet-menu data-marks={marks} data-react-aria-top-layer="" data-sheet-window={windowed ? "true" : undefined}

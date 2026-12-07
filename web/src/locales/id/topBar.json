@@ -1,6 +1,7 @@
 {
   "canComment": "Dapat berkomentar",
   "canEdit": "Dapat mengedit",
+  "canEditContent": "Dapat mengedit konten",
   "canView": "Dapat melihat",
   "closePageMenu": "Tutup menu halaman",
   "closeSidebar": "Tutup bilah sisi",
@@ -18,6 +19,9 @@
   "hiddenBreadcrumbCount_other": "{{count}} lainnya",
   "hiddenBreadcrumbPages": "Halaman breadcrumb tersembunyi",
   "crumbMenuRest_other": "{{count}} lainnya",
+  "crumbMenuViews": "Tampilan",
+  "crumbMenuDatabasePages": "Halaman lain di {{name}}",
+  "crumbMenuMorePages": "Halaman lainnya",
   "verified": "Terverifikasi",
   "availableOffline": "Tersedia secara offline",
   "updatesAndAnalytics": "Pembaruan & analitika",
@@ -130,6 +134,7 @@
   "emailNoLink": "Email tidak memiliki tautan",
   "fullAccessDescription": "Edit, sarankan, beri komentar, dan bagikan",
   "canEditDescription": "Edit, sarankan, dan beri komentar",
+  "canEditContentDescription": "Ubah baris dan nilainya, bukan tampilan atau properti",
   "canCommentDescription": "Sarankan dan beri komentar",
   "youMark": "(Anda)",
   "generalAccess": "Akses umum",
@@ -344,6 +349,7 @@
     "listHead": "Anda dapat memberikan akses baca kepada",
     "allow": "Berikan akses baca",
     "ok": "OKE",
+    "allowed": "Semua orang yang Anda undang kini dapat membaca item yang ditautkan.",
     "refused": "Tidak dapat memberikan akses baca ke beberapa item."
   },
   "shareOffline": {

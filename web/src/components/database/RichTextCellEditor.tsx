@@ -18,7 +18,7 @@ import { useOptionalProductToast } from "@/lib/productToast";
 import { cellRangeFormat, cellSpansOrText, colorCellRange, linkCellRange, toggleCellMark, unlinkCellRange } from "./richTextCellModel";
 import { createRichTextCellEngine, fieldElementAttributes, type CellCommentPending, type RichTextCellEngine, type RichTextCellChange } from "./richTextCellEngine";
 import type { FieldKept } from "./fieldTypedSave";
-import { printedFieldHtml } from "./RichTextCellShown";
+import { pressedCommentMark, printedFieldHtml } from "./RichTextCellShown";
 import { afterNextPaint } from "@/lib/afterPress";
 import { sleepUntilWoken } from "@/lib/sleepingFields";
 import { RichTextCellToolbar } from "./RichTextCellToolbar";
@@ -370,18 +370,27 @@ export function RichTextCellEditor(props: {
       : { editor: core.editor, mention: () => menusRef.current.mention(), comment: () => latest.current.pageTitle?.comment(), words: cellWords(core) });
   }, [core, pageTitle, phoneName]);
   useEffect(() => core && !core.editor.isDestroyed ? keepWritingLookWhileCaretStays(core.editor.view.dom) : undefined, [core]);
-  // Pressing words a thread was left on opens that thread, as Notion's cell does.
+  // Pressing words a thread was left on while it is being written opens that
+  // thread, as Notion's do: a table's cell, a row page's value and a card's
+  // value box. A press that starts writing it — its caret not in it yet, as
+  // a resting cell, one the pointer woke, or a chosen cell — opens it alone,
+  // the next press on those words the thread (seen 2026-12-07 in Chrome at
+  // 1440, dpr 1, in two tabs: a table grouped and not, pressed at once and
+  // after the pointer rested on it, and a side peek's value).
   useEffect(() => {
     if (!core || core.editor.isDestroyed) return;
     const dom = core.editor.view.dom;
+    let writing = false;
+    const down = () => { writing = dom.contains(document.activeElement); };
     const pressed = (event: MouseEvent) => {
-      const mark = event.target instanceof Element ? event.target.closest<HTMLElement>("[data-comment-id]") : null;
-      const ids = mark?.dataset.commentId?.split(" ").filter(Boolean) ?? [];
-      if (!mark || !ids.length || !latest.current.onCommentMark || !core.editor.state.selection.empty) return;
-      latest.current.onCommentMark(ids, mark.getBoundingClientRect());
+      const marked = writing ? pressedCommentMark(event.target) : null;
+      writing = false;
+      if (!marked || !latest.current.onCommentMark || !core.editor.state.selection.empty) return;
+      latest.current.onCommentMark(marked.ids, marked.mark.getBoundingClientRect());
     };
+    dom.addEventListener("pointerdown", down, true);
     dom.addEventListener("click", pressed);
-    return () => dom.removeEventListener("click", pressed);
+    return () => { dom.removeEventListener("pointerdown", down, true); dom.removeEventListener("click", pressed); };
   }, [core]);
   // What its owner does to a field asleep makes its editor first.
   const live = () => {

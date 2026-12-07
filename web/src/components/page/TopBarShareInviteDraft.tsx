@@ -123,12 +123,15 @@ export function useShareInviteDraft({ session, pageId, pageTop, initialInvite, s
     if (pages.length) setLinked({ names: shared.map(({ label, principalId }) => label || principalId).join(", "), pages, principals, busy: false });
   }
 
+  // Once they may read every page, a toast says so, as Notion's does after
+  // its "사용 권한 허용" (seen 2026-12-06 in Chrome at 1440, dark and light,
+  // the window gone and the toast up once the server answered, five seconds).
   async function allowLinked() {
     if (!linked || linked.busy) return;
     setLinked({ ...linked, busy: true });
     const refusedShares = await shareLinkedPagesToRead(session, linked.pages, linked.principals);
     setLinked(null);
-    if (refusedShares) onStatus(t("topBar:linkedClosed.refused"), "error");
+    onStatus(t(refusedShares ? "topBar:linkedClosed.refused" : "topBar:linkedClosed.allowed"), refusedShares ? "error" : "default");
   }
 
   function changeDraft(next: string) {
@@ -166,7 +169,7 @@ export function useShareInviteDraft({ session, pageId, pageTop, initialInvite, s
     setBusy(true);
     try {
       await api.requestGuestInvite(session, pageId, {
-        principalType: principal.principalType, principalId: principal.principalId, role: requested,
+        principalType: principal.principalType, principalId: principal.principalId, role: requested as Exclude<PublicMutationRole, "content_edit">,
       });
       setGuestRequest(null);
       setErrorCode("");

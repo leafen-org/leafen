@@ -32,6 +32,9 @@ func openablePageIDs(app core.App, principalID string, pageIDs []string) (map[st
 }
 
 func pagesReadableBy(app core.App, principalID string, pageIDs []string, forSearch bool) (map[string]bool, error) {
+	// The batch is one read: what it reads at once — which items are unlinked,
+	// the records judged — each page's judging then finds.
+	app = withAccessMemo(app)
 	readable := make(map[string]bool, len(pageIDs))
 	// A database item is read through the page that holds its database, a
 	// wiki's page under another through that one.
@@ -136,6 +139,13 @@ func pagesReadableBy(app core.App, principalID string, pageIDs []string, forSear
 		if allowed {
 			readable[pageID] = true
 		}
+	}
+	// A database inside a page shared on its own, and its items (database_share_search.go).
+	if err := readDatabasesSharedAlone(app, principalID, pageIDs, rows, entries, func(index int) bool {
+		_, inTrash := trashed[trashThrough[index]]
+		return (inTrash || trashedDatabases[pageIDs[index]]) && forSearch
+	}, readable); err != nil {
+		return nil, err
 	}
 	// A row read through its database the person can't read is theirs by its
 	// own shares, where it has any (authorizeRowPageRecord).

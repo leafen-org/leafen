@@ -1,6 +1,7 @@
 {
   "canComment": "コメント権限",
   "canEdit": "編集権限",
+  "canEditContent": "コンテンツ編集権限",
   "canView": "読み取り権限",
   "closePageMenu": "ページメニューを閉じる",
   "closeSidebar": "サイドバーを閉じる",
@@ -18,6 +19,9 @@
   "hiddenBreadcrumbCount_other": "他{{count}}個",
   "hiddenBreadcrumbPages": "非表示の階層リンクページ",
   "crumbMenuRest_other": "他{{count}}件",
+  "crumbMenuViews": "ビュー",
+  "crumbMenuDatabasePages": "{{name}}内の他のページ",
+  "crumbMenuMorePages": "他のページ",
   "verified": "検証済み",
   "availableOffline": "オフラインで利用",
   "updatesAndAnalytics": "更新一覧・アナリティクス",
@@ -130,6 +134,7 @@
   "emailNoLink": "メールにリンクがありません",
   "fullAccessDescription": "編集、提案、コメント、共有",
   "canEditDescription": "編集、サジェスト、コメント",
+  "canEditContentDescription": "行とその値は変更できますが、ビューとプロパティは変更できません",
   "canCommentDescription": "サジェストとコメント",
   "youMark": "（あなた）",
   "generalAccess": "一般アクセス",
@@ -344,6 +349,7 @@
     "listHead": "閲覧権限を付与できるアイテム",
     "allow": "閲覧権限を付与",
     "ok": "OK",
+    "allowed": "招待したすべてのユーザーが、リンクされたアイテムを読めるようになりました。",
     "refused": "一部のアイテムへのアクセスを許可できませんでした。"
   },
   "shareOffline": {

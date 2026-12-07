@@ -18,6 +18,7 @@ import { PropertyIcon } from "./PropertyIcon";
 import { propertyTypeLabel } from "./propertyTypes";
 import menuStyles from "./TablePropertyMenu.module.css";
 import styles from "./DashboardMultiSourceFilter.module.css";
+import { ownWords } from "@/lib/textDirection";
 
 const t = (key: string, options?: Record<string, unknown>) => i18next.t(`databaseView:${key}`, options);
 const NO_RECT = { top: 0, bottom: 0, left: 0, right: 0 };
@@ -141,8 +142,8 @@ function MultiSourceEditor({ filter, named, sources, sheet, onChange, onDone }: 
             <div key={property.id} className={styles.row} data-multi-source-row={property.id}>
               <span className={styles.rowIcon} aria-hidden="true"><PropertyIcon property={property} size="regular" /></span>
               <span className={styles.rowText}>
-                <span className={styles.rowName}>{property.name}</span>
-                {source ? <span className={styles.rowSource}><DataSourceMark source={source.source} size="small" /><span>{source.name}</span></span> : null}
+                <span className={styles.rowName} {...ownWords()}>{property.name}</span>
+                {source ? <span className={styles.rowSource}><DataSourceMark source={source.source} size="small" /><span {...ownWords()}>{source.name}</span></span> : null}
               </span>
               <button type="button" className={styles.rowRemove} aria-label={t("multiSourceRemoveSource")} data-multi-source-remove={property.id}
                 onClick={() => onChange(withMultiSourceProperties(filter, ids.filter((id) => id !== property.id)))}>

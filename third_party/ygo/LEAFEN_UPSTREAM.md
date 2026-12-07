@@ -29,7 +29,12 @@ so the application knows who sent it, and
 through while its document writes stay dropped, so a reader shows among the
 people on the page, and `ConnectionConfig.AwarenessState`, which rewrites each
 awareness state such a peer sends before the room applies it, so a reader is
-counted on the page without being named; and each room's awareness takes a
+counted on the page without being named — only an entry newer than the room's
+clock for its client, so what the peer sends on of what it heard (the room's
+own state among it) is never rewritten into that client removed; and
+`ConnectionConfig.Name`, which names the connection in the server's warnings,
+a peer the inbound limits disconnect named with how many messages it sent of
+each kind (`provider/websocket/inbound_kinds.go`); and each room's awareness takes a
 client ID of its own in place of upstream's 0, so what a room that started
 over tells its peers isn't taken for old changes of a client they knew at a
 later clock. And
@@ -100,6 +105,8 @@ What stays has no upstream counterpart:
   `OnPeerUpdate` only.
 - The room's own announced state (`withOwnState`): upstream's `Inject`
   sends on only the awareness entries the room applied.
+- `Name` and the inbound message kinds in the limits' warnings: upstream's
+  warning names the room alone.
 - `ReadOnlyPresence`, `AwarenessState`, `TextRoots`, and the
   per-peer byte rate and persistence batch count and size bounds: upstream has
   the message rate and the coalescing window and wait only.

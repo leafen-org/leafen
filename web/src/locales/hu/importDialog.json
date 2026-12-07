@@ -137,6 +137,8 @@
     "filesRetry": "Újraküldés",
     "filesRetrying": "Újraküldés…",
     "filesAllIn": "A korábban meg nem érkezett fájlok most a helyükön vannak.",
+    "someFailed_one": "{{total}} elemből {{failed}} nem érkezett meg.",
+    "someFailed_other": "{{total}} elemből {{failed}} nem érkezett meg.",
     "unfinished": "Nem fejeződött be a(z) „{{names}}” importálása – {{total}} elemből {{imported}} importálva. Válassza ki ugyanazokat a fájlokat ugyanarra a helyre, hogy importálja a maradék {{remaining}} elemet.",
     "unfinishedSending": "Nem fejeződött be a(z) „{{names}}” importálása – a küldés {{total}} elemből {{imported}} elemnél leállt, ezért még semmi nem lett importálva. Válassza ki ugyanazokat a fájlokat ugyanarra a helyre, hogy elküldje a maradék {{remaining}} elemet, és importálja őket.",
     "endedShort": "{{total}} elemből {{imported}} importálva. Válassza ki ugyanazokat a fájlokat ugyanarra a helyre, hogy importálja a maradék {{remaining}} elemet.",
@@ -447,7 +449,9 @@
     "monthFirst": "hónap/nap",
     "dayOrderHint": "A nap/hónap/év vagy hónap/nap/év dátumformátum ebben a sorrendben olvassa be őket.",
     "numbersUnread_one": "A „{{column}}” oszlopban {{count}} cella nem olvasható számként, ezért üresen marad.",
-    "numbersUnread_other": "A „{{column}}” oszlopban {{count}} cella nem olvasható számként, ezért üresen marad."
+    "numbersUnread_other": "A „{{column}}” oszlopban {{count}} cella nem olvasható számként, ezért üresen marad.",
+    "automationsNotRun_one": "Ez a CSV több mint {{count}} sort tartalmaz, ezért az adatbázis automatizálásai nem futnak le az általa hozzáadott sorokra.",
+    "automationsNotRun_other": "Ez a CSV több mint {{count}} sort tartalmaz, ezért az adatbázis automatizálásai nem futnak le az általa hozzáadott sorokra."
   },
   "tabs": {
     "browse": "Felfedezés",

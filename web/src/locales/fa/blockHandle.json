@@ -42,6 +42,11 @@
     },
     "quoteSize": "اندازه نقل‌قول",
     "quoteLarge": "بزرگ",
+    "clickEffect": "جلوه کلیک",
+    "clickEffects": {
+      "confetti": "کانفتی",
+      "none": "هیچ‌کدام"
+    },
     "turnIntoPage": "تبدیل به صفحه",
     "turnIntoInline": "تبدیل به پایگاه داده درون‌خطی",
     "turnIntoDatabase": "تبدیل به پایگاه داده",

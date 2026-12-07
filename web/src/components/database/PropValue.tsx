@@ -23,7 +23,7 @@ import {
   type FormulaBounds,
 } from "./formula";
 import { normalizeFileAttachments } from "./files";
-import { ReadonlyFileChip } from "./ReadonlyFileChip";
+import { ReadonlyFilesValue } from "./PropertyFilesGallery";
 import { formatNumberForProperty } from "./numberFormat";
 import { NumberValueDisplay } from "./NumberValueDisplay";
 import { PersonValues } from "./PersonBadge";
@@ -55,6 +55,7 @@ import { formulaRelatedReady, formulaRelatedSources } from "./formulaRelatedSour
 import { RollupPageLinks } from "./RollupPageLinks";
 import { useRelationChipsDrawn } from "./relationChipsDrawn";
 import { ownWords } from "@/lib/textDirection";
+import { databaseButtonLabel } from "@/lib/databaseButtonConfig";
 
 // A value looks as its cell does: the title, chips, files, relations and
 // checkboxes take the database sheet, and a card's fields the views' sheet
@@ -204,7 +205,7 @@ function LeafenPropValue({
         {ids.map((id) => {
           const o = opts.find((x) => x.id === id);
           return o ? (
-            <span key={id} className={styles.chip} style={chipStyle(o.color)} data-status-chip={prop.type === "status" ? "" : undefined}>
+            <span key={id} className={styles.chip} style={chipStyle(o.color)} {...ownWords()} data-status-chip={prop.type === "status" ? "" : undefined}>
               <span className={styles.chipText}>{o.name}</span>
             </span>
           ) : null;
@@ -222,7 +223,7 @@ function LeafenPropValue({
           aria-label={v ? t("propValue:checkbox.checked") : t("propValue:checkbox.unchecked")}
         >
         </span>
-        {checkboxName ? <span className={styles.cardCheckboxName}>{prop.name}</span> : null}
+        {checkboxName ? <span className={styles.cardCheckboxName} {...ownWords()}>{prop.name}</span> : null}
       </span>
     );
   }
@@ -294,14 +295,8 @@ function LeafenPropValue({
   }
   if (prop.type === "files") {
     const files = normalizeFileAttachments(v);
-    if (files.length === 0) return null;
-    return (
-      <span className={styles.filesChips} data-readonly="true">
-        {files.map((file) => (
-          <ReadonlyFileChip key={file.id} file={file} place={{ pageId: row.id, propertyId: prop.id, workspaceId: row.workspaceId }} />
-        ))}
-      </span>
-    );
+    // Its chips, or a page layout card's tiles in its style (ReadonlyFilesValue).
+    return files.length === 0 ? null : <ReadonlyFilesValue files={files} place={{ pageId: row.id, propertyId: prop.id, workspaceId: row.workspaceId }} />;
   }
   if (prop.type === "rollup") {
     if (prop.config?.rollupRelationPropertyId && !relationProp) {
@@ -335,7 +330,7 @@ function LeafenPropValue({
     );
     const chips = rollupOptionValues(row, prop, relationProp, target, pagesById, context.bounds.rollup);
     if (chips) return <>{chips.map(({ key, option, status }) => (
-      <span key={key} className={styles.chip} style={chipStyle(option.color)} data-status-chip={status ? "" : undefined} data-rollup-option>
+      <span key={key} className={styles.chip} style={chipStyle(option.color)} {...ownWords()} data-status-chip={status ? "" : undefined} data-rollup-option>
         <span className={styles.chipText}>{option.name}</span></span>
     ))}</>;
     // Checkboxes shown as they are are their boxes, as Notion's (seen 2026-11-12).
@@ -479,11 +474,9 @@ function LeafenPropValue({
   }
 
   if (prop.type === "button") {
-    // A database button shows its property's name, as in Notion.
-    const label = prop.name;
-    return label ? (
-      <span className={styles.cardField} data-structured-property="button">{label}</span>
-    ) : null;
+    // A database button shows its own name, as Notion's: the one its automation's head gave it, else its property's.
+    const label = databaseButtonLabel(prop);
+    return label ? <span className={styles.cardField} data-structured-property="button">{label}</span> : null;
   }
 
   if (prop.type === "unique_id") {

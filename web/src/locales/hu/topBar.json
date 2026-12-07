@@ -1,6 +1,7 @@
 {
   "canComment": "Megjegyzést írhat",
   "canEdit": "Szerkeszthet",
+  "canEditContent": "Tartalmat szerkeszthet",
   "canView": "Megtekinthet",
   "closePageMenu": "Oldalmenü bezárása",
   "closeSidebar": "Oldalsáv bezárása",
@@ -20,6 +21,9 @@
   "hiddenBreadcrumbPages": "Az elérési út rejtett oldalai",
   "crumbMenuRest_one": "{{count}} további",
   "crumbMenuRest_other": "{{count}} további",
+  "crumbMenuViews": "Nézetek",
+  "crumbMenuDatabasePages": "{{name}} egyéb oldalai",
+  "crumbMenuMorePages": "További oldalak",
   "verified": "Ellenőrizve",
   "availableOffline": "Offline elérhető",
   "updatesAndAnalytics": "Frissítések és elemzések",
@@ -134,6 +138,7 @@
   "emailNoLink": "Az e-mailben nincs hivatkozás",
   "fullAccessDescription": "Szerkesztés, javaslattétel, megjegyzés és megosztás",
   "canEditDescription": "Szerkesztés, javaslat és megjegyzés",
+  "canEditContentDescription": "A sorokat és azok értékeit módosíthatod, a nézeteket és a tulajdonságokat viszont nem.",
   "canCommentDescription": "Javaslat és megjegyzés",
   "youMark": "(te)",
   "generalAccess": "Általános hozzáférés",
@@ -357,6 +362,7 @@
     "listHead": "Olvasási hozzáférést adhatsz",
     "allow": "Olvasási jog adása",
     "ok": "OK",
+    "allowed": "Mostantól mindenki, akit meghívtál, olvashatja a hivatkozott elemeket.",
     "refused": "Néhány elemet nem sikerült megnyitni számukra."
   },
   "shareOffline": {

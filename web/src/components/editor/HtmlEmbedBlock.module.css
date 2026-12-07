@@ -25,19 +25,35 @@
   font-weight: 600;
 }
 
-/* The page stands 16px in from the frame's sides, drawn on white unless it
-   says otherwise, as a browser's. */
+/* The page stands 16px in from the frame's sides. */
 .frame .shape {
   box-sizing: border-box;
   padding-inline: 16px;
 }
 
-.frame .shape iframe {
+/* An HTML file's page, in its block or opened whole (HtmlFrameView). The
+   frame stands on the page's own ground, as Notion's (seen 2026-12-06 in
+   Chrome 1440 dark: the frame rgb(25, 25, 25), color-scheme dark), so a page
+   still loading shows the page's ground, not a white box; once drawn, a page
+   that sets no ground is white, as a browser draws a light page in a dark
+   frame, and a dark one its own (Chrome and WebKit at 2x alike, a page held
+   back 25 s by its stylesheet: ground while loading, white after). WebKit —
+   Safari and the Mac app — draws a framed page on whole pixels, so at a
+   width with a fraction, in a column or a block sized by hand, the frame's
+   own ground showed in the last pixel past the page's end: a white line
+   beside a dark page when that ground was white (seen 2026-12-06 in WebKit
+   at 2x: 12 of 60 frames in three columns at widths 1110–1129). The frame
+   reaches a pixel past either side and is cut back to its place, so the
+   page always covers it (none of 60 dark pages with a light line, none of
+   60 white pages with a dark one). */
+iframe.page[data-html-embed-frame] {
   display: block;
-  width: 100%;
+  width: calc(100% + 2px);
   height: 100%;
+  margin-inline: -1px;
   border: 0;
-  background: white;
+  background: var(--bg-default);
+  clip-path: inset(0 1px);
 }
 
 .frameState {

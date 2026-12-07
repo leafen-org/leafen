@@ -49,6 +49,12 @@
 // with a test certificate; the store signs what it is given.
 // Each file is printed with its kind, SHA-256 and size, for the release and
 // its desktop update list (which takes the macOS `app-zip`).
+// `--check` makes no package and needs no web build: the same steps run with
+// empty stand-ins for the programs Go would compile and for actool's icon,
+// nothing is signed, packed or zipped, and what goes beside the program — the
+// app's Info.plist and entitlements, the disk image's window (on macOS, in a
+// folder), the MSIX's manifest — is written to the temporary folder, linted
+// on macOS and removed (scripts/check-release-scripts.mjs, a web build check).
 
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -57,6 +63,7 @@ import { tmpdir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { makeDiskImage } from './dmg-layout.mjs'
+import { macInfoPlist } from './mac-info-plist.mjs'
 
 const product = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const args = process.argv.slice(2)
@@ -73,13 +80,14 @@ const version = option('--version', development ? `${baseVersion}-dev` : baseVer
 const out = resolve(product, option('--out', join('dist', 'desktop')))
 const store = args.includes('--store')
 const msix = args.includes('--msix')
+const check = args.includes('--check')
 const releaseCommit = option('--commit', '')
 const appId = 'org.leafen.app'
 
 if (goos === 'linux') fail('Linux has no desktop app: Leafen runs there as the server alone, in Docker (scripts/publish-image.sh)')
 if (!['darwin', 'windows'].includes(goos) || !['arm64', 'amd64'].includes(goarch)) fail(`unknown target ${target}`)
-if (goos === 'darwin' && process.platform !== 'darwin') fail('a macOS build needs macOS (with Xcode 26 or later, whose actool makes the icon)')
-if (!existsSync(join(product, 'web', 'dist', 'index.html'))) fail('build the web first: npm --prefix web run build')
+if (goos === 'darwin' && process.platform !== 'darwin' && !check) fail('a macOS build needs macOS (with Xcode 26 or later, whose actool makes the icon)')
+if (!check && !existsSync(join(product, 'web', 'dist', 'index.html'))) fail('build the web first: npm --prefix web run build')
 if (msix && (goos !== 'windows' || store)) fail('--msix packages the Windows app: --target windows-amd64 or windows-arm64, without --store')
 if (development && !/-.*dev/iu.test(version)) fail(`a development package's version names "dev" (${baseVersion}-dev.1), not ${version}: it would refuse to start`)
 
@@ -126,13 +134,13 @@ function sizeOf(path) {
   return readdirSync(path).reduce((total, name) => total + sizeOf(join(path, name)), 0)
 }
 
-// Checked before anything is built or written.
-const stampArguments = stampedCommit()
+// Checked before anything is built or written; a check names no commit.
+const stampArguments = check ? [] : stampedCommit()
 const megabytes = (bytes) => `${(bytes / 1048576).toFixed(1)} MB`
 const work = join(tmpdir(), `leafen-desktop-${process.pid}`)
 rmSync(work, { recursive: true, force: true })
 mkdirSync(work, { recursive: true })
-mkdirSync(out, { recursive: true })
+if (!check) mkdirSync(out, { recursive: true })
 
 // The program, with the release's version and without the build machine's
 // paths, named as the app finds it when it updates (desktop/program_name.go).
@@ -146,33 +154,35 @@ const tags = [...(store ? ['appstore', 'leafen_noapps'] : []), ...(development ?
 // and the program would not open on an older Mac. The flags, not only the
 // variable, keep the build cache from handing back parts built otherwise.
 const macMinimum = '13.0'
-// The macOS location text, named before the app's Info.plist is written with it.
-const MAC_LOCATION_USE = 'Leafen uses your location only when you choose Current location for a place.'
 const macTarget = goos === 'darwin' ? {
   MACOSX_DEPLOYMENT_TARGET: macMinimum,
   CGO_CFLAGS: `${process.env.CGO_CFLAGS ?? '-O2 -g'} -mmacosx-version-min=${macMinimum}`,
   CGO_LDFLAGS: `${process.env.CGO_LDFLAGS ?? ''} -mmacosx-version-min=${macMinimum}`.trim(),
 } : {}
 // The server inside says what build it is and what changed since the one before (internal/app/server_build.go).
-run(process.execPath, [join(product, 'scripts', 'stamp-build.mjs'), ...stampArguments])
+if (!check) run(process.execPath, [join(product, 'scripts', 'stamp-build.mjs'), ...stampArguments])
 // A Windows program says its version in its version resource — its file's
 // properties, the task manager — so the release's version goes into the
 // resource Go links (desktop/rsrc_windows_*.syso, made by go-winres from
 // desktop/build/windows/winres.json), which is put back as it was after.
 const resource = join(product, 'desktop', `rsrc_windows_${goarch}.syso`)
-const keptResource = goos === 'windows' ? readFileSync(resource) : null
+const keptResource = goos === 'windows' && !check ? readFileSync(resource) : null
 try {
-  if (goos === 'windows') {
+  if (keptResource) {
     const numeric = version.replace(/[-+].*$/u, '')
     run('go', ['run', 'github.com/tc-hib/go-winres@v0.3.3', 'make', '--in', join('build', 'windows', 'winres.json'), '--arch', goarch,
       '--out', 'rsrc', '--file-version', numeric, '--product-version', version], { cwd: join(product, 'desktop') })
   }
   // Go would also write this checkout's own commit into the program's build
   // information (vcs.revision): the stamp above names the commit instead.
-  run('go', ['build', '-trimpath', '-buildvcs=false', ...(tags.length ? ['-tags', tags.join(',')] : []), '-ldflags', ldflags.join(' '), '-o', program, '.'], {
-    cwd: join(product, 'desktop'),
-    env: { ...process.env, GOOS: goos, GOARCH: goarch, CGO_ENABLED: goos === 'windows' ? '0' : '1', ...macTarget },
-  })
+  if (check) {
+    writeFileSync(program, '')
+  } else {
+    run('go', ['build', '-trimpath', '-buildvcs=false', ...(tags.length ? ['-tags', tags.join(',')] : []), '-ldflags', ldflags.join(' '), '-o', program, '.'], {
+      cwd: join(product, 'desktop'),
+      env: { ...process.env, GOOS: goos, GOARCH: goarch, CGO_ENABLED: goos === 'windows' ? '0' : '1', ...macTarget },
+    })
+  }
 } finally {
   if (keptResource) writeFileSync(resource, keptResource)
 }
@@ -180,7 +190,8 @@ try {
 // with .com, which PowerShell and cmd run for the bare name: a terminal waits
 // for it and shows what the program says (desktop/console/main.go).
 const consoleProgram = join(work, `${programName}.com`)
-if (goos === 'windows') {
+if (goos === 'windows' && check) writeFileSync(consoleProgram, '')
+else if (goos === 'windows') {
   run('go', ['build', '-trimpath', '-ldflags', '-s -w', '-o', consoleProgram, './console'], {
     cwd: join(product, 'desktop'),
     env: { ...process.env, GOOS: goos, GOARCH: goarch, CGO_ENABLED: '0' },
@@ -205,31 +216,35 @@ if (goos === 'darwin') {
   copyFileSync(program, join(app, 'Contents', 'MacOS', executable))
   chmodSync(join(app, 'Contents', 'MacOS', executable), 0o755)
   for (const [file, named] of notices) copyFileSync(file, join(app, 'Contents', 'Resources', named))
-  writeFileSync(join(app, 'Contents', 'Info.plist'), infoPlist())
+  writeFileSync(join(app, 'Contents', 'Info.plist'), macInfoPlist({ executable, appId, version, minimum: macMinimum, languages: catalogLanguages() }))
   macIcon(join(app, 'Contents', 'Resources'))
-  const { identity, profile } = macRelease()
-  macSign(app, identity)
-  artifact = join(out, `${name}.zip`)
-  rmSync(artifact, { force: true })
-  run('ditto', ['-c', '-k', '--sequesterRsrc', '--keepParent', app, artifact])
-  if (profile) {
-    // The update list's zip carries the stapled app, which the app's own
-    // update checks (desktop/update_fetch.go) and Gatekeeper accept offline.
-    macNotarize(artifact, profile)
-    run('xcrun', ['stapler', 'staple', app])
+  kind = 'app-zip'
+  if (check) {
+    macCheck(app)
+  } else {
+    const { identity, profile } = macRelease()
+    macSign(app, identity)
+    artifact = join(out, `${name}.zip`)
     rmSync(artifact, { force: true })
     run('ditto', ['-c', '-k', '--sequesterRsrc', '--keepParent', app, artifact])
-  }
-  kind = 'app-zip'
-  if (!store) {
-    const image = join(out, `${name}.dmg`)
-    macDiskImage(app, image)
-    if (identity) run('codesign', ['--force', '--timestamp', '--sign', identity, image], { quiet: true })
     if (profile) {
-      macNotarize(image, profile)
-      run('xcrun', ['stapler', 'staple', image])
+      // The update list's zip carries the stapled app, which the app's own
+      // update checks (desktop/update_fetch.go) and Gatekeeper accept offline.
+      macNotarize(artifact, profile)
+      run('xcrun', ['stapler', 'staple', app])
+      rmSync(artifact, { force: true })
+      run('ditto', ['-c', '-k', '--sequesterRsrc', '--keepParent', app, artifact])
     }
-    extra.push(['dmg', image])
+    if (!store) {
+      const image = join(out, `${name}.dmg`)
+      macDiskImage(app, image)
+      if (identity) run('codesign', ['--force', '--timestamp', '--sign', identity, image], { quiet: true })
+      if (profile) {
+        macNotarize(image, profile)
+        run('xcrun', ['stapler', 'staple', image])
+      }
+      extra.push(['dmg', image])
+    }
   }
 } else {
   const folder = join(work, 'Leafen')
@@ -238,18 +253,21 @@ if (goos === 'darwin') {
   copyFileSync(consoleProgram, join(folder, `${programName}.com`))
   for (const [file, named] of notices) copyFileSync(file, join(folder, named))
   artifact = join(out, `${name}.zip`)
-  rmSync(artifact, { force: true })
-  if (process.platform === 'win32') {
-    run('powershell', ['-NoProfile', '-Command', `Compress-Archive -Path '${folder}' -DestinationPath '${artifact}'`])
-  } else {
-    // Without macOS's extended attributes, which would arrive as ._ files.
-    run('ditto', ['-c', '-k', '--norsrc', '--noextattr', '--keepParent', folder, artifact])
-  }
   kind = 'zip'
+  if (!check) {
+    rmSync(artifact, { force: true })
+    if (process.platform === 'win32') {
+      run('powershell', ['-NoProfile', '-Command', `Compress-Archive -Path '${folder}' -DestinationPath '${artifact}'`])
+    } else {
+      // Without macOS's extended attributes, which would arrive as ._ files.
+      run('ditto', ['-c', '-k', '--norsrc', '--noextattr', '--keepParent', folder, artifact])
+    }
+  }
   if (msix) extra.push(['msix', windowsPackage(folder, join(out, `${name}.msix`))])
 }
 
-console.log(JSON.stringify([[kind, artifact], ...extra].map(([each, file]) => ({
+if (check) console.log(`package-desktop: checked ${name}${msix ? ' with its MSIX' : ''}`)
+else console.log(JSON.stringify([[kind, artifact], ...extra].map(([each, file]) => ({
   os: goos, arch: goarch, kind: each, file, sha256: createHash('sha256').update(readFileSync(file)).digest('hex'), size: statSync(file).size,
   sizes: { program: megabytes(sizeOf(program)), artifact: megabytes(statSync(file).size) },
 })), null, 2))
@@ -260,52 +278,6 @@ rmSync(work, { recursive: true, force: true })
 function catalogLanguages() {
   return readdirSync(join(product, 'web', 'src', 'locales'), { withFileTypes: true })
     .filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort()
-}
-
-function infoPlist() {
-  const entries = [
-    ['CFBundleExecutable', executable], ['CFBundleIdentifier', appId], ['CFBundleName', 'Leafen'], ['CFBundleDisplayName', 'Leafen'],
-    ['CFBundlePackageType', 'APPL'], ['CFBundleShortVersionString', version.replace(/-.*$/u, '')], ['CFBundleVersion', version.replace(/-.*$/u, '')], ['CFBundleIconFile', 'Leafen'], ['CFBundleIconName', 'Leafen'],
-    ['LSMinimumSystemVersion', macMinimum], ['LSApplicationCategoryType', 'public.app-category.productivity'],
-    ['CFBundleDevelopmentRegion', 'en'],
-  ]
-  // The languages the window speaks, so the items macOS adds to the menu bar
-  // itself (AutoFill, dictation, emoji, Close All) speak the system's one too.
-  const languages = catalogLanguages()
-  // Plain http the window may reach: what macOS lets an app reach in plain by
-  // itself — an IP address, a one-word name, a .local name — and a name under
-  // localhost, which is this computer as it is to a browser (2026-12-02: a
-  // server at http://<name>.localhost was "no Leafen server answered" in the
-  // app while 127.0.0.1 and the browser reached it; the system's App Transport
-  // Security refused the name). Any other name stays https, which the window
-  // says before it asks (web/src/lib/plainAddress.ts).
-  const macTransportSecurity = `  <key>NSAppTransportSecurity</key>
-  <dict>
-    <key>NSAllowsLocalNetworking</key><true/>
-    <key>NSExceptionDomains</key>
-    <dict><key>localhost</key><dict><key>NSIncludesSubdomains</key><true/><key>NSExceptionAllowsInsecureHTTPLoads</key><true/></dict></dict>
-  </dict>`
-  // Why the app asks for the device's location, which macOS shows in its ask
-  // the first time a place's "Current location" is pressed: without it macOS
-  // refuses every ask and never lists the app under Location Services
-  // (desktop/geolocation_darwin.m, and the entitlement beside the others).
-  const macLocationUse = `  <key>NSLocationWhenInUseUsageDescription</key><string>${MAC_LOCATION_USE}</string>
-  <key>NSLocationUsageDescription</key><string>${MAC_LOCATION_USE}</string>`
-  return `<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-${entries.map(([key, value]) => `  <key>${key}</key><string>${value}</string>`).join('\n')}
-  <key>NSHighResolutionCapable</key><true/>
-  <key>CFBundleLocalizations</key>
-  <array>${languages.map((language) => `<string>${language}</string>`).join('')}</array>
-  <key>CFBundleURLTypes</key>
-  <array><dict><key>CFBundleURLName</key><string>${appId}.links</string><key>CFBundleURLSchemes</key><array><string>leafen</string></array></dict></array>
-${macTransportSecurity}
-${macLocationUse}
-</dict>
-</plist>
-`
 }
 
 // The app's icon, by Xcode's actool from the full-bleed picture
@@ -327,6 +299,11 @@ function macIcon(resources) {
     }],
     'supported-platforms': { squares: 'shared' },
   }, null, 2))
+  // A check stands in an empty file for the icon actool makes, by the name Info.plist gives it.
+  if (check) {
+    writeFileSync(join(resources, 'Leafen.icns'), '')
+    return
+  }
   run('xcrun', ['actool', icon, '--compile', resources, '--app-icon', 'Leafen', '--platform', 'macosx', '--target-device', 'mac',
     '--minimum-deployment-target', macMinimum, '--output-partial-info-plist', join(work, 'icon-info.plist')], { quiet: true })
 }
@@ -352,11 +329,26 @@ function macRelease() {
 // platform's and Location Services; the store edition's, Location Services
 // alone — by the identity or ad hoc. Ad hoc it runs as the release
 // does, but opens without a warning only on the Mac that built it.
+function macEntitlements() {
+  return join(product, 'desktop', 'build', 'darwin', store ? 'entitlements-store.plist' : 'entitlements.plist')
+}
+
 function macSign(app, identity) {
   const signing = identity ? ['--timestamp', '--sign', identity] : ['--sign', '-']
-  const entitlements = ['--entitlements', join(product, 'desktop', 'build', 'darwin', store ? 'entitlements-store.plist' : 'entitlements.plist')]
+  const entitlements = ['--entitlements', macEntitlements()]
   run('codesign', ['--force', '--options', 'runtime', ...entitlements, ...signing, app], { quiet: true })
   run('codesign', ['--verify', '--strict', app], { quiet: true })
+}
+
+// A check's last macOS steps, signing nothing: the entitlements the app would
+// be signed with go beside it, and on macOS both property lists are linted
+// and the disk image's window is laid out in a folder, no image made.
+function macCheck(app) {
+  const entitlements = join(work, 'entitlements.plist')
+  copyFileSync(macEntitlements(), entitlements)
+  if (process.platform !== 'darwin') return
+  for (const file of [join(app, 'Contents', 'Info.plist'), entitlements]) run('plutil', ['-lint', file], { quiet: true })
+  if (!store) macDiskImage(app, join(work, `${name}.dmg`))
 }
 
 // Apple's notarization of a zip or disk image, waiting for its verdict, which
@@ -381,7 +373,7 @@ function macNotarize(file, profile) {
 // it onto, compressed.
 function macDiskImage(app, image) {
   try {
-    makeDiskImage(app, image, work)
+    makeDiskImage(app, image, work, { check })
   } catch (error) {
     fail(error.message)
   }
@@ -452,6 +444,11 @@ function windowsPackage(folder, file) {
   writeFileSync(join(layout, 'AppxManifest.xml'), readFileSync(join(source, 'AppxManifest.xml'), 'utf8')
     .replace('{{resources}}', resources)
     .replace(/\{\{(\w+)\}\}/gu, (_, key) => key in values ? escape(values[key]) : fail(`the MSIX manifest asks for ${key}, which the script doesn't give`)))
+  // A check packs nothing; on macOS its manifest is linted.
+  if (check) {
+    if (process.platform === 'darwin') run('xmllint', ['--noout', join(layout, 'AppxManifest.xml')], { quiet: true })
+    return file
+  }
   const makemsix = process.env.LEAFEN_MAKEMSIX || 'makemsix'
   rmSync(file, { force: true })
   // makemsix prints its own progress; a failure says what it refused.

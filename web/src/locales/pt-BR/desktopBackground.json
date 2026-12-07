@@ -8,7 +8,7 @@
   "keepRunningHelp": "Oculte o Leafen em vez de encerrá-lo ao fechar a última janela, para que a Pesquisa por Atalho continue funcionando e o espaço de trabalho siga disponível para outros dispositivos.",
   "openAtLogin": "Abrir ao fazer login",
   "openAtLoginHelp": "Enquanto este computador disponibiliza o espaço de trabalho para outros dispositivos, o Leafen abre quando você faz login.",
-  "openAtLoginApproval": "Permita o Leafen em Ajustes do Sistema → Geral → Itens de Início.",
+  "openAtLoginApproval": "Permita o Leafen em Ajustes do Sistema → Geral → Itens de Início e Extensões.",
   "openAtLoginApprovalWindows": "Ative o Leafen em Configurações do Windows → Aplicativos → Inicialização.",
   "keepAwake": "Manter este computador acordado enquanto estiver em serviço",
   "keepAwakeHelp": "O computador não dorme enquanto disponibiliza o espaço de trabalho para outros dispositivos. A tela ainda desliga.",

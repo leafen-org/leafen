@@ -12,7 +12,7 @@
 //   which its Info.plist excepts as this computer's, as a browser takes it
 //   (2026-12-02: the system refused http://<name>.localhost and http://nas.lan
 //   in an app bundle with no exception while letting 127.0.0.1, localhost, a
-//   one-word name and a .local one through; scripts/package-desktop.mjs).
+//   one-word name and a .local one through; scripts/mac-info-plist.mjs).
 
 const ANDROID_APP_ORIGIN = "https://wails.localhost";
 const APPLE_APP_ORIGIN = "wails://localhost";

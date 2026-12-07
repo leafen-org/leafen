@@ -70,7 +70,8 @@ jobs:
 
       # The web build runs its checks first — the generated wire contracts,
       # catalogs and schema files, the screen words, the CSS rules, code not
-      # packed onto few lines — then the type check and the bundle the server
+      # packed onto few lines, the release and packaging scripts run without
+      # compiling or signing — then the type check and the bundle the server
       # embeds (web/dist).
       - name: Web build with its type and generated-file checks
         run: npm --prefix web run build

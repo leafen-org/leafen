@@ -16,6 +16,7 @@
   "noAccessAccount": "Ingelogd als <name>{{account}}</name>",
   "noAccessAddAccount": "Account toevoegen",
   "requestAccess": "Toegang aanvragen",
+  "noAccessInviteHint": "Kom je via een uitnodigingslink voor gasten? Die werkt alleen als hij compleet is: open hem helemaal, met het deel vanaf “#invitation=”, of vraag hem opnieuw aan.",
   "accessRequestSentTitle": "Verzoek verzonden!",
   "accessRequestSentBody": "Zodra je toegangsverzoek is goedgekeurd, krijg je een melding.",
   "noAccessBackToContent": "Terug naar mijn inhoud",

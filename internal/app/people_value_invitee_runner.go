@@ -156,11 +156,11 @@ func (runner *peopleValueInviteeRunner) runTurn(ctx context.Context) (time.Durat
 	err := runner.app.DB().NewQuery(`
 		SELECT [[invitee]].[[id]], [[invitee]].[[workspace_id]], [[invitee]].[[scan_after]],
 			(SELECT [[proof]].[[user_id]] FROM {{leafen_account_emails}} [[proof]]
-				WHERE [[proof]].[[email]] = [[invitee]].[[email]] AND ` + provenAccountEmailSQL("[[proof]].") + `
+				WHERE [[proof]].[[email]] = [[invitee]].[[email]] AND ` + provenAccountEmailInSQL("[[proof]].", "[[invitee]].[[workspace_id]]") + `
 				ORDER BY [[proof]].[[user_id]] LIMIT 1) AS [[account_id]]
 		FROM {{leafen_people_value_invitees}} [[invitee]]
 		WHERE [[invitee]].[[converted_at]] = 0 AND EXISTS (SELECT 1 FROM {{leafen_account_emails}} [[proof]]
-			WHERE [[proof]].[[email]] = [[invitee]].[[email]] AND ` + provenAccountEmailSQL("[[proof]].") + `)
+			WHERE [[proof]].[[email]] = [[invitee]].[[email]] AND ` + provenAccountEmailInSQL("[[proof]].", "[[invitee]].[[workspace_id]]") + `)
 		ORDER BY [[invitee]].[[created_at]], [[invitee]].[[id]] LIMIT 1
 	`).WithContext(ctx).One(&work)
 	if errors.Is(err, sql.ErrNoRows) {

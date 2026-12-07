@@ -84,3 +84,13 @@
   padding: 0;
   background: transparent;
 }
+/* A touch screen shows a comment's buttons always (CommentHoverActions), and
+   the reply's stand at its head's top right, just under the "New": the word
+   stays over them, whole, as Notion's on a touch screen reads above its
+   reply's buttons (seen 2026-12-05 on a Galaxy A90 at 411 in Chrome, two tabs
+   at different times: the buttons' top 3px into the word's 14.3px line, its
+   letters clear). A mouse's buttons, up only under the pointer, keep theirs
+   over it, as Notion's. */
+:global([data-touch="true"]) .line[data-shape="reply"] {
+  z-index: 3;
+}

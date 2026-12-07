@@ -55,20 +55,64 @@ export function usePrintOpensExport(answers: boolean, open: () => void): void {
   useEffect(() => (answers ? onDesktopMenuCommand("exportPage", () => latest.current()) : undefined), [answers]);
 }
 
+// The menus of a page's "…" not drawn ahead yet, by page: its button, drawn
+// apart from its menu, asks for it (warmPageMenu).
+const warmWanted = new Map<string, Set<() => void>>();
+
 /**
  * Whether the page's "…" menu is drawn ahead (TopBarPageMenu): once the
  * pointer or focus reaches its button, or at an idle moment once the page's
  * start has settled (startSettled.ts; a touch has no pointer before it). The
  * first idle moment comes while the start waits on the network, and the menu
- * was drawn beside the start's own drawing.
+ * was drawn beside the start's own drawing. A button drawn apart from its
+ * menu (an open database page's "…" and its RowContextMenuSurface) asks
+ * with warmPageMenu, a database view's rows with warmViewRowMenus.
  */
 export function usePageMenuWarm(pageId: string | undefined): [boolean, () => void] {
   const [warm, setWarm] = useState(false);
   useEffect(() => {
     if (!pageId || warm) return undefined;
     let live = true;
-    afterStart(() => { if (live) setWarm(true); });
-    return () => { live = false; };
+    const now = () => { if (live) setWarm(true); };
+    afterStart(now);
+    const wanting = warmWanted.get(pageId) ?? new Set<() => void>();
+    wanting.add(now);
+    warmWanted.set(pageId, wanting);
+    return () => {
+      live = false;
+      wanting.delete(now);
+      if (wanting.size === 0 && warmWanted.get(pageId) === wanting) warmWanted.delete(pageId);
+    };
   }, [pageId, warm]);
   return [warm, () => setWarm(true)];
+}
+
+/**
+ * The pointer or the focus reached a page's "…" whose menu is drawn apart
+ * from it: its menu is drawn ahead now, as the page's own bar's is
+ * (usePageMenuWarm), not only at the first idle moment once the start has
+ * settled. Pressed before then, it was made whole in the press: just after
+ * an open database page of 10,000 blocks showed, a Windows computer spent
+ * 110–150 ms of the press's script on it.
+ */
+export function warmPageMenu(pageId: string): void {
+  for (const now of [...(warmWanted.get(pageId) ?? [])]) now();
+}
+
+/** What a database view's row menu (RowContextMenuSurface) and a table's selection bar (TableSelectionToolbar) are drawn ahead by. */
+export const VIEW_ROW_MENUS = "rows";
+export const SELECTION_BAR = "selection-bar";
+
+/**
+ * The pointer or the focus reached a database view's rows: the menu their ⋮⋮,
+ * right press, ⌘/ and selection bar's "…" open, and a table's selection bar,
+ * are drawn ahead now, as an open database page's "…" is (warmPageMenu), not
+ * only at the first idle moment once the start has settled. Pressed before
+ * then, the row's menu was made whole in the press: a fresh tab of a table of
+ * 3,000 rows on a NAS-class server, a slower device's (CPU ×2) first right
+ * press on a row took 128–152 ms to its paint, the next 48–56.
+ */
+export function warmViewRowMenus(): void {
+  warmPageMenu(VIEW_ROW_MENUS);
+  warmPageMenu(SELECTION_BAR);
 }

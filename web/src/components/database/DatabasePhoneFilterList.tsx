@@ -23,6 +23,7 @@ import { sameViewQuery, viewQuery, type PersonalQuery } from "./databasePersonal
 import { databaseViewLabels } from "./databaseViewLabels";
 import { viewWithQuickFilterInAdvanced } from "./databaseToolbarModel";
 import styles from "./DatabasePhoneFilterList.module.css";
+import { ownWords } from "@/lib/textDirection";
 
 type QuickFilter = ViewFilter | FilterGroup;
 
@@ -202,7 +203,7 @@ export function PhoneFilterList({ view, properties, snapshot, editable, advanced
             // With none of its properties left it is "필터" alone, as its pill.
             const empty = filter && isMultiSourceFilter(filter) && !multiSourceProperties(filter, properties).length;
             return <PhoneSheetRow key={property.id} icon={marked(<PropertyIcon property={named} size="wide" />, Boolean(shown?.unsaved))}
-              label={<span className={styles.markLabel}>{named.name}</span>} value={empty ? undefined : shown?.value} onPress={() => openProperty(property.id)}
+              label={<span className={styles.markLabel} {...ownWords()}>{named.name}</span>} value={empty ? undefined : shown?.value} onPress={() => openProperty(property.id)}
               data={{ "data-phone-filter-property": property.id, "data-applied": shown ? "true" : undefined }} />;
           })}
         </PhoneSheetGroup> : null}

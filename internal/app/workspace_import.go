@@ -247,14 +247,16 @@ func (r *durableJobRunner) createWorkspaceImport(event *core.RequestEvent) error
 // authorizeWorkspaceImportAdmission authorizes an import into the workspace
 // (into a database, dataSourceID, for one who may add rows to it:
 // authorizeWorkspaceImportWriter), or into its target page: an append adds
-// to the page's body, as a database page's body takes it.
+// to the page's body, as a database page's body takes it, and a CSV merged
+// into a database of it (mergeSourceID) adds to that database, which its own
+// shares may let someone edit alone (authorizeImportedDatabaseAlone).
 func authorizeWorkspaceImportAdmission(
 	app core.App,
 	ownerID string,
 	workspaceID string,
 	targetPageID string,
 	appendBody bool,
-	dataSourceID string,
+	dataSourceID, mergeSourceID string,
 ) (workspaceAuthorization, error) {
 	if targetPageID == "" {
 		return authorizeWorkspaceImportWriter(app, ownerID, workspaceID, dataSourceID)
@@ -264,6 +266,9 @@ func authorizeWorkspaceImportAdmission(
 		authorize = authorizePageBody
 	}
 	authorization, err := authorize(app, ownerID, targetPageID, permissionWorkspaceWrite)
+	if appendBody {
+		authorization, err = authorizeImportedDatabaseAlone(app, ownerID, targetPageID, mergeSourceID, authorization, err)
+	}
 	if isPermissionDenied(err) {
 		// Held for a while, it is refused as held, not as a page the importer may not change.
 		if busy := pageHeldForMember(app, ownerID, targetPageID); busy != "" {

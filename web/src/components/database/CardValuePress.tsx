@@ -17,7 +17,11 @@ import { useDatabaseStructureLocked } from "./databaseStructureLock";
 import type { PropertyCellEnvironment } from "./propertyCellTypes";
 import styles from "./databaseSheet";
 import menuStyles from "./TablePropertyMenu.module.css";
-import { fieldEscape } from "@/lib/fieldKeyBoundary";
+import { fieldEnter, fieldEscape } from "@/lib/fieldKeyBoundary";
+import { cardLine, useChooseCard } from "./cardSelection";
+import { databasePagesIn } from "@/lib/dataSourcePage";
+import { Backdrop } from "@/lib/overlayLayer";
+import { opensReadOnlyBox, ReadOnlyValueBoxAt } from "./ReadOnlyValueBox";
 
 /*
  * A card's or a list row's value, pressed, does there what its cell does, as
@@ -95,11 +99,13 @@ function pressedBox(element: HTMLElement, line: boolean, whole: boolean, event: 
   return event.clientX >= box.left && event.clientX <= box.left + box.width ? box : null;
 }
 
-export function CardValuePress({ property, page, environment, line = false, className, children, ...marks }: {
+export function CardValuePress({ property, page, environment, shown = false, line = false, className, children, ...marks }: {
   property: DbProperty;
   page: Page;
   /** Edits it in place; without it, a press opens the row as the card's other room does. */
   environment?: PropertyCellEnvironment;
+  /** Its values only show: a text value's press opens its box to read (ReadOnlyValueBox). */
+  shown?: boolean;
   /** A card's line, pressed around its value; a list's value is pressed whole. */
   line?: boolean;
   className: string;
@@ -109,8 +115,10 @@ export function CardValuePress({ property, page, environment, line = false, clas
   const { t } = useTranslation("propertyCell");
   const toast = useOptionalProductToast();
   const structureLocked = useDatabaseStructureLocked();
-  const [open, setOpen] = useState<{ press: "editor" | "formula" | "rollup"; box: Box } | null>(null);
-  const press = environment ? pressOf(property, !structureLocked && !environment.operations.addOptionsOnly) : null;
+  const [open, setOpen] = useState<{ press: "editor" | "formula" | "rollup" | "read"; box: Box } | null>(null);
+  // A row whose values are locked for the reader (rowValuesLocked, its page's isLocked) only shows them, as its table cells do.
+  const valuesShown = shown || Boolean(page.isLocked);
+  const press = environment && !page.isLocked ? pressOf(property, !structureLocked && !environment.operations.addOptionsOnly) : null;
   // A button shows as its ringed button on a card or a row, as Notion's (seen 2026-11-12: 24 high, 10 in, its line 32).
   const button = property.type === "button" && environment;
 
@@ -122,7 +130,15 @@ export function CardValuePress({ property, page, environment, line = false, clas
       return;
     }
     // Its picker, drawn over the page, sends its presses here through React.
-    if (!press || !environment || !element.contains(event.target as Node)) return;
+    if (!element.contains(event.target as Node)) return;
+    if (!press && valuesShown && opensReadOnlyBox(property, event)) {
+      const box = pressedBox(element, line, false, event);
+      if (!box) return;
+      event.stopPropagation();
+      setOpen({ press: "read", box });
+      return;
+    }
+    if (!press || !environment) return;
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     const box = pressedBox(element, line, WHOLE_LINE.has(property.type), event);
     if (!box) return;
@@ -134,15 +150,26 @@ export function CardValuePress({ property, page, environment, line = false, clas
     } else setOpen({ press, box });
   }
 
-  const close = () => setOpen(null);
+  const ownRef = useRef<HTMLSpanElement>(null);
+  const keyClosing = useValueBoxKeyClosing(open !== null && open.press === "editor");
+  const choose = useChooseCard();
+  const close = () => {
+    setOpen(null);
+    // Closed by Enter or Escape, its value's picker or box leaves its row or card chosen, the keys going on from it:
+    // ↑ ↓ to the next, Enter opening it, Escape letting it go (cardSelection.tsx).
+    const line = keyClosing.current ? cardLine(ownRef.current) : undefined;
+    if (line) choose?.(line);
+  };
   return (
-    <span {...marks} className={className} data-card-value-press={press ? property.id : undefined}
+    <span {...marks} ref={ownRef} className={className} data-card-value-press={press ? property.id : undefined}
       data-card-button={button ? "" : undefined} data-value-type={property.type}
       role={press && !line ? "button" : undefined} tabIndex={press && !line ? -1 : undefined} onClick={onClick}>
       {button ? <DatabaseButtonCell row={page} prop={property} {...environment} />
         // People show as a card's or, in a list's row, as faces alone.
         : <PersonValueLookArea look={line ? "card" : "faces"}>{children}</PersonValueLookArea>}
-      {open && environment && typeof document !== "undefined" ? createPortal(
+      {open?.press === "read" && typeof document !== "undefined" ? createPortal(
+        <ReadOnlyValueBoxAt at={open.box} page={page} property={property} onClose={close} />, document.body) : null}
+      {open && open.press !== "read" && environment && typeof document !== "undefined" ? createPortal(
         open.press === "editor" ? (
           // Its picker or field over the value, 1px left of it and 1px over it (Notion's, seen 2026-11-12:
           // a select's at 963,252.9 over a value at 964,253.9; a list's text field at 508,170.4 over 509,171.4).
@@ -155,6 +182,35 @@ export function CardValuePress({ property, page, environment, line = false, clas
         document.body) : null}
     </span>
   );
+}
+
+/**
+ * Whether the last key while a value's picker or box is open is the Enter or
+ * Escape that closes it, not a press: Notion's list, gallery and board leave
+ * the row or card chosen once Enter or Escape closes a text box, a number's
+ * box or a choice's picker opened from its value, ↓ then choosing the next
+ * (seen 2026-12-07 in Notion's Windows app and in Edge with the window in
+ * front, judged by the screen after the key). A Chrome tab worked through
+ * the extension, its window not the one in front, chose nothing and ↓ chose
+ * that row: the same page in Edge in front chose it, so the window in front
+ * decides there. Heard before the picker's or box's own keys (the window's
+ * capture), a press letting it go.
+ */
+function useValueBoxKeyClosing(active: boolean) {
+  const closing = useRef(false);
+  useEffect(() => {
+    closing.current = false;
+    if (!active) return;
+    const key = (event: KeyboardEvent) => { closing.current = fieldEnter(event) || fieldEscape(event); };
+    const press = () => { closing.current = false; };
+    window.addEventListener("keydown", key, true);
+    window.addEventListener("pointerdown", press, true);
+    return () => {
+      window.removeEventListener("keydown", key, true);
+      window.removeEventListener("pointerdown", press, true);
+    };
+  }, [active]);
+  return closing;
 }
 
 // The formula's editor hangs from the value's foot, as from its cell.
@@ -183,7 +239,7 @@ function CardRollupForm({ property, environment, box, onClose }: {
   const { snapshot, operations, context } = environment;
   const place = usePopoverPlacement(menuRef, (size, viewport) => placeAtPoint({ x: box.left, y: box.top - 2 }, size, viewport),
     [box.left, box.top], undefined, { kind: "picker", restoreFocus: false, onEscape: onClose });
-  const databases = useMemo(() => Object.values(snapshot.pagesById).filter((candidate) => candidate.kind === "database"), [snapshot.pagesById]);
+  const databases = useMemo(() => [...databasePagesIn(snapshot.pagesById)], [snapshot.pagesById]);
   // It takes the keys at once, ringing none of its choices, as from a cell; Escape closes it.
   const placed = Boolean(place);
   useEffect(() => {
@@ -193,7 +249,7 @@ function CardRollupForm({ property, environment, box, onClose }: {
   }, [placed]);
   return (
     <>
-      <button type="button" className={styles.propertyMenuBackdrop} style={popoverBackdropStyle(place)} aria-label={t("closePropertyMenu")} onClick={onClose} />
+      <Backdrop under="menu" className={styles.propertyMenuBackdrop} style={popoverBackdropStyle(place)} onClick={onClose} />
       <div ref={menuRef} className={menuStyles.menu} role="dialog" tabIndex={-1} aria-label={t("editProperty")} data-card-rollup-form={property.id}
         style={popoverPlacementStyle(place)} onKeyDown={(event) => {
           if (!fieldEscape(event)) return;

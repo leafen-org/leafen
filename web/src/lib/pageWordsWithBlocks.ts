@@ -1,4 +1,5 @@
 import * as Y from "yjs";
+import { applyHeardText } from "./heardTextApply";
 
 /**
  * A page's words read with its blocks, at one moment (content_graph_words.go),
@@ -52,7 +53,7 @@ export function showWordsWithBlocks(pageId: string, words: string | undefined) {
   if (!words) return;
   const update = Uint8Array.from(atob(words), (character) => character.charCodeAt(0));
   const text = open.get(pageId);
-  if (text) Y.applyUpdate(text.document, update, text.origin);
+  if (text) applyHeardText(text.document, update, text.origin);
   else waiting.set(pageId, { words: update, at: Date.now() });
 }
 
@@ -63,7 +64,7 @@ export function showWordsWithBlocks(pageId: string, words: string | undefined) {
 export function openWordsWithBlocks(pageId: string, document: Y.Doc, origin: unknown, alsoClose: () => void) {
   const kept = waiting.get(pageId);
   waiting.delete(pageId);
-  if (kept && Date.now() - kept.at < WAITING_MS) Y.applyUpdate(document, kept.words, origin);
+  if (kept && Date.now() - kept.at < WAITING_MS) applyHeardText(document, kept.words, origin);
   const text = { document, origin };
   open.set(pageId, text);
   return () => {

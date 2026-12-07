@@ -1124,6 +1124,9 @@
   "emailMissing": "Această adresă nu mai este în acest cont.",
   "emailChanged": "Adresele tale de e-mail s-au modificat în altă parte. Verifică lista așa cum este acum, apoi încearcă din nou.",
   "emailAdded": "Adresă de e-mail adăugată!",
+  "emailUnverified": "Neverificat",
+  "emailProveDescription": "Introdu codul trimis la această adresă pentru a dovedi că îți aparține.",
+  "emailVerified": "Adresă de e-mail verificată",
   "emailSendFailed": "Nu s-a putut trimite codul. Verifică dacă serverul are configurată livrarea e-mailurilor.",
   "emailUpdateFailed": "Nu s-au putut actualiza adresele tale de e-mail. Reîmprospătează și încearcă din nou.",
   "emailSecondaryPolicy": "E-mailuri secundare permise",
@@ -2085,6 +2088,7 @@
       "placeHidden": "{{address}} (dincolo de rețeaua Docker; adresa reală este ascunsă)",
       "placeUnknown": "o adresă necunoscută",
       "effect": "Acționează în numele tău și poate face tot ce poți face tu în Leafen, în toate spațiile tale de lucru. Rămâne conectat până la {{date}}, dacă nu îl deconectezi mai devreme din „{{screen}}” din Leafen.",
+      "effectGuest": "Funcționează ca tine, un oaspete: doar pe paginile partajate cu tine, citind și editând în măsura în care ai voie acolo. Rămâne conectat până la {{date}}, cu excepția cazului în care îl deconectezi mai devreme din „{{screen}}” a Leafen.",
       "own": "Permiteți-i doar dacă ați pornit dvs. această conexiune pe celălalt computer al dvs."
     },
     "connectorHint": "Adaugă un conector cu această adresă în Claude (Personalizare → Conectori → Adaugă → Adaugă conector personalizat) sau în ChatGPT (Pluginuri → + → Adaugă server MCP personalizat), apoi conectează-te la Leafen când ți se cere.",
@@ -3080,5 +3084,8 @@
   "auditSettingOthers_other": "{{count}} de alte setări",
   "emailRemove": "Elimină",
   "emailRemoved": "Adresa de e-mail a fost eliminată",
-  "auditOutwardConnectionsUpdate": "Conexiuni externe activate sau dezactivate"
+  "auditOutwardConnectionsUpdate": "Conexiuni externe activate sau dezactivate",
+  "auditCommercialLicenseUpdate": "Fișierul de licență comercială a fost modificat",
+  "auditCommercialLicenseRevokedUpdate": "Revocarea licenței comerciale a fost modificată",
+  "auditDetailRevoked": "Revocat: {{value}}"
 }

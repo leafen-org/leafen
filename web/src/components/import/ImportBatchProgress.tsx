@@ -2,23 +2,27 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "@/api";
 import { waitForDurableJob } from "@/lib/durableJobPolling";
+import { keptImportBatches } from "@/lib/importBatchMemory";
 import { importMissingFiles, type ImportMissingFile } from "@/lib/importMissingFiles";
 import { pageHref } from "@/lib/navigation";
 import { productErrorMessage } from "@/lib/productErrorPresentation";
 import type { Session } from "@/types";
 import {
   workspaceImportBatchItemStates,
+  workspaceImportPhases,
   workspaceImportStatuses,
   type WorkspaceImportBatchItem,
   type WorkspaceImportJob,
 } from "@/workspaceImportWire.generated";
 import {
-  workspaceImportBatchItemNote, workspaceImportEndedAs, workspaceImportIsCancellable, workspaceImportIsTerminal, workspaceImportJobHeading,
-  workspaceImportJobItems,
+  workspaceImportBatchFailedNote, workspaceImportBatchItemNote, workspaceImportBatchShortfall, workspaceImportBatchShortfallText,
+  workspaceImportBatchShortfallWhy, workspaceImportEndedAs, workspaceImportIsCancellable, workspaceImportIsTerminal, workspaceImportJobHeading, workspaceImportJobItems,
 } from "./directLeafenArchiveImportModel";
+import { ImportBatchUnfinished } from "./ImportBatchUnfinished";
 import { UploadProgressBar } from "./UploadProgressBar";
 import { ImportFailedWindow, ImportFinishedWindow } from "./ImportFinishedWindow";
 import styles from "./ImportDialog.module.css";
+import { ownWords } from "@/lib/textDirection";
 
 const ROWS_READ_EVERY_MS = 1_000;
 const STILL_OPEN: ReadonlySet<string> = new Set<string>([
@@ -107,6 +111,10 @@ export function ImportBatchProgress({ initial, session, workspaceId, onFinished,
         read: () => api.workspaceImportJob(session, workspaceId, initial.id, { signal }),
         signal,
       });
+      // Ended with its first page out of sight — deleted for good on the
+      // way — the rows read before then name pages no one can open any
+      // more: all are read again, so its window opens none of them.
+      if (!finished.rootPageId) known.current.clear();
       await readRows(true);
       if (!signal.aborted) finishedRef.current?.(finished);
     })().catch((caught: unknown) => {
@@ -131,7 +139,7 @@ export function ImportBatchProgress({ initial, session, workspaceId, onFinished,
     const note = noteOf(row);
     return (
       <li key={row.position} data-batch-status={ROW_LABEL[row.state]} title={row.details}>
-        <span>{row.name}</span>
+        <span {...ownWords()}>{row.name}</span>
         <span>
           {t(`importDialog:batch.${ROW_LABEL[row.state]}`)}
           {note ? ` · ${note}` : ""}
@@ -150,17 +158,26 @@ export function ImportBatchProgress({ initial, session, workspaceId, onFinished,
   // An import that ended with something in says so in its window, whether
   // every file came in or some did not, as Notion's does, its log page
   // naming what failed (2026-11-05: a broken file chosen with a good one ended
-  // in the list alone). The window opens what it made.
+  // in the list alone) — but with some not in, how many and why where
+  // Notion's says it succeeded (workspaceImportBatchShortfall). The window
+  // opens what it made.
   const someIn = ended && job.status !== workspaceImportStatuses.cancelled && job.processedItems > 0;
   const opens = job.rootPageId || rows.find((row) => row.state === workspaceImportBatchItemStates.imported && row.pageId)?.pageId || "";
   // An import that ended leaves "둘러보기", as Notion's: its end is said in
   // its window, and once that closes it is in "완료됨" alone (2026-11-21: a
   // finished import's card stayed under the place files are dropped until
-  // the settings opened again). One that was cancelled just goes.
+  // the settings opened again). One that was cancelled just goes — but for
+  // one this browser keeps, which says in its place how far it got and that
+  // the same files go on, as the screen opened again does (2026-12-06: the
+  // card of a ZIP cancelled at 60 of 600 went with nothing said) — while they
+  // would (resumable; not once the pages they go into are in the trash).
   const failedSays = nothingIn && (rows.length > 0 || Boolean(error));
-  const gone = ended && (!finishedShown || !(someIn || failedSays));
+  const keptHere = ended && job.status === workspaceImportStatuses.cancelled && job.processedItems < job.totalItems && job.resumable
+    ? keptImportBatches(workspaceId).find((kept) => kept.jobId === job.id) : undefined;
+  const gone = ended && !keptHere && (!finishedShown || !(someIn || failedSays));
   useEffect(() => { if (gone) leaveRef.current?.(); }, [gone]);
   if (ended) {
+    if (keptHere) return <ImportBatchUnfinished kept={keptHere} done={job.processedItems} sending={job.phase === workspaceImportPhases.batchUpload} />;
     if (gone) return null;
     const missing = stillMissing ?? importMissingFiles(rows);
     const retry = retryMissing && missing.length ? async () => {
@@ -174,6 +191,8 @@ export function ImportBatchProgress({ initial, session, workspaceId, onFinished,
     return someIn ? (
       <ImportFinishedWindow names={rows.map((row) => row.name)} onClose={() => setFinishedShown(false)}
         onOpen={opens && onOpen ? () => onOpen(pageHref(opens)) : undefined}
+        shortfall={workspaceImportBatchShortfall(job)
+          ? workspaceImportBatchShortfallText(job, workspaceImportBatchShortfallWhy(job, workspaceImportBatchFailedNote(rows))) : ""}
         missing={missing.map((file) => file.name)} tried={stillMissing !== null} retrying={retrying} onRetry={retry} />
     ) : (
       <ImportFailedWindow names={rows.map((row) => row.name)} onClose={() => setFinishedShown(false)}

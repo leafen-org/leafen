@@ -59,6 +59,13 @@ type workspaceSearchQueryStep struct {
 	IndexCursor workspaceSearchIndexCursor
 	// Last is the last result's place, where a later page starts.
 	Last workspaceSearchCandidate
+	// Found are the matches its rows are read from, in their order, and read
+	// reads some of them as rows: a search of several workspaces reads only
+	// those its page takes (mcp_tool_search_workspaces.go).
+	Found []workspaceSearchCandidate
+	// Ahead is the match after Found that HasMore was told by.
+	Ahead []workspaceSearchCandidate
+	read  func(found []workspaceSearchCandidate) ([]storedWorkspaceSearchResult, error)
 }
 
 // advanceWorkspaceSearch is one call of the app's search, checking for
@@ -80,12 +87,40 @@ func advanceWorkspaceSearch(
 }
 
 // advanceWorkspaceSearchWithin checks matches for a budget at most before it
-// answers that it goes on.
+// answers that it goes on, and reads those it found as its rows.
 func advanceWorkspaceSearchWithin(
 	budget time.Duration,
 	app core.App,
 	authorization workspaceAuthorization,
 	principalID string,
+	queryFolded string,
+	match workspaceSearchMatch,
+	resultCursor workspaceSearchCursor,
+	indexCursor workspaceSearchIndexCursor,
+	hasIndexCursor bool,
+	limit int,
+	filter workspaceSearchFilter,
+) (workspaceSearchQueryStep, error) {
+	step, err := findWorkspaceSearchWithin(budget, app, authorization, personReader(principalID), queryFolded, match,
+		resultCursor, indexCursor, hasIndexCursor, limit, filter)
+	if err != nil || step.Indexing {
+		return step, err
+	}
+	if step.Rows, err = step.read(step.Found); err != nil {
+		return workspaceSearchQueryStep{}, err
+	}
+	return step, nil
+}
+
+// findWorkspaceSearchWithin is advanceWorkspaceSearchWithin leaving the
+// matches it found unread: its step's read reads them. It finds them as its
+// reader reads them, an agent's token held to chosen pages only those under
+// them, so its page fills with what that reader is shown.
+func findWorkspaceSearchWithin(
+	budget time.Duration,
+	app core.App,
+	authorization workspaceAuthorization,
+	reader wordsReader,
 	queryFolded string,
 	match workspaceSearchMatch,
 	resultCursor workspaceSearchCursor,
@@ -107,7 +142,7 @@ func advanceWorkspaceSearchWithin(
 	}
 	if !hasIndexCursor {
 		indexCursor = newWorkspaceSearchIndexCursor(
-			principalID, authorization.WorkspaceID, resultCursor.QueryHash,
+			reader.principalID, authorization.WorkspaceID, resultCursor.QueryHash,
 			revision, resultCursor.Score, resultCursor.PageID, resultCursor.Row, limit,
 		)
 	} else if indexCursor.Limit != limit {
@@ -171,11 +206,11 @@ func advanceWorkspaceSearchWithin(
 	}
 	// Matches certainly closed to the reader are left out first; a match
 	// is the reader's as they read it (workspace_search_reader.go).
-	closed, err := newWorkspaceSearchHiddenReader(app, authorization.WorkspaceID, principalID)
+	closed, err := newWorkspaceSearchHiddenReader(app, authorization.WorkspaceID, reader.principalID)
 	if err != nil {
 		return workspaceSearchQueryStep{}, err
 	}
-	reading := newWorkspaceSearchReading(personReader(principalID), authorization.WorkspaceID, match, queryFolded, tiered)
+	reading := newWorkspaceSearchReading(reader, authorization.WorkspaceID, match, queryFolded, tiered)
 	// What an earlier call found comes back in its cursor, which anyone may
 	// write: it is checked again before it is shown.
 	found := workspaceSearchCursorCandidates(indexCursor)
@@ -184,7 +219,7 @@ func advanceWorkspaceSearchWithin(
 		for _, candidate := range found {
 			ids = append(ids, candidate.PageID)
 		}
-		readable, err := readablePageIDs(app, principalID, ids)
+		readable, err := reader.opens(app, ids)
 		if err != nil {
 			return workspaceSearchQueryStep{}, err
 		}
@@ -216,6 +251,10 @@ func advanceWorkspaceSearchWithin(
 			break
 		}
 		from = batch[len(batch)-1]
+		// What a token held to chosen pages doesn't reach goes before anything else is read of it.
+		if batch, err = reader.keepReached(app, batch); err != nil {
+			return workspaceSearchQueryStep{}, err
+		}
 		kept, err := liveWorkspaceSearchCandidates(app, authorization, batch)
 		if err != nil {
 			return workspaceSearchQueryStep{}, err
@@ -242,7 +281,7 @@ func advanceWorkspaceSearchWithin(
 		for _, candidate := range kept {
 			ids = append(ids, candidate.PageID)
 		}
-		readable, err := readablePageIDs(app, principalID, ids)
+		readable, err := reader.opens(app, ids)
 		if err != nil {
 			return workspaceSearchQueryStep{}, err
 		}
@@ -274,18 +313,23 @@ func advanceWorkspaceSearchWithin(
 	}
 
 	hasMore := len(found) > limit
-	if hasMore {
-		found = found[:limit]
-	}
 	step := workspaceSearchQueryStep{HasMore: hasMore, Revision: revision}
+	if hasMore {
+		found, step.Ahead = found[:limit], found[limit:]
+	}
+	step.Found = found
 	if len(found) > 0 {
 		step.Last = found[len(found)-1]
 	}
 	// A page gone or changed since it matched is left out.
-	if step.Rows, err = hydrateWorkspaceSearchResults(app, authorization, queryFolded, match, found, tiered); err != nil {
-		return workspaceSearchQueryStep{}, err
+	step.read = func(found []workspaceSearchCandidate) ([]storedWorkspaceSearchResult, error) {
+		rows, err := hydrateWorkspaceSearchResults(app, authorization, queryFolded, match, found, tiered)
+		if err != nil {
+			return nil, err
+		}
+		reading.show(app, rows)
+		return rows, nil
 	}
-	reading.show(app, step.Rows)
 	return step, nil
 }
 

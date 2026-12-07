@@ -42,6 +42,11 @@
     },
     "quoteSize": "Mărime citat",
     "quoteLarge": "Mare",
+    "clickEffect": "Efect la clic",
+    "clickEffects": {
+      "confetti": "Confetti",
+      "none": "Niciunul"
+    },
     "turnIntoPage": "Transformă în pagină",
     "turnIntoInline": "Transformă în bază de date inline",
     "turnIntoDatabase": "Transformă în bază de date",

@@ -2,13 +2,14 @@ import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { AppGrant, AppGroup, AppTenancy, AppTenancyPerson } from "@/appPlatformWire.generated";
-import { useOverlayLayer } from "@/lib/overlayLayer";
+import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { settingsErrorMessage } from "@/lib/settingsErrors";
 import type { Session } from "@/types";
 import { listTenancyGroups, listTenancyPeople } from "./administratorAppsApi";
 import styles from "./AdministratorApps.module.css";
 import pickerStyles from "./AppGrantPeopleDialog.module.css";
 import { ReadFailed } from "../ReadFailed";
+import { ownWords } from "@/lib/textDirection";
 
 /**
  * Who may use an app in one organization instead of everyone: its groups,
@@ -91,7 +92,7 @@ export function AppGrantPeopleDialog({ session, current, tenancy, name, onSave, 
 
   return createPortal(
     <div ref={overlayRef} className={styles.overlay} style={{ zIndex }} data-app-grant-people>
-      <button type="button" className={styles.backdrop} tabIndex={-1} aria-label={t("common:actions.close")} disabled={busy} onClick={onClose} />
+      <Backdrop className={styles.backdrop} disabled={busy} onClick={onClose} />
       <section ref={dialogRef} className={styles.dialog} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-busy={busy || undefined}>
         <h2 id={titleId} className={styles.dialogTitle}>{t("apps.people.title", { name })}</h2>
         <p className={styles.note}>{t("apps.people.lead", { tenancy: tenancy.name || t("apps.serverTenancy") })}</p>
@@ -111,7 +112,7 @@ export function AppGrantPeopleDialog({ session, current, tenancy, name, onSave, 
                         else next.delete(group.id);
                         return next;
                       })} />
-                    <span className={pickerStyles.name}>{group.name}</span>
+                    <span className={pickerStyles.name} {...ownWords()}>{group.name}</span>
                     <span className={pickerStyles.email}>
                       {[t("apps.people.groupMembers", { count: group.members }), group.managedBy === "scim" ? "SCIM" : ""].filter(Boolean).join(" · ")}
                     </span>

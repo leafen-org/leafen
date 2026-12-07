@@ -126,23 +126,18 @@ func refreshPageDuplicationCopyTop(app core.App, job storedPageDuplicationJob, i
 	if err != nil {
 		return err
 	}
-	icon, cover, err := remapPageDuplicationPageFiles(app, job.ID, source)
+	shown, err := pageDuplicationTopPresentation(app, job, item, source)
 	if err != nil {
 		return err
 	}
-	if icon == target.GetString("icon") && cover == target.GetString("cover") {
+	if shown.Icon == target.GetString("icon") && shown.IconType == target.GetString("icon_type") && shown.Cover == target.GetString("cover") {
 		return nil
 	}
-	target.Set("icon", icon)
-	target.Set("icon_type", source.GetString("icon_type"))
-	target.Set("cover", cover)
-	target.Set("cover_position", source.GetInt("cover_position"))
+	shown.set(target)
 	if err := app.Save(target); err != nil {
 		return err
 	}
-	return replaceProductFilePageReferences(
-		app, job.WorkspaceID, target.Id, icon, source.GetString("icon_type"), cover,
-	)
+	return replaceProductFilePageReferences(app, job.WorkspaceID, target.Id, shown.Icon, shown.IconType, shown.Cover)
 }
 
 func pageDuplicationItemGone(app core.App, job storedPageDuplicationJob, item storedPageDuplicationItem) (bool, error) {

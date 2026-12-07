@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { ArrowUpLeftIcon, CheckIcon, GlobeIcon, LinkIcon, PersonInviteIcon, XMarkIcon } from "@/icons/leafen";
 import { NativePickerOption, useNativeAutocomplete } from "@/lib/nativeAutocomplete";
 import type { PublicMutationPrincipalOption, PublicMutationRole } from "@/publicMutationWire.generated";
-import { TopBarSharePermissionPicker } from "./TopBarSharePermissionPicker";
+import { TopBarSharePermissionPicker, type ShareRoleChoice } from "./TopBarSharePermissionPicker";
 import { SharePersonMark } from "./SharePersonMark";
 import { sharePrincipalNote, type SelectedPrincipal } from "./topBarShareModel";
 import { styles } from "./topBarStyles";
@@ -16,6 +16,7 @@ import { SelfMark } from "@/components/people/SelfMark";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
 import { nameInitial } from "@/lib/nameInitial";
 import { dimmedRowTip } from "@/lib/dimmedRowTips";
+import { ownWords } from "@/lib/textDirection";
 
 export type ShareAlreadyShared = { key: string; label: string; email: string; roleLabel: string; isYou: boolean; userId?: string; guest?: boolean; restricted?: boolean };
 
@@ -41,7 +42,7 @@ export function InviteChip({ chip, disabled, onRemove }: { chip: SelectedPrincip
   return <span className={access.chip} data-share-invite-chip data-guest={guest ? "true" : undefined}>
     {chip.principalType === "email" ? <GlobeIcon className={access.chipGlobe} size="small" aria-hidden="true" />
       : chip.principalType === "user" ? <PersonAvatar userId={chip.principalId} name={chip.label} size={16} /> : null}
-    <span className={access.chipLabel}>{chip.label}</span>
+    <span className={access.chipLabel} {...ownWords()}>{chip.label}</span>
     {/* Gone with its chip, the × takes the focus with it unless the field's owner gives it somewhere (data-focus-leaves). */}
     <button type="button" aria-label={t("removeInviteChip", { name: chip.label })} disabled={disabled} data-focus-leaves
       onClick={onRemove}><XMarkIcon size="small" aria-hidden="true" /></button>
@@ -53,7 +54,7 @@ export function InviteChip({ chip, disabled, onRemove }: { chip: SelectedPrincip
  * into the invite step listing who it isn't shared with yet and who already
  * has it. Choosing only prepares the invite; the caller's submit shares. */
 export function TopBarShareInviteField({ inputRef, dialogRef, query, onQuery, chips, onRemoveChip, candidates, onToggle, addressRows, invalidInvites,
-  alreadyShared, alreadySharedRole, inviting, disabled, busy, visible, focusRequest, role, onRole, onSubmit, onOpen, hasMore, onMore, message, onMessage,
+  alreadyShared, alreadySharedRole, inviting, disabled, busy, visible, focusRequest, role, roles, onRole, onSubmit, onOpen, hasMore, onMore, message, onMessage,
   lockedReason, onGuestLink }: {
   inputRef: RefObject<HTMLInputElement | null>; dialogRef: RefObject<HTMLDivElement | null>; query: string; onQuery(next: string): void;
   chips: SelectedPrincipal[]; onRemoveChip(chip: SelectedPrincipal): void;
@@ -61,6 +62,8 @@ export function TopBarShareInviteField({ inputRef, dialogRef, query, onQuery, ch
   addressRows: boolean; invalidInvites: string[];
   alreadyShared: ShareAlreadyShared[]; alreadySharedRole(row: ShareAlreadyShared): ReactNode; inviting: boolean;
   disabled: boolean; busy: boolean; visible: boolean; focusRequest: number; role: PublicMutationRole; onRole(next: PublicMutationRole): void;
+  /** The roles it offers, a database's own (DATABASE_SHARE_ROLES) where it shares one; a page's otherwise. */
+  roles?: ShareRoleChoice[];
   message: string; onMessage(next: string): void;
   onSubmit(): void; onOpen(): void; hasMore: boolean; onMore(): void;
   /**
@@ -133,7 +136,7 @@ export function TopBarShareInviteField({ inputRef, dialogRef, query, onQuery, ch
             }} />
         </span>
         {inviting ? <span className={access.inviteRole}>
-          <TopBarSharePermissionPicker invite layout="inline" disabled={disabled} value={role} onChange={onRole} />
+          <TopBarSharePermissionPicker invite layout="inline" disabled={disabled} value={role} roles={roles} onChange={onRole} />
         </span> : null}
       </div>
       {/* Nothing chosen yet, "공유하기" opens the invite step on its suggestions, as Notion's (seen 2026-10-27). */}
@@ -150,9 +153,9 @@ export function TopBarShareInviteField({ inputRef, dialogRef, query, onQuery, ch
           {row.userId
             ? <PersonAvatar className={styles.shareSuggestionAvatar} userId={row.userId} name={row.label} size={32} />
             : <span className={styles.shareSuggestionAvatar} aria-hidden="true">{nameInitial(row.label)}</span>}
-          <span className={styles.shareSuggestionText}><span className={inherited.name}><span>{row.label}{row.isYou ? <SelfMark className={styles.shareYou} text={t("topBar:youMark")} /> : null}</span>
+          <span className={styles.shareSuggestionText}><span className={inherited.name}><span {...ownWords()}>{row.label}{row.isYou ? <SelfMark className={styles.shareYou} text={t("topBar:youMark")} /> : null}</span>
             <SharePersonMark guest={row.guest} restricted={row.restricted} /></span>
-            {row.email ? <span>{row.email}</span> : null}</span>
+            {row.email ? <span {...ownWords("ltr")}>{row.email}</span> : null}</span>
           <span className={access.candidateRole}>{alreadySharedRole(row) ?? row.roleLabel}</span>
         </div>)}
       </> : null}
@@ -168,14 +171,14 @@ export function TopBarShareInviteField({ inputRef, dialogRef, query, onQuery, ch
             className={addressRows ? address.row : access.candidate} data-share-principal-option={option.principalType}>
             {({ labelProps, descriptionProps }) => addressRows ? <>
               <PersonInviteIcon size="regular" aria-hidden="true" />
-              <span {...labelProps}>“{option.label}”</span>
+              <span {...labelProps} {...ownWords()}>“{option.label}”</span>
               <ArrowUpLeftIcon size="small" aria-hidden="true" />
             </> : <>
               {option.principalType === "user"
                 ? <PersonAvatar className={styles.shareSuggestionAvatar} userId={option.principalId} name={option.label} size={32} />
                 : <span className={styles.shareSuggestionAvatar} aria-hidden="true">
                   {nameInitial(option.label)}</span>}
-              <span className={styles.shareSuggestionText}><span className={inherited.name}><span {...labelProps}>{option.label}</span>
+              <span className={styles.shareSuggestionText}><span className={inherited.name}><span {...labelProps} {...ownWords()}>{option.label}</span>
                 <SharePersonMark guest={option.guest} restricted={option.restricted} /></span>
                 <span {...descriptionProps}>{sharePrincipalNote({ principalType: option.principalType, label: option.label, email: option.email, principalId: option.principalId }, t)}</span></span>
               <span className={access.check} data-checked={chosen.has(keyOf(option)) ? "true" : undefined} aria-hidden="true">

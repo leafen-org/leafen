@@ -1,6 +1,8 @@
 package main
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"io/fs"
 	"net/http"
 	"os"
@@ -43,6 +45,51 @@ func localDataPath() (string, error) {
 		return "", err
 	}
 	return filepath.Join(base, "Leafen", "local"), nil
+}
+
+// dataDigest tells a development build's data folder (LEAFEN_DESKTOP_DATA_DIR)
+// from another's; "" for the person's own app, which sets none.
+func dataDigest() string {
+	dir := os.Getenv(localDataDirEnvironment)
+	if dir == "" {
+		return ""
+	}
+	sum := sha256.Sum256([]byte(dir))
+	return hex.EncodeToString(sum[:6])
+}
+
+// besideData is where the app keeps a file of its own beside its data folder
+// — its tabs, its first start's choices —, so that a restore leaves them. A
+// development build pointed at other data names its own by that folder's
+// digest, as it does its secret items (appItemAccount): data folders side by
+// side in one folder shared them, and one started on a new data folder
+// opened the other's tabs on "페이지 찾지 못함" (the Windows VM, 2026-12-06).
+func besideData(name string) (string, error) {
+	local, err := localDataDir()
+	if err != nil {
+		return "", err
+	}
+	if digest := dataDigest(); digest != "" {
+		extension := filepath.Ext(name)
+		name = strings.TrimSuffix(name, extension) + "-" + digest + extension
+	}
+	return filepath.Join(filepath.Dir(local), name), nil
+}
+
+// webViewDataPath is the folder a Windows window keeps its pages' storage in:
+// WebView2's own for the person's app (""), and beside its data folder for a
+// development build pointed at other data — sharing the person's app's and
+// every other build's, a new data folder's window opened another's server
+// (the Windows VM, 2026-12-06).
+func webViewDataPath() string {
+	if dataDigest() == "" {
+		return ""
+	}
+	path, err := besideData("WebView2")
+	if err != nil {
+		return ""
+	}
+	return path
 }
 
 const localProfilePath = "/leafen-local/profile"

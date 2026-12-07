@@ -18,7 +18,7 @@
 //
 // So the app's own page (its wails: origin; never another) is answered by
 // Core Location: the first ask has macOS ask the person once, with the app's
-// NSLocationWhenInUseUsageDescription (scripts/package-desktop.mjs), and list
+// NSLocationWhenInUseUsageDescription (scripts/mac-info-plist.mjs), and list
 // Leafen under System Settings › Privacy & Security › Location Services,
 // where it is turned on or off later; allowed there, the page has the
 // position Core Location finds; refused there or with Location Services off,

@@ -43,6 +43,18 @@ func createPageAccessRequestRoute(event *core.RequestEvent) error {
 	if err != nil {
 		return accessRequestError(event, err)
 	}
+	// A database of a page shared on its own is asked for alone (database_share_requests.go).
+	database, err := databaseAskedAt(event.App, address, pageID)
+	if err != nil {
+		return accessRequestError(event, err)
+	}
+	if database != "" {
+		response, err := requestDatabaseAccess(event.App, user.Id, pageID, database, input.Role)
+		if err != nil {
+			return accessRequestError(event, err)
+		}
+		return event.JSON(http.StatusCreated, response)
+	}
 	response, err := requestPageAccess(event.App, user.Id, cmp.Or(pageID, address), input.Role)
 	if err != nil {
 		return accessRequestError(event, err)

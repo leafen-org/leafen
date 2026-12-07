@@ -77,8 +77,11 @@
   },
   "update": {
     "noConnection": "Kunne ikke nå oppdateringsserveren. Sjekk internettforbindelsen og prøv igjen litt senere.",
+    "checkFailed": "Kunne ikke sjekke etter en ny versjon. Oppdateringsserveren sendte ikke et svar denne appen kan bruke. Prøv på nytt om litt.",
     "latest": "Denne utgaven av Leafen er den nyeste versjonen.",
     "downloading": "En nyere versjon av Leafen lastes ned i bakgrunnen. Når den er klar, tilbyr appmenyen å starte på nytt med den.",
+    "moveToApplications": "Leafen som er åpnet fra diskbildet eller der den ble lastet ned, kan ikke oppdatere seg selv. Flytt den til Programmer-mappen og åpne den igjen.",
+    "folderLocked": "Denne brukeren kan ikke endre mappen Leafen ligger i, så appen kan ikke oppdatere seg selv. Last ned den nye versjonen og erstatt Leafen i Programmer med den.",
     "available": "En ny versjon av Leafen er tilgjengelig. Oppdater den fra Microsoft Store, eller last ned den nye zip-filen.",
     "openDownloadPage": "Vil du åpne nedlastingssiden?"
   },
@@ -96,6 +99,7 @@
   },
   "tabs": {
     "newTab": "Ny fane",
+    "newTabTip": "Ny fane",
     "back": "Tilbake",
     "forward": "Fremover",
     "openSidebar": "Åpne sidestolpe",

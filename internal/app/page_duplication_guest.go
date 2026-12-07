@@ -195,7 +195,8 @@ func storePageDuplicationReadableFiles(
 // (pageDuplicationCarriedFileReferences) that its maker may read, so those of
 // a database item they may not open (its file cells', its page icon's) stay
 // behind with the item. A visitor's copy takes those its site shows alone
-// (siteCopyFileReferences).
+// (siteCopyFileReferences), of a database copied alone its own
+// (databaseAloneCopyFiles).
 func pageDuplicationBroughtFiles(
 	app core.App, job storedPageDuplicationJob, references []pageDuplicationFileReference,
 ) ([]pageDuplicationFileReference, error) {
@@ -204,7 +205,10 @@ func pageDuplicationBroughtFiles(
 		return nil, err
 	}
 	if !pageDuplicationReadsAsActor(job) {
-		return siteCopyFileReferences(app, references)
+		if references, err = siteCopyFileReferences(app, references); err != nil {
+			return nil, err
+		}
+		return databaseAloneCopyFiles(app, job, references)
 	}
 	rowIDs := []string{}
 	for _, reference := range references {

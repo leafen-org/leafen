@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"errors"
 	"strings"
+	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -64,7 +65,14 @@ func loadPublicContentPages(
 			rootPage.GetBool("notion_import_staging") || rootPage.GetBool("in_trash") {
 			return nil, nil, false, errPublicContentNotFound
 		}
-		rows = append(rows, storedPublicContentPageOf(rootPage, "0:"+rootPage.Id))
+		root := storedPublicContentPageOf(rootPage, "0:"+rootPage.Id)
+		// A database published alone is listed at its root in its page's place (public_database_root.go).
+		if alone := authorization.databasesAlone(rootPage.Id); alone != nil {
+			if root, err = publicDatabaseRootStandIn(app, publicVisitorCloser(app, authorization, time.Now().UTC()), rootPage.Id, alone[0]); err != nil {
+				return nil, nil, false, err
+			}
+		}
+		rows = append(rows, root)
 		limit--
 	}
 

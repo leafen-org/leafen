@@ -14,7 +14,7 @@ import { isOwnOpenSuggestion, takeBackOwnSuggestion } from "@/lib/ownSuggestionT
 import { noteRowBodyEdited } from "@/lib/rowBodyEdits";
 import { useShowPageLockedForMe } from "@/lib/pageLockedForMe";
 import { useAppFileEditAccess } from "@/components/apps/appFileOpening";
-import { holdPageBodyStats, pageBodyStats } from "@/lib/pageBodyStats";
+import { holdPageBodyStats, pageBodyReads } from "@/lib/pageBodyStats";
 import { useTellRowPageBody } from "@/lib/openPageBody";
 import { StructuredEditor } from "@/StructuredEditor";
 import type { Page, Session } from "@/types";
@@ -164,7 +164,7 @@ export function RowPageBodyEditor({
   // side or center peek, a wiki's page and a database's alike (pageBodyStats.ts).
   const statsSource = useRef({ graph, textDocument, pages: product.pages });
   statsSource.current = { graph, textDocument, pages: product.pages };
-  useEffect(() => holdPageBodyStats(rowId, () => pageBodyStats(statsSource.current.graph, statsSource.current.textDocument, "",
+  useEffect(() => holdPageBodyStats(rowId, () => pageBodyReads(statsSource.current.graph, statsSource.current.textDocument, "",
     (id) => statsSource.current.pages.find((item) => item.id === id)?.title)), [rowId]);
   // A body being filled with its databases' copies has content coming: it
   // offers no templates meanwhile, as Notion's shows only its skeleton.

@@ -12,6 +12,7 @@ import styles from "./databaseSheet";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
 import { viewTabArrowKey } from "./viewTabChoice";
 import { keysFocusHolder } from "@/lib/lastPress";
+import { ownWords } from "@/lib/textDirection";
 
 // The tabs' row draws its "+" while the keys' focus is in it (data-keys-within), so Tab goes on to it.
 keysFocusHolder(styles.viewTabs);
@@ -59,7 +60,7 @@ export function NativeDatabaseViewTab({ view, state, panelId, active, display, m
     }}
     onFocus={(event) => { tabProps.onFocus?.(event); tabTip.handlers.onFocus(event); }}
     onBlur={(event) => { tabProps.onBlur?.(event); tabTip.handlers.onBlur(); }}
-    className={`${styles.viewTab} ${active ? styles.viewTabActive : ""}`} data-view-tab={view.id} data-tab-display={display}
+    className={`${styles.viewTab} ${active ? styles.viewTabActive : ""}`} data-view-tab={view.id} data-tab-display={display} data-own-tip=""
     aria-label={display === "icon" ? viewDisplayName(view) : undefined}
     aria-keyshortcuts={movable ? "Alt+ArrowLeft Alt+ArrowRight" : undefined}
     aria-haspopup={active && onOpenMenu ? "dialog" : undefined} aria-expanded={active && onOpenMenu ? menuOpen : undefined}
@@ -93,6 +94,6 @@ export function NativeDatabaseViewTab({ view, state, panelId, active, display, m
       tabProps.onKeyDown?.(event);
     }}>
     {display !== "text" && <ViewTabGlyph view={view} className={styles.viewGlyph} />}
-    {display !== "icon" && <span className={styles.viewTabName} data-view-tab-name={view.id}>{tabName(view)}</span>}
+    {display !== "icon" && <span className={styles.viewTabName} data-view-tab-name={view.id} {...ownWords()}>{tabName(view)}</span>}
   </button>{tabTip.tip}</>;
 }

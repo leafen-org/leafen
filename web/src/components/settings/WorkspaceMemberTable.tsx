@@ -241,7 +241,7 @@ export function WorkspaceMemberTable({
         ))}
       </div>
       {open && openMember ? (
-        <SidebarActionMenu button={trigger} rows={menuRows} backdropLabel={t("common:actions.close")}
+        <SidebarActionMenu button={trigger} rows={menuRows}
           label={t(open.kind === "teamspaces" ? "ariaMemberTeamspaces" : "ariaMemberGroups", { name: label(openMember) })}
           close={() => setOpen(null)}
           search={filtering ? { label: t("memberTeamspaceFilter"), query: filter, onQuery: setFilter } : undefined}

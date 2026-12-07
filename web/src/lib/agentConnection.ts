@@ -127,6 +127,12 @@ export function agentConnectionPrompt(input: {
   canTurnOnPublic?: boolean;
   /** Whether the agent asks how to start (the code's offerStart); false says it is connected and offers nothing. */
   offerStart?: boolean;
+  /**
+   * The person is a guest in the workspace the text is made from: the key
+   * line says their agent reaches there only the pages shared with them, as
+   * the connect window's reach line does, not everything in all workspaces.
+   */
+  guest?: boolean;
 }): string {
   const minutes = Math.max(1, unitsLeft(input.expiresAt, 60_000));
   const local = input.localOrigin && input.localOrigin !== input.publicOrigin ? input.localOrigin : "";
@@ -173,7 +179,7 @@ export function agentConnectionPrompt(input: {
     `  ${line("codex.ps1", true)}`,
     `- ${t("otherAgentSteps", { command: line("other.txt", false, false), powerShell: line("other.txt", true, false) })}`,
     t("whatItDoes"),
-    ...(input.keyEnds ? [t("keyLine", { date: input.keyEnds })] : []),
+    ...(input.keyEnds ? [t(input.guest ? "keyLineGuest" : "keyLine", { date: input.keyEnds })] : []),
     // A chat app connects by a connector, which Claude's doesn't at a port (lib/claudeConnector).
     ...(input.publicOrigin ? ["", t("chatApps"), ...(connectorPort ? [t("chatAppsClaudePort", { port: connectorPort })] : [])] : []),
     "",

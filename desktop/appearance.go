@@ -17,8 +17,10 @@ const windowBackgroundFile = "window-background"
 
 // The window shows its own color around the page — on iOS behind the status
 // bar and the home indicator, which the page stays clear of — so it takes the
-// page's background whenever the page's theme changes, and the status bar's
-// text stays readable on it.
+// page's background whenever the page's theme changes, and the bar's text
+// stays readable on it. Android's status and navigation bars take the colors
+// at the screen's top and bottom edges instead, which the page tells as its
+// screens change (Bars).
 
 // Appearance takes the page's colors for the window.
 type Appearance struct{}
@@ -39,25 +41,45 @@ func (*Appearance) Set(background string, dark bool) error {
 			window.SetBackgroundColour(colour)
 		}
 	}
-	setStatusBarText(dark)
+	setSystemBars(colour, dark)
 	if dir, err := localDataDir(); err == nil {
 		_ = os.WriteFile(filepath.Join(dir, windowBackgroundFile), []byte(fmt.Sprintf("#%02x%02x%02x", colour.Red, colour.Green, colour.Blue)), 0o600)
 	}
 	return nil
 }
 
+// Bars takes the colors at the page's top and bottom edges, CSS rgb(),
+// rgba() or #rrggbb colors, for the system bars where the system draws them
+// in the app's colors (Android's), and whether the page is dark.
+func (*Appearance) Bars(top, bottom string, dark bool) error {
+	topColour, ok := parseCSSColour(top)
+	if !ok {
+		return errors.New("not a color")
+	}
+	bottomColour, ok := parseCSSColour(bottom)
+	if !ok {
+		return errors.New("not a color")
+	}
+	setBarEdges(topColour, bottomColour, dark)
+	return nil
+}
+
 // lastWindowBackground is the page's background when the app last ran, or
-// none before the page first said it.
+// before the page first said it, the launch screen's where the window has
+// no ground of its own (launchWindowBackground).
 func lastWindowBackground() application.RGBA {
 	dir, err := localDataDir()
 	if err != nil {
-		return application.RGBA{}
+		return launchWindowBackground()
 	}
 	saved, err := os.ReadFile(filepath.Join(dir, windowBackgroundFile))
 	if err != nil {
-		return application.RGBA{}
+		return launchWindowBackground()
 	}
-	colour, _ := parseCSSColour(string(saved))
+	colour, ok := parseCSSColour(string(saved))
+	if !ok {
+		return launchWindowBackground()
+	}
 	return colour
 }
 

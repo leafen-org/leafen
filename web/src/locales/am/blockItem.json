@@ -366,6 +366,8 @@
     "inlinePlacement": "ውስጠ-መስመር",
     "label": "ዳታቤዝ",
     "unavailable": "ዳታቤዝ አይገኝም",
+    "noAccess": "መዳረሻ የለም",
+    "noAccessBody": "ይህ እይታ የሚያሳየውን ዳታቤዝ መክፈት የሚችሉ ሰዎች ብቻ ይዘቱን ማየት ይችላሉ።",
     "duplicating": "በማባዛት ላይ…",
     "duplicateFailed": "ብሎኮችን ማባዛት አልተቻለም",
     "turnFailed": "ዳታቤዙን መቀየር አልተቻለም",

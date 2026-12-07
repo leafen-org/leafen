@@ -7,6 +7,7 @@ import { pageLeaving } from "./pageLeaving";
 import { serverScopedName } from "./serverOrigin";
 import { localBoxIfSettled, localEncryptionMode } from "./localLock";
 import { changesGoingTogether, settingsGoingTogether } from "./nativeLeavingTogether";
+import { leavingOverflow } from "./nativeLeavingOverflow";
 import {
   leavingMutationId,
   openLeavingChange,
@@ -17,7 +18,9 @@ import {
 export type LeavingPageChange =
   | { kind: "graph"; input: NativeGraphMutation }
   | { kind: "metadata"; input: NativeMetadataMutation };
-type LeavingRecord = LeavingPageChange | SealedLeavingChange;
+// One there was no room for in localStorage, kept in IndexedDB (nativeLeavingOverflow.ts): its place, written when.
+type ElsewhereLeavingChange = { kind: "elsewhere"; mutationId: string; pageId?: string; at: number };
+type LeavingRecord = LeavingPageChange | SealedLeavingChange | ElsewhereLeavingChange;
 
 /** What the page's outbox store takes a change written down as a page went into. */
 export interface LeavingChangesStore {
@@ -54,6 +57,17 @@ export interface NativePageLeavingChanges {
   moveInto(store: LeavingChangesStore): Promise<void>;
   /** The pages of what was written down and not yet moved; "every" for one sealed, whose page isn't read without opening it. */
   pagesKept(): ReadonlySet<string> | "every";
+  /**
+   * Hears another tab of this browser write a change down — one going, or
+   * one past the store — or go (`went`), maybe leaving changes in the store
+   * it was sending; answers what stops it.
+   */
+  onWrittenElsewhere(listener: (went: boolean) => void): () => void;
+  /**
+   * Runs `work` unless another tab runs it now: what is written down is one
+   * list for every tab of this browser, taken by one of them at a time.
+   */
+  oneTabAtATime(work: () => Promise<void>): Promise<void>;
   discard(): void;
   dispose(): void;
 }
@@ -68,6 +82,8 @@ export interface NativePageLeavingChanges {
 // lock keeps never lies on the disk as it is (2026-11-05).
 // The most a page's changes going together as it goes carry, in characters.
 const LEAVING_TOGETHER_MOST = 32 * 1024;
+// How long a change kept elsewhere may take to read whole: one not whole by then went with its page.
+const ELSEWHERE_SETTLES_MS = 60_000;
 
 export function createNativePageLeavingChanges(options: {
   /**
@@ -88,7 +104,17 @@ export function createNativePageLeavingChanges(options: {
   waitsForServer?: (error: unknown) => boolean;
 }): NativePageLeavingChanges {
   const leavingKey = serverScopedName(`leafen:leaving-page-changes:${options.userId}`);
+  // When a tab of this browser last went: the others hear it (onWrittenElsewhere). A key of its own, apart from the
+  // list's name: what reads the list by its name doesn't take it for a change written down.
+  const wentKey = serverScopedName(`leafen:page-went:${options.userId}`);
+  // The list as it is to be written while the page goes: written once at
+  // the end of the step that wrote changes down (a microtask), not once for
+  // each — each written alone rewrote the whole list, and a tab closed after
+  // 30,000 lines pasted ran past the half second the browser gives a closing
+  // page, its last parts gone with it (2026-12-06).
+  let unwritten: LeavingRecord[] | null = null;
   const readLeaving = (): LeavingRecord[] => {
+    if (unwritten) return unwritten;
     try {
       const value: unknown = JSON.parse(localStorage.getItem(leavingKey) ?? "[]");
       return Array.isArray(value) ? value as LeavingRecord[] : [];
@@ -96,12 +122,56 @@ export function createNativePageLeavingChanges(options: {
       return [];
     }
   };
-  // Whether it is written down (once: one written down again stays where it was).
-  const writeLeaving = (record: LeavingRecord): boolean => {
+  const overflow = leavingOverflow(options.userId);
+  // Kept elsewhere: the record put there, and what holds its place in the list; null when it couldn't be.
+  const putElsewhere = (record: LeavingPageChange | SealedLeavingChange): ElsewhereLeavingChange | null => {
+    const mutationId = leavingMutationId(record);
+    if (!overflow.write(mutationId, JSON.stringify(record))) return null;
+    const pageId = record.kind === "sealed" ? undefined : record.input.pageId;
+    return { kind: "elsewhere", mutationId, at: Date.now(), ...(pageId ? { pageId } : {}) };
+  };
+  // Each record as written, made once however often the list is written.
+  const written = new WeakMap<LeavingRecord, string>();
+  const textOf = (record: LeavingRecord) => written.get(record) ?? written.set(record, JSON.stringify(record)).get(record)!;
+  // Writes the list whatever its size; whether it could. With no room left
+  // the largest written down is kept elsewhere, the newest of those as large,
+  // its place in the list held by a few words naming it, until the list fits.
+  const writeList = (list: LeavingRecord[]): boolean => {
+    let records = list;
+    const putThere: string[] = [];
+    for (;;) {
+      try {
+        if (records.length) localStorage.setItem(leavingKey, `[${records.map(textOf).join(",")}]`);
+        else localStorage.removeItem(leavingKey);
+        return true;
+      } catch {
+        const sizes = records.map((other) => (other.kind === "elsewhere" ? 0 : textOf(other).length));
+        const largest = sizes.lastIndexOf(Math.max(...sizes));
+        const moved = sizes[largest] > 0 ? putElsewhere(records[largest] as LeavingPageChange | SealedLeavingChange) : null;
+        if (!moved) {
+          for (const id of putThere) overflow.drop(id);
+          return false;
+        }
+        putThere.push(moved.mutationId);
+        records = records.map((other, at) => (at === largest ? moved : other));
+      }
+    }
+  };
+  // Whether it is written down (once: one written down again stays where it was), whatever its size (writeList).
+  const writeLeaving = (record: LeavingPageChange | SealedLeavingChange): boolean => {
     try {
       const records = readLeaving();
-      if (records.some((other) => leavingMutationId(other) === leavingMutationId(record))) return true;
-      localStorage.setItem(leavingKey, JSON.stringify([...records, record]));
+      const mutationId = leavingMutationId(record);
+      if (records.some((other) => leavingMutationId(other) === mutationId)) return true;
+      if (!pageLeaving()) return writeList([...records, record]);
+      if (!unwritten) {
+        queueMicrotask(() => {
+          const list = unwritten;
+          unwritten = null;
+          if (list) writeList(list);
+        });
+      }
+      unwritten = [...records, record];
       return true;
     } catch {
       // Without storage the change goes as it can, as before.
@@ -111,9 +181,12 @@ export function createNativePageLeavingChanges(options: {
   // Takes a change off what is written down once it went or the store took it; whether it could.
   const dropLeaving = (mutationId: string): boolean => {
     try {
-      const rest = readLeaving().filter((other) => leavingMutationId(other) !== mutationId);
-      if (rest.length) localStorage.setItem(leavingKey, JSON.stringify(rest));
+      const records = readLeaving();
+      const rest = records.filter((other) => leavingMutationId(other) !== mutationId);
+      unwritten = null;
+      if (rest.length) localStorage.setItem(leavingKey, `[${rest.map(textOf).join(",")}]`);
       else localStorage.removeItem(leavingKey);
+      if (records.some((other) => other.kind === "elsewhere" && other.mutationId === mutationId)) overflow.drop(mutationId);
       return true;
     } catch {
       return false;
@@ -142,10 +215,17 @@ export function createNativePageLeavingChanges(options: {
   const keepLeaving = (change: LeavingPageChange) => {
     void writeDown(change);
   };
-  const openLeaving = (record: LeavingRecord): Promise<LeavingPageChange | undefined> => {
-    if (record.kind !== "sealed") return Promise.resolve(record);
+  // The change a record holds; undefined while it can't be read here now (sealed by a lock not open here, kept
+  // elsewhere and not read), "gone" for one kept elsewhere that never came whole (its page went first).
+  const openLeaving = async (record: LeavingRecord): Promise<LeavingPageChange | undefined | "gone"> => {
+    if (record.kind === "elsewhere") {
+      const text = await overflow.read(record.mutationId).catch(() => undefined);
+      if (text === null) return Date.now() - record.at > ELSEWHERE_SETTLES_MS ? "gone" : undefined;
+      return text === undefined ? undefined : openLeaving(JSON.parse(text) as LeavingPageChange | SealedLeavingChange);
+    }
+    if (record.kind !== "sealed") return record;
     const box = lockBox();
-    return box ? openLeavingChange<LeavingPageChange>(box, leavingKey, record) : Promise.resolve(undefined);
+    return box ? openLeavingChange<LeavingPageChange>(box, leavingKey, record) : undefined;
   };
   const sendChange = (change: LeavingPageChange, signal?: AbortSignal): Promise<unknown> => (
     change.kind === "graph" ? options.sendGraph(change.input, signal) : options.sendMetadata(change.input, signal)
@@ -229,6 +309,11 @@ export function createNativePageLeavingChanges(options: {
     }
     onItsWay.clear();
     sealedOnItsWay.clear();
+    try {
+      localStorage.setItem(wentKey, String(Date.now()));
+    } catch {
+      // No other tab hears it then: what this one left goes as the store next opens.
+    }
   };
   function hearGoingLast() {
     if (typeof window === "undefined" || pageLeaving()) return;
@@ -247,7 +332,11 @@ export function createNativePageLeavingChanges(options: {
   const sendLeavingPastStore = () => sendingLeaving ??= (async () => {
     for (const record of readLeaving()) {
       const change = await openLeaving(record).catch(() => undefined);
-      // Sealed by a lock not open here: it waits for the store.
+      if (change === "gone") {
+        if (!dropLeaving(leavingMutationId(record))) return;
+        continue;
+      }
+      // Sealed by a lock not open here, or kept elsewhere and not read: it waits for the store.
       if (!change) return;
       const { mutationId, pageId } = change.input;
       try {
@@ -271,6 +360,10 @@ export function createNativePageLeavingChanges(options: {
     for (const record of readLeaving()) {
       try {
         const change = await openLeaving(record);
+        if (change === "gone") {
+          if (!dropLeaving(leavingMutationId(record))) break;
+          continue;
+        }
         if (!change) break;
         if (change.kind === "graph") await store.keepGraph(change.input);
         else await store.keepMetadata(change.input);
@@ -290,7 +383,7 @@ export function createNativePageLeavingChanges(options: {
       const changes: LeavingPageChange[] = [];
       for (const record of readLeaving()) {
         const change = await openLeaving(record).catch(() => undefined);
-        if (change) changes.push(change);
+        if (change && change !== "gone") changes.push(change);
       }
       return changes;
     },
@@ -315,12 +408,30 @@ export function createNativePageLeavingChanges(options: {
     pagesKept() {
       const pages = new Set<string>();
       for (const record of readLeaving()) {
-        if (record.kind === "sealed") return "every";
-        pages.add(record.input.pageId);
+        const pageId = record.kind === "elsewhere" ? record.pageId : record.kind === "sealed" ? undefined : record.input.pageId;
+        if (!pageId) return "every";
+        pages.add(pageId);
       }
       return pages;
     },
+    onWrittenElsewhere(listener) {
+      if (typeof window === "undefined") return () => undefined;
+      // A tab hears "storage" only of the other tabs' writes; a list taken off whole leaves nothing to take.
+      const heard = (event: StorageEvent) => {
+        if (event.key === leavingKey && event.newValue) listener(false);
+        else if (event.key === wentKey && event.newValue) listener(true);
+      };
+      window.addEventListener("storage", heard);
+      return () => window.removeEventListener("storage", heard);
+    },
+    async oneTabAtATime(work) {
+      const locks = typeof navigator === "undefined" ? undefined : navigator.locks;
+      if (!locks) return work();
+      await locks.request(`${leavingKey}:taking`, { ifAvailable: true }, (lock) => (lock ? work() : undefined));
+    },
     discard() {
+      unwritten = null;
+      overflow.clear();
       try {
         localStorage.removeItem(leavingKey);
       } catch {

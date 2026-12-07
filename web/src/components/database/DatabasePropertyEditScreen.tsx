@@ -135,7 +135,7 @@ export function DatabasePropertyEditScreen({
   return (
     <div className={styles.sourcePropertiesMenu} data-property-edit={property.id}>
       {choosingType && typeHead ? null : (
-        <TablePropertyMenuHead property={property} readOnly={!writable} nameRef={nameRef} descriptionRef={descriptionRef}
+        <TablePropertyMenuHead property={property} properties={properties} readOnly={!writable} nameRef={nameRef} descriptionRef={descriptionRef}
           onChange={changeHead} onUpdate={onUpdate} />
       )}
       {choosingType ? (

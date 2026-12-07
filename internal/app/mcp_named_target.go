@@ -23,6 +23,15 @@ import (
 // stopped (2026-11-19). A page the account opens keeps the refusal its tool
 // gave: one it reads but can't change is refused as such, and one outside
 // what the connection was given says so.
+//
+// What else a tool is given by its ID is answered the same way, under its
+// kind's not-found code (mcpFoundNone): a comment or a discussion
+// (LEAFEN_COMMENT_NOT_FOUND, as the API names one), a data source, a view, a
+// database (LEAFEN_PAGE_NOT_FOUND, as a database's ID is answered above), a
+// file block (LEAFEN_BLOCK_NOT_FOUND). Told LEAFEN_MCP_SCOPE_DENIED for a
+// comment ID it had one character wrong, an agent read it as a permission
+// it lacked (2026-12-05). One the connection can't reach is answered as one
+// that isn't there, so it tells no one what is there.
 
 // mcpNotFound is a tool finding no kind (page, database) with the ID or
 // address written, named by its ID as written (an address's, its ID);
@@ -188,4 +197,21 @@ func authorizeMCPPageRead(app core.App, principalID, pageID string) (pageAuthori
 		}
 	}
 	return authorization, err
+}
+
+// mcpFoundNone is a tool finding nothing by an ID it was given — gone, never
+// there, or not one the connection reaches — said under its kind's
+// not-found code (code), in the words that follow. It is still a refusal of
+// what the tool reached to each check that passes such a refusal on as it is
+// (errMCPScopeDenied), so it reaches the agent unchanged wherever it goes.
+func mcpFoundNone(code, format string, values ...any) error {
+	return mcpFoundNoneError{code: code, message: fmt.Sprintf(format, values...)}
+}
+
+type mcpFoundNoneError struct{ code, message string }
+
+func (found mcpFoundNoneError) Error() string { return found.code + ": " + found.message }
+
+func (found mcpFoundNoneError) Is(target error) bool {
+	return target == errMCPScopeDenied || found.code == errorCodePageNotFound && target == errMCPPageMissing
 }

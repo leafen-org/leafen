@@ -21,8 +21,10 @@
 /* Its tags held apart by :first-of-type, not `a + b`: a sibling rule between bare tags made the browser restyle the page at every element put in or taken out anywhere (2026-11-13, a table row 65 ms). */
 :where(.address) td:not(td:first-of-type) { text-align: end; }
 .email { overflow-wrap: anywhere; font-size: 13px; }
-.badge { font-size: 13px; color: var(--text-secondary); }
-.actions { display: flex; justify-content: flex-end; gap: 12px; font-size: 12px; color: var(--text-secondary); }
+.badge { font-size: 13px; color: var(--text-secondary); white-space: nowrap; }
+/* A row with its verify button too goes on to a second line on a narrow screen rather than break a button's words. */
+.actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 12px; font-size: 12px; color: var(--text-secondary); }
+.actions > button { white-space: nowrap; }
 .backdrop { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px; background: var(--modal-shade); }
 .dialog {
   width: 440px;

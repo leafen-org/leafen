@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"slices"
 	"strings"
 	"time"
@@ -47,7 +46,7 @@ type notionMCPPageLayoutModule struct {
 	Properties       []notionMCPPageLayoutEntry    `json:"properties,omitempty" jsonschema:"properties: the property group's properties in order, each with its visibility; unlisted ones follow in their order and show. Leave out with sections, or both to keep the order, visibility and sections as they are"`
 	Sections         []notionMCPPageLayoutSection  `json:"sections,omitempty" jsonschema:"properties: named sections in order; unlisted properties go in the last one and show"`
 	Property         string                        `json:"property,omitempty" jsonschema:"property: the property this module shows"`
-	Config           *notionMCPPageLayoutStyle     `json:"config,omitempty" jsonschema:"property: Leafen draws each property in one style, so this is refused"`
+	Config           *notionMCPPageLayoutStyle     `json:"config,omitempty" jsonschema:"property: a files property's card lays its files out, and a number's draws it, as config.style; other properties take none"`
 	Relation         string                        `json:"relation,omitempty" jsonschema:"views: a relation property whose related pages show as a section of the page"`
 	Relations        []notionMCPPageLayoutRelation `json:"relations,omitempty" jsonschema:"relations (Leafen's): the relation properties of the relations group in order, each minimized to one line or shown as a section; left out, the group keeps the ones it has"`
 }
@@ -63,7 +62,7 @@ type notionMCPPageLayoutSection struct {
 }
 
 type notionMCPPageLayoutStyle struct {
-	Style string `json:"style" jsonschema:"Notion's display style"`
+	Style string `json:"style" jsonschema:"a files property's tiles landscape (the default), portrait or square; a number large (the default) or small"`
 }
 
 type notionMCPPageLayoutRelation struct {
@@ -186,14 +185,11 @@ func planMCPPageLayout(app core.App, location mcpDataSourceLocation, input notio
 			group = &module
 			*target = append(*target, databasePageLayoutModule{ID: "properties", Kind: "properties"})
 		case "property":
-			if module.Config != nil {
-				return mcpInvalid("Leafen draws property %q in its one style: leave the module's config out", module.Property)
-			}
-			property, err := named(module.Property)
+			property, style, err := mcpPageLayoutPropertyCard(module, named)
 			if err != nil {
 				return err
 			}
-			*target = append(*target, databasePageLayoutModule{ID: "property-" + property.ID, Kind: "property", PropertyID: property.ID})
+			*target = append(*target, databasePageLayoutModule{ID: "property-" + property.ID, Kind: "property", PropertyID: property.ID, Style: style})
 		case "views", "relations":
 			entries, keeping := []notionMCPPageLayoutRelation{{Property: module.Relation, Display: "section"}}, false
 			if module.Type == "relations" {
@@ -337,23 +333,13 @@ func planMCPPageLayout(app core.App, location mcpDataSourceLocation, input notio
 		if group.Properties != nil {
 			sections = []notionMCPPageLayoutSection{{Properties: group.Properties}}
 		}
-		sectionIDs := map[string]string{}
-		for _, item := range current.PropertyGroup {
-			if item.Kind == "section" {
-				sectionIDs[item.Name] = item.ID
-			}
-		}
+		sectionIDs := mcpPageLayoutSectionIDs(current.PropertyGroup, group.Sections)
 		for index, section := range sections {
 			if group.Sections != nil {
 				if strings.TrimSpace(section.Name) == "" {
 					return plan, mcpInvalid("each section has a name")
 				}
-				id := sectionIDs[section.Name]
-				if id == "" {
-					id = fmt.Sprintf("section-%d", index+1)
-				}
-				delete(sectionIDs, section.Name)
-				layout.PropertyGroup = append(layout.PropertyGroup, databasePageLayoutGroupItem{Kind: "section", ID: id, Name: section.Name})
+				layout.PropertyGroup = append(layout.PropertyGroup, databasePageLayoutGroupItem{Kind: "section", ID: sectionIDs[index], Name: section.Name})
 			}
 			for _, entry := range section.Properties {
 				property, err := named(entry.Property)
@@ -530,8 +516,12 @@ func applyMCPDataSourcePageLayout(
 // mcpPageLayoutError names what stopped a page_layout.
 func mcpPageLayoutError(err error) error {
 	if errors.Is(err, errDatabasePageLayoutInvalid) {
-		return mcpInvalid("the page_layout doesn't read: each property in one place by its name (not the title), " +
-			"relations and views modules on relation properties, and at most 15 pinned properties")
+		reason := strings.TrimSuffix(refusalReason(err), ".")
+		if reason != "" {
+			reason = " (" + reason + ")"
+		}
+		return mcpInvalid("the page_layout doesn't read as Leafen's page layout%s: each property in one place by its name (not the title), "+
+			"relations and views modules on relation properties, and at most 15 pinned properties", reason)
 	}
 	if errors.Is(err, errMCPCantChange) {
 		return err

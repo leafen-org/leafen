@@ -18,6 +18,8 @@
     "storeSecurity": "Pembaruan keamanan, Leafen {{version}}, telah tersedia. Setelah tersedia di {{store}}, toko akan memperbarui aplikasi ini.",
     "openStore": "Buka {{store}}",
     "rolledBack": "Leafen {{version}} tidak dapat dimulai, jadi aplikasi dikembalikan ke versi sebelumnya dan data sebelum pembaruan.",
+    "moveToApplications": "Leafen {{version}} sudah tersedia. Leafen yang dibuka dari image disk atau dari hasil unduhan tidak dapat memperbarui dirinya sendiri: pindahkan ke folder Applications lalu buka lagi.",
+    "folderLocked": "Leafen {{version}} sudah tersedia. Pengguna ini tidak dapat mengubah folder tempat Leafen berada, jadi unduh versi baru dan gantikan Leafen dengannya.",
     "dismiss": "Tutup"
   },
   "serverKeyChanged": {
@@ -103,6 +105,8 @@
     "damagedBody": "Databasenya tidak dapat dibuka.",
     "diskFullTitle": "Disk penuh",
     "diskFullBody": "Leafen memerlukan ruang pada disk tempat datanya berada. Kosongkan sebagian ruang, lalu coba lagi.",
+    "newerTitle": "Data ini diperbarui oleh Leafen yang lebih baru",
+    "newerBody": "Versi Leafen ini tidak dapat membukanya, jadi data dibiarkan apa adanya. Buka lagi Leafen yang lebih baru, atau perbarui Leafen ke versi terbaru.",
     "failedTitle": "Leafen tidak dapat dimulai",
     "failedBody": "Coba lagi. Jika terus terjadi, simpan log dan kirimkan ke orang yang membantu Anda dengan Leafen.",
     "backup": "Pencadangan terakhir dibuat {{when}}. Memulihkannya menyisihkan data saat ini hingga pencadangan berikutnya, maksimal 7 hari, sehingga pemulihan dapat dibatalkan.",

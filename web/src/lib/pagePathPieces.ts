@@ -30,6 +30,8 @@ export type PagePathPieceWire = {
   iconType: string;
   teamspaceId?: string;
   row?: boolean;
+  /** A database's page: its source, whose other pages its piece's menu lists (TopBarCrumbRows.tsx). */
+  dataSourceId?: string;
   /** What a database's page without a title is called (page_path_route.go pagePathUntitledName). */
   untitledName?: string;
   archivedAt?: string;
@@ -53,6 +55,8 @@ const pieces = new Map<string, { page: Page; href: string }>();
 const above = new Map<string, string>();
 /** Each template's piece: the source it is a template of and the database piece over it. */
 const templatePieces = new Map<string, { dataSourceId: string; database?: PagePathPieceWire }>();
+/** Each database page's piece: the source it is a page of. */
+const rowSources = new Map<string, string>();
 const listeners = new Set<() => void>();
 let version = 0;
 
@@ -170,6 +174,7 @@ export function rememberPagePaths(workspaceId: string, paths: Record<string, rea
       if (wire.kind === "page") above.set(id, parentId);
       if (wire.kind === "database") database = wire;
       if (wire.templateOf) templatePieces.set(id, { dataSourceId: wire.templateOf, database });
+      if (wire.row && wire.dataSourceId) rowSources.set(id, wire.dataSourceId);
       parentId = id;
     }
     above.set(pageId, parentId);
@@ -200,7 +205,10 @@ export function rowPiecePage(row: { id: string; title: string; icon?: string | n
  * read by the next drawing — no path drawn runs through a piece not yet
  * named.
  */
-export function rememberDrawnRowPiece(row: Page, over: readonly { page: Page; href: string }[] = []) {
+export function rememberDrawnRowPiece(row: Page, over: readonly { page: Page; href: string }[] = [], dataSourceId?: string) {
+  // A source learned draws the paths again, for the piece's menu (knownRowSource).
+  const learned = Boolean(dataSourceId) && rowSources.get(row.id) !== dataSourceId;
+  if (dataSourceId) rowSources.set(row.id, dataSourceId);
   const named = above.get(row.id);
   const parentId = named || row.parentId;
   const known = pieces.get(row.id)?.page;
@@ -210,7 +218,7 @@ export function rememberDrawnRowPiece(row: Page, over: readonly { page: Page; hr
   const marked = row.verifiedAt === undefined && known?.verifiedAt
     ? { ...row, verifiedAt: known.verifiedAt, verificationExpiresAt: known.verificationExpiresAt } : row;
   pieces.set(row.id, { page: parentId === row.parentId ? marked : { ...marked, parentId }, href: pageHref(row.id) });
-  if (was === undefined || was === parentId) return;
+  if (!learned && (was === undefined || was === parentId)) return;
   version += 1;
   for (const listener of listeners) listener();
 }
@@ -224,6 +232,11 @@ export function subscribePagePaths(listener: () => void) {
 
 export function pagePathsVersion() {
   return version;
+}
+
+/** The source a database page's piece is a page of, as the server named it or its page was drawn (rememberDrawnRowPiece). */
+export function knownRowSource(id: string) {
+  return rowSources.get(id);
 }
 
 /** A piece the server named, as a page. */

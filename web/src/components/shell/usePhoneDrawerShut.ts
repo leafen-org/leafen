@@ -1,5 +1,6 @@
 import { useLayoutEffect, type RefObject } from "react";
 import { holdFocusIn } from "@/lib/modalFocus";
+import { closeOnDeviceBack } from "./deviceBack";
 
 /**
  * While a phone's sidebar drawer is open, what lies beside it is shut: the
@@ -12,16 +13,19 @@ import { holdFocusIn } from "@/lib/modalFocus";
  * elements: 289–305 ms each way; lib/modalFocus.ts). The root is marked too,
  * for that row's page to slide aside with the page
  * (DatabaseRowPeekBody.module.css), which the shell's own mark doesn't reach.
+ * Android's back closes it, as a tap beside it does (deviceBack.ts).
  */
-export function usePhoneDrawerShut(open: boolean, drawer: RefObject<HTMLElement | null>) {
+export function usePhoneDrawerShut(open: boolean, drawer: RefObject<HTMLElement | null>, setOpen: (open: boolean) => void) {
   useLayoutEffect(() => {
     if (!open || !drawer.current) return undefined;
     const root = document.documentElement;
     root.dataset.phoneDrawer = "open";
     const release = holdFocusIn(drawer.current);
+    const unback = closeOnDeviceBack(() => setOpen(false));
     return () => {
+      unback();
       release();
       delete root.dataset.phoneDrawer;
     };
-  }, [open, drawer]);
+  }, [open, drawer, setOpen]);
 }

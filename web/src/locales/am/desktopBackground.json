@@ -8,7 +8,7 @@
   "keepRunningHelp": "የመጨረሻውን መስኮት ሲዘጉ፣ Leafenን ከማቆም ይልቅ ይደብቁት፤ በዚህም የትዕዛዝ ፍለጋ እና ማገልገል ይቀጥላሉ።",
   "openAtLogin": "በሎጊን መክፈት",
   "openAtLoginHelp": "ይህ ኮምፒውተር የስራ ቦታውን ለሌሎች መሳሪያዎች ሲያገለግል፣ ሲገቡ Leafen ይከፈታል።",
-  "openAtLoginApproval": "በስርዓት ቅንብሮች → አጠቃላይ → የመግቢያ እቃዎች ውስጥ Leafenን ይፍቀዱ።",
+  "openAtLoginApproval": "በሲስተም ቅንብሮች → አጠቃላይ → የመግቢያ ዕቃዎችና ቅጥያዎች ውስጥ Leafenን ይፍቀዱ።",
   "openAtLoginApprovalWindows": "በWindows ቅንብሮች → መተግበሪያዎች → መነሻ ውስጥ Leafenን ያብሩ።",
   "keepAwake": "በሚያገለግልበት ጊዜ ኮምፒውተሩን ነቅቶ ማቆየት",
   "keepAwakeHelp": "ኮምፒውተሩ የስራ ቦታውን ለሌሎች መሳሪያዎች ሲያገለግል አይተኛም። ማሳያው ግን አሁንም ይጠፋል።",

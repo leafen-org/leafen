@@ -7,7 +7,7 @@ import {
   type PersonalAccessTokenLifetime,
 } from "@/lib/personalAccessTokens";
 import { settingsErrorMessage } from "@/lib/settingsErrors";
-import { useOverlayLayer } from "@/lib/overlayLayer";
+import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import type { Session } from "@/types";
 import styles from "./DeveloperSettings.module.css";
 import own from "./PersonalAccessTokenDialog.module.css";
@@ -79,11 +79,8 @@ export function PersonalAccessTokenDialog({
 
   return createPortal(
     <div ref={overlayRef} className={styles.overlay} style={{ zIndex }} data-personal-access-token-dialog>
-      <button
-        type="button"
+      <Backdrop
         className={styles.backdrop}
-        tabIndex={-1}
-        aria-label={t("common:actions.close")}
         disabled={busy}
         onClick={onClose}
       />

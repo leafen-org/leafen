@@ -177,7 +177,7 @@ func pagePreviewLines(body string) []string {
 		if len(lines) == maxPagePreviewLines {
 			break
 		}
-		text := strings.TrimSpace(line)
+		text := strings.TrimSpace(searchUniqueIDShown(line))
 		if text == "" {
 			continue
 		}
@@ -312,8 +312,9 @@ func readDatabaseMentionPreview(event *core.RequestEvent) error {
 			errorCodeWorkspaceSearchFailed, "Couldn't read the database.",
 		)
 	}
-	// One deleted for good is gone for every reader (pageRecordExists).
-	if !open[database.PageID] || !pageRecordExists(event.App, database.PageID) {
+	// One deleted for good is gone for every reader (pageRecordExists); one
+	// shared with them on its own opens to them though its page doesn't.
+	if !open[database.PageID] && !databaseReadAlone(event.App, user.Id, database.PageID, containerID) || !pageRecordExists(event.App, database.PageID) {
 		return apiError(event, http.StatusNotFound, errorCodeDatabaseNotFound, "Database not found.")
 	}
 	// Its name as its reader reads it (database_container_name.go), one

@@ -366,6 +366,8 @@
     "inlinePlacement": "inlyn",
     "label": "Databasis",
     "unavailable": "Databasis nie beskikbaar nie",
+    "noAccess": "Geen toegang",
+    "noAccessBody": "Net mense wat die databasis kan oopmaak wat hierdie aansig wys, kan sien wat dit bevat.",
     "duplicating": "Dupliseer tans…",
     "duplicateFailed": "Kon nie die blokke dupliseer nie",
     "turnFailed": "Kon nie die databasis omskakel nie",

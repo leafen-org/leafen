@@ -123,11 +123,19 @@ func (a *ygoRoomAuthorization) Authorize(request *http.Request) (ygowebsocket.Co
 	// isn't, as in Notion (seen 2026-11-05): the others learn only that someone
 	// is here (collaboration_reader_presence.go).
 	// The document reaches them as they may read it (collaboration_reader_mentions.go).
+	// The server's warnings about the connection name the person, and the
+	// agent connection it came through, with what it sent (a peer the
+	// inbound limits close).
+	name := "user " + user.Id
+	if connection.ID != "" {
+		name += " connection " + connection.ID
+	}
 	config := ygowebsocket.ConnectionConfig{
 		ReadOnly:            access.ReadOnly,
 		ReadOnlyPresence:    access.ReadOnly,
 		PersistenceMetadata: ygoPersistenceActor{ActorID: user.Id, Connection: connection},
 		OutboundUpdate:      collaborationReaderUpdates(a.app, user.Id),
+		Name:                name,
 	}
 	if access.ViewOnly {
 		config.AwarenessState = readerPresenceState

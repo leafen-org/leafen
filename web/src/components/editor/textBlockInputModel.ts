@@ -159,6 +159,20 @@ export function plusPageLinkTrigger(text: string, caret: number) {
   return { start, end: caret, query: text[caret - 1] };
 }
 
+/**
+ * Whether the letter before the caret is the first after a "+" or ":" that
+ * opens its menu at it (pieceTrigger), so an input method composing that
+ * letter opens the menu then, as Notion's do: "+가" with the Enter that ends
+ * it making the new page (seen 2026-11-08), ":ㅇ", ":어" and ":엇" listing
+ * their emoji while composed (seen 2026-11-11, Korean typed by hand in
+ * Chrome and in the desktop app).
+ */
+export function letterOpenerAt(text: string, caret: number) {
+  const start = caret - 2;
+  if (start < 0 || text[start] !== ":") return Boolean(plusPageLinkTrigger(text, caret));
+  return opensAtLetter(":", text[caret - 1]) && triggerOpensAfter(":", text, start);
+}
+
 export type FieldMenu = { kind: "mention" | "page-link" | "emoji"; start: number; end: number; query: string; newPageFirst?: boolean };
 
 const FIELD_TRIGGERS = {

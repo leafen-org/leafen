@@ -130,8 +130,12 @@
     "repliesAndMentions": "Odgovori i @spominjanja",
     "allUpdates": "Sva ažuriranja",
     "shortAll": "Komentari",
+    "shortAllUpdates": "Sve",
     "shortMentions": "Spominjanja",
     "allUpdatesHint": "Svi komentari i promjene svojstava",
+    "importantUpdates": "Važna ažuriranja",
+    "shortImportant": "Važno",
+    "importantUpdatesHint": "Svi komentari i promjene statusa, izvršitelja ili datuma dospijeća",
     "loadFailed": "Nije moguće učitati"
   },
   "moveConfirm": {

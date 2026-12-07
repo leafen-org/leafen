@@ -9,6 +9,7 @@ import {
 import type { Page, Session } from "@/types";
 import { pageMapOf } from "@/lib/pageIndex";
 import { PageBacklinks } from "./PageBacklinks";
+import { pageReadAlone } from "@/lib/pageReadAlone";
 
 type BacklinkPage = Page & { backlinksDisplay?: BacklinksDisplay };
 type RetainedPages = Readonly<Record<string, NativeBacklinkPage>>;
@@ -57,6 +58,8 @@ export function PageHeaderBacklinks({
   const { mobile, sidebarOpen, toggleSidebarChrome } = useSidebarLayout();
   const listBacklinks = useMemo(() => createPageBacklinksService(session), [session]);
   const localPagesById = useMemo(() => retainedPagesById(pages), [pages]);
+  // A page read for its databases alone shows its reader none of its links (pageReadAlone.ts).
+  if (pageReadAlone(page.id)) return null;
 
   return (
     <PageBacklinks

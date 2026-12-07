@@ -18,6 +18,16 @@
   align-items: center;
   gap: 18px;
   text-align: center;
+  /* A word longer than the line still breaks rather than leave the screen. */
+  overflow-wrap: break-word;
+}
+
+/* Korean wraps between words, as on the sign-in panels: these screens are
+   the app's own, drawn before it, with no Notion screen to follow, and a
+   title broke inside its last word at the window's width ("…있습니 / 다").
+   Only Korean: Japanese and Chinese have no spaces to wrap at. */
+.content:lang(ko) {
+  word-break: keep-all;
 }
 
 .mark {

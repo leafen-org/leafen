@@ -6,7 +6,7 @@
     "favorites": "Таңдаулылар",
     "shared": "Бөлісілген",
     "private": "Жеке",
-    "teamspaces": "Топ кеңістіктері",
+    "teamspaces": "Командалық кеңістіктер",
     "documents": "Құжаттар"
   },
   "viewsLabel": "Кітапхана көріністері",
@@ -24,7 +24,7 @@
   },
   "sources": {
     "private": "Жеке",
-    "teamspace": "Топ кеңістігі"
+    "teamspace": "Командалық кеңістік"
   },
   "table": "{{view}} көрінісіндегі беттер",
   "emptyViews": {
@@ -102,13 +102,13 @@
     "no": "Жоқ, соңғы өңделген уақыты бойынша сұрыптауды қалдырыңыз."
   },
   "teamspaceSettings": "{{name}} баптаулары мен мүшелері",
-  "newTeamspace": "Жаңа топ кеңістігі",
+  "newTeamspace": "Жаңа командалық кеңістік",
   "openTeamspace": "{{name}} беттерін көрсету",
   "addTeamspacePage": "Жаңаны қосу",
-  "myTeamspaces": "Менің топ кеңістіктерім",
-  "moreTeamspaces": "Басқа топ кеңістіктері",
-  "noJoinedTeamspaces": "Қосылған топ кеңістіктері жоқ",
-  "noTeamspacesToJoin": "Қосылатын топ кеңістіктері жоқ",
+  "myTeamspaces": "Менің командалық кеңістіктерім",
+  "moreTeamspaces": "Басқа командалық кеңістіктер",
+  "noJoinedTeamspaces": "Қосылған командалық кеңістіктер жоқ",
+  "noTeamspacesToJoin": "Қосылатын командалық кеңістіктер жоқ",
   "moreTeamspaceSettings": "{{name}} қосылу, мүшелерін көру немесе көшіру",
   "moreClosedTeamspaceSettings": "Қосылуға өтініш, мүшелерді көру немесе {{name}} көшіру",
   "editView": "Көріністі өңдеу",
@@ -129,7 +129,7 @@
     "couldntRemoveRecent": "Соңғылардан жою мүмкін болмады",
     "select": "{{title}} таңдау",
     "selectAll": "Барлығын таңдау",
-    "moveTeamspacesTop": "Топ кеңістіктерінің басына жылжыту",
+    "moveTeamspacesTop": "Командалық кеңістіктердің басына жылжыту",
     "moveFavoritesTop": "Таңдаулылардың басына жылжыту",
     "movePrivateTop": "Жеке беттердің басына жылжыту",
     "searchActions": "Әрекеттерді іздеу"

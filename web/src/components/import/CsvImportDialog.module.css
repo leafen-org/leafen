@@ -76,133 +76,15 @@
   background: var(--bg-hover);
 }
 
-/* Notion's end and progress windows sit their content 4px above the
-   window's middle (measured 2026-11-07). */
-.done {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 20px 24px 28px;
-  text-align: center;
-}
-
-.doneMarks {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-
-.doneMarks img {
-  border-radius: 10px;
-}
-
-.doneTile {
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 8px;
-  background: var(--bg-hover);
-  color: var(--text-default);
-}
-
-.doneTile svg {
-  width: 32px;
-  height: 32px;
-}
-
-.doneCheck {
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: var(--accent-blue);
-  color: #ffffff;
-}
-
-.doneCheck[data-failed="true"] {
-  background: var(--danger);
-}
-
-/* The progress window's marks, smaller than the finished window's, as
-   Notion's "가져오는 중…" (measured 2026-11-07): a 36px tile, an arrow, a
-   32px mark, 12px apart; its hint wraps at 340px. */
-.progressMarks {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.progressMarks img {
-  border-radius: 7px;
-}
-
-.progressTile {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 6px;
-  background: var(--bg-hover);
-  color: var(--text-default);
-}
-
-.progressTile svg {
-  width: 20px;
-  height: 20px;
-}
-
-.progressArrow {
-  color: var(--text-secondary);
-}
-
-.progressHint {
-  max-width: 340px;
-}
-
-.doneTitle {
-  margin: 20px 0 0;
-  font-size: 22px;
-  font-weight: 700;
-  line-height: 26px;
-}
-
-.doneHint {
-  margin: 12px 0 0;
-  color: var(--text-secondary);
-  font-size: 14px;
-  line-height: 20px;
-}
-
-.doneOpen {
-  height: 28px;
-  margin-top: 20px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  box-shadow: inset 0 0 0 1px var(--button-outline);
-  color: var(--text-default);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.doneOpen:hover {
-  background: var(--bg-hover);
-}
-
-/* The steps scroll; their popovers sit over the window, outside the scroll. */
+/* The steps scroll; their popovers sit over the window, outside the scroll,
+   and a step's buttons (.foot) are held at its foot while it does. */
 .side {
   display: flex;
   flex: 0 0 37%;
   flex-direction: column;
-  padding: 52px 24px 24px;
+  padding: 52px 24px 0;
   overflow-y: auto;
+  background-color: inherit;
 }
 
 /* The column step's title stands 50px down, 2px higher than the first
@@ -449,11 +331,14 @@
 }
 
 .foot {
+  position: sticky;
+  bottom: 0;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  margin-top: auto;
-  padding-top: 24px;
+  margin: auto -24px 0;
+  padding: 24px;
+  background-color: inherit;
 }
 
 /* The place under the first step's button that the second step's "취소하기" takes. */
@@ -526,12 +411,12 @@
 }
 
 /* Many columns scroll here alone, the heads with them, as wide as the step
-   so the bar runs at its edge; the buttons stay 24px under it at the foot
-   (Notion's, measured 2026-11-12 at 768 and 1440, a new database's window
-   and a database's "CSV와 병합" alike). */
+   so the bar runs at its edge, the buttons 24px under it (Notion's, 768 and
+   1440, 2026-11-12); a short window keeps them two columns and scrolls the
+   step: Notion's buttons stay but its columns go (700×420, 2026-12-05). */
 .columnsScroll {
   flex: 1 1 0%;
-  min-height: 0;
+  min-height: calc(18px + 2 * (8px + 32px));
   margin-top: 32px;
   margin-inline: -24px;
   padding-inline: 24px;
@@ -605,20 +490,10 @@
   color: var(--icon-secondary);
 }
 
+/* A phone's window scrolls as one, the steps at their full height over the
+   table, their buttons held at its foot while they are in view (2026-12-05: on
+   a 411px phone the table covered "CSV 헤더 매핑"; Notion's run under each other). */
 @media (max-width: 599px) {
-  .dialog {
-    flex-direction: column;
-    width: min(1000px, 100%);
-    height: min(650px, 100%);
-  }
-
-  /* Over the table, as tall as its words; it gives way to the table's 240px
-     before the window ends, its fields or columns and its buttons scrolling
-     in it as one (a scroll of their own had no room there, 2026-11-13). */
-  .side {
-    flex: 0 1 auto;
-    min-height: 0;
-  }
-
-  .sourceScroll, .columnsScroll { flex: none; overflow: visible; }
+  .dialog { flex-direction: column; width: min(1000px, 100%); height: min(650px, 100%); overflow-y: auto; }
+  .side, .sourceScroll, .columnsScroll { flex: none; min-height: 0; overflow: visible; }
 }

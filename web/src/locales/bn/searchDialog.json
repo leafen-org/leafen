@@ -47,8 +47,8 @@
   },
   "date": {
     "today": "আজ",
-    "week": "গত ৭ দিন",
-    "month": "গত ৩০ দিন",
+    "week": "গত 7 দিন",
+    "month": "গত 30 দিন",
     "reset": "রিসেট",
     "fields": {
       "created": "তৈরি",
@@ -103,8 +103,8 @@
   "visits": {
     "today": "আজ",
     "yesterday": "গতকাল",
-    "week": "গত ৭ দিন",
-    "month": "গত ৩০ দিন",
+    "week": "গত 7 দিন",
+    "month": "গত 30 দিন",
     "older": "পুরনো"
   },
   "preview": {

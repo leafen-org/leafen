@@ -124,6 +124,11 @@ export function stepBackNativeEditorCommand(key: string, own: () => void) {
   for (const history of scopes.values()) if (history.holds(key)) return history.back();
 }
 
+/** Whether an open history holds a command still as a step it can take back. */
+export function nativeEditorCommandHeld(key: string) {
+  return [...scopes.values()].some((history) => history.holds(key));
+}
+
 /**
  * A row opened in a peek over the page ends every history behind it, as
  * Notion's (seen 2026-11-18 in two tabs: once a side or center peek of a row

@@ -10,7 +10,7 @@ import { ImportSettingsSection } from "@/components/import/ImportSettingsSection
 import type { AdministratorSettings } from "@/administratorWire.generated";
 import { api } from "@/api";
 import { ArrowUpRightIcon, X } from "@/icons/leafen";
-import { useOverlayLayer } from "@/lib/overlayLayer";
+import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { clearSessionIfCurrent, loadSession } from "@/lib/authSessionStore";
 import { forgetDevicePageCopies } from "@/lib/deviceSignOutData";
 import { localFirstProductCache as recordCache } from "@/lib/localFirstProductCache";
@@ -112,7 +112,7 @@ export function SettingsWindow(windowProps: SettingsWindowProps) {
   });
   return (
     <div className={styles.overlay} style={{ zIndex }} data-settings-window>
-      <button type="button" className={styles.backdrop} tabIndex={-1} aria-label={labels.close} onClick={onClose} />
+      <Backdrop className={styles.backdrop} onClick={onClose} />
       <section
         ref={dialogRef}
         className={`${styles.dialog} ${touch && !phone ? touchWindow.window : ""}`}

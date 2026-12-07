@@ -215,7 +215,7 @@ func (r *durableJobRunner) publishWorkspaceImport(job storedJob, payload workspa
 		} else {
 			rootPageID := workspaceImportPrimaryRootPageID(payload)
 			if payload.AppendToExistingPage {
-				if _, err := authorizeWorkspaceImportTarget(txApp, current.Owner, current.WorkspaceID, rootPageID); err != nil {
+				if _, err := authorizeWorkspaceImportTarget(txApp, current.Owner, current.WorkspaceID, rootPageID, payload.MergeDataSourceID); err != nil {
 					return err
 				}
 				if payload.FillsPlace {

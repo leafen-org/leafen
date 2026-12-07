@@ -4,6 +4,7 @@ import { noteBesideList, trackPointer } from "@/lib/submenuHoverHold";
 import { useBesideListLeaving } from "@/lib/besideListLeaving";
 import { useSubmenuHover } from "../PageMenu";
 import styles from "./databaseSheet";
+import { useDatabaseStructureLocked } from "./databaseStructureLock";
 
 /**
  * The pointer resting on a column menu's "정렬 ›", "계산 ›", "유형 변경 ›" or
@@ -89,4 +90,26 @@ export function TableSortSideMenu({ label, focusOnOpen, ascending, descending, o
       ))}
     </div>
   );
+}
+
+/**
+ * Whether a column's menu is a locked database's: its structure not the
+ * reader's (its lock, or a share to edit its content alone), its header still
+ * opens a menu, which keeps its filter and sort alone, both lit where they
+ * apply — no name, no other row — as Notion's (seen 2026-12-06 in Chrome,
+ * two tabs at different times each: a guest given content edit, and the
+ * owner of a locked database, pressing a text column's header: "필터" and
+ * "정렬 ›" with "A → Z로 정렬 · Z → A로 정렬"). Its filter and sort stay the
+ * reader's own until someone who may saves them (useDatabasePersonalQueries).
+ */
+export function useLockedColumnHead() {
+  return useDatabaseStructureLocked();
+}
+
+/** The rows of a locked database's column menu (useLockedColumnHead): its filter and sort, lit where they apply; else all. */
+export function columnHeadRows<Row extends { key: string; disabled?: boolean; dividerBefore?: boolean }>(locked: boolean,
+  applies: { filter: boolean; sort: boolean }, rows: Row[]): Row[] {
+  if (!locked) return rows;
+  return rows.filter((row) => row.key === "filter" || row.key === "sort")
+    .map((row) => ({ ...row, dividerBefore: false, disabled: !(row.key === "filter" ? applies.filter : applies.sort) }));
 }

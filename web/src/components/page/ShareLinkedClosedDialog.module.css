@@ -3,8 +3,12 @@
    round 12 on the window's ground; a grey 32px open lock in the middle 20
    from the top; the heading 16/24 600 10 under it, its words at the start;
    the grey why 14/20 6 under; "who may read" 13/18 600 grey 16 under that;
-   the pages in a box round 8, 8 under it, each a 20px mark and its name
-   14/20 500 16 in; the two answers 32 tall, the blue one 14 under the box,
+   the pages 8 under it in a box on the page's own ground (white in light,
+   the dark page's in dark) with a 1px ring of the border color drawn inside
+   it, round 8 and 12 in; each page a row 28 tall, 2 by 6 in and round 6, 4
+   apart, its 20px grey mark in a 24 box 8 before its name, 14/20 500 and
+   underlined in the grey of secondary words (seen again 2026-12-06 in
+   light and dark); the two answers 32 tall, the blue one 14 under the box,
    the outlined one 9 under it; 20 at the foot. */
 .overlay {
   position: fixed;
@@ -68,19 +72,37 @@
   display: flex;
   max-height: 200px;
   flex-direction: column;
-  gap: 8px;
+  gap: 4px;
   margin: 8px 0 0;
-  padding: 16px 20px;
+  padding: 12px;
   overflow-y: auto;
-  border: 1px solid var(--border-subtle);
   border-radius: 8px;
+  background: var(--bg-app);
+  box-shadow: inset 0 0 0 1px var(--border-default);
   list-style: none;
 }
+/* The whole row opens the page in a new tab (Notion's row is one link). */
 .page {
   display: flex;
+  min-height: 28px;
+  color: inherit;
+  cursor: pointer;
+  text-decoration: none;
+  box-sizing: border-box;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   min-width: 0;
+  padding: 2px 6px;
+  border-radius: 6px;
+}
+.pageIcon {
+  display: flex;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  color: var(--icon-secondary);
 }
 .pageTitle {
   overflow: hidden;
@@ -89,7 +111,7 @@
   font-weight: 500;
   line-height: 20px;
   text-decoration: underline;
-  text-decoration-color: var(--border-strong, currentColor);
+  text-decoration-color: var(--text-secondary);
   text-overflow: ellipsis;
   white-space: nowrap;
 }

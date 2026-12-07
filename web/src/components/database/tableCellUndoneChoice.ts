@@ -6,9 +6,10 @@
 // back, and Escape then left the cell chosen (its editor drawn without a
 // caret until then), Tab chose the next cell. Taken back only part way —
 // more typed after the letter — or in an editor opened by a press or by
-// Enter, the caret stays at the end of what is left, Escape choosing no
-// cell as with any words. Notion's left-over editor swallowed a letter typed
-// then and tinted the row at ↓; here the cell is plainly chosen, a letter
+// Enter, the caret stays at the end of what is left, Escape then leaving the
+// cell chosen as from any editor (keepCellChosen; Notion's, seen 2026-12-07
+// with its window in front, both ways). Notion's left-over editor swallowed
+// a letter typed then and tinted the row at ↓; here the cell is plainly chosen, a letter
 // writing it and ↓ choosing the cell below, as on any chosen cell (Leafen's
 // way: nothing typed is lost).
 //
@@ -21,9 +22,9 @@
 // the server decides is on its way waits its turn, and is read as that comes
 // (pageUndo.ts requestPageUndoBegun); the read of an earlier ⌘Z on the cell
 // leaves it to the later one. An Escape pressed before it is read waits for
-// it: taken back, the cell stays chosen; else no cell is chosen, as Escape
-// out of the words left would (2026-11-27: one before the frame that read
-// the value chose the row). The cell's own keys hear it first (undoneCellKey,
+// it and leaves the cell chosen, taken back or not, as Escape out of the
+// words left would (2026-11-27: one before the frame that read the value
+// chose the row). The cell's own keys hear it first (undoneCellKey,
 // in its capture), so a key handed on to it from the page or a control while
 // it is held (chosenCellHeld.ts) keeps the same order.
 
@@ -31,12 +32,12 @@
 const openedByLetter = new WeakMap<HTMLElement, string>();
 // The cell whose field the page's history step is closing: that close is no end of its writing.
 let stepping: HTMLElement | null = null;
-// A step of the page's history that closed a cell's field a letter had
-// opened: what the cell held then, whether it is still to be read, whether
-// the step took the cell back there (read once, when it is read or at its
-// next key after that), and whether the Escape it keeps the cell chosen for
-// was pressed.
-type Step = { opened: string; unread: boolean; back?: boolean; escaped?: boolean; forget: () => void };
+// A step of the page's history that closed a cell's field: what the cell
+// held when a letter opened it (none for a field opened otherwise, or a step
+// redone), whether it is still to be read, whether the step took the cell
+// back there (read once, when it is read or at its next key after that), and
+// whether the Escape it keeps the cell chosen for was pressed.
+type Step = { opened?: string; unread: boolean; back?: boolean; escaped?: boolean; forget: () => void };
 const steps = new WeakMap<HTMLElement, Step>();
 // The latest step noted on a cell: the read of an earlier one, its turn come after it, leaves the cell to it.
 const latestStep = new WeakMap<HTMLElement, object>();
@@ -63,17 +64,22 @@ export function closeFieldForStep(cell: HTMLElement, field: HTMLElement) {
   return openedByLetter.get(cell);
 }
 
-/** Notes the step the page took for `cell`, whose field a letter had opened holding `opened`; what its read names it by. */
+/**
+ * Notes the step the page took for `cell`, whose field a letter had opened
+ * holding `opened`; what its read names it by. A field opened by a press or
+ * by Enter, or a step redone, is noted too: an Escape pressed before it is
+ * read is its field's, leaving the cell chosen, not the chosen cell's, which
+ * would choose its row.
+ */
 export function noteStep(cell: HTMLElement, opened: string | undefined, redo: boolean) {
   const press = {};
   latestStep.set(cell, press);
   steps.get(cell)?.forget();
-  if (redo || opened === undefined) return press;
   const forget = () => {
     if (steps.get(cell) === step) steps.delete(cell);
     cell.removeEventListener("focusout", forget);
   };
-  const step: Step = { opened, unread: true, forget };
+  const step: Step = { opened: redo ? undefined : opened, unread: true, forget };
   steps.set(cell, step);
   // The cell left ends it.
   cell.addEventListener("focusout", forget);
@@ -82,7 +88,7 @@ export function noteStep(cell: HTMLElement, opened: string | undefined, redo: bo
 
 // Whether the step took the cell back to what it held when the letter opened its editor: then that writing is over.
 function settled(cell: HTMLElement, step: Step) {
-  step.back ??= cellWords(cell) === step.opened;
+  step.back ??= step.opened !== undefined && cellWords(cell) === step.opened;
   if (step.back) openedByLetter.delete(cell);
   else step.forget();
   return step.back;
@@ -91,9 +97,9 @@ function settled(cell: HTMLElement, step: Step) {
 /**
  * Whether the step `press` (noteStep), read now, leaves the cell as it is,
  * `chosen` it holding the focus: taken back to what it held when a letter
- * opened its editor, it stays chosen with no caret; not, with an Escape
- * pressed before it was read, no cell is chosen; else the caret goes back to
- * the end of what it holds (tableCellKeys.ts). A later step noted on the cell
+ * opened its editor, or with an Escape pressed before it was read, it stays
+ * chosen with no caret; else the caret goes back to the end of what it holds
+ * (tableCellKeys.ts). A later step noted on the cell
  * is read by itself (2026-11-27: an earlier ⌘Z's turn coming as the next was
  * pressed read the next one's step before its turn, and opened the editor).
  */
@@ -103,9 +109,7 @@ export function steppedBackToChosen(cell: HTMLElement, chosen: boolean, press: o
   if (!step) return false;
   step.unread = false;
   if (!chosen) { step.forget(); return false; }
-  if (settled(cell, step)) return true;
-  if (step.escaped) cell.blur();
-  return Boolean(step.escaped);
+  return settled(cell, step) || Boolean(step.escaped);
 }
 
 /**

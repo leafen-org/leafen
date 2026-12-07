@@ -57,6 +57,23 @@ type ownDomainFacts struct {
 	Port       int    `json:"port"`
 	PortHolder string `json:"portHolder,omitempty"`
 	Container  bool   `json:"container,omitzero"`
+	// TailscaleUnusable says the measure found Tailscale can't be used here
+	// (its control unreachable, or its sign-in failing): the ways round a
+	// carrier's shared address or a line that blocks inbound 443 then leave
+	// it out and name the ones left (ownDomainWaysRound).
+	TailscaleUnusable bool `json:"tailscaleUnusable,omitzero"`
+}
+
+// ownDomainWaysRound are the ways round a port forward that can't work — the
+// carrier's shared address (CGNAT), a line that blocks inbound 443 — as the
+// measure leaves them: the built-in Tailscale where it can be used, the
+// person's own Cloudflare tunnel, and a small VPS with frp where Tailscale
+// can't (the web's hand-off text says the same, ownDomainPrompt.ts).
+func ownDomainWaysRound(facts ownDomainFacts) string {
+	if facts.TailscaleUnusable {
+		return "the person's own Cloudflare tunnel or a small VPS with frp (Tailscale can't be used here)"
+	}
+	return "the built-in Tailscale (action tailscale) or the person's own Cloudflare tunnel"
 }
 
 // measureOwnDomainFacts reads the facts beside a reach measure: the public
@@ -169,7 +186,7 @@ func ownDomainDiagnosis(check *serverAddressCheck, facts ownDomainFacts, failed 
 	case check.Problem == "unreachable" || check.Problem == "" && failed:
 		if facts.Router == ownDomainRouterCarrier {
 			return "The name points here, but the network is behind the carrier's shared address (CGNAT): no port forward reaches " +
-				"it from outside. Use the built-in Tailscale or the person's own Cloudflare tunnel instead."
+				"it from outside. Use " + ownDomainWaysRound(facts) + " instead."
 		}
 		line := "The name points here; check the router's port forward (" + forward + ")"
 		if facts.Router == ownDomainRouterDouble {

@@ -161,7 +161,13 @@ func acceptSAMLAssertion(
 		if err != nil {
 			return err
 		}
+		expiresAt := now.Add(leafen.SAMLCompletionTTLSeconds * time.Second).UnixMilli()
 		user, err := authorizeSAMLIdentity(txApp, responseContext.Provider, email, unknown)
+		var choice *leafen.AuthProviderChoice
+		if errors.Is(err, leafen.ErrAddressHeldUnproven) {
+			// Its person chooses first (enterprise_saml_choice.go).
+			choice, err = samlAddressChoice(txApp, responseContext.Provider, email, user, completionHash, expiresAt)
+		}
 		if err != nil {
 			return err
 		}
@@ -198,9 +204,12 @@ func acceptSAMLAssertion(
 			"user_id":                user.Id,
 			"app_challenge":          responseContext.AppChallenge,
 			"provider_second_factor": samlProviderSecondFactorFlag(assertion),
-			"expires_at":             now.Add(leafen.SAMLCompletionTTLSeconds * time.Second).UnixMilli(),
+			"expires_at":             expiresAt,
 			"consumed_at":            0, "created_at": now.UnixMilli(),
 		}).Execute()
+		if err == nil && choice != nil {
+			err = leafen.OfferAuthProviderChoice(txApp, *choice, now.UnixMilli())
+		}
 		return err
 	})
 	return completionCode, relayState, err
@@ -216,8 +225,12 @@ func authorizeSAMLIdentity(
 	if errors.Is(err, sql.ErrNoRows) {
 		user, err = provisionSAMLAccount(app, provider, email, unknown)
 	} else if err == nil {
-		// The organization's identity provider proved the address.
-		err = leafen.ClaimUnprovenAddress(app, user, email)
+		// The organization's identity provider proved the address; it gives
+		// no name, as when it makes the account (provisionSAMLAccount). One
+		// holding it unproven answers with itself, for its person to choose.
+		if err = leafen.ClaimUnprovenAddress(app, user, email, ""); errors.Is(err, leafen.ErrAddressHeldUnproven) {
+			return user, err
+		}
 	}
 	if err != nil {
 		return nil, err
@@ -235,17 +248,19 @@ func authorizeSAMLIdentity(
 	return user, nil
 }
 
+// consumeSAMLCompletion takes a completion's code for a session, or answers
+// the choice it waits on (choice), or settles that choice as "log in to that
+// account", which needs nothing more (joined).
 func consumeSAMLCompletion(
 	app core.App,
-	code string,
-	verifier string,
+	ask samlExchangeAsk,
 	metadata leafen.BrowserSessionMetadata,
-) (leafen.SessionResponse, error) {
+) (response leafen.SessionResponse, choice any, joined bool, err error) {
+	code, verifier := ask.Code, ask.Verifier
 	if len(code) < 40 || len(code) > 128 {
-		return leafen.SessionResponse{}, errSAMLCompletionInvalid
+		return leafen.SessionResponse{}, nil, false, errSAMLCompletionInvalid
 	}
-	response := leafen.SessionResponse{}
-	err := app.RunInTransaction(func(txApp core.App) error {
+	err = app.RunInTransaction(func(txApp core.App) error {
 		completion := storedSAMLCompletion{}
 		err := txApp.DB().NewQuery(`
 			SELECT [[id]], [[provider_id]], [[user_id]], [[app_challenge]], [[expires_at]], [[consumed_at]], [[provider_second_factor]]
@@ -268,6 +283,10 @@ func consumeSAMLCompletion(
 		if completion.AppChallenge != "" && !leafen.AuthAppVerifierMatches(completion.AppChallenge, verifier) {
 			return errSAMLCompletionInvalid
 		}
+		// A completion waiting on its person's choice is settled their way first.
+		if choice, joined, err = settleSAMLChoice(txApp, &completion, leafen.HashAuthProviderToken(code), ask); err != nil || choice != nil {
+			return err
+		}
 		user, err := txApp.FindRecordById("users", completion.UserID)
 		if err != nil {
 			return leafen.RefusedUnlessStorage(errSAMLCompletionInvalid, err)
@@ -283,6 +302,12 @@ func consumeSAMLCompletion(
 		if err != nil || changed != 1 {
 			return errSAMLCompletionConsumed
 		}
+		if joined {
+			// The browser is signed in already, as the account it chose.
+			return leafen.RecordAuthAttemptInTransactionSuccessWithMetadata(
+				txApp, ask.SignedIn.Id, ask.SignedIn.Email(), leafen.AuthAuditMethodSAMLSignin, leafen.AuthAuditPhaseVerify, metadata,
+			)
+		}
 		// The identity provider's own 2-step assurance, when its assertion named it.
 		response, err = leafen.IssueAuthenticatedBrowserSessionInTransaction(
 			txApp, user, metadata, false,
@@ -295,7 +320,7 @@ func consumeSAMLCompletion(
 			txApp, user.Id, user.Email(), leafen.AuthAuditMethodSAMLSignin, leafen.AuthAuditPhaseVerify, metadata,
 		)
 	})
-	return response, err
+	return response, choice, joined, err
 }
 
 func cleanupExpiredSAMLLifecycle(app core.App, now int64) error {
@@ -306,6 +331,7 @@ func cleanupExpiredSAMLLifecycle(app core.App, now int64) error {
 		{leafen.SAMLRequestsTable, "expires_at"},
 		{leafen.SAMLAssertionsTable, "expires_at"},
 		{leafen.SAMLCompletionsTable, "expires_at"},
+		{leafen.AuthProviderChoicesTable, "expires_at"},
 	} {
 		if _, err := app.DB().NewQuery(`
 			DELETE FROM {{` + cleanup.table + `}} WHERE [[rowid]] IN (
@@ -334,8 +360,7 @@ func provisionSAMLAccount(app core.App, provider storedSAMLProvider, email strin
 	if err := requireVerifiedOrganizationDomain(app, provider.OrganizationID, email); err != nil {
 		return nil, leafen.RefusedUnlessStorage(errSAMLIdentityDenied, err)
 	}
-	name, _, _ := strings.Cut(email, "@")
-	user, err := findOrCreateSCIMUser(app, email, name, unknown)
+	user, err := findOrCreateSCIMUser(app, email, leafen.ProvenAccountName("", email), unknown)
 	if err != nil {
 		return nil, err
 	}

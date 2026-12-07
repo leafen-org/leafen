@@ -3,6 +3,7 @@
   "pageWallTitle": "Kusan ka iso!",
   "pageWall": "Shiga don ganin wannan shafi a cikin <name>{{workspace}}</name>",
   "pageWallShareHint": "Idan wani ya raba wannan shafin a yanar gizo, nemi hanyar haɗin da ya samu daga “Kwafi hanyar haɗi” a cikin taga rabawa.",
+  "pageWallInviteHint": "Link ɗin gayyatar baƙo ana buɗe shi gaba ɗaya ne kawai, tare da ɓangarensa daga “#invitation=” zuwa gaba.",
   "providerNotReady": "Wannan mai bayar da shiga ta kafofin zamantakewa bai shirya ba",
   "signupRestricted": "An rufe yin rajista a wannan sabar bisa ga ka'idar mai gudanarwa. Don samun gayyata, tambayi wani mai gudanarwa ko wanda ya gaya maka game da wannan sabar.",
   "signupClosedWhoMay": "An rufe yin rajista a wannan sabar: adireshin da aka gayyata ko adireshin kamfani da aka yarda da shi ne kawai zai iya ƙirƙirar asusu. Don samun gayyata, tambayi mai gudanarwa.",
@@ -26,7 +27,8 @@
   "nameInvitationExpired": "Wannan gayyata ta wuce kwanaki 7. Ka nemi sabuwar gayyata daga wanda ya gayyace ka.",
   "nameInvitationUnknown": "Ba a iya samun wannan gayyata ba. Ka tabbatar an kwafi dukan hanyar gayyatar, ko ka nemi sabuwar gayyata daga wanda ya gayyace ka.",
   "inviteLinkOff": "An kashe wannan hanyar gayyata. Ka nemi sabuwar hanyar gayyata daga wanda ya aiko ta.",
-  "inviteLinkUnknown": "Ba a iya samun wannan hanyar gayyata ba. Wataƙila an maye gurbinta da sabuwa: ka nemi hanyar da ake amfani da ita yanzu daga wanda ya aiko ta.",
+  "inviteLinkUnknown": "Ba a sami wannan link ɗin gayyata ba. Ku tabbatar an kwafa dukan link ɗin. Wataƙila an maye gurbinsa da wani sabon link: ku nemi wanda ya aiko shi ya ba ku link ɗin da ake amfani da shi yanzu.",
+  "inviteLinkCut": "Wannan adireshin link ɗin gayyata ne ba tare da ɓangaren da ke bayan “#” ba. Ana buɗe link ɗin gayyata gaba ɗaya ne kawai: ku buɗe dukan link ɗin da kuka karɓa, ko ku nemi wanda ya aiko shi ya sake aiko muku.",
   "invitationWorkspaceDeleted": "An share wurin aikin wannan gayyata.",
   "invitationMemberAddsStopped": "Wannan uwar garken ba ta barin wuraren aiki su ƙara mambobi a yanzu, don haka ba za a iya amfani da wannan gayyata ba. Ka tuntuɓi mai kula da uwar garken.",
   "sessionEnded": "Shigarka ta ƙare ko an kawo ƙarshen ta. Sake shiga don komawa inda kake.",
@@ -144,7 +146,7 @@
     "agentIntro": "<client>{{client}}</client> yana neman haɗa zuwa Leafen a matsayinka",
     "access": "A cikin wuraren aikin da aka zaɓa, zai iya yin duk abin da za ku iya yi, a matsayinku: karantawa, gyara, kuma idan kuna mai gudanarwa, gudanarwa. Wuraren da ba ku zaɓa ba za su kasance a ɓoye.",
     "agentAccess": "Yana aiki a matsayinka, da duk abin da za ka iya yi a Leafen, a duk wuraren aikinka — karatu, gyara, kuma idan kai mai gudanarwa ne, sarrafawa — sunanka kan abin da ya canza. Za ka iya cire haɗin a kowane lokaci a saitunan Leafen.",
-    "agentAccessGuest": "Yana aiki a matsayinka, baƙo a nan: kawai a shafukan da aka raba maka, yana karantawa da gyara gwargwadon abin da ka iya, sunanka yana kan abin da ya canza. Don cire haɗin, ka ce masa ya cire.",
+    "agentAccessGuest": "Yana aiki a matsayinku, baƙo a nan: a shafukan da aka raba ku da su kawai, yana karantawa da gyara gwargwadon abin da kuke iya, sunanku yana kan abin da ya canza. Kuna iya cire haɗinsa a kowane lokaci a cikin saitunan Leafen.",
     "agentRefusedGuest": "Kai baƙo ne a nan, kuma ƙungiyar da ta raba shafuka da kai ta kashe agents na baƙi, don haka agent ɗinka ba zai iya haɗawa ba. Mai kula da ita zai iya sake kunna su.",
     "workspacesLegend": "Wuraren aiki don haɗawa",
     "moreWorkspaces": "Nuna ƙarin wuraren aiki",
@@ -409,6 +411,8 @@
   "setupRestorePlaceUnreadable": "An kasa karanta wannan wurin. Duba adireshinsa ko hanyarsa da bayanan shiga.",
   "setupRestorePlaceInvalid": "Faɗi sunan wurin da kwafin suke. Don babban fayil, rubuta cikakken hanyarsa.",
   "setupRestoreUnavailable": "Ba a iya buɗe wancan kwafin ba ko kuma bai ƙunshi abin da jerinsa ya ce ba.",
+  "setupRestorePrimarySending": "Tsohuwar uwar garken da ke rubuta wannan kwafin har yanzu tana aika canje-canje zuwa gare shi, don haka ba a karɓe shi ba. Da zarar an karɓe shi, wannan uwar garken ba za ta ƙara ajiye canje-canje ba. Ku fara tsayar da ita sannan ku sake gwadawa, ko ku zaɓi “Karɓa duk da haka”.",
+  "setupRestoreTakeOverAnyway": "Karɓa duk da haka",
   "setupRestoreEarlierLeafen": "Wannan kwafin ajiya na wani Leafen ne na baya, wanda wannan sigar ba ta buɗe shi. Fara sabo a nan maimakon haka, sannan ka matsa wuraren aikinsa ɗaya bayan ɗaya: ƙirƙiri sabon wurin aiki a nan ka fara shi da “Matsa daga wata uwar garke”, sannan ka liƙa lambarsa a cikin saitunan wurin aiki na Leafen ɗin baya, ƙarƙashin Matsa wannan wurin aiki.",
   "setupRestoreNewerLeafen": "Wannan kwafin ajiya na wani Leafen ne wanda ya fi wannan sabo. Shigar da wannan sigar ko wata ta gaba, sannan ka mayar da shi.",
   "setupRestoreAgentOpen": "Bar wa wakili",
@@ -500,5 +504,15 @@
   "twoStepConfirmCta": "Tabbatar kuma ci gaba",
   "twoStepRecoveryTitle": "Ajiye waɗannan lambobin farfaɗowa",
   "twoStepRecoveryBody": "Idan kuka rasa manhajar tabbatarwa, kowace lamba tana shigar da ku sau ɗaya maimakon lambar manhajar. Ku ajiye su wani wuri dabam da wannan na'ura.",
-  "twoStepContinue": "Ci gaba"
+  "twoStepContinue": "Ci gaba",
+  "providerChoice": {
+    "title": "Akwai asusu da ke da wannan adireshin",
+    "body": "Wani asusu a wannan uwar garken yana da {{email}}, amma ba a tabbatar da cewa wannan adireshin nasa ne ba tukuna.",
+    "account": "Shiga cikin wannan asusun",
+    "accountHelp": "Idan naku ne, ku shiga cikinsa sau ɗaya da lambar shigarsa, kalmar sirri ko passkey. Hanyar da kuka yi amfani da ita yanzu za a haɗa ta da shi, kuma sauran na'urorinsa za su ci gaba da zama a shiga.",
+    "newAccount": "Ƙirƙiri sabon asusu",
+    "newAccountHelp": "Sauran asusun zai kasance kamar yadda yake; wannan adireshin ne kawai zai ƙaura zuwa sabon asusun.",
+    "signInNotice": "Ku shiga cikin asusun da ke da {{email}}. Da zarar kun shiga, hanyar da kuka yi amfani da ita yanzu za a haɗa ta da shi.",
+    "otherAccount": "Wannan wani asusu ne daban. Ku shiga cikin asusun da ke da {{email}}, ko ku ƙirƙiri sabon asusu."
+  }
 }

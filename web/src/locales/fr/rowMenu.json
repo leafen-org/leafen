@@ -130,8 +130,12 @@
     "repliesAndMentions": "Réponses et @mentions",
     "allUpdates": "Toutes les modifications",
     "shortAll": "Commentaires",
+    "shortAllUpdates": "Tout",
     "shortMentions": "Mentions",
     "allUpdatesHint": "Tous les commentaires et modifications de propriétés",
+    "importantUpdates": "Modifications importantes",
+    "shortImportant": "Informations importantes",
+    "importantUpdatesHint": "Tous les commentaires et modifications d’état, de personne assignée ou de date d’échéance",
     "loadFailed": "Impossible de charger"
   },
   "moveConfirm": {

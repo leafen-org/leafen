@@ -78,7 +78,11 @@ export function BackupRestoreCommand({ way, made }: { way: RestoreWay; made: Adm
  * places; in Leafen's image a folder the server writes is the container's
  * own, which the command reaches as it is, and what is downloaded or the
  * password's file goes beside compose.yaml (2026-11-21: the screen gave the
- * command in words, with every path to fill in).
+ * command in words, with every path to fill in). The secret it asks for is
+ * one the backups open with: the password where they have one, else the
+ * recovery code, and its words name only the ways they have (2026-12-06: a
+ * server with only a recovery code gave --password-file, which nothing of
+ * its opens).
  */
 export function BackupFolderRestoreCommand({ way, schedule, newest }: {
   way: RestoreWay;
@@ -98,16 +102,20 @@ export function BackupFolderRestoreCommand({ way, schedule, newest }: {
     : `${picked ? t("restore.folderPlace") : schedule.folder.replace(/[\\/]+$/u, "")}${separator}Leafen backups`;
   const input = [root, "snapshots", newest?.name ?? t("restore.folderBackupPlace")].join(separator);
   const encrypted = newest ? newest.sealed : schedule.protection.code || schedule.protection.password;
-  const password = encrypted ? ` --password-file=${quote(container ? `/restore/${t("restore.passwordFilePlace")}` : t("restore.passwordFilePlace"))}` : "";
+  const { code: byCode, password: byPassword } = schedule.protection;
+  // A sealed backup with neither way known now (one dropped since) is asked its recovery code, the first way made.
+  const [flag, place] = byPassword ? ["--password-file", t("restore.passwordFilePlace")] : ["--recovery-code-file", t("restore.codeFilePlace")];
+  const secretFile = encrypted ? ` ${flag}=${quote(container ? `/restore/${place}` : place)}` : "";
+  const sealedWords = byPassword && byCode ? "folderSealed" : byPassword ? "folderSealedPassword" : "folderSealedCode";
   const command = container
-    ? `docker compose run --rm ${remote || encrypted ? `-v "\${PWD}:/restore:ro" ` : ""}leafen restore --input=${quote(input)}${password}`
-    : `${way.restoreProgram}${way.restoreRuns === "server" ? " --dir=leafen-restored" : ""} restore --input=${quote(input)}${password}`;
+    ? `docker compose run --rm ${remote || encrypted ? `-v "\${PWD}:/restore:ro" ` : ""}leafen restore --input=${quote(input)}${secretFile}`
+    : `${way.restoreProgram}${way.restoreRuns === "server" ? " --dir=leafen-restored" : ""} restore --input=${quote(input)}${secretFile}`;
   // What the command needs said goes with it: a phone gives none.
   const words = way.restoreRuns === "phone" ? t("restore.folderWay_phone") : joinSentences([
     remote ? t(container ? "restore.folderDownloadContainer" : "restore.folderDownload") : "",
     t(`restore.folderWay_${way.restoreRuns}`),
     newest ? t("restore.folderNewest") : "",
-    encrypted ? t(container ? "restore.folderSealedContainer" : "restore.folderSealed") : "",
+    encrypted ? t(`restore.${sealedWords}${container ? "Container" : ""}`) : "",
   ]);
   return <RestoreCommand runs={way.restoreRuns} words={words} command={command} />;
 }

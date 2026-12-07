@@ -93,6 +93,24 @@ func serveNotionDatabaseRowPageMoveOut(
 	return event.JSON(http.StatusOK, response)
 }
 
+// notionDatabaseRowPageRefusal answers a row's change refused for a reason
+// the person may know, before what hides a row they can't reach: a guest's
+// archive, as a page's place a connection may not take is
+// (notionPageParentRefused), and a move of a row they edit into another
+// database without full access to it, as its move out of its database under
+// a page is (notionPageRowConversionError) — not as a page the integration
+// can't reach, which it reads and edits.
+func notionDatabaseRowPageRefusal(event *core.RequestEvent, err error) (error, bool) {
+	switch {
+	case errors.Is(err, errDatabaseRowPageGuestArchive):
+		return notionCompatibilityError(event, http.StatusForbidden, notionErrorRestrictedResource,
+			refusalMessage("The page can't be changed.", guestArchiveRefusal)), true
+	case errors.Is(err, errDatabaseRowPageMoveDenied):
+		return notionPageValidationError(event, rowMoveAccessReason), true
+	}
+	return nil, false
+}
+
 // notionPageRowConversionError answers a refused conversion as Notion
 // answers a move to a parent that can't take the page.
 func notionPageRowConversionError(event *core.RequestEvent, err error) error {

@@ -29,6 +29,7 @@ import { pageHref } from "@/lib/navigation";
 import { rememberInlineDatabaseAddress } from "@/lib/inlineDatabaseAddress";
 import { useProductPagesSelect } from "../product/productPagesStore";
 import { keysFocusHolder } from "@/lib/lastPress";
+import { ownWords } from "@/lib/textDirection";
 
 // A row the keys' focus is in shows its buttons (data-keys-within).
 keysFocusHolder(styles.row);
@@ -58,7 +59,7 @@ function ActivityDatabasePart({ entityType, kind, href, onOpen, children }: {
   entityType: string; kind: string; href?: string; onOpen?: (href: string) => void; children?: ReactNode;
 }) {
   const part = <span className={`${markStyles.pageMark} ${rowStyles.partName}`}>{entityType === "view" ? <ActivityViewIcon kind={kind} size="tiny"/>
-    : kind ? <PropertyTypeIcon type={kind as GraphValueType} size="tiny"/> : null}{children}</span>;
+    : kind ? <PropertyTypeIcon type={kind as GraphValueType} size="tiny"/> : null}<span className={markStyles.pageMarkTitle}>{children}</span></span>;
   return href && onOpen ? <a className={rowStyles.part} href={href} onClick={followActivityLink(href, onOpen)}>{part}</a> : part;
 }
 
@@ -84,7 +85,7 @@ function ActivityPlace({ place, userId, untitled, onOpen }: {
     {shown.map((piece, index) => <Fragment key={index}>
       {index ? <span className={styles.activityPlaceSlash}>/</span> : null}
       {/* A page's teamspace leads by name alone, no link (workspace_activity_location.go). */}
-      {!piece ? <span>...</span> : piece.kind === "teamspace" ? <span className={rowStyles.placeTeamspace}>{piece.title}</span>
+      {!piece ? <span>...</span> : piece.kind === "teamspace" ? <span className={rowStyles.placeTeamspace} {...ownWords()}>{piece.title}</span>
         : <a className={styles.activityPlacePiece} href={pagePathPlaceHref(piece as PagePathPlace, userId)} onClick={followActivityLink(pagePathPlaceHref(piece as PagePathPlace, userId), onOpen)}>
           {pagePathPlaceTitle(piece as PagePathPlace) || untitled(piece)}</a>}
     </Fragment>)}

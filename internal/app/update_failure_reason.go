@@ -23,7 +23,10 @@ import (
 // tables. The whole of it — the error as it came, the build, the schemas,
 // the way back — is what `leafen update-failure` prints on the server, which
 // the page names with where to run it, where a NAS or a desktop shows it,
-// and the words to ask an agent.
+// and the words to ask an agent. The desktop app's program serving a folder
+// names no command — its path, and the folder's, are no words for whoever
+// opens the address —: the terminal window it runs in shows the whole
+// reason, and an agent on that computer can say it.
 
 // The kinds of reason an update failure is told by.
 const (
@@ -55,6 +58,13 @@ var updateFailureWhyWords = map[string][2][]string{
 		"전체 이유: compose.yaml이 있는 폴더에서 docker compose exec leafen leafen update-failure를 실행하세요(다른 컨테이너는 docker exec 〈컨테이너 이름〉 leafen update-failure).",
 		"시놀로지 Container Manager(컨테이너 → 리펜 컨테이너 → 로그)와 Docker Desktop(Containers → 리펜 컨테이너 → Logs)에서는 “leafen: the update to”로 시작하는 줄에 나옵니다.",
 		"서버를 다루는 에이전트에게 “리펜 업데이트가 왜 멈췄는지 알려줘”라고 해도 됩니다.",
+	}},
+	"desktop": {{
+		"The whole reason is in the terminal window this Leafen runs in, in the line starting “leafen: the update to”.",
+		"Or ask an agent on that computer: “Why didn’t Leafen’s update finish?”",
+	}, {
+		"전체 이유는 이 리펜을 실행한 터미널 창에서 “leafen: the update to”로 시작하는 줄에 나옵니다.",
+		"그 컴퓨터의 에이전트에게 “리펜 업데이트가 왜 멈췄는지 알려줘”라고 해도 됩니다.",
 	}},
 	"server": {{
 		"The whole reason: run leafen update-failure --dir <its data folder> on the server.",
@@ -89,8 +99,11 @@ func (failure *updateFailure) reason(language int) string {
 
 // whereWhy says where the whole reason is, as the server runs, a sentence a line.
 func (failure *updateFailure) whereWhy(language int) []string {
-	if failure.runs == administratorBackupRestoreContainer {
+	switch {
+	case failure.runs == administratorBackupRestoreContainer:
 		return updateFailureWhyWords["container"][language]
+	case typedDesktopProgram != "":
+		return updateFailureWhyWords["desktop"][language]
 	}
 	return updateFailureWhyWords["server"][language]
 }

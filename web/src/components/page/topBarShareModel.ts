@@ -26,7 +26,11 @@ export type SharePage = { id: string; workspaceId: string; title: string; parent
   /** Its title's spans: a plain title says its mentions by them, and a screen draws its custom emoji (TitleWithCustomEmoji). */
   titleSpans?: readonly TextSpan[];
   /** The page's own icon, shown where it gives sharing to the pages under it. */
-  icon?: string; iconType?: Page["iconType"]; hasContent?: boolean };
+  icon?: string; iconType?: Page["iconType"]; hasContent?: boolean;
+  /** What its share window is named by: a database opened alone, which the window shares on its own, its own name. */
+  shareTitle?: string;
+  /** What a site of it is first addressed by, when not its own ID: a database published alone, its own. */
+  siteAddressId?: string };
 
 /**
  * The page at the top of the pages above a page, as far as the reader's pages
@@ -162,7 +166,7 @@ export function shareUnlinkDefaultsHref(unlink: { parentId: string; parentDataba
  * "Team-notes-40f1…" (seen 2026-11-05), so two pages never ask for
  * the same one (a title of Korean and "page" alone made "page" twice). */
 export function defaultSiteSlug(page: SharePage, untitled: string) {
-  const idPart = page.id.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 16) || "home";
+  const idPart = (page.siteAddressId ?? page.id).toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 16) || "home";
   const titleSlug = siteSlugWords(pageTitle(page, untitled), 60 - idPart.length - 1);
   return `${titleSlug || "page"}-${idPart}`;
 }

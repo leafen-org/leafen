@@ -19,7 +19,7 @@ import { styles } from "./sidebarStyles";
 import type { SwitcherProfile } from "./useServerProfiles";
 import { NativeActionMenu, NativeActionMenuItem, NativeMenuSeparator } from "@/lib/nativeActionMenu";
 import { useOpenedFromKeyboard } from "@/lib/nativeMenu";
-import { useOverlayLayer } from "@/lib/overlayLayer";
+import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { usePopoverAppear } from "@/lib/popoverAppear";
 import { useSidebarLayout } from "@/components/shell/AppShell";
 import { PhoneSheet } from "@/components/shell/PhoneSheet";
@@ -307,13 +307,10 @@ export function SidebarHeader({
       ) : null}
       {workspaceMenuOpen && !sheet && (
         <>
-          <button
-            type="button"
+          <Backdrop under="menu"
             className={styles.workspaceMenuBackdrop}
             style={{ zIndex: zIndex === undefined ? undefined : zIndex - 1 }}
             onClick={() => closeWorkspaceMenu(true)}
-            tabIndex={-1}
-            aria-label={t("closeWorkspaceMenu")}
           />
           <div
             ref={workspaceMenuRef}

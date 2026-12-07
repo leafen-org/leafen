@@ -229,6 +229,16 @@ func readPage(event *core.RequestEvent) error {
 	// (access_memo.go); it read the workspace three times (2026-10-17).
 	app := withAccessMemo(event.App)
 	authorization, err := authorizePage(app, user.Id, pageID, permissionWorkspaceRead)
+	// Someone the page is closed to reads it, asked for a database of it shared
+	// with them alone, as that database's place, none of its own (database_share_access.go).
+	if database := event.Request.URL.Query().Get("database"); database != "" && isPermissionDenied(err) && pageAccessHeld(err) == "" {
+		if alone, aloneErr := authorizeDatabaseAlone(app, user.Id, pageID, database, pageAccessRoleView); !isPermissionDenied(aloneErr) {
+			if aloneErr != nil {
+				return apiErrorFrom(event, http.StatusInternalServerError, errorCodePageCreateFailed, "Couldn't read the page.", aloneErr)
+			}
+			return event.JSON(http.StatusOK, pageResponseOfDatabasesAlone(alone.Page, []string{database}))
+		}
+	}
 	if isGuestMFARequired(err) {
 		return guestMFAAPIError(event)
 	}

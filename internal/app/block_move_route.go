@@ -80,6 +80,12 @@ func startBlockMove(event *core.RequestEvent) error {
 	if err := refuseBlocksToReadOnlyPage(event.App, user.Id, input.DestinationPageID); err != nil {
 		return blockMoveError(event, err, "destination")
 	}
+	// An agent's move whose sub-pages it opens to more people asks its person (agent_page_opening_ask.go).
+	if asked, err := askBeforeOpening(event, func() (pageOpening, error) {
+		return blockMoveOpening(event.App, sourcePageID, input.DestinationPageID, input.Operation, append([]string{blockID}, input.FollowingBlockIDs...))
+	}); asked {
+		return err
+	}
 	admission, err := admitBlockMoveOrRowsBack(event.App, user.Id, sourcePageID, blockID, input)
 	if err != nil {
 		return blockMoveError(event, err, "admit")

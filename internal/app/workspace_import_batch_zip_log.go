@@ -38,6 +38,7 @@ type workspaceImportBatchLogItem struct {
 	Title          string `db:"title"`
 	PageID         string `db:"page_id"`
 	State          string `db:"state"`
+	ErrorCode      string `db:"error_code"`
 	Message        string `db:"message"`
 	// Details names, one a line, the files the document used that didn't
 	// come in (workspace_import_missing_files.go).
@@ -59,12 +60,15 @@ type workspaceImportZipLog struct {
 	unreferenced []workspaceImportBatchLogItem
 	// The files its documents used that didn't come in.
 	missing []workspaceImportMissingEntry
+	// Its items, for the documents that didn't come in, said in language.
+	items    []workspaceImportBatchLogItem
+	language string
 }
 
 // readWorkspaceImportZipLog reads where the batch's folders and documents
 // went, the import's own page last, and what it brought.
-func readWorkspaceImportZipLog(app core.App, jobID, zipName string, items []workspaceImportBatchLogItem) (workspaceImportZipLog, error) {
-	log := workspaceImportZipLog{}
+func readWorkspaceImportZipLog(app core.App, jobID, zipName, language string, items []workspaceImportBatchLogItem) (workspaceImportZipLog, error) {
+	log := workspaceImportZipLog{items: items, language: language}
 	prefix := zipName + "/"
 	var root *workspaceImportBatchLogItem
 	for index := range items {
@@ -177,17 +181,19 @@ func sortWorkspaceImportZipLogMappings(mappings []workspaceImportZipLogMapping) 
 // workspaceImportZipLogBody is the page's Markdown; the database of
 // unreferenced attachments and the mapping file come after it.
 func workspaceImportZipLogBody(text map[string]string, log workspaceImportZipLog, workspaceID, jobID string) string {
+	failed := workspaceImportBatchFailedList(log.language, log.items)
 	var body strings.Builder
 	summary := fmt.Sprintf(text["zipPages"], log.pages)
 	if log.attachments > 0 {
 		summary = fmt.Sprintf(text["zipPagesAttachments"], log.pages, log.attachments)
 	}
-	// Files that didn't come in are said in the box, each with its page.
+	// Documents and files that didn't come in are said in the box, the
+	// documents with why, the files each with its page.
 	icon := "✅"
-	if len(log.missing) > 0 {
+	if len(log.missing) > 0 || failed != "" {
 		icon = "⚠️"
 	}
-	body.WriteString("<callout icon=\"" + icon + "\">\n\t" + summary + "\n" + workspaceImportMissingFilesList(text, log.missing) + "</callout>\n")
+	body.WriteString("<callout icon=\"" + icon + "\">\n\t" + summary + "\n" + failed + workspaceImportMissingFilesList(text, log.missing) + "</callout>\n")
 	body.WriteString("<details>\n<summary>" + text["zipDebug"] + "</summary>\n")
 	// A list of the two, the name bold and the value code, as Notion's (seen 2026-11-07).
 	body.WriteString("\t- **" + text["zipDebugWorkspace"] + "** `" + workspaceID + "`\n")

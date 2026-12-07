@@ -130,8 +130,12 @@
     "repliesAndMentions": "Răspunsuri și @mențiuni",
     "allUpdates": "Toate actualizările",
     "shortAll": "Comentarii",
+    "shortAllUpdates": "Toate",
     "shortMentions": "Mențiuni",
     "allUpdatesHint": "Toate comentariile și modificările proprietăților",
+    "importantUpdates": "Actualizări importante",
+    "shortImportant": "Important",
+    "importantUpdatesHint": "Toate comentariile și modificările de stare, responsabil sau dată scadentă",
     "loadFailed": "Nu s-a putut încărca"
   },
   "moveConfirm": {

@@ -72,7 +72,7 @@ func (p *pocketBaseYgoPersistence) applyContentGraphMutationContext(
 		if hooks.Authorize != nil {
 			authorization, err = hooks.Authorize(txApp)
 		} else {
-			authorization, err = authorizePageBody(txApp, principalID, pageID, permissionWorkspaceWrite)
+			authorization, err = authorizeGraphWriter(txApp, principalID, pageID, input) // or within a database shared to edit
 			if isPermissionDenied(err) {
 				return false, pageBodyRefused(txApp, principalID, pageID)
 			}
@@ -243,18 +243,17 @@ func (p *pocketBaseYgoPersistence) applyContentGraphMutationContext(
 		}
 		if !restoringDates && !hooks.WorkspaceImportReplaceRollback && !hooks.SuppressAutomationEvents && principalID != "" {
 			asked := len(input.Operations)
-			var denied []graphOperation
-			input.Operations, denied, err = expandDatabaseDependencyDateShifts(txApp, pageID, contentOwnerID, input.Operations,
+			var denied, madeMoved []graphOperation
+			input.Operations, denied, madeMoved, err = expandDatabaseDependencyDateShifts(txApp, pageID, contentOwnerID, input.Operations,
 				rowValueWritable(txApp, principalID, hooks.EnforcePageLock))
 			if err != nil {
 				return false, err
 			}
-			// The rows it moved besides those asked for, and those it left
-			// because this person may not change them, which the writer's
-			// screen tells, offering to undo the moves, as Notion's notice
-			// does, by what they are.
-			dependencyShifts, dependencyShiftsDenied = len(input.Operations)-asked, len(denied)
-			reached := append(append([]graphOperation{}, input.Operations[asked:]...), denied...)
+			// The rows it moved besides those asked for, a row it makes that a link drawn to it moved
+			// among them, and those it left because this person may not change them, which the writer's
+			// screen tells, offering to undo the moves, as Notion's notice does, by what they are.
+			dependencyShifts, dependencyShiftsDenied = len(input.Operations)-asked+len(madeMoved), len(denied)
+			reached := append(append(append([]graphOperation{}, input.Operations[asked:]...), madeMoved...), denied...)
 			if dependencyShiftTasks, err = databaseDependencyShiftsAreTasks(txApp, reached); err != nil {
 				return false, err
 			}
@@ -415,7 +414,7 @@ func (p *pocketBaseYgoPersistence) applyContentGraphMutationContext(
 		}
 		if !hooks.WorkspaceImportReplaceRollback && !hooks.SuppressAutomationEvents && (principalID != "" || hooks.FormResponse) {
 			automationFacts, err = prepareDatabaseAutomationEvents(
-				txApp, authorization, input.MutationID, input.Operations, hooks.AutomationWrite,
+				txApp, authorization, input.MutationID, input.Operations, hooks.AutomationWrite || hooks.SetsOffNoAutomations,
 			)
 			if err != nil {
 				return false, err

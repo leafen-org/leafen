@@ -7,6 +7,7 @@ import { koreanActorSubject } from "@/lib/koreanParticles";
 import { personIsBot, personLabel, unknownPersonLabel } from "@/lib/peopleDirectory";
 import styles from "./ReactedHead.module.css";
 import { languageIntlLocale } from "@/lib/i18n";
+import { ownWords } from "@/lib/textDirection";
 
 /*
  * The head of a thread holding only a reaction: it names and pictures those
@@ -54,7 +55,7 @@ const KOREAN_AND = { reader: "와", person: "과", unnamed: "와", service: "와
 
 /** Names with what goes between them: Korean's "and" between two and commas between more, else the language's own. */
 function joinedNames(items: readonly Named[], language: string): ReactNode[] {
-  const name = (item: Named) => item.id ? <span data-person-card={item.id}>{item.name}</span> : item.name;
+  const name = (item: Named) => item.id ? <span data-person-card={item.id} {...ownWords()}>{item.name}</span> : item.name;
   if (language.startsWith("ko")) {
     return items.map((item, index) => {
       const last = index === items.length - 1;

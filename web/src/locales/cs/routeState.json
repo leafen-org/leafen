@@ -16,6 +16,7 @@
   "noAccessAccount": "Přihlášeni jako <name>{{account}}</name>",
   "noAccessAddAccount": "Přidat účet",
   "requestAccess": "Požádat o přístup",
+  "noAccessInviteHint": "Přišli jste z odkazu na pozvánku pro hosta? Funguje jen celý: otevřete ho celý, včetně části od „#invitation=“, nebo si vyžádejte nový.",
   "accessRequestSentTitle": "Žádost odeslána!",
   "accessRequestSentBody": "Až bude vaše žádost o přístup schválena, dostanete oznámení.",
   "noAccessBackToContent": "Zpět k mému obsahu",

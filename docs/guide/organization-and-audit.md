@@ -92,7 +92,9 @@ Settings → **Identity** (under **Admin**):
 4. **SCIM provisioning** → **Use SCIM provisioning**: your identity provider
    creates and deactivates the organization's users and groups at the **Base
    URL** shown, with a token from **SCIM tokens** → **Create token**. A token
-   shows only once. Only people on verified domains are provisioned.
+   shows only once. Only people on verified domains are provisioned. A
+   person's name is the user's display name, else its formatted name, else
+   its given and family names, else the part of the address before the @.
 
 **Enterprise-managed connections** → **Approved MCP clients only** lets only
 the MCP clients you approve connect to the organization's workspaces;
@@ -138,7 +140,7 @@ the page neither moves nor is duplicated there.
 
 | Record | Where | Who reads it |
 | --- | --- | --- |
-| Organization audit log | Settings → **Organization** → **Audit log** | Owners and compliance admins. A workspace's owner reads that workspace's lines there — its members, guests, teamspaces, sharing and settings, not the reads and edits of its pages, which each page's read log and the workspace's updates show. Filter by person, kind and dates; **Export CSV**. A change made through an agent's or an integration's connection names it beside the person; a form opened or closed says to whom before and after, a data loss prevention change which switches it turned (the sensitive terms by their number only), and an agent's database query which databases it read. |
+| Organization audit log | Settings → **Organization** → **Audit log** | Owners and compliance admins. A workspace's owner reads that workspace's lines there — its members, guests, teamspaces, sharing and settings, not the reads, edits and deletions for good of its pages, which each page's read log, the workspace's updates and the deleted pages under **Security** → **Data retention** show. Filter by person, kind and dates; **Export CSV**. A change made through an agent's or an integration's connection names it beside the person; a form opened or closed says to whom before and after, a data loss prevention change which switches it turned (the sensitive terms by their number only), and an agent's database query which databases it read. |
 | Server audit log | Settings → Server → **Audit log** | Server administrators: logins and their attempts, device codes, setup and administrator changes, every change an administrator makes to the server (outside access, apps, backups, continuous replication, the standby server's code, pairing and takeover), a standby taking over, and an agent connected with an administrator's rights. Workspace member and ownership changes aren't here: its first line says they are in the organization audit log, with **Open organization audit log** for one who reads it. |
 | Server administrator log | Settings → **Security** → **Server administrator log** | The workspace's owner and its organization's admins: what server administrators opened or changed in this workspace. |
 | Request log | Settings → Server → **Audit log** → **Request log** | Server administrators, to find out what went wrong. |

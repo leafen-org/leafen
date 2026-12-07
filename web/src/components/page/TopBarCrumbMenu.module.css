@@ -26,6 +26,15 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* A database's views list, and a database's pages list, keep room in its
+   head for the mark of its read under way, gone once read: 15.4 tall, a
+   pixel more than a page list's head, its words in the middle (Notion's,
+   seen 2026-12-07 at dpr 1, its first row 34.4 below the menu's top). */
+.viewsHead {
+  display: flex;
+  align-items: center;
+  height: 15.4px;
+}
 .row {
   display: flex;
   flex: 0 0 auto;

@@ -129,8 +129,12 @@
     "repliesAndMentions": "ಪ್ರತ್ಯುತ್ತರಗಳು ಮತ್ತು @ಮೆನ್ಷನ್ಗಳು",
     "allUpdates": "ಎಲ್ಲಾ ನವೀಕರಣಗಳು",
     "shortAll": "ಕಾಮೆಂಟ್ಗಳು",
+    "shortAllUpdates": "ಎಲ್ಲಾ",
     "shortMentions": "ಉಲ್ಲೇಖಗಳು",
     "allUpdatesHint": "ಎಲ್ಲಾ ಕಾಮೆಂಟ್ಗಳು ಮತ್ತು ಪ್ರಾಪರ್ಟಿ ಬದಲಾವಣೆಗಳು",
+    "importantUpdates": "ಪ್ರಮುಖ ನವೀಕರಣಗಳು",
+    "shortImportant": "ಪ್ರಮುಖ",
+    "importantUpdatesHint": "ಎಲ್ಲಾ ಕಾಮೆಂಟ್ಗಳು, ಹಾಗೂ ಸ್ಥಿತಿ, ನಿಯೋಜಿತ ವ್ಯಕ್ತಿ ಅಥವಾ ಗಡುವಿನ ದಿನಾಂಕದ ಬದಲಾವಣೆಗಳು",
     "loadFailed": "ಲೋಡ್ ಆಗಲಿಲ್ಲ"
   },
   "moveConfirm": {

@@ -56,12 +56,12 @@ type storedAccessRequest struct {
 	DecidedAt     int64  `db:"decided_at"`
 	CreatedAt     int64  `db:"created_at"`
 	UpdatedAt     int64  `db:"updated_at"`
-	// Why the person asks, when they say (a membership request's "메시지 추가").
-	Message string `db:"message"`
+	Message       string `db:"message"`      // why they ask, when they say (a membership request's "메시지 추가")
+	ContainerID   string `db:"container_id"` // the database of the page asked for, where one alone is (database_share_requests.go)
 }
 
 const accessRequestColumns = `[[id]],[[workspace_id]],[[kind]],[[requester_id]],[[page_id]],[[principal_type]],
-	[[principal_id]],[[role]],[[status]],[[decided_by]],[[decided_at]],[[created_at]],[[updated_at]],[[message]]`
+	[[principal_id]],[[role]],[[status]],[[decided_by]],[[decided_at]],[[created_at]],[[updated_at]],[[message]],[[container_id]]`
 
 // accessRequestRoleVerb is what a role lets one do to a page, in a refusal's
 // words.
@@ -161,9 +161,9 @@ func sharePrincipalIsWorkspaceMember(app core.App, organizationID, workspaceID, 
 	case publicMutationPrincipalEmail:
 		var err error
 		if organizationID != "" {
-			userID, err = sharingSecurityEmailMember(app, organizationID, principalID)
+			userID, err = sharingSecurityEmailMember(app, organizationID, workspaceID, principalID)
 		} else {
-			userID, err = pageShareEmailAccount(app, principalID)
+			userID, err = pageShareEmailAccount(app, workspaceID, principalID)
 		}
 		if err != nil {
 			return false, err
@@ -513,7 +513,7 @@ type accessRequestShare struct {
 // asked — by account, or by one of their confirmed addresses — at its
 // highest role.
 func existingAccessRequestShare(app core.App, request storedAccessRequest) (accessRequestShare, bool, error) {
-	addresses, err := verifiedAccountEmails(app, request.RequesterID)
+	addresses, err := accountEmailsIn(app, request.RequesterID, request.WorkspaceID)
 	if err != nil {
 		return accessRequestShare{}, false, err
 	}

@@ -1,6 +1,7 @@
 {
   "canComment": "Может комментировать",
   "canEdit": "Может редактировать",
+  "canEditContent": "Правка содержимого",
   "canView": "Может просматривать",
   "closePageMenu": "Закрыть меню страницы",
   "closeSidebar": "Закрыть боковую панель",
@@ -24,6 +25,9 @@
   "crumbMenuRest_few": "Ещё {{count}}",
   "crumbMenuRest_many": "Ещё {{count}}",
   "crumbMenuRest_other": "Ещё {{count}}",
+  "crumbMenuViews": "Представления",
+  "crumbMenuDatabasePages": "Другие страницы в {{name}}",
+  "crumbMenuMorePages": "Ещё страницы",
   "verified": "Подтверждено",
   "availableOffline": "Доступно офлайн",
   "updatesAndAnalytics": "Обновления и аналитика",
@@ -142,6 +146,7 @@
   "emailNoLink": "В письме нет ссылки",
   "fullAccessDescription": "Редактирование, предложение правок, комментарии и общий доступ",
   "canEditDescription": "Редактирование, предложение правок и комментарии",
+  "canEditContentDescription": "Можно менять строки и их значения, но не представления и свойства",
   "canCommentDescription": "Предложения и комментарии",
   "youMark": "(Вы)",
   "generalAccess": "Общий доступ",
@@ -383,6 +388,7 @@
     "listHead": "Можно дать доступ на чтение",
     "allow": "Дать доступ на чтение",
     "ok": "ОК",
+    "allowed": "Теперь все приглашённые могут читать связанные элементы.",
     "refused": "Некоторые элементы не удалось открыть для них."
   },
   "shareOffline": {

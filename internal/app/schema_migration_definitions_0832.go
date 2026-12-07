@@ -206,6 +206,39 @@ var productMigrationsFrom0832 = []productMigration{
 	{version: 913, name: "native_notion_migration_format_media", checksum: nativeNotionMigrationFormatMediaChecksum,
 		impact: schemaMigrationImpact("BPR-018,BPR-021", "instance-product-export"),
 		up:     ensureNativeNotionMigrationFormatMediaSchema, validate: validateNativeNotionMigrationFormatMediaSchema},
+	{version: 914, name: "native_closed_mention_quotes_anchored", checksum: nativeClosedMentionQuotesAnchoredChecksum,
+		impact:  schemaMigrationImpact("BPR-010,BPR-021", "instance-product-export"),
+		content: anchorClosedMentionQuotes, validate: validateClosedMentionQuoteAnchors},
+	{version: 915, name: "native_search_row_unique_ids", checksum: nativeSearchRowUniqueIDsChecksum,
+		impact:  schemaMigrationImpact("BPR-022", "instance-product-export"),
+		content: requeueSearchRowUniqueIDs, validate: validateSearchRowUniqueIDsRequeued},
+	{version: 916, name: "native_sql_query_rows_capture_order", checksum: nativeSQLQueryRowsCaptureOrderChecksum,
+		impact: schemaMigrationImpact("BPR-020", "instance-product-export"),
+		up:     ensureNativeSQLQueryRowsCaptureOrderSchema, validate: validateNativeSQLQueryRowsCaptureOrderSchema},
+	{version: 917, name: "native_comment_quote_mentions_kept", checksum: nativeCommentQuoteMentionsKeptChecksum,
+		impact:  schemaMigrationImpact("BPR-010,BPR-021", "instance-product-export"),
+		content: keepStandingQuoteMentions, validate: validateStandingQuoteMentions},
+	{version: 918, name: "native_workspace_trusted_account_emails", checksum: nativeWorkspaceTrustedAccountEmailsChecksum,
+		impact: schemaMigrationImpact("BPR-004", "instance-product-export"),
+		up:     ensureNativeWorkspaceTrustedAccountEmailsSchema, validate: validateNativeWorkspaceTrustedAccountEmailsSchema},
+	{version: 919, name: "native_database_shares", checksum: nativeDatabaseSharesChecksum,
+		impact: schemaMigrationImpact("BPR-004,BPR-021", "instance-product-export"),
+		up:     ensureNativeDatabaseSharesSchema, validate: validateNativeDatabaseSharesSchema},
+	{version: 920, name: "native_auth_provider_choices", checksum: nativeAuthProviderChoicesChecksum,
+		impact: schemaMigrationImpact("BPR-004", "instance-product-export"),
+		up:     ensureNativeAuthProviderChoicesSchema, validate: validateNativeAuthProviderChoicesSchema},
+	{version: 921, name: "native_unproven_signup_emails", checksum: nativeUnprovenSignupEmailsChecksum,
+		impact: schemaMigrationImpact("BPR-004", "instance-product-export"),
+		up:     ensureNativeUnprovenSignupEmailsSchema, validate: validateNativeUnprovenSignupEmailsSchema},
+	{version: 922, name: "native_database_share_content_edit", checksum: nativeDatabaseShareContentEditChecksum,
+		impact: schemaMigrationImpact("BPR-004,BPR-021", "instance-product-export"),
+		up:     ensureNativeDatabaseShareContentEditSchema, validate: validateNativeDatabaseShareContentEditSchema},
+	{version: 923, name: "native_public_database_root", checksum: nativePublicDatabaseRootChecksum,
+		impact: schemaMigrationImpact("BPR-004,BPR-021", "instance-product-export"),
+		up:     ensureNativePublicDatabaseRootSchema, validate: validateNativePublicDatabaseRootSchema},
+	{version: 924, name: "native_commercial_license", checksum: nativeCommercialLicenseChecksum,
+		impact: schemaMigrationImpact("BPR-038", "instance-product-export"),
+		up:     ensureNativeCommercialLicenseSchema, validate: validateNativeCommercialLicenseSchema},
 }
 
 const (
@@ -289,4 +322,15 @@ const (
 	nativeOrganizationAuditWorkspaceOrderChecksum = "9956b5e64cd807d149415721e1a536e2cc2aa380473deadb32b75b506295f80f"
 	nativeNotionImportedAuthorsEditedAtChecksum   = "b128e23d873a204e8a4989aa2eb68aca812adb91b5a292d578a32c0b374c284c"
 	nativeNotionMigrationFormatMediaChecksum      = "1cc72de5050ab309084407204191eaeb68b77f7753cc2bee3469d082417ddd66"
+	nativeClosedMentionQuotesAnchoredChecksum     = "74d18ab579596ed9f4898b2c47a6bac226467a5a55df0068d5bec67dbc6bc9fb"
+	nativeSearchRowUniqueIDsChecksum              = "1d3347e479c4f11b706a0cf9f3ef8ba39fcfc419e0869beeb8597fe1e469e2fa"
+	nativeSQLQueryRowsCaptureOrderChecksum        = "3034a20ae036256b8daa89f35fcaebe422e5260a959d9939c34e07552fec7393"
+	nativeCommentQuoteMentionsKeptChecksum        = "797b28c2af85a4036643105125bb1ad949683d09e8bc4dd4d4bfe52293973a6b"
+	nativeWorkspaceTrustedAccountEmailsChecksum   = "b893542c3402ccb7d352b68865f467ed3860db1e9cb46bea828ed158c5232900"
+	nativeDatabaseSharesChecksum                  = "d0dd30749e9b32159e9bc0d84d4b3a5f891209c875f546810898b169591ee49e"
+	nativeAuthProviderChoicesChecksum             = "a1ea83024335a896647e10e8d51c4262e778f492536cf4100f8c0c645142af4c"
+	nativeUnprovenSignupEmailsChecksum            = "0b14a1fe86590199077a7b66c866d6b542e3b94627bc91d096b64168232791bc"
+	nativeDatabaseShareContentEditChecksum        = "56a60266fb4f147797ae2c03e98d61493f323f5259d5d24d8638b6475549b020"
+	nativePublicDatabaseRootChecksum              = "f6118c9f460dab9b748ecefb2569553f4368d3d7c9f3b2ce8bac5b0c9e7c446e"
+	nativeCommercialLicenseChecksum               = "a6b91f5c7b3a6929bddda16a1291905ce7603fdccc33f9b58f88901f850dc1f0"
 )

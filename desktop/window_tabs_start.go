@@ -27,21 +27,98 @@ const (
 	tabStartAtMost = time.Minute
 )
 
-// startAwake keeps a tab's new page in view as it starts.
+// startAwake keeps a tab's new page in view as it starts — the spare page
+// too, and again as a new tab takes it (window_tabs_spare.go).
 func (t *windowTabs) startAwake(tab *appTab, window *application.WebviewWindow) {
-	tab.starting = window
+	tab.starting, tab.startDrawn = window, false
+	tab.startRound++
+	round := tab.startRound
 	wakeTabPage(window)
-	time.AfterFunc(tabStartAtMost, func() { onMain(func() { t.started(tab, window) }) })
+	time.AfterFunc(tabStartAtMost, func() { onMain(func() { t.started(tab, window, round) }) })
 }
 
-// drawn hears a tab's page say its first screen is drawn.
+// tabShowAtMost is the longest a chosen tab's page starting keeps the page
+// shown before it in front (showChosen): past it, it shows as far as it has
+// come.
+const tabShowAtMost = 5 * time.Second
+
+// showChosen shows the frame's chosen tab's page, with the keyboard when
+// focus says. A page still starting in the frame — a new tab's, a tab's
+// brought back from the last time or put away — shows once it has drawn its
+// first screen (drawn): till then the page shown before it stays in front,
+// and the chosen one, in view under it, takes the keyboard — a page just
+// made once it holds what is typed for it (Holding). Notion's app
+// opens a new tab on a page already drawn behind the shown one (its
+// prewarmed tab). Shown at once, the window stood empty in the page's color
+// 1.1–1.3 s on a Mac and went white, black and white again on Windows
+// before the page came, about 3 s (seen 2026-12-05).
+func (t *windowTabs) showChosen(frame *tabFrame, focus bool) {
+	tab := frame.active
+	if tab == nil || tab.window == nil {
+		return
+	}
+	if keep := frame.shown; keep != nil && keep != tab && keep.window != nil && keep.host == frame && frame.index(keep) >= 0 &&
+		tab.host == frame && tab.starting == tab.window && !tab.startDrawn {
+		frame.waitFocus = focus
+		if focus && tab.asksKeys == keysAtChoice {
+			takeKeysTabView(frame, tab)
+		}
+		window := tab.window
+		time.AfterFunc(tabShowAtMost, func() {
+			onMain(func() {
+				if frame.active == tab && tab.window == window && tab.host == frame && frame.shown != tab {
+					if t.spareGoneAstray(tab) {
+						return
+					}
+					t.showNow(frame, tab, frame.waitFocus)
+				}
+			})
+		})
+		return
+	}
+	t.showNow(frame, tab, focus)
+}
+
+// showNow shows a tab's page in its frame, in front of the rest — a page
+// just made with the keyboard once the typing rests (keysOnShow).
+func (t *windowTabs) showNow(frame *tabFrame, tab *appTab, focus bool) {
+	showTabView(frame, tab, focus && keysOnShow(tab))
+	frame.shown = tab
+}
+
+// viewLeft is a tab's page leaving its frame (closed, put away, moved): a
+// frame that kept it in front while its chosen tab's page starts shows the
+// chosen one now, as far as it has come.
+func (t *windowTabs) viewLeft(frame *tabFrame, tab *appTab) {
+	if frame == nil || frame.shown != tab {
+		return
+	}
+	frame.shown = nil
+	if chosen := frame.active; chosen != nil && chosen != tab && chosen.window != nil && chosen.host == frame {
+		t.showNow(frame, chosen, !frame.keysOnStrip)
+	}
+}
+
+// drawn hears a tab's page say its first screen is drawn: the chosen tab
+// of its frame shows now (showChosen).
 func (t *windowTabs) drawn(tab *appTab) {
 	window := tab.starting
 	if window == nil || tab.startDrawn {
 		return
 	}
 	tab.startDrawn = true
-	time.AfterFunc(tabStartSettles, func() { onMain(func() { t.started(tab, window) }) })
+	if frame := tab.host; frame != nil && frame.active == tab && frame.shown != tab && tab.window == window {
+		t.showNow(frame, tab, frame.waitFocus)
+	}
+	round := tab.startRound
+	time.AfterFunc(tabStartSettles, func() { onMain(func() { t.started(tab, window, round) }) })
+	if tab != t.spare {
+		t.planSpare()
+	}
+	if press := tab.pressDrawn; press != nil {
+		tab.pressDrawn = nil
+		press()
+	}
 	if ring := tab.ringDrawn; !ring.none() {
 		tab.ringDrawn = stripRing{}
 		if frame := tab.host; frame != nil && frame.active == tab {
@@ -51,11 +128,11 @@ func (t *windowTabs) drawn(tab *appTab) {
 }
 
 // started ends a tab's page's start, once.
-func (t *windowTabs) started(tab *appTab, window *application.WebviewWindow) {
-	if tab.starting != window {
+func (t *windowTabs) started(tab *appTab, window *application.WebviewWindow, round int) {
+	if tab.starting != window || tab.startRound != round {
 		return
 	}
-	tab.starting, tab.startDrawn = nil, false
+	tab.starting, tab.startDrawn, tab.pressDrawn = nil, false, nil
 	// Kept in view to follow a step still, it rests when that ends (followRested).
 	if tab.window == window && !time.Now().Before(tab.awakeUntil) {
 		restTabPage(window)
@@ -107,4 +184,19 @@ func (t *windowTabs) followRested(tab *appTab, window *application.WebviewWindow
 		return
 	}
 	restTabPage(window)
+}
+
+// forPage does what a press on the strip's sidebar part — its sidebar
+// button, the inbox, "새로" — asks of the shown tab's page, or, while that
+// page is starting or waits to be made (window_tabs_views_ahead.go), once it
+// has drawn its first screen: the strip draws that part from the start, with
+// the sidebar its tab kept (window_tabs_kept.go), and a page still starting
+// has nothing yet to hear it with. The last press made meanwhile is the one
+// done.
+func forPage(tab *appTab, press func()) {
+	if tab.starting == tab.window && tab.window != nil && !tab.startDrawn || tabViewTyped(tab) {
+		tab.pressDrawn = press
+		return
+	}
+	press()
 }

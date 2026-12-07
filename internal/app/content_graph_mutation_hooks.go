@@ -115,6 +115,12 @@ type contentGraphMutationHooks struct {
 	// database, which sets off none of that database's automations
 	// (prepareDatabaseAutomationEvents) and still tells the rows' followers.
 	AutomationWrite bool
+	// SetsOffNoAutomations is a write whose rows set off none of their
+	// databases' automations, though it is someone's and still tells the
+	// rows' followers: a CSV merge of more rows than
+	// workspaceImportCSVMergeAutomationRows, as Notion's sets off none for
+	// such an import and its CSV window says so.
+	SetsOffNoAutomations bool
 	// FormRespondent is who a form's answer written with another's access is
 	// by, told in its notices and the page's history; none is "익명".
 	FormRespondent string
@@ -127,9 +133,11 @@ type contentGraphMutationHooks struct {
 	SuppressNotifications bool
 	// LeafenOwn marks Leafen's own upkeep of the pages it keeps under their
 	// owner's authority — the workspace's People and its people's pages made
-	// and kept as its people are (people_database.go), and an invitee's
-	// values turned into their account (people_value_invitee_runner.go): no
-	// one's act, from its first step (content_graph_mutation_leafen_own.go).
+	// and kept as its people are (people_database.go), an invitee's values
+	// turned into their account (people_value_invitee_runner.go), and the
+	// numbers a new ID property gives the rows it finds
+	// (database_unique_id_runner.go): no one's act, from its first step
+	// (content_graph_mutation_leafen_own.go).
 	// Its versions are Leafen's in the pages' histories, its rows' pages'
 	// among them, and it makes no line in the
 	// workspace's updates (2026-11-16: a member's updates listed People's

@@ -3,6 +3,7 @@
   "pageWallTitle": "Skoraj ste že tam!",
   "pageWall": "Prijavite se za ogled te strani v <name>{{workspace}}</name>",
   "pageWallShareHint": "Če je nekdo to stran delil v spletu, ga prosite za povezavo, ki jo je dobil s »Kopiraj povezavo« v oknu za deljenje.",
+  "pageWallInviteHint": "Povezava za povabilo gosta se odpre le v celoti, skupaj z delom od »#invitation=« naprej.",
   "providerNotReady": "Ponudnik družabne prijave ni pripravljen",
   "signupRestricted": "Registracija na tem strežniku je zaprta zaradi skrbniške politike. Če želite povabilo, vprašajte skrbnika ali osebo, ki vam je povedala za ta strežnik.",
   "signupClosedWhoMay": "Registracija na tem strežniku je zaprta: račun lahko ustvari samo povabljeni naslov ali dovoljeni naslov podjetja. Za povabilo vprašajte skrbnika.",
@@ -26,7 +27,8 @@
   "nameInvitationExpired": "To povabilo je poteklo, ker je starejše od 7 dni. Za novo povabilo prosite osebo, ki vas je povabila.",
   "nameInvitationUnknown": "Tega povabila ni mogoče najti. Preverite, ali ste kopirali celotno povezavo, ali pa za novo povabilo prosite osebo, ki vas je povabila.",
   "inviteLinkOff": "Ta povezava za povabilo je bila izklopljena. Za novo povezavo prosite pošiljatelja.",
-  "inviteLinkUnknown": "Te povezave za povabilo ni mogoče najti. Morda jo je nadomestila nova: za trenutno povezavo prosite pošiljatelja.",
+  "inviteLinkUnknown": "Te povezave za povabilo ni mogoče najti. Preverite, ali je bila povezava kopirana v celoti. Morda jo je zamenjala nova: prosite pošiljatelja za trenutno povezavo.",
+  "inviteLinkCut": "Ta naslov je povezava za povabilo brez dela za »#«. Povezava za povabilo se odpre le v celoti: odprite celotno prejeto povezavo ali prosite pošiljatelja, naj vam jo pošlje znova.",
   "invitationWorkspaceDeleted": "Delovni prostor tega povabila je bil izbrisan.",
   "invitationMemberAddsStopped": "Ta strežnik trenutno ne dovoljuje, da delovni prostori dodajajo člane, zato tega povabila ni mogoče uporabiti. Obrnite se na skrbnika strežnika.",
   "sessionEnded": "Vaša prijava je potekla ali je bila končana. Znova se prijavite, da se vrnete tja, kjer ste bili.",
@@ -148,7 +150,7 @@
     "agentIntro": "<client>{{client}}</client> prosi za povezavo z Leafenom kot vi",
     "access": "V izbranih delovnih prostorih lahko počne vse, kar lahko vi, kot vi: bere, ureja in, če ste skrbnik, upravlja. Delovni prostori, ki jih ne izberete, ostanejo skriti.",
     "agentAccess": "Deluje v vašem imenu: v vseh vaših delovnih prostorih lahko počne vse, kar lahko počnete vi – bere, ureja in, če ste skrbnik, upravlja – pri spremembah pa je navedeno vaše ime. Povezavo lahko kadar koli prekinete v nastavitvah Leafna.",
-    "agentAccessGuest": "Deluje kot vi, tukajšnji gost: samo na straneh, deljenih z vami, bere in ureja, kolikor smete, na spremenjenem pa je vaše ime. Če želite prekiniti povezavo, ga prosite, naj jo prekine.",
+    "agentAccessGuest": "Deluje kot vi, tukajšnji gost: samo na straneh, ki so deljene z vami, bere in ureja, kolikor smete, pri spremembah pa je navedeno vaše ime. Povezavo lahko kadar koli prekinete v nastavitvah Leafen.",
     "agentRefusedGuest": "Tukaj ste gost in organizacija, ki je z vami delila strani, je izklopila agente gostov, zato se vaš agent ne more povezati. Skrbnik tam jih lahko znova vklopi.",
     "workspacesLegend": "Delovni prostori za povezavo",
     "moreWorkspaces": "Prikaži več delovnih prostorov",
@@ -421,6 +423,8 @@
   "setupRestorePlaceUnreadable": "Tega mesta ni bilo mogoče prebrati. Preverite njegov naslov ali pot in podatke za prijavo.",
   "setupRestorePlaceInvalid": "Navedite mesto, kjer so varnostne kopije. Za mapo vnesite celotno pot.",
   "setupRestoreUnavailable": "Te varnostne kopije ni mogoče odpreti ali pa ne vsebuje tega, kar piše na seznamu.",
+  "setupRestorePrimarySending": "Stari strežnik, ki piše v to repliko, še vedno pošilja vanjo spremembe, zato ni bil prevzet. Ko bo prevzet, ta strežnik ne bo več shranjeval sprememb. Najprej ga ustavite in poskusite znova ali izberite »Vseeno prevzemite«.",
+  "setupRestoreTakeOverAnyway": "Vseeno prevzemite",
   "setupRestoreEarlierLeafen": "Ta varnostna kopija je iz starejšega Leafena, ki ga ta različica ne odpre. Namesto tega začnite tukaj na novo in nato delovne prostore prenašajte enega za drugim: tukaj ustvarite nov delovni prostor z »Prenesi z drugega strežnika« in nato prilepite njegovo kodo v nastavitvah delovnega prostora starejšega Leafena, pod Prestavi ta delovni prostor.",
   "setupRestoreNewerLeafen": "Ta varnostna kopija je iz novejšega Leafena, kot je ta. Namestite tisto različico ali novejšo in jo nato obnovite.",
   "setupRestoreAgentOpen": "Prepusti agentu",
@@ -516,5 +520,15 @@
   "twoStepConfirmCta": "Potrdi in nadaljuj",
   "twoStepRecoveryTitle": "Shranite te kode za obnovitev",
   "twoStepRecoveryBody": "Če izgubite aplikacijo za overjanje, vsaka koda omogoči eno prijavo namesto kode iz aplikacije. Hranite jih nekje drugje kot na tej napravi.",
-  "twoStepContinue": "Nadaljuj"
+  "twoStepContinue": "Nadaljuj",
+  "providerChoice": {
+    "title": "Ta naslov je povezan z računom",
+    "body": "Neki račun na tem strežniku ima {{email}}, vendar še ni bilo potrjeno, da je ta naslov njegov.",
+    "account": "Prijavite se v ta račun",
+    "accountHelp": "Če je vaš, se vanj enkrat prijavite s kodo, geslom ali ključem za dostop. Način, ki ste ga pravkar uporabili, se poveže z njim, druge naprave pa ostanejo prijavljene.",
+    "newAccount": "Ustvarite nov račun",
+    "newAccountHelp": "Drugi račun ostane nespremenjen; na novega se premakne samo ta naslov.",
+    "signInNotice": "Prijavite se v račun z naslovom {{email}}. Ko se prijavite, se način, ki ste ga pravkar uporabili, poveže z njim.",
+    "otherAccount": "To je drug račun. Prijavite se v račun z naslovom {{email}} ali ustvarite nov račun."
+  }
 }

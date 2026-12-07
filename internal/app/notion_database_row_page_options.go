@@ -29,6 +29,12 @@ var notionDatabaseRowPageOptionColors = map[string]struct{}{
 	"green": {}, "blue": {}, "purple": {}, "pink": {}, "red": {},
 }
 
+// maxNotionAPIOptionNameRunes is the longest name an option a value names
+// through the public API takes, as Notion's API refuses one past it ("name.length
+// should be ≤ 2000", seen 2026-12-05 in its 2022-06-28 and 2025-09-03
+// versions); the app and a CSV's new database keep longer ones whole.
+const maxNotionAPIOptionNameRunes = 2000
+
 // notionDatabaseRowPageNewOptionColors are the colors a new option takes
 // (databaseNewOptionColor), in the order the web lists them (COLOR_NAMES,
 // whose newOptionColor follows the same rule).
@@ -215,7 +221,7 @@ func notionDatabaseRowPageRequestOption(
 			"The status has no option %s.", strconvQuoteJS(name))
 	case name == "":
 		return notionDatabaseRowPageOption{}, notionDatabaseRowPageRequestInvalid("database property %q option does not exist", property.Name)
-	case utf8.RuneCountInString(name) > maxDatabaseRowPageNewOptionNameRune:
+	case utf8.RuneCountInString(name) > maxNotionAPIOptionNameRunes:
 		return notionDatabaseRowPageOption{}, notionDatabaseRowPageRequestInvalid(
 			"database property %q option name is too long", property.Name,
 		)

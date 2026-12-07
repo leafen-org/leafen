@@ -71,6 +71,53 @@ func notificationInboxItemKinds(app core.App, items []notificationInboxRecord) {
 			items[index].PageKind, items[index].ViewBlock, items[index].SourceTitles = kind.Kind, kind.ViewBlock, kind.SourceTitles
 		}
 	}
+	notificationInboxDatabaseKinds(app, items)
+}
+
+// notificationInboxDatabaseKinds says of each notice naming a database in a
+// page — one shared on its own tells of it at its own address
+// (notifyDatabaseShareInvite) — that it names a database, with the icon a
+// mention of it draws (readDatabaseMentionIcons: its own, else "none", for
+// which the inbox draws a database's table) and, while it has no name, no
+// title but its sources' names that name it, as the sidebar names it
+// ("새 데이터베이스", "A 및 B"): the reader's list holds no page for it to be
+// named or drawn by.
+func notificationInboxDatabaseKinds(app core.App, items []notificationInboxRecord) {
+	ids := []string{}
+	for _, item := range items {
+		if item.ItemID != "" && item.PageKind == "" {
+			ids = append(ids, item.ItemID)
+		}
+	}
+	names, err := databaseContainerNames(app, ids)
+	// dropped read: marks of a notice only; unread, the notice is named as a page
+	if err != nil || len(names) == 0 {
+		return
+	}
+	icons, err := readDatabaseMentionIcons(app, ids)
+	// dropped read: marks of a notice only; unread, the notice is named as a page
+	if err != nil {
+		return
+	}
+	for index := range items {
+		name, database := names[items[index].ItemID]
+		if !database || items[index].PageKind != "" {
+			continue
+		}
+		icon := icons[items[index].ItemID]
+		if icon.IconType == "" {
+			icon.IconType = graphDataSourceIconNone
+		}
+		items[index].PageKind, items[index].ItemIcon, items[index].ItemIconType = pageKindDatabase, icon.Icon, icon.IconType
+		// One with no name now is named as the reader's list names it, not by
+		// the words it was sent with (databaseNoticesNow keeps them).
+		if strings.TrimSpace(name.Title) == "" {
+			items[index].Title, items[index].TitleSpans = "", nil
+		}
+		for _, source := range name.Sources {
+			items[index].SourceTitles = append(items[index].SourceTitles, databaseSourceTitle{Title: source.Title, Linked: source.Linked})
+		}
+	}
 }
 
 // mcpInboxNoticesNow puts an agent's notices as the app's inbox puts them

@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"database/sql"
-	"encoding/json"
 	"errors"
 	"io"
 	"net/http"
@@ -183,7 +182,7 @@ func authenticateUserKey(event *core.RequestEvent) error {
 		return event.Next()
 	}
 	var body []byte
-	if rule.byOperations || rule.confirm || rule.place == userKeyPlaceBodyWorkspace || rule.place == userKeyPlaceBodyPage ||
+	if rule.byOperations || rule.confirm || rule.asksWhereItOpens || rule.place == userKeyPlaceBodyWorkspace || rule.place == userKeyPlaceBodyPage ||
 		rule.place == userKeyPlaceForm || rule.actionScopes != nil || len(rule.bodyTargets) > 0 || authority.OpenedPageID != "" {
 		if body, err = readUserKeyBody(event.Request); err != nil {
 			return apiError(event, http.StatusBadRequest, errorCodeUserKeyFailed, "Couldn’t read the request.")
@@ -244,7 +243,7 @@ func authenticateUserKey(event *core.RequestEvent) error {
 	if asks && authority.AppInstallID != "" {
 		return apiError(event, http.StatusForbidden, errorCodeUserKeyClosed, "An app can’t do this without the person’s approval.")
 	}
-	var pending *userKeyPendingAsk
+	pending := userKeyOpeningPending(rule, authority, body)
 	if asks && rule.asksWhereItActs {
 		pending = &userKeyPendingAsk{authority: authority, rule: rule, body: body}
 	} else if asks {
@@ -454,23 +453,6 @@ func readUserKeyBody(request *http.Request) ([]byte, error) {
 	// (2026-10-13: a body past the inspected 64 MiB reached it cut short).
 	request.Body = userKeyReadBody{Reader: io.MultiReader(bytes.NewReader(body), request.Body), Closer: request.Body}
 	return body, nil
-}
-
-func userKeyBodyChangesStructure(body []byte) bool {
-	var input struct {
-		Operations []struct {
-			Kind string `json:"kind"`
-		} `json:"operations"`
-	}
-	if json.Unmarshal(body, &input) != nil {
-		return true
-	}
-	for _, operation := range input.Operations {
-		if userKeyStructureOperations[operation.Kind] {
-			return true
-		}
-	}
-	return false
 }
 
 var errUserKeyOutsideWorkspaces = errors.New("outside the key's workspaces")

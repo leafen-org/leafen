@@ -104,13 +104,7 @@ func newFirstRun(local *localServer) *FirstRun {
 	return run
 }
 
-func firstRunFile() (string, error) {
-	local, err := localDataDir()
-	if err != nil {
-		return "", err
-	}
-	return filepath.Join(filepath.Dir(local), "first-run.json"), nil
-}
+func firstRunFile() (string, error) { return besideData("first-run.json") }
 
 // hasLocalData says whether the app's own server has data already.
 func hasLocalData() bool {

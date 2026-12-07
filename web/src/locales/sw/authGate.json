@@ -3,6 +3,7 @@
   "pageWallTitle": "Upo karibu sana!",
   "pageWall": "Ingia ili kuona ukurasa huu katika <name>{{workspace}}</name>",
   "pageWallShareHint": "Ikiwa mtu alishiriki ukurasa huu kwenye wavuti, mwombe kiungo alichopata kutoka “Nakili kiungo” kwenye dirisha la kushiriki.",
+  "pageWallInviteHint": "Kiungo cha mwaliko wa mgeni kinafunguka tu kikikamilika, pamoja na sehemu yake kuanzia “#invitation=”.",
   "providerNotReady": "Mtoa huduma huyo wa kuingia kwa mitandao ya kijamii hayuko tayari",
   "signupRestricted": "Usajili kwenye seva hii umefungwa na sera ya msimamizi. Ili kupata mwaliko, mwombe msimamizi au mtu aliyekuambia kuhusu seva hii.",
   "signupClosedWhoMay": "Usajili kwenye seva hii umefungwa: ni anwani iliyoalikwa au anwani ya kampuni iliyoruhusiwa pekee inayoweza kuunda akaunti. Ili kupata mwaliko, mwombe msimamizi.",
@@ -26,7 +27,8 @@
   "nameInvitationExpired": "Mwaliko huu umepita muda wake wa siku 7. Mwombe aliyekualika akupe mwingine.",
   "nameInvitationUnknown": "Mwaliko huu haupatikani. Hakikisha kiungo chote kilinakiliwa, au mwombe aliyekualika akupe mwingine.",
   "inviteLinkOff": "Kiungo hiki cha mwaliko kimezimwa. Mwombe aliyekituma akupe kipya.",
-  "inviteLinkUnknown": "Kiungo hiki cha mwaliko hakipatikani. Huenda kimebadilishwa na kiungo kipya: mwombe aliyekituma akupe kiungo cha sasa.",
+  "inviteLinkUnknown": "Kiungo hiki cha mwaliko hakipatikani. Hakikisha kiungo kizima kilinakiliwa. Kinaweza pia kuwa kimebadilishwa na kingine kipya: mwombe aliyekutumia kiungo cha sasa.",
+  "inviteLinkCut": "Anwani hii ni kiungo cha mwaliko kisicho na sehemu yake baada ya “#”. Kiungo cha mwaliko kinafunguka tu kikikamilika: fungua kiungo kizima ulichopokea, au mwombe aliyekutumia akutumie tena.",
   "invitationWorkspaceDeleted": "Nafasi ya kazi ya mwaliko huu imefutwa.",
   "invitationMemberAddsStopped": "Seva hii hairuhusu nafasi za kazi kuongeza wanachama kwa sasa, kwa hivyo mwaliko huu hauwezi kutumika. Muulize msimamizi wa seva.",
   "sessionEnded": "Kuingia kwako kumepitwa na wakati au kumemalizwa. Ingia tena ili urudi ulipokuwa.",
@@ -144,7 +146,7 @@
     "agentIntro": "<client>{{client}}</client> inaomba kuunganishwa na Leafen kama wewe",
     "access": "Katika nafasi za kazi ulizochagua inaweza kufanya kila kitu unachoweza, kama wewe: kusoma, kuhariri na, ikiwa wewe ni msimamizi, kusimamia. Nafasi za kazi ambazo huzichagui zitabaki zimefichwa.",
     "agentAccess": "Inafanya kazi kama wewe, ikiwa na kila kitu unachoweza kufanya katika Leafen, katika nafasi zako zote za kazi — kusoma, kuhariri na, ikiwa wewe ni msimamizi, kusimamia — na jina lako linaonekana kwenye kile inachobadilisha. Unaweza kuitenganisha wakati wowote katika mipangilio ya Leafen.",
-    "agentAccessGuest": "Hufanya kazi kama wewe, mgeni hapa: tu kwenye kurasa zilizoshirikiwa nawe, ikisoma na kuhariri kadiri unavyoruhusiwa, na jina lako likiwa kwenye kile inachobadilisha. Ili kuikata muunganisho, iombe ifanye hivyo.",
+    "agentAccessGuest": "Hufanya kazi kama wewe, mgeni hapa: ni kwenye kurasa zilizoshirikiwa nawe pekee, kwa kusoma na kuhariri kadri unavyoweza, na jina lako likiwa kwenye kile kinachobadilisha. Unaweza kuondoa muunganisho wake wakati wowote katika mipangilio ya Leafen.",
     "agentRefusedGuest": "Wewe ni mgeni hapa, na shirika lililoshiriki kurasa nawe limezima mawakala wa wageni, kwa hivyo wakala wako hawezi kuunganishwa. Msimamizi huko anaweza kuwawasha tena.",
     "workspacesLegend": "Nafasi za kazi za kuunganisha",
     "moreWorkspaces": "Onyesha nafasi za kazi zaidi",
@@ -409,6 +411,8 @@
   "setupRestorePlaceUnreadable": "Imeshindwa kusoma mahali hapo. Angalia anwani au njia yake na maelezo ya kuingia.",
   "setupRestorePlaceInvalid": "Taja mahali nakala rudufu zilipo. Folda huchukua njia yake kamili.",
   "setupRestoreUnavailable": "Nakala rudufu hiyo haiwezi kufunguliwa au haina kile orodha yake inasema.",
+  "setupRestorePrimarySending": "Seva ya zamani inayoandika nakala hii bado inatuma mabadiliko kwake, kwa hivyo udhibiti wake haukuchukuliwa. Ikichukua udhibiti, seva hiyo haitahifadhi mabadiliko tena. Iache kwanza na ujaribu tena, au chagua “Ichukue hata hivyo”.",
+  "setupRestoreTakeOverAnyway": "Ichukue hata hivyo",
   "setupRestoreEarlierLeafen": "Nakala hiyo rudufu ni ya Leafen ya awali, ambayo toleo hili halifungui. Anza upya hapa badala yake, kisha hamisha nafasi zake za kazi moja baada ya nyingine: tengeneza nafasi mpya ya kazi hapa na uianzishe kwa “Hamisha kutoka seva nyingine”, kisha bandika msimbo wake kwenye mipangilio ya nafasi ya kazi ya Leafen ya awali, chini ya Hamisha nafasi hii ya kazi.",
   "setupRestoreNewerLeafen": "Nakala hiyo rudufu ni ya Leafen mpya zaidi kuliko hii. Sakinisha toleo hilo au toleo la baadaye, kisha irejeshe.",
   "setupRestoreAgentOpen": "Mwachie wakala",
@@ -500,5 +504,15 @@
   "twoStepConfirmCta": "Thibitisha na uendelee",
   "twoStepRecoveryTitle": "Hifadhi misimbo hii ya urejeshaji",
   "twoStepRecoveryBody": "Ukipoteza programu ya uthibitishaji, kila msimbo hukuingiza mara moja badala ya msimbo wa programu. Ziweke mahali pengine isipokuwa kifaa hiki.",
-  "twoStepContinue": "Endelea"
+  "twoStepContinue": "Endelea",
+  "providerChoice": {
+    "title": "Kuna akaunti yenye anwani hii",
+    "body": "Akaunti moja kwenye seva hii ina {{email}}, lakini bado haijaonyeshwa kuwa anwani hiyo ni yake.",
+    "account": "Ingia katika akaunti hiyo",
+    "accountHelp": "Ikiwa ni yako, ingia ndani yake mara moja kwa msimbo wake, nenosiri au passkey. Njia uliyotumia sasa itaunganishwa nayo, na vifaa vyake vingine vitabaki vimeingia.",
+    "newAccount": "Unda akaunti mpya",
+    "newAccountHelp": "Akaunti nyingine itabaki kama ilivyo; anwani hii pekee ndiyo itahamia kwenye akaunti mpya.",
+    "signInNotice": "Ingia katika akaunti yenye {{email}}. Ukifanya hivyo, njia uliyotumia sasa itaunganishwa nayo.",
+    "otherAccount": "Hiyo ni akaunti tofauti. Ingia katika akaunti yenye {{email}}, au unda akaunti mpya."
+  }
 }

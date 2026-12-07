@@ -9,6 +9,8 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"reflect"
+	"slices"
 	"strings"
 	"sync"
 
@@ -33,6 +35,10 @@ type replicaOwner struct {
 	// replica sealed another way starts again.
 	KeyID string `json:"keyId,omitempty"`
 	Since int64  `json:"since"`
+	// Succeeds names, as snapshots name their writer, the servers the owner
+	// took the replica over from: a server taking it over in turn goes on
+	// as them too (replica_takeover_lineage.go).
+	Succeeds []string `json:"succeeds,omitempty"`
 }
 
 // replicaHolder is this server's mark, and the place whose replica it last
@@ -53,6 +59,10 @@ type replicaHolder struct {
 	// couldn't be taken back). A standby already paired goes on by the pair
 	// secret, which stays.
 	JoinToken string `json:"joinToken,omitempty"`
+	// Succeeds names, as snapshots name their writer, the servers this one
+	// took the replica over from: their backups in the place are its own
+	// (replica_takeover_lineage.go).
+	Succeeds []string `json:"succeeds,omitempty"`
 }
 
 // replicaFence is what a moved server keeps: where its data went.
@@ -118,10 +128,11 @@ func updateReplicaHolder(dataDir string, change func(*replicaHolder) error) (rep
 		return holder, err
 	}
 	changed := holder
+	changed.Succeeds = slices.Clone(holder.Succeeds)
 	if err := change(&changed); err != nil {
 		return holder, err
 	}
-	if changed == holder {
+	if reflect.DeepEqual(changed, holder) {
 		return holder, nil
 	}
 	return changed, writeReplicaHolderLocked(dataDir, changed)

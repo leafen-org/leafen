@@ -291,6 +291,8 @@ export interface PropertyConfig {
   hideWhenEmpty?: boolean; // row/page property panel display option
   hideInPagePanel?: boolean; // always hide in row/page property panels unless hidden properties are expanded
   button?: DatabaseButtonActionDocument;
+  /** A button's own name, which its cells show, once one is given in its automation's head (databaseButtonLabel). */
+  buttonLabel?: string;
   /** An app that draws and enters the property's cells; the value keeps the property's type. */
   appEditor?: { app: string; editor: string };
   /** A URL's "전체 URL 표시": its values read whole wherever they show (urlDisplay.ts). */

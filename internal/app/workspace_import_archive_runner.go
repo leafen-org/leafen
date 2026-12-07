@@ -57,69 +57,32 @@ func (r *durableJobRunner) applyWorkspaceArchiveImportChunkKind(job storedJob, p
 		// The one empty chunk of a bundle with nothing in it.
 		return r.applyWorkspaceArchiveOperations(job, payload, chunk, nextOffset)
 	}
-	pageChunk := chunk.Items[0].Page != nil
-	commentChunk := chunk.Items[0].Comment != nil
-	templateChunk := chunk.Items[0].Template != nil
-	blockTrashChunk := chunk.Items[0].BlockTrash != nil
-	customEmojiChunk := chunk.Items[0].CustomEmoji != nil
-	rowPageBlockChunk := chunk.Items[0].RowPageBlock != nil
-	rowBlockTrashChunk := chunk.Items[0].RowBlockTrash != nil
-	automationChunk := chunk.Items[0].Automation != nil
-	for _, item := range chunk.Items {
-		if (item.Page != nil) != pageChunk || (item.Comment != nil) != commentChunk ||
-			(item.Template != nil) != templateChunk || (item.BlockTrash != nil) != blockTrashChunk ||
-			(item.CustomEmoji != nil) != customEmojiChunk ||
-			(item.RowPageBlock != nil) != rowPageBlockChunk ||
-			(item.RowBlockTrash != nil) != rowBlockTrashChunk ||
-			(item.Automation != nil) != automationChunk ||
-			boolCount(pageChunk, commentChunk, templateChunk, blockTrashChunk, customEmojiChunk,
-				rowPageBlockChunk, rowBlockTrashChunk, automationChunk) > 1 {
-			return workspaceImportStateError()
-		}
+	chunkKind, err := workspaceImportArchiveChunkKind(chunk)
+	if err != nil {
+		return err
 	}
-	if pageChunk {
-		*kind = "pages"
+	*kind = chunkKind
+	switch chunkKind {
+	case "pages":
 		return r.createWorkspaceArchivePages(job, payload, chunk, nextOffset)
-	}
-	if commentChunk {
-		*kind = "comments"
+	case "comments":
 		return r.applyWorkspaceArchiveComments(job, payload, chunk, nextOffset)
-	}
-	if templateChunk {
-		*kind = "templates"
+	case "templates":
 		return r.applyWorkspaceArchiveTemplates(job, payload, chunk, nextOffset)
-	}
-	if blockTrashChunk {
-		*kind = "block-trash"
+	case "block-trash":
 		return r.applyWorkspaceArchiveBlockTrash(job, payload, chunk, nextOffset)
-	}
-	if customEmojiChunk {
-		*kind = "emojis"
+	case "emojis":
 		return r.applyWorkspaceArchiveCustomEmojis(job, payload, chunk, nextOffset)
-	}
-	if rowPageBlockChunk {
-		*kind = "row-page-blocks"
+	case "row-page-blocks":
 		return r.applyWorkspaceArchiveRowPageBlocks(job, payload, chunk, nextOffset)
-	}
-	if rowBlockTrashChunk {
-		*kind = "row-block-trash"
+	case "row-block-trash":
 		return r.applyWorkspaceArchiveRowBlockTrash(job, payload, chunk, nextOffset)
-	}
-	if automationChunk {
-		*kind = "automations"
+	case "automations":
 		return r.applyWorkspaceArchiveAutomations(job, payload, chunk, nextOffset)
+	case "teamspaces":
+		return r.applyWorkspaceArchiveTeamspaces(job, payload, chunk, nextOffset)
 	}
 	return r.applyWorkspaceArchiveOperations(job, payload, chunk, nextOffset)
-}
-
-func boolCount(values ...bool) int {
-	count := 0
-	for _, value := range values {
-		if value {
-			count++
-		}
-	}
-	return count
 }
 
 func (r *durableJobRunner) createWorkspaceArchivePages(

@@ -20,7 +20,7 @@ import type { PagePresentationChange } from "../page/pagePresentation";
 import { PageRenamePopover, renamePopoverUnder } from "../page/PageRenamePopover";
 import type { SuggestingMode } from "../editor/suggestingMode";
 import { useSidebarLayout } from "@/components/shell/AppShell";
-import { usePageMenuWarm } from "../page/TopBarPageMenu";
+import { usePageMenuWarm, VIEW_ROW_MENUS } from "../page/TopBarPageMenu";
 import { openWholeWithUpdates } from "../page/usePageSidePanel";
 import { WikiPageMenu } from "../product/WikiPageMenu";
 import { wikiPageMenuHost } from "../product/wikiPageMenuHost";
@@ -156,13 +156,15 @@ export function RowContextMenuSurface({ store, options, close, onAnalytics, sugg
   const wikiPage = wikiHost?.pages.find(({ id }) => id === options.snapshot?.row.id);
   const footSession = options.comments?.session ?? options.analytics?.session;
   const workspaceId = options.comments?.workspaceId ?? options.analytics?.workspaceId;
-  // Once the start has settled the menu is drawn ahead, hidden (Activity), as
-  // the page's "…" is (TopBarPageMenu): its press shows what is there and
-  // draws what is the row's, the open page's or the selection's (2026-11-13,
-  // NAS condition, CPU ×2). Each opening is a new menu, the one drawn ahead
-  // after the last one closed. Not on a phone, whose menus are sheets.
+  // Once the pointer or focus reaches the view's rows (warmViewRowMenus) or
+  // the open page's "…", or the start has settled, the menu is drawn ahead,
+  // hidden (Activity), as the page's "…" is (TopBarPageMenu): its press shows
+  // what is there and draws what is the row's, the open page's or the
+  // selection's (2026-11-13, NAS condition, CPU ×2). Each opening is a new
+  // menu, the one drawn ahead after the last one closed. Not on a phone,
+  // whose menus are sheets.
   const { phone } = useSidebarLayout(true);
-  const [warm] = usePageMenuWarm(page ? options.snapshot?.row.id : "rows");
+  const [warm] = usePageMenuWarm(page ? options.snapshot?.row.id : VIEW_ROW_MENUS);
   const ahead: RowMenuState | null = open || !warm || phone || wikiPage ||
     (page ? options.pageReadOnly ?? options.readOnly : options.readOnly) ?
     null : !page ? { rowId: options.rowId, anchor: AHEAD_AT }

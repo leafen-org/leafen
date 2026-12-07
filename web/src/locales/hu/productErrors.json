@@ -651,6 +651,20 @@
         "uncertainEffect": "A Leafen nem tudta megerősíteni, hogy a módosítás el lett-e mentve.",
         "stateCheckAction": "A következő módosítás előtt töltse be újra a beállítást, hogy lássa, be vannak-e kapcsolva a külső kapcsolatok."
       }
+    },
+    "administratorCommercialLicense": {
+      "read": {
+        "operation": "A kereskedelmi licenc betöltése",
+        "deniedEffect": "A kereskedelmi licenc nem töltődött be; semmi sem változott.",
+        "uncertainEffect": "A Leafen nem tudta megerősíteni, melyik licencfájl van ezen a szerveren.",
+        "stateCheckAction": "A módosítás előtt töltsd újra a licencet."
+      },
+      "save": {
+        "operation": "A licencfájl hozzáadása, cseréje, eltávolítása vagy ellenőrzése",
+        "deniedEffect": "A licencfájl változatlan maradt.",
+        "uncertainEffect": "A Leafen nem tudta megerősíteni, hogy a módosítás el lett-e mentve.",
+        "stateCheckAction": "Töltsd újra a licencet, hogy lásd, melyik fájl van érvényben, mielőtt újra próbálkozol."
+      }
     }
   },
   "correctable": {

@@ -1,13 +1,16 @@
-import { useLayoutEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import type { AccountLanguagePreference } from "@/authWire.generated";
 import { LANGUAGE_OPTIONS } from "@/i18n/languages";
-import { i18next, loadLanguageWords, resolvedLanguageForPreference, signedOutLanguage, switchLanguage } from "@/i18n";
+import {
+  i18next, isSelectableLanguagePreference, loadLanguageWords, resolvedLanguageForPreference, signedOutLanguage, switchLanguage,
+} from "@/i18n";
 import { keepFirstRunLanguage } from "@/lib/firstRunLanguage";
 import { coverDocumentChrome } from "@/lib/documentChrome";
 import { isRightToLeftLanguage } from "@/lib/textDirection";
 import { AppSelect } from "@/components/AppSelect";
+import { ProductLoadingScreen } from "@/components/loading/ProductLoadingScreen";
 import styles from "../AuthGate.module.css";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
 import { pageMarkSource } from "@/lib/pageMark";
@@ -18,10 +21,11 @@ import { sayAuthLine, type AuthText } from "@/lib/authLine";
  * recommended (this device's) first and chosen to start, "시스템 설정", and
  * "계속". It is the first screen of the app's first install and of a
  * server's first setup, before any account, and the step an account without
- * a language meets after
- * signing in (AuthenticatedAccountGates). It reads in the language being
- * chosen, at once, as soon as its words are here — its red line too, held
- * as what to say (lib/authLine.ts) and said in that language as it is drawn.
+ * a language meets after signing in, unless one was chosen ahead
+ * (AuthenticatedAccountGates). It reads in the language chosen on it — the
+ * one it starts with too, from its first frame — at once, as soon as its
+ * words are here — its red line too, held as what to say (lib/authLine.ts)
+ * and said in that language as it is drawn.
  */
 export function LanguageStep({ value, recommended, busy, error, onChange, onSubmit, testId }: {
   value: AccountLanguagePreference;
@@ -34,12 +38,33 @@ export function LanguageStep({ value, recommended, busy, error, onChange, onSubm
   testId: string;
 }) {
   const { t } = useTranslation(["authGate", "workspaceSettingsDialog"]);
-  const [stepLanguage, setStepLanguage] = useState("");
+  // It reads in the language it starts with chosen, as after a choice, not
+  // only in the page's: a page started in another account's language this
+  // browser kept (an earlier server's at the same address) drew it in that
+  // language with this device's chosen (2026-12-07, a device code's sign-in).
+  // Their words not here, they come before it draws; not coming, it takes
+  // the page's language, so what it reads in and what it shows chosen agree.
+  const [firstLanguage] = useState(() => resolvedLanguageForPreference(value));
+  const [stepLanguage, setStepLanguage] = useState(() => (stepWordsHere(firstLanguage) ? firstLanguage : ""));
+  const [drawn, setDrawn] = useState(stepLanguage !== "");
+  useEffect(() => {
+    if (drawn) return undefined;
+    let live = true;
+    void loadLanguageWords(firstLanguage).then(() => {
+      if (live) setStepLanguage(firstLanguage);
+    }, () => {
+      const pageLanguage = i18next.resolvedLanguage ?? "";
+      if (live && isSelectableLanguagePreference(pageLanguage)) onChange(pageLanguage as AccountLanguagePreference);
+    }).finally(() => { if (live) setDrawn(true); });
+    return () => { live = false; };
+  // Once, as it opens: a choice on it loads its own words (choose).
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const stepT: TFunction = useMemo(() => (stepLanguage ? i18next.getFixedT(stepLanguage) : t), [stepLanguage, t]);
   // The step names the window and its tab after its title, as the first
-  // run's other steps do (coverDocumentChrome).
+  // run's other steps do (coverDocumentChrome), once it is drawn.
   const languageName = stepT("workspaceSettingsDialog:languageField");
-  useLayoutEffect(() => coverDocumentChrome(languageName), [languageName]);
+  useLayoutEffect(() => (drawn ? coverDocumentChrome(languageName) : undefined), [drawn, languageName]);
   const options = useMemo(() => {
     const first = LANGUAGE_OPTIONS.find((option) => option.value === recommended);
     const rest = LANGUAGE_OPTIONS.filter((option) => option.value !== recommended);
@@ -52,6 +77,7 @@ export function LanguageStep({ value, recommended, busy, error, onChange, onSubm
     void loadLanguageWords(resolved).then(() => setStepLanguage(resolved));
   }
 
+  if (!drawn) return <ProductLoadingScreen source="auth" />;
   return (
     // Its frame reads the way the language being chosen does, as its words
     // already do (2026-11-09: Arabic words sat in a left-to-right frame).
@@ -113,6 +139,14 @@ export function FirstRunLanguageStep({ onChosen, onPick }: {
     <LanguageStep value={value} recommended={recommended} busy={busy} error="" testId="first-run-language"
       onChange={(next) => { setValue(next); onPick?.(next); }} onSubmit={() => void submit()} />
   );
+}
+
+// Whether the step's words in a language are here: a page started in another
+// complete language holds no more of English than its empty namespaces
+// (i18n/index.ts), so a word of each namespace it reads is looked for.
+function stepWordsHere(language: string): boolean {
+  return i18next.getResource(language, "workspaceSettingsDialog", "languageField") !== undefined
+    && i18next.getResource(language, "authGate", "continue") !== undefined;
 }
 
 /** Outside the component so it runs as the form appears, not on every render, which would take the focus back. */

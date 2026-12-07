@@ -137,6 +137,8 @@
     "filesRetry": "Opnieuw versturen",
     "filesRetrying": "Opnieuw versturen…",
     "filesAllIn": "De bestanden die niet waren meegekomen, staan nu op hun plek.",
+    "someFailed_one": "{{failed}} van {{total}} is niet binnengekomen.",
+    "someFailed_other": "{{failed}} van {{total}} zijn niet binnengekomen.",
     "unfinished": "Het importeren van “{{names}}” is niet voltooid — {{imported}} van {{total}} geïmporteerd. Kies dezelfde bestanden opnieuw voor dezelfde locatie om de resterende {{remaining}} te importeren.",
     "unfinishedSending": "Het importeren van “{{names}}” is niet voltooid — het verzenden stopte bij {{imported}} van {{total}}, dus er is nog niets geïmporteerd. Kies dezelfde bestanden opnieuw voor dezelfde locatie om de resterende {{remaining}} te verzenden en te importeren.",
     "endedShort": "{{imported}} van {{total}} geïmporteerd. Kies dezelfde bestanden opnieuw voor dezelfde locatie om de resterende {{remaining}} te importeren.",
@@ -447,7 +449,9 @@
     "monthFirst": "maand/dag",
     "dayOrderHint": "Bij een datumnotatie van Dag/Maand/Jaar of Maand/Dag/Jaar worden ze in die volgorde gelezen.",
     "numbersUnread_one": "{{count}} cel in “{{column}}” wordt niet als getal gelezen en blijft daarom leeg.",
-    "numbersUnread_other": "{{count}} cellen in “{{column}}” worden niet als getallen gelezen en blijven daarom leeg."
+    "numbersUnread_other": "{{count}} cellen in “{{column}}” worden niet als getallen gelezen en blijven daarom leeg.",
+    "automationsNotRun_one": "Deze CSV heeft meer dan {{count}} rij, dus de database-automatiseringen worden niet uitgevoerd voor de rijen die deze toevoegt.",
+    "automationsNotRun_other": "Deze CSV heeft meer dan {{count}} rijen, dus de database-automatiseringen worden niet uitgevoerd voor de rijen die deze toevoegt."
   },
   "tabs": {
     "browse": "Ontdekken",

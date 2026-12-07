@@ -114,7 +114,6 @@
 }
 .rowPeek:not([data-mode="full"]):not([data-phone="true"]) .rowPeekTop {
   background: var(--bg-app);
-  box-shadow: none;
 }
 .rowPeekBackdrop[data-mode="center"] {
   background: var(--bg-overlay);
@@ -163,8 +162,8 @@
   min-height: 44px;
   padding-block: 0;
   padding-inline: 12px 10px;
-  /* A line that takes no room: the bar's buttons sit in its middle (Notion's 44px bar). */
-  box-shadow: inset 0 -1px 0 var(--border-default);
+  /* No line under it, a row opened as a page like a page's bar, scrolled or not and with its details panel open or
+     not, as Notion's (seen 2026-12-06 at 1440 dark, two tabs); a phone's draws the page bar's hairline. */
   background: var(--bg-app);
   box-sizing: border-box;
   container: row-peek-top / inline-size;

@@ -267,6 +267,14 @@ function BackupFileSection({ session }: { session: Session }) {
             </span>
           </SettingRow>
         ) : null}
+        {/* Why it failed and what to do, under the failed file it tells of:
+            below the file kept from before, the sentence read as that file's
+            and lay past the settings window's fold (seen 2026-12-06 on Windows). */}
+        {job?.status === "failed" ? <p className={styles.errorText} role="alert" data-backup-failed-help>{t(backupFailedKey(job.errorCode))}</p> : null}
+        {/* What the system said, as agents read it (backup_failure_reason.go). */}
+        {job?.status === "failed" && job.errorReason ? (
+          <p className={styles.settingNote} data-backup-failure-reason>{t("schedule.failureReason", { reason: job.errorReason })}</p>
+        ) : null}
         {/* Being made, how far its steps have got (2026-11-22: "백업 파일 준비 중" alone however long). */}
         {job && activeBackup(job) && job.progress ? (
           <div data-backup-file-progress={job.progress.step}><BackupProgressLine progress={job.progress} /></div>
@@ -285,11 +293,6 @@ function BackupFileSection({ session }: { session: Session }) {
                 disabled={Boolean(action)}>{action === "download" ? t("backup.downloading") : t("backup.download")}</button>
             </span>
           </SettingRow>
-        ) : null}
-        {job?.status === "failed" ? <p className={styles.errorText} role="alert" data-backup-failed-help>{t(backupFailedKey(job.errorCode))}</p> : null}
-        {/* What the system said, as agents read it (backup_failure_reason.go). */}
-        {job?.status === "failed" && job.errorReason ? (
-          <p className={styles.settingNote} data-backup-failure-reason>{t("schedule.failureReason", { reason: job.errorReason })}</p>
         ) : null}
         {statusFailed ? <ReadFailed message={statusFailed} onRetry={() => { setStatusFailed(""); setReadTurn((turn) => turn + 1); }} /> : null}
         <div className={dataStyles.live} data-error={error ? "true" : undefined} role={error ? "alert" : "status"} aria-live="polite">{error || (job?.status === "failed" ? "" : notice)}</div>

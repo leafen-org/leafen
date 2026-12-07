@@ -16,6 +16,7 @@
   "noAccessAccount": "以<name>{{account}}</name>身分登入",
   "noAccessAddAccount": "新增帳號",
   "requestAccess": "要求存取權限",
+  "noAccessInviteHint": "是從訪客邀請連結過來的嗎？此連結必須完整才能開啟：請開啟整份連結，包含從「#invitation=」開始的部分，或重新索取連結。",
   "accessRequestSentTitle": "已傳送要求！",
   "accessRequestSentBody": "你的存取要求通過核准後，你會收到通知。",
   "noAccessBackToContent": "返回我的內容",

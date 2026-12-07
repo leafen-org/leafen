@@ -22,11 +22,12 @@ func mcpPageLayoutText(app core.App, location mcpDataSourceLocation, properties 
 		layout = *response.Layout
 	}
 	names, visibility, customized := map[string]string{}, map[string]string{}, response.Layout != nil
+	types := map[string]string{}
 	for _, property := range properties {
 		if normalizeNotionDatabaseRowPagePropertyType(property.Type) == graphValueTypeTitle {
 			continue
 		}
-		names[property.ID] = property.Name
+		names[property.ID], types[property.ID] = property.Name, property.Type
 		visibility[property.ID] = mcpPropertyVisibility(property.Config)
 		customized = customized || visibility[property.ID] != "show"
 	}
@@ -60,7 +61,7 @@ func mcpPageLayoutText(app core.App, location mcpDataSourceLocation, properties 
 				shown = append(shown, mcpPageLayoutGroupModule(layout.PropertyGroup, properties, names, visibility, placed))
 			case "property":
 				if name, found := names[module.PropertyID]; found {
-					shown = append(shown, notionMCPPageLayoutModule{Type: "property", Property: name})
+					shown = append(shown, notionMCPPageLayoutModule{Type: "property", Property: name, Config: mcpPageLayoutCardConfig(module, types[module.PropertyID])})
 				}
 			case "relations":
 				group := notionMCPPageLayoutModule{Type: "relations", Relations: []notionMCPPageLayoutRelation{}}

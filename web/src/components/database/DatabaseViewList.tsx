@@ -11,6 +11,7 @@ import { dimmedRowTip } from "@/lib/dimmedRowTips";
 import { databaseViewLabels } from "./databaseViewLabels";
 import { ViewIcon, viewDisplayName } from "./databaseViewShared";
 import styles from "./DatabaseViewList.module.css";
+import { ownWords } from "@/lib/textDirection";
 
 const ADD = "__add-view", SOURCE = "__new-source", LEAD = "__lead";
 // As the list opens its current view shows: left where it is above the
@@ -140,7 +141,7 @@ export function DatabaseViewList({ views, activeId, label, open, readOnly, actio
     </Fragment> : <div key={item.id} {...reorder.row(item.id, () => !readOnly)} className={styles.row} data-view-list-row={item.id}>
       {!readOnly && handle(item.id, viewDisplayName(item))}
       <NativeMenuItem itemKey={item.id} state={menu.state} className={styles.item} aria-current={item.id === activeId && !lead?.current ? "true" : undefined}>
-        {() => <><ViewIcon view={item} size="regular" /><span className={styles.itemName}>{viewDisplayName(item)}</span>
+        {() => <><ViewIcon view={item} size="regular" /><span className={styles.itemName} {...ownWords()}>{viewDisplayName(item)}</span>
           {item.id === activeId && !lead?.current && <CheckIcon size="small" aria-hidden="true" className={styles.current} />}</>}
       </NativeMenuItem>
       {!readOnly && <button type="button" className={`${styles.tool} ${styles.more}`} aria-label={labels.openActions(viewDisplayName(item))}

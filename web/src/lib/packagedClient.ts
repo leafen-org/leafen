@@ -32,7 +32,7 @@ type LocalProfile = {
   name?: string;
   capability?: string;
   error?: string;
-  // Why it couldn't start ("locked", "damaged", "disk_full" or ""), and
+  // Why it couldn't start ("locked", "damaged", "disk_full", "newer" or ""), and
   // when its last backup was made (milliseconds), for the recovery screen.
   reason?: string;
   backupAt?: string;

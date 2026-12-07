@@ -124,11 +124,17 @@ someone too, and the addition waits for the owner's approval (see
   **People** (it starts off): anyone logged in who opens the link joins as a
   member at once. Only the workspace owner sees it. **generate a new link**,
   or turning it off, ends the old link; turning it on again makes a new one.
+  The link works only whole: its key is the part after `#`, which never
+  reaches the server. Opened without it (some chat apps cut it off), the
+  sign-in screen, or the invite's own screen for someone logged in, says the
+  link came without its part after `#` and opens only whole.
 - **By domain** — Settings › **General** › **Allowed email domains**: people
   whose address is at one of them can join as members.
 
 Whoever opens an invitation types a name and chooses **Join**, then chooses
-the language Leafen uses; nothing else is asked. That device is logged in;
+the language Leafen uses, unless they already chose one in that browser (on
+the first screen or at the foot of the login screen), which their account
+takes; nothing else is asked. That device is logged in;
 they can add an email, password or passkey later in Settings › Account.
 Someone who already has an account on the server chooses **I already have an
 account here** and logs in instead; an invitation by name then lets that
@@ -139,10 +145,19 @@ it. An account by another name isn't let in by it: the link says whose
 invitation it is, to open where that person logs in. An email invitation
 opened logged in to an account with no email (made with a name only, as the
 server's first administrator is) lets that account in too, and the address
-becomes the account's. Someone invited by
-one email to several workspaces on the server joins them all through the
-first link; any of those links opened again, logged in to that account, opens
-its workspace.
+becomes the account's. A link lets whoever holds it in, but the email it
+names counts as theirs on the whole server only when the link came in the
+server's own mail; a link passed on from **Copy link** makes it theirs only
+inside the workspace that invited them, so another workspace waiting on the
+same email doesn't let them in by it. The email's owner, opening the link the
+server mailed them, still joins with their name, signs up or takes it logged
+in, even after someone else made an account with that email from a copied
+link: the email moves to the owner, with what was shared by it, and the other
+account keeps itself and its workspaces without it. Someone invited by one email to several
+workspaces on the server joins them all through the first mailed link; with
+copied links, each workspace's own link, opened logged in to that account,
+lets it in there. Any of those links opened again, logged in to that account,
+opens its workspace.
 
 **Groups** (Settings › **People** › **Groups** › **Create group**) gather
 members, so that a page or a teamspace can be given to the group at once.

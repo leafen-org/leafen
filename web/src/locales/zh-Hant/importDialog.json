@@ -133,6 +133,7 @@
     "filesRetry": "再次送出",
     "filesRetrying": "再次送出中…",
     "filesAllIn": "先前未能匯入的檔案，現在都已放回原位。",
+    "someFailed_other": "{{total}} 個項目中有 {{failed}} 個未能匯入。",
     "unfinished": "「{{names}}」的匯入未完成 — 已匯入 {{total}} 個中的 {{imported}} 個。請為相同位置再次選擇相同檔案，以匯入剩餘的 {{remaining}} 個。",
     "unfinishedSending": "「{{names}}」的匯入未完成 — 傳送在 {{total}} 個中的 {{imported}} 個時停止，因此尚未匯入任何內容。請為相同位置再次選擇相同檔案，以傳送剩餘的 {{remaining}} 個並匯入。",
     "endedShort": "已匯入 {{total}} 個中的 {{imported}} 個。請為相同位置再次選擇相同檔案，以匯入剩餘的 {{remaining}} 個。",
@@ -390,7 +391,8 @@
     "dayFirst": "日/月",
     "monthFirst": "月/日",
     "dayOrderHint": "日期格式若為日/月/年或月/日/年，就會依該順序讀取。",
-    "numbersUnread_other": "「{{column}}」中有 {{count}} 個儲存格無法讀取為數字，因此將留空。"
+    "numbersUnread_other": "「{{column}}」中有 {{count}} 個儲存格無法讀取為數字，因此將留空。",
+    "automationsNotRun_other": "此 CSV 檔案的列數超過 {{count}} 列，因此不會為新增的列觸發資料庫自動化。"
   },
   "tabs": {
     "browse": "探索",

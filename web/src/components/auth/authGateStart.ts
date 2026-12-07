@@ -1,6 +1,6 @@
 import type { Dispatch, SetStateAction } from "react";
 import { api } from "@/api";
-import { authErrorCodes, type AuthMFAChallenge, type PasskeyCapability } from "@/authWire.generated";
+import { authErrorCodes, type PasskeyCapability } from "@/authWire.generated";
 import { completeAuthenticationOnce } from "@/lib/authCompletionService";
 import { authErrorLine, authLine, authWords, productErrorLine, type AuthErrorContext, type AuthText } from "@/lib/authErrorPresentation";
 import { authProviderService, type AuthProviderOption } from "@/lib/authProviderService";
@@ -19,6 +19,7 @@ import type { AuthGateStep } from "./AuthGateScreen";
 import { spendAuthEntry, unusedAuthEntry } from "./initialAuthEntry";
 import { deadResetLink, isSessionCapacity } from "./authGateRounds";
 import type { SignupInvitationState } from "./useSignupInvitation";
+import { isProviderChoice, type ProviderResult, type ProviderReturn } from "./useProviderSignIn";
 
 /**
  * Before a step: "checking" while the start reads the server, and
@@ -38,6 +39,8 @@ type Set<T> = Dispatch<SetStateAction<T>>;
 /** What the sign-in page's start reads and sets of the page (AuthGate). */
 export type AuthGateStart = {
   onReturn?: () => void;
+  /** Nobody is signed in here: not a link opened over a sign-in, nor an account being added beside one. */
+  signedOut: boolean;
   /** The address's invitation (useSignupInvitation.ts). */
   invitation: SignupInvitationState;
   /** A step opened at the sign-in limit keeps its offer past the step's reset. */
@@ -45,7 +48,8 @@ export type AuthGateStart = {
   /** Set to the start's next try, which the "server-away" screen asks for; it ends with that try. */
   startAgain: { current: () => Promise<void> };
   acceptSession(session: Session): Promise<void>;
-  finishProviderAuthentication(result: Session | AuthMFAChallenge): Promise<void>;
+  /** A provider's or the organization's SSO's sign-in come back (useProviderSignIn.ts). */
+  finishProviderAuthentication(result: ProviderResult, from: ProviderReturn): Promise<void>;
   setStep: Set<AuthGateControllerStep>;
   setBusy: Set<boolean>;
   setError: Set<AuthText>;
@@ -80,7 +84,7 @@ export type AuthGateStart = {
  */
 export function startAuthGate(gate: AuthGateStart): () => void {
   const {
-    onReturn, invitation, capacityOfferOpened, startAgain, acceptSession, finishProviderAuthentication,
+    onReturn, signedOut, invitation, capacityOfferOpened, startAgain, acceptSession, finishProviderAuthentication,
     setStep, setBusy, setError, setDeviceCode, setPassword, setPasswordConfirm, setResetLinkDead, setProviders,
     setPasskeyCapability, setEmailRecoveryAvailable, setCompanySignIn, setSignupPolicy, setSuggestedName, setEmail,
     setSessionCapacityOffered, setSetupCode, setSetupCodeNeeded,
@@ -100,6 +104,20 @@ export function startAuthGate(gate: AuthGateStart): () => void {
     // What the app's shell handed for its own server (appServerEntry).
     const appServer = appServerEntry();
     try {
+      // With nobody signed in here, the page reads in this device's language
+      // (returnToDeviceLanguage) before it draws a step or signs anyone in,
+      // however the last sign-in ended: asked for, in this tab or another, or
+      // no longer taken by the server — an earlier server's at this address,
+      // one ended elsewhere. The next account's first steps before it has a
+      // language read in it too, not in the ended account's (2026-12-07: a
+      // Korean browser holding an English account's ended sign-in drew the
+      // sign-in, "choose your password" and 2-step screens in English). The
+      // page switches in place: with no sign-in yet, nothing held in it
+      // (a password handed to the next step) is lost to a reload.
+      if (signedOut) {
+        await returnToDeviceLanguage().catch(() => undefined);
+        if (!live()) return;
+      }
       if (appServer.capability && !onReturn) {
         // An earlier version's hidden owner signs in on its app's window
         // once more; the app keeps the sign-in and the capability ends.
@@ -138,8 +156,9 @@ export function startAuthGate(gate: AuthGateStart): () => void {
           `oauth:${code}`,
           () => authProviderService.exchange(code),
         );
-        if (live()) await finishProviderAuthentication(result);
-        return;
+        if (live()) await finishProviderAuthentication(result, { saml: false, code });
+        // A choice to make first shows over the sign-in ways, which load below for its "log in to that account".
+        if (!isProviderChoice(result)) return;
       }
       if (entry.pathname === "/verify-email") {
         errorContext = "auth.emailVerification";
@@ -185,12 +204,12 @@ export function startAuthGate(gate: AuthGateStart): () => void {
           setBusy(false);
           return;
         }
-        const session = await completeAuthenticationOnce(
+        const result = await completeAuthenticationOnce(
           `saml:${entry.credential}`,
-          () => api.exchangeSAMLCompletion(entry.credential),
+          () => api.exchangeSAMLCompletion(entry.credential) as Promise<ProviderResult>,
         );
-        if (live()) await acceptSession(session);
-        return;
+        if (live()) await finishProviderAuthentication(result, { saml: true, code: entry.credential });
+        if (!isProviderChoice(result)) return;
       }
       if (entry.pathname === "/auth/saml" && !entry.organization) {
         // An address naming no organization has no sign-in to go to: the
@@ -272,7 +291,8 @@ export function startAuthGate(gate: AuthGateStart): () => void {
         setSessionCapacityOffered(deviceAtCapacity);
       } else if (status?.setupAvailable) {
         // Nobody has signed in on a server not set up: an account this
-        // browser remembers is another server's and doesn't set the language.
+        // browser remembers is another server's and doesn't set the language,
+        // a link opened over its sign-in too (signedOut does the rest).
         await returnToDeviceLanguage().catch(() => undefined);
         if (!live()) return;
         // A friendly name to start with, which the person changes at will;

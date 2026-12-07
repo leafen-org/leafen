@@ -7,7 +7,6 @@ import (
 	"net"
 	"os"
 	"path/filepath"
-	"slices"
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/pocketbase"
@@ -150,13 +149,80 @@ func holdsServerData(dir string) bool {
 // NoServerDataError is a command on a server's data that found none in the
 // folder it looked in, and made nothing there. The desktop app's program,
 // which looks in the app's own data unless --dir names another, says it in
-// its own words.
+// its own words where it looked in the app's.
 type NoServerDataError struct{ Dir string }
 
-// Error says which folder the command looked in and how to name the server's own.
+// Error says which folder the command looked in and how to name the server's
+// own, in the words of the program that runs: the desktop app's program
+// serves no container (2026-12-06: its `backup --dir` on an empty folder
+// told the person about `leafen serve` and Docker).
 func (failure *NoServerDataError) Error() string {
+	if program := typedDesktopProgram; program != "" {
+		return fmt.Sprintf("no Leafen data in %s, and nothing was made there: name a folder that holds Leafen data with --dir, "+
+			"the one `%s serve --dir` serves, or leave --dir out for the app's own data", failure.Dir, program)
+	}
 	return fmt.Sprintf("no Leafen data in %s, and nothing was made there: name the folder the server keeps its data in "+
 		"with --dir, the one its `leafen serve --dir` names (with Docker, run the command as `docker compose exec leafen leafen …`)", failure.Dir)
+}
+
+// typedDesktopProgram is the desktop app's program as a command it prints is
+// typed to run it again, while it runs a command line or the window's own
+// server (UseDesktopProgram); "" where the server's own program, leafen, runs.
+var typedDesktopProgram string
+
+// UseDesktopProgram says the desktop app's program runs, typed as typed:
+// what its commands print names it, with --dir or without, and so does what
+// the window's own server tells an agent on this computer to run.
+func UseDesktopProgram(typed string) { typedDesktopProgram = typed }
+
+// leafenTypedProgram is this program as a command an agent types to run it
+// again: the desktop app's own, else leafen, with the --dir the command line
+// named where that is another folder than its own (typedDataDir).
+func leafenTypedProgram() string {
+	program := "leafen"
+	if typedDesktopProgram != "" {
+		program = typedDesktopProgram
+	}
+	if typedDataDir != "" {
+		program += " --dir " + typedDirWord(typedDataDir)
+	}
+	return program
+}
+
+// leafenCommand is a command line of this program as an agent types it to
+// run it here: every command a command prints for the agent to run next
+// names the program so (the desktop app's has no leafen on the terminal's
+// path — on a Mac its full path, on Windows as PowerShell runs it), and the
+// server's program, and its container's, stay leafen.
+func leafenCommand(line string) string { return leafenTypedProgram() + " " + line }
+
+// asServerProgram is a text as the server's own program gives it: the
+// desktop app's program, typed as its path, and the data folder its --dir
+// names, named leafen. The room a server checks its texts for as it starts —
+// the MCP instructions', the tools' descriptions', the operations map's — is
+// measured so, as no folder the app is installed in, nor the folder it
+// serves, may stop its own server; the path takes from their spare.
+func asServerProgram(text string) string {
+	if program := leafenTypedProgram(); program != "leafen" {
+		return strings.ReplaceAll(text, program+" ", "leafen ")
+	}
+	return text
+}
+
+// serverStartWords says how the server for the data a command looked in is
+// started, in the words of the program that runs: the desktop app's program
+// on the app's own data opens the app, and on a folder --dir names serves it
+// itself, the command naming that folder; the server's own program, `leafen
+// serve` or its container.
+func serverStartWords() string {
+	switch {
+	case typedDesktopProgram == "":
+		return "run `leafen serve`, or start the container"
+	case setupApp != nil:
+		return "open the Leafen app"
+	default:
+		return "run `" + leafenCommand("serve") + "`"
+	}
 }
 
 func noServerDataError(dir string) error {
@@ -166,28 +232,19 @@ func noServerDataError(dir string) error {
 	return &NoServerDataError{Dir: dir}
 }
 
-// commandNames are the commands registerCommands gives the server, with
-// cobra's help (PocketBase turns its completion command off, so there is
-// none); the program runs a command line that names one without a window
-// (IsCommand).
-var commandNames = []string{"serve", "mcp", "backup", "restore", "backup-code", "memory-limit", "app", "tailscale", "address",
-	"account", "connect", "setup", "update-failure", "doctor", "help"}
-
-// IsCommand says whether a command line is the server's: it names one of its
-// commands, or starts with a flag, as `leafen --dev serve` does.
-func IsCommand(args []string) bool {
-	return len(args) > 0 && (strings.HasPrefix(args[0], "-") || slices.Contains(commandNames, args[0]))
-}
-
 // Execute runs the command line: a data-free command on its own, any other
 // after the server's start. A line that doesn't read — an unknown command or
-// flag, a flag without its value — ends with its error before the server's
-// start, which makes the data folder (2026-10-29: `restore --file` left
-// data.db, auxiliary.db and .notify in the empty folder it named), as does
-// the program named alone, which says its help, and a command on a server's
-// data pointed at a folder with none (serverData).
+// flag, a flag without its value, words the command takes none of — ends
+// with its error before the server's start, which makes the data folder
+// (2026-10-29: `restore --file` left data.db, auxiliary.db and .notify in the
+// empty folder it named; 2026-12-06: so did `restore` given its backup
+// without --input), as does the program named alone, which says its help,
+// and a command on a server's data pointed at a folder with none
+// (serverData).
 func Execute(pb *pocketbase.PocketBase) error {
 	command, rest, err := pb.RootCmd.Find(os.Args[1:])
+	// What the command prints next names the folder its --dir did.
+	noteTypedDataDir(pb, command)
 	if err != nil || command == pb.RootCmd || isDataFree(command) || !commandLineReads(command, rest) {
 		return pb.RootCmd.Execute()
 	}
@@ -202,6 +259,11 @@ func Execute(pb *pocketbase.PocketBase) error {
 		holdFailedUpdate = true
 	}
 	err = pb.Execute()
+	// A server whose program started anew beside it to finish a restore ends
+	// as that one ends (server_restart_windows.go).
+	if restarted, restartedErr := waitRestartedServer(); restarted {
+		return restartedErr
+	}
 	// A serve whose update failed waits, saying so, rather than ending to be
 	// started again into the same failure (schema_migration_failure.go).
 	if failure := currentUpdateFailure(); err != nil && serveCommandLine && failure != nil {
@@ -265,8 +327,8 @@ func serveAddressesFree(command *cobra.Command, args []string) error {
 }
 
 // commandLineReads says whether args name only flags the command has, each
-// with the value it needs, reading them into stand-ins so the command's own
-// flags stay unset for its run.
+// with the value it needs, and words it takes (its Args), reading them into
+// stand-ins so the command's own flags stay unset for its run.
 func commandLineReads(command *cobra.Command, args []string) bool {
 	check := pflag.NewFlagSet(command.Name(), pflag.ContinueOnError)
 	check.SetOutput(io.Discard)
@@ -278,7 +340,7 @@ func commandLineReads(command *cobra.Command, args []string) bool {
 	}
 	command.Flags().VisitAll(add)
 	command.InheritedFlags().VisitAll(add)
-	return check.Parse(args) == nil
+	return check.Parse(args) == nil && command.ValidateArgs(check.Args()) == nil
 }
 
 // standInFlagValue takes any value for a flag of its kind.

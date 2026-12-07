@@ -119,13 +119,13 @@
 
 .apply button:disabled { opacity: 0.6; cursor: default; }
 
-/* The previewed page, as Notion's builder frames it at 1280px (seen
-   2026-10-25): from 24px in to the settings, its top rounded 12 in a 3px
-   light blue ring; the page's cards 28px down, up to 720px wide and 40px in from their
-   column, a 381px panel beside them with a 1px blue line (narrower: layoutBuilderNarrow.css). The
-   frame runs to the window's foot and its page and panel scroll each on its
-   own, the page's scroll bar at its column's end by the panel's line (seen
-   2026-11-12 at 1440: the page 24..769, its cards 64..714, the line at 769). */
+/* The previewed page, as Notion's builder frames it at 1280px (seen 2026-10-25): from 24px in to the
+   settings, its top rounded 12 in a 3px light blue ring; the page's cards 28px down, up to 720px wide
+   and 40px in from their column, a 380 panel beside them with a 1px blue line (narrower:
+   layoutBuilderNarrow.css). The frame runs to the window's foot and its page and panel scroll each on
+   its own, the page's bar by the panel's line (seen 2026-11-12 at 1440: the page 24..769, its cards
+   64..729); the panel scrolls 128 past its last card and, scrolling, widens by its bar (2026-12-06,
+   15px bars: 28 padding and 100 margin under it, the line at 754, the page's cards 64..714). */
 .canvas {
   overflow: auto;
   padding-block: 0;
@@ -144,7 +144,7 @@
 }
 
 .frame[data-panel="true"] {
-  grid-template-columns: minmax(0, 1fr) 381px;
+  grid-template-columns: minmax(0, 1fr) auto;
 }
 
 .pageColumn { overflow-y: auto; }
@@ -173,20 +173,20 @@
   outline: none;
 }
 
-.panel {
+.panel { overflow-y: auto; border-inline-start: 1px solid color-mix(in srgb, var(--accent-blue) 30%, transparent); }
+
+.panelBody {
   position: relative;
   display: flex;
-  flex-direction: column;
-  align-items: stretch;
+  flex-flow: column;
   gap: 12px;
-  overflow-y: auto;
-  padding: 28px 24px 20px;
-  border-inline-start: 1px solid color-mix(in srgb, var(--accent-blue) 30%, transparent);
+  inline-size: 380px;
+  padding: 28px 24px 128px;
 }
 
-.panel > * { flex: none; }
+.panelBody > * { flex: none; }
 
-.panel > .panelToggle {
+.panelBody > .panelToggle {
   inset-inline-end: auto;
   inset-inline-start: 4px;
 }
@@ -490,10 +490,10 @@
 
 /* The "콘텐츠" module's body, the page's own read only, as Notion's builder draws it (seen 2026-11-12 at 1440: its first words 62.5
    under the card's top and 20 in, 38 over its foot), never shorter than its "비어 있음" (2026-11-25: one line, empty too, a 136 card as
-   "비어 있음", two empty lines 160); a press chooses the card. The page's foot, room to click under its last line, isn't drawn. */
-.frame .contentPreview { min-height: 80px; padding: 9.5px 6px 15.5px; pointer-events: none; }
-.frame .contentPreview > * { padding-bottom: 0; }
-.frame .contentPreview [data-editor-tail] { display: none; }
+   "비어 있음", two empty lines 160; 2026-12-05 the same on a phone); a press chooses the card. The page's foot isn't drawn. */
+:is(.frame, [data-layout-phone-area]) .contentPreview { min-height: 80px; padding: 9.5px 6px 15.5px; pointer-events: none; }
+:is(.frame, [data-layout-phone-area]) .contentPreview > * { padding-bottom: 0; }
+:is(.frame, [data-layout-phone-area]) .contentPreview [data-editor-tail] { display: none; }
 
 /* A row's page icon in the preview picker: its glyph or emoji 18px in a
    20px place before its name, as Notion's (seen 2026-11-14). */

@@ -498,7 +498,7 @@ export function AdministratorUserManagement({ session }: { session: Session }) {
       </div>
       {menuFor ? (
         <SidebarActionMenu button={menuButton} label={tc("users.menuFor", { name: menuFor.email ? menuFor.name || menuFor.email : withPersonDistinction(menuFor.id, menuFor.name) })} width={240} gap={4}
-          backdropLabel={t("common:actions.close")} close={() => setMenuFor(null)} rows={userMenuRows(menuFor)} />
+          close={() => setMenuFor(null)} rows={userMenuRows(menuFor)} />
       ) : null}
       {loading ? <div className={userStyles.emptyState} role="status">{tc("users.loading")}</div> : null}
       {readFailed.text ? <EmptyLineReadFailed onRetry={() => void refreshDirectory(readFailed.query)} data-users-read-failed>

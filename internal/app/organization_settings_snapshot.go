@@ -254,7 +254,11 @@ func organizationSettingsError(event *core.RequestEvent, err error, stage string
 // by its name now (one without a name is ”, as an untitled page), a SCIM
 // token or personal access token by its name, an invitation by its address. A target gone since, or one no
 // record names, takes the name its line kept from then (metadata's name). It
-// is NULL when there is no name to show; a page without a title is ”.
+// is NULL when there is no name to show; a page without a title is ”. A
+// database's template is named by its template's name, as its database
+// names it, not by its page's title, which a template named only in its
+// database's list leaves empty (a template deleted for good read untitled in
+// its 30 days, the name its line kept unread while its page was there).
 // A group's line — the organization's or a workspace's — names the group as
 // it was then, so a line written before a rename reads the same right after
 // it and once the log is read again; a line that kept no name takes the
@@ -317,7 +321,8 @@ var organizationAuditTargetNameSQL = `COALESCE((CASE
 				WHERE [[space]].[[id]] = {{leafen_organization_audit_events}}.[[subject_id]]
 					AND [[space]].[[organization]] = {{leafen_organization_audit_events}}.[[organization_id]])
 		WHEN {{leafen_organization_audit_events}}.[[subject_type]] IN ('page', 'row')
-			THEN (SELECT [[page]].[[title]] FROM {{leafen_pages}} [[page]]
+			THEN (SELECT COALESCE((SELECT ` + databaseTemplateNameSQL("[[template]]") + ` FROM {{leafen_database_templates}} [[template]]
+					WHERE [[template]].[[id]] = [[page]].[[id]]), [[page]].[[title]]) FROM {{leafen_pages}} [[page]]
 				JOIN {{leafen_workspaces}} [[space]] ON [[space]].[[id]] = [[page]].[[workspace]]
 				WHERE [[page]].[[id]] = {{leafen_organization_audit_events}}.[[subject_id]]
 					AND [[space]].[[organization]] = {{leafen_organization_audit_events}}.[[organization_id]])

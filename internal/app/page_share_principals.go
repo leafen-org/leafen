@@ -10,7 +10,8 @@ import (
 
 // pageSharePrincipals are the ways a page share names a person in a
 // workspace: the person, the workspace's groups they belong to (however
-// many, matched by the database), their verified email, and the whole
+// many, matched by the database), their verified email — proven, or trusted
+// in that workspace (account_email_workspace_trust.go) — and the whole
 // workspace when a share with it reaches them (WorkspaceMember).
 type pageSharePrincipals struct {
 	UserID string
@@ -55,7 +56,7 @@ func readPageSharePrincipals(app core.App, workspaceID, principalID string) (pag
 		return pageSharePrincipals{}, memberErr
 	}
 	principals.WorkspaceMember = memberErr == nil && !member.Restricted
-	email, err := verifiedAccountEmails(app, principalID)
+	email, err := accountEmailsIn(app, principalID, workspaceID)
 	if err != nil {
 		return pageSharePrincipals{}, err
 	}

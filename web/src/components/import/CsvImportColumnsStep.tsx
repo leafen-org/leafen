@@ -16,6 +16,7 @@ import { placeBeside, popoverAnchorOf, popoverPlacementStyle, usePopoverPlacemen
 import { placeBesideField } from "./CsvImportPlacePicker";
 import { touchScreen } from "@/lib/screenKind";
 import styles from "./CsvImportDialog.module.css";
+import noticeStyles from "./CsvImportNotice.module.css";
 import pickerStyles from "./CsvImportPlacePicker.module.css";
 
 type Choices =
@@ -27,14 +28,17 @@ type Choices =
  * first row is the header, then each column with the property type it
  * takes, chosen from a 240px menu, and "CSV 가져오기" and "취소하기" below,
  * which stay at the window's foot while many columns scroll (seen 2026-11-12).
+ * A `notice` stands over them, as Notion's line that a merge of many rows
+ * sets off no automations (seen 2026-12-05).
  */
-export function CsvImportColumnsStep({ names, header, onHeader, columns, busy, error, onImport, onCancel }: {
+export function CsvImportColumnsStep({ names, header, onHeader, columns, busy, error, notice, onImport, onCancel }: {
   names: readonly string[];
   header: boolean;
   onHeader(next: boolean): void;
   columns: Choices;
   busy: boolean;
   error: string;
+  notice?: string;
   onImport(): void;
   onCancel(): void;
 }) {
@@ -98,6 +102,7 @@ export function CsvImportColumnsStep({ names, header, onHeader, columns, busy, e
         </div>
       </div>
       <div className={styles.foot}>
+        {notice ? <p className={noticeStyles.notice} data-csv-notice="true">{notice}</p> : null}
         {error ? <p className={styles.error} role="alert">{error}</p> : null}
         <button type="button" className={styles.primary} disabled={busy || !ready} data-csv-import="true" onClick={onImport}>
           {busy ? t("importDialog:csvWindow.importing") : t("importDialog:csvWindow.import")}

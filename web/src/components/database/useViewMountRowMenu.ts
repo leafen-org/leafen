@@ -27,6 +27,7 @@ import { useRowContextMenu, type RowContextMenuOptions } from "./useRowContextMe
 import { useRowPageUnderPageLock } from "./rowPageUnderPageLock";
 import { useRowPageReads } from "./useRowPageReads";
 import { moveRefusalWords } from "@/lib/moveRefusalWords";
+import { placesById } from "@/lib/rowsReplaced";
 
 /**
  * A database view's rows' menu and what it does to their pages: open,
@@ -35,6 +36,7 @@ import { moveRefusalWords } from "@/lib/moveRefusalWords";
  * gallery's settings, by the row (NativeDatabaseViewMount).
  */
 const SHUT = { open: false, close: () => {} };
+const rowIdOf = (row: GraphRow) => row.id;
 
 export function useViewMountRowMenu({
   session, service, reread, rowPageSnapshot, menuRowPage, rowPageOf, tableAdapter, closeRow, closeRowAtPress, analyticsService, pathDatabase,
@@ -136,8 +138,11 @@ export function useViewMountRowMenu({
     if (await copyText(rowIds.map((rowId) => serverUrl(href(rowId))).join("\n"))) notify(t("toast.copiedLink"), "success");
     else notify(t("toast.couldntCopyLink"), "error");
   };
+  // A row by its place in the rows (placesById): the menu drawn ahead reads its row as each change comes, and
+  // looking it up through 50,000 rows each time held a large CSV merge's every change for some 10 ms (CPU ×2).
+  const viewRowAt = (rowId: string) => rowId ? placesById(rows, rowIdOf).get(rowId) ?? -1 : -1;
   const viewRowPage = (rowId: string) => {
-    const position = rows.findIndex(({ id }) => id === rowId);
+    const position = viewRowAt(rowId);
     return position < 0 ? undefined : galleryPresentationPage({ row: rows[position], titleProperty, workspaceId, position });
   };
   const cells: RowContextMenuOptions["cells"] = !rowsReadOnly && tableAdapter && cellEnvironment
@@ -168,14 +173,14 @@ export function useViewMountRowMenu({
     rowTitle,
     snapshot: menuSnapshot, snapshotOf,
     onWarm: (rowId) => warmRowPage(menuService, rowId),
-    viewRow: (rowId) => rows.find(({ id }) => id === rowId),
+    viewRow: (rowId) => rows[viewRowAt(rowId)],
     viewRowPage,
     // Its own source's rows are where that source is; rows another source lent the list wait for their page's read.
     rowPlace: (row) => row.dataSourceId === source.id ? { workspaceId, containerPageId: source.pageId ?? pageId } : undefined,
     // "내 작업"'s menu has no 보관, as Notion's (seen 2026-11-15).
     onArchive: pageMenuWritable && !tasks && archives ? async (rowId, archived) => { await setRowArchived(rowId, archived); } : undefined,
     notifications: session ? (rowId) => ({
-      read: async (signal) => (await api.readDatabaseRowNotificationPreference(session, rowId, signal)).level,
+      read: (signal) => api.readDatabaseRowNotificationPreference(session, rowId, signal),
       save: async (level) => (await api.saveDatabaseRowNotificationPreference(session, rowId, level)).level,
     }) : undefined,
     onOpenMode: (rowId, mode) => openRow(rowId, mode, true),

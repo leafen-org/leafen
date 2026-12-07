@@ -77,8 +77,11 @@
   },
   "update": {
     "noConnection": "Der Update-Server konnte nicht erreicht werden. Überprüfe deine Internetverbindung und versuche es dann etwas später erneut.",
+    "checkFailed": "Die Suche nach einer neuen Version ist fehlgeschlagen. Der Update-Server hat keine Antwort geschickt, die diese App verwenden kann. Versuche es etwas später erneut.",
     "latest": "Diese Version von Leafen ist die neueste.",
     "downloading": "Eine neuere Version von Leafen wird im Hintergrund heruntergeladen. Sobald sie bereit ist, kannst du im App-Menü neu starten, um sie zu verwenden.",
+    "moveToApplications": "Leafen, das aus seinem Disk-Image oder aus dem Download geöffnet wurde, kann sich nicht selbst aktualisieren. Verschiebe es in den Ordner „Programme“ und öffne es erneut.",
+    "folderLocked": "Diese/-r Benutzer/-in kann den Ordner, in dem Leafen liegt, nicht ändern, deshalb kann sich die App nicht selbst aktualisieren. Lade die neue Version herunter und ersetze damit Leafen in „Programme“.",
     "available": "Eine neue Version von Leafen ist verfügbar. Aktualisiere sie im Microsoft Store oder lade die neue ZIP-Datei herunter.",
     "openDownloadPage": "Downloadseite öffnen?"
   },
@@ -96,6 +99,7 @@
   },
   "tabs": {
     "newTab": "Neuer Tab",
+    "newTabTip": "Neuer Tab",
     "back": "Zurück",
     "forward": "Vorwärts",
     "openSidebar": "Seitenleiste öffnen",

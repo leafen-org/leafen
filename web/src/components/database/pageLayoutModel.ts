@@ -1,6 +1,7 @@
 import {
-  PAGE_LAYOUT_MAX_PINNED, type DatabasePageLayout, type PageLayoutGroupItem, type PageLayoutModule,
+  PAGE_LAYOUT_MAX_PINNED, type DatabasePageLayout, type PageLayoutCardStyle, type PageLayoutGroupItem, type PageLayoutModule,
 } from "@/lib/databasePageLayout";
+import { rowPagePropertyOrder } from "./rowPropertiesModel";
 
 // The layout builder's changes, each giving a new layout: what Notion's
 // builder does to its modules, its pinned properties and its property
@@ -42,6 +43,20 @@ function withoutProperty(layout: DatabasePageLayout, propertyId: string): Databa
   };
 }
 
+type ListedProperty = { id: string; type: string; name: string; config?: unknown };
+
+/**
+ * A database's properties but its title, as the builder lists them — the
+ * property group's rows, the title's unpinned ones, "+"'s — in the order its
+ * pages list them (rowPagePropertyOrder), as Notion's builder does (seen
+ * 2026-12-05: a property made last in a table's columns, its name first by
+ * the alphabet, comes first in each of them, as on the page).
+ */
+export function layoutPropertyOrder<Property extends ListedProperty>(properties: readonly Property[]): Property[] {
+  return rowPagePropertyOrder(properties.filter((property) => property.type !== "title").map((property) => ({ property })))
+    .map(({ property }) => property);
+}
+
 // The types "+" lists first among a database's properties: files, numbers,
 // text and people (Notion's, seen 2026-11-13).
 const ADD_MENU_FIRST_TYPES: readonly string[] = ["files", "number", "rich_text", "person"];
@@ -50,18 +65,23 @@ const ADD_MENU_FIRST_TYPES: readonly string[] = ["files", "number", "rich_text",
  * "+"'s "기존 속성 사용", as Notion's (seen 2026-11-13): every property but
  * the title and those that are a card of their own already — pinned ones and
  * the property group's too, which the new card takes from there. Files,
- * numbers, text and people come first, then the rest, each in the
- * database's order.
+ * numbers, text and people come first, then the rest, each in the pages'
+ * order (layoutPropertyOrder).
  */
-export function pageLayoutAddCandidates<Property extends { id: string; type: string }>(
+export function pageLayoutAddCandidates<Property extends ListedProperty>(
   layout: DatabasePageLayout, properties: readonly Property[],
 ): Property[] {
-  const carded = new Set([...layout.page, ...layout.panel].flatMap((module) => (module.kind === "property" ? [module.propertyId] : [])));
+  const carded = pageLayoutCardedProperties(layout);
   const rank = (property: Property) => {
     const at = ADD_MENU_FIRST_TYPES.indexOf(property.type);
     return at < 0 ? ADD_MENU_FIRST_TYPES.length : at;
   };
-  return properties.filter((property) => property.type !== "title" && !carded.has(property.id)).sort((a, b) => rank(a) - rank(b));
+  return layoutPropertyOrder(properties).filter((property) => !carded.has(property.id)).sort((a, b) => rank(a) - rank(b));
+}
+
+/** The properties that are a card of their own on the page or in its panel. */
+export function pageLayoutCardedProperties(layout: DatabasePageLayout): Set<string> {
+  return new Set([...layout.page, ...layout.panel].flatMap((module) => (module.kind === "property" ? [module.propertyId] : [])));
 }
 
 /** Adds a property as a module of its own after the given index of a place ("+" and "패널에 추가"). */
@@ -106,17 +126,27 @@ export function canMoveModule(layout: DatabasePageLayout, moduleId: string, step
     && !(neighbour.kind === "comments" && !layout.options.pageComments);
 }
 
-/** "패널로 옮기기" / "페이지로 옮기기"; the content stays on the page. */
+/**
+ * Where the page's run of cards ends, before its discussion and content: the
+ * page's "+" adds there and a card moved to the page lands there, as Notion's
+ * (seen 2026-12-06 at 1440 and on the A90's Chrome at 411: a card moved up
+ * first on the page, then to the panel and back, came back after the
+ * property group, over the "+").
+ */
+export function pageCardsEnd(layout: DatabasePageLayout) {
+  const lower = layout.page.findIndex((module) => module.kind === "comments" || module.kind === "content");
+  return lower < 0 ? layout.page.length : lower;
+}
+
+/** "패널로 옮기기" to the panel's end / "페이지로 옮기기" to the page's cards' end; the content stays on the page. */
 export function moveModuleTo(layout: DatabasePageLayout, moduleId: string, place: PageLayoutPlace): DatabasePageLayout {
   const at = moduleLocation(layout, moduleId);
   if (!at || at.place === place) return layout;
   const module = layout[at.place][at.index];
   if (module.kind === "content") return layout;
-  return {
-    ...layout,
-    [at.place]: layout[at.place].filter((item) => item.id !== moduleId),
-    [place]: [...layout[place], module],
-  };
+  const target = [...layout[place]];
+  target.splice(place === "page" ? pageCardsEnd(layout) : target.length, 0, module);
+  return { ...layout, [at.place]: layout[at.place].filter((item) => item.id !== moduleId), [place]: target };
 }
 
 /** "레이아웃에서 제거": the property group and the content can't be removed. */
@@ -136,6 +166,12 @@ export function setRelationDisplay(layout: DatabasePageLayout, moduleId: string,
 }
 
 /** A relation off its relations group, the group going with its last relation. */
+/** A property card's files style, as its settings' "스타일" sets it. */
+export function setModuleStyle(layout: DatabasePageLayout, moduleId: string, style: PageLayoutCardStyle): DatabasePageLayout {
+  const styled = (list: PageLayoutModule[]) => list.map((module) => module.id === moduleId && module.kind === "property" ? { ...module, style } : module);
+  return { ...layout, page: styled(layout.page), panel: styled(layout.panel) };
+}
+
 export function removeGroupRelation(layout: DatabasePageLayout, moduleId: string, propertyId: string): DatabasePageLayout {
   const strip = (modules: readonly PageLayoutModule[]) => modules.flatMap((module) => module.id !== moduleId || module.kind !== "relations" ? [module]
     : module.relations.length > 1 ? [{ ...module, relations: module.relations.filter((relation) => relation.propertyId !== propertyId) }] : []);
@@ -208,12 +244,59 @@ export function propertyGroupItems(layout: DatabasePageLayout, propertyIds: read
     .map((propertyId) => ({ kind: "property" as const, propertyId }))];
 }
 
-/** "섹션 추가": a named section at the top of the group, over every property. */
-export function addSection(layout: DatabasePageLayout, propertyIds: readonly string[], name: string): DatabasePageLayout {
-  return {
-    ...layout,
-    propertyGroup: [{ kind: "section", id: pageLayoutId("section"), name }, ...propertyGroupItems(layout, propertyIds)],
-  };
+export type PropertyGroupBlock = {
+  section: Extract<PageLayoutGroupItem, { kind: "section" }> | null;
+  /** The section's index among the items, -1 for the rows over every section. */
+  at: number;
+  rows: { item: Extract<PageLayoutGroupItem, { kind: "property" }>; index: number }[];
+};
+
+/**
+ * The group's parts as Notion's settings draw them (seen 2026-12-05): the
+ * rows over its first section (all of them, with none), then each section
+ * with the rows under it, each part ending in its own "속성 추가". Indexes are
+ * the items', as the rows are dragged by.
+ */
+export function propertyGroupBlocks(items: readonly PageLayoutGroupItem[]): PropertyGroupBlock[] {
+  const blocks: PropertyGroupBlock[] = [];
+  items.forEach((item, index) => {
+    if (item.kind === "section") {
+      blocks.push({ section: item, at: index, rows: [] });
+      return;
+    }
+    if (!blocks.length) blocks.push({ section: null, at: -1, rows: [] });
+    blocks[blocks.length - 1].rows.push({ item, index });
+  });
+  return blocks.length ? blocks : [{ section: null, at: -1, rows: [] }];
+}
+
+/**
+ * "섹션 추가": a named section at the top of the group, over every property —
+ * or, in a phone's sheet once the group has one, an empty one at its end, as
+ * Notion's (seen 2026-12-05 in Android Chrome at 411 at two times: the first
+ * over every property, the second and third under the last).
+ */
+export function addSection(layout: DatabasePageLayout, propertyIds: readonly string[], section: { id: string; name: string }, atEnd = false): DatabasePageLayout {
+  const items = propertyGroupItems(layout, propertyIds);
+  const added = { kind: "section" as const, ...section };
+  return { ...layout, propertyGroup: atEnd && items.some((item) => item.kind === "section") ? [...items, added] : [added, ...items] };
+}
+
+/**
+ * A section's "위로 이동" / "아래로 이동" in a phone's sheet: it and the
+ * properties under it change places with the section before or after it and
+ * theirs, as Notion's (seen 2026-12-05 in Android Chrome at 411). The rows
+ * over the first section stay where they are. The group's new items, or null
+ * where there is no section that way.
+ */
+export function moveSection(items: readonly PageLayoutGroupItem[], sectionId: string, step: -1 | 1): PageLayoutGroupItem[] | null {
+  const parts = propertyGroupBlocks(items);
+  const at = parts.findIndex((part) => part.section?.id === sectionId);
+  const other = parts[at + step];
+  if (at < 0 || !other?.section) return null;
+  parts[at + step] = parts[at];
+  parts[at] = other;
+  return parts.flatMap((part) => [...(part.section ? [part.section] : []), ...part.rows.map(({ item }) => item)]);
 }
 
 export function renameSection(layout: DatabasePageLayout, sectionId: string, name: string): DatabasePageLayout {
@@ -225,6 +308,18 @@ export function renameSection(layout: DatabasePageLayout, sectionId: string, nam
 
 export function removeSection(layout: DatabasePageLayout, sectionId: string): DatabasePageLayout {
   return { ...layout, propertyGroup: layout.propertyGroup.filter((item) => item.kind !== "section" || item.id !== sectionId) };
+}
+
+/**
+ * A property made by a section's own "속성 추가" goes last in that section,
+ * as Notion's; null is the rows over the first section. In the group's last
+ * part it is left to come last of all, where a new property lands anyway.
+ */
+export function placeInSection(layout: DatabasePageLayout, propertyId: string, sectionId: string | null): DatabasePageLayout {
+  const list = layout.propertyGroup.filter((item) => item.kind === "section" || item.propertyId !== propertyId);
+  const start = sectionId === null ? -1 : list.findIndex((item) => item.kind === "section" && item.id === sectionId);
+  const next = sectionId !== null && start < 0 ? -1 : list.findIndex((item, index) => index > start && item.kind === "section");
+  return next < 0 ? layout : { ...layout, propertyGroup: [...list.slice(0, next), { kind: "property", propertyId }, ...list.slice(next)] };
 }
 
 /** Drops a dragged module before or after another, in that one's place; the content stays on the page. */

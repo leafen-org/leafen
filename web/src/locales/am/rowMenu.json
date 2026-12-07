@@ -129,8 +129,12 @@
     "repliesAndMentions": "መልሶች እና @ጠቀሳዎች",
     "allUpdates": "ሁሉም ዝመናዎች",
     "shortAll": "አስተያየቶች",
+    "shortAllUpdates": "ሁሉም",
     "shortMentions": "መጠቀሶች",
     "allUpdatesHint": "ሁሉም አስተያየቶች እና የንብረት ለውጦች",
+    "importantUpdates": "አስፈላጊ ዝመናዎች",
+    "shortImportant": "አስፈላጊ",
+    "importantUpdatesHint": "ሁሉም አስተያየቶች፣ እንዲሁም የሁኔታ፣ የተመደበው ሰው ወይም የመጨረሻ ቀን ለውጦች",
     "loadFailed": "መጫን አልተቻለም"
   },
   "moveConfirm": {

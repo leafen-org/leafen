@@ -1,6 +1,7 @@
 package app
 
 import (
+	"cmp"
 	"encoding/csv"
 	"errors"
 	"io"
@@ -166,6 +167,12 @@ func parseWorkspaceImportCSV(
 	}
 	types, formats := make([]string, width), make([]string, width)
 	titleColumn := -1
+	// A select's names are counted in the rows the file's first bytes hold
+	// (workspace_import_csv_options.go), the header aside unless kept.
+	sample := workspaceImportCSVOptionSample(value)
+	if !keepFirstRow {
+		sample = sample[min(len(sample), 1):]
+	}
 	for column := range width {
 		values := make([]string, 0, len(rows))
 		for _, row := range rows {
@@ -174,14 +181,18 @@ func parseWorkspaceImportCSV(
 			}
 		}
 		types[column], formats[column] = inferWorkspaceImportCSVType(values)
+		if types[column] == graphValueTypeRichText {
+			types[column] = cmp.Or(workspaceImportCSVOptionsType(rows, sample, column, 0), types[column])
+		}
 		if titleColumn < 0 && types[column] == graphValueTypeRichText {
 			titleColumn = column
 		}
 	}
 	// The title is the first column read as text, as Notion's ZIP import and
 	// CSV window choose it (seen 2026-11-12: a number, date, checkbox, email
-	// or URL column before it keeps its type). Notion's window asks for one
-	// when none reads as text; here the first column takes it.
+	// or URL column before it keeps its type, and a select, seen 2026-12-05).
+	// Notion's window asks for one when none reads as text; here the first
+	// column takes it.
 	titleColumn = max(titleColumn, 0)
 	types[titleColumn], formats[titleColumn] = graphValueTypeTitle, ""
 	return buildWorkspaceImportCSVItems(title, locale, viewName, headers, types, formats, false, rows, reserved, dataSourceID, reading)
@@ -201,7 +212,12 @@ func workspaceImportCSVHeaders(raw []string, width int, locale string) []string 
 	if locale == workspaceImportLocaleKorean {
 		name, column = "이름", func(index int) string { return "열 " + strconv.Itoa(index) }
 	}
-	used := map[string]int{}
+	// A name an earlier column took takes the first free " 1", " 2", …, as
+	// every property's does (distinctDatabasePropertyName) and as Notion's
+	// merge names a CSV's repeated columns (seen 2026-12-05 twice: "Extra,
+	// Extra" made "Extra" and "Extra 1", "Dup, Dup, Dup" "Dup", "Dup 1" and
+	// "Dup 2").
+	taken := map[string]bool{}
 	headers := make([]string, width)
 	for index := range width {
 		fallback := column(index + 1)
@@ -212,11 +228,8 @@ func workspaceImportCSVHeaders(raw []string, width int, locale string) []string 
 		if index < len(raw) && strings.TrimSpace(raw[index]) != "" {
 			base = strings.TrimSpace(raw[index])
 		}
-		used[base]++
-		headers[index] = base
-		if used[base] > 1 {
-			headers[index] += " " + strconv.Itoa(used[base])
-		}
+		headers[index] = distinctDatabasePropertyName(base, taken)
+		taken[headers[index]] = true
 	}
 	return headers
 }

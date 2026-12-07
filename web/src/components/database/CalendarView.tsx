@@ -469,7 +469,7 @@ export function CalendarView({
       data-card-dragging={draggingRowId ? "true" : undefined}>
       <div className={styles.calendarToolbar} data-sticky-head="">
         <div className={styles.calendarTitle}>{title}</div>
-        <div className={styles.calendarControls}>
+        <div className={styles.calendarControls} data-edit-control>
           <DatabaseViewControls><UndatedRowsMenu key={anchorIdentity} rows={projected.undated} readOnly={readOnly || datesFixed}
             onAssignToday={row => moveRowToDay(row, new Date())} onOpen={openRow} rowRef={cardRef} /></DatabaseViewControls>
           {/* ‹ 오늘 ›, as Notion's (seen 2026-10-07), its arrows 20px. */}

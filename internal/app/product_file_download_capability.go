@@ -136,7 +136,7 @@ func serveAuthorizedProductFile(
 	case outcome == productFilePreviewRefused:
 		return refuseProductFilePreview(event)
 	}
-	showProductTextFileInline(event.Request, event.Response.Header(), record.GetString("content_type"))
+	showProductTextFileInline(event.Request, event.Response.Header())
 	if err := serveStoredFile(
 		fsys, event.Response, event.Request, fileKey, productFileResponseName(event.Request, record.GetString("original_name")), serving,
 	); err != nil {
@@ -153,16 +153,25 @@ func serveAuthorizedProductFile(
 	return nil
 }
 
-// showProductTextFileInline shows a plain text file in the tab its address
-// opens in, as Notion's file opens in a new tab with its text shown (seen
-// 2026-11-15 twice: a .txt in a files property); the store gives pictures,
-// sounds, films and PDFs so already, and the rest to save. Asked with
-// ?download=1 it is saved too. It stays in its sandbox, read as text alone.
-func showProductTextFileInline(request *http.Request, header http.Header, contentType string) {
+// showProductTextFileInline shows a plain text or Markdown file in the tab its
+// address opens in, as Notion's file opens in a new tab with its text shown
+// (seen 2026-11-15 twice: a .txt in a files property; 2026-12-05 in two tabs
+// at different times: a .md in a files property and in a comment); the store
+// gives pictures, sounds, films and PDFs so already, and the rest to save.
+// Markdown goes as plain text, which every browser shows where some save
+// text/markdown. Asked with ?download=1 it is saved, as it was stored. It
+// stays in its sandbox, read as text alone (nosniff), by the type it is served
+// as (setStoredFileServing): one stored with no type goes by its name.
+func showProductTextFileInline(request *http.Request, header http.Header) {
 	if download, _ := strconv.ParseBool(request.URL.Query().Get("download")); download {
 		return
 	}
-	if base, _, _ := strings.Cut(contentType, ";"); strings.EqualFold(strings.TrimSpace(base), "text/plain") {
+	base, _, _ := strings.Cut(header.Get("Content-Type"), ";")
+	switch strings.ToLower(strings.TrimSpace(base)) {
+	case "text/markdown", "text/x-markdown":
+		header.Set("Content-Type", "text/plain")
+		fallthrough
+	case "text/plain":
 		header.Set("Content-Disposition", "inline")
 	}
 }

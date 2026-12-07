@@ -174,7 +174,12 @@ also hold (`attachmentIds`, a `quote`). A thread on a block's words names them
 by `quoteStart` and `quoteEnd` in its block's text — in its caption with
 `quoteField: "caption"` — and words chosen across blocks list the further
 blocks in `quoteBlocks`; the words are marked as the thread's while it is
-open. You choose the comment's `id` and the request's `requestId`:
+open. Leafen adds `quoteMentions` to such a thread's first comment: where the
+page and database mentions in its `quote` lie (`start` and `end` in UTF-16
+units, with `pageId` or `databaseId`), and each reader gets the quote as they
+may read it — a page closed to them without its name. One you send is left
+out, and an edit keeps the quote the thread was left on. You choose the
+comment's `id` and the request's `requestId`:
 
 ```http
 POST /api/leafen/v1/pages/{pageId}/comments

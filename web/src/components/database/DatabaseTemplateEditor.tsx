@@ -36,7 +36,7 @@ import { useTemplatePageScrolledPastOptions } from "./templatePagePhoneScroll";
 import { ROW_PAGE_READING } from "@/lib/rowPageHandoff";
 import { templatePageProperties, useDatabaseTemplateCells, type DatabaseTemplatePropertyCells } from "./DatabaseTemplateProperties";
 import { openTemplateWhole, showTemplateWindowMode, templateAddress, templateWindowMode, type TemplateWindowMode } from "./useTemplateAddress";
-import { newRowPageProperty } from "./rowPagePropertyAdd";
+import { newRowPageProperty, writeNewRowPageProperty } from "./rowPagePropertyAdd";
 import { rowPagePresentationInput } from "./RowPageHeader";
 import { FILTER_PAGE_CHIP_ICON, FilterThisPageContext, type FilterThisPage } from "./filterThisPage";
 import { PageLayoutTabHolderContext } from "./pageLayoutTabEnvironment";
@@ -199,11 +199,8 @@ export function DatabaseTemplateEditor({
   // restore or delete for good.
   const editable = writable && !snapshot?.row.trashedAt;
   // "속성 추가" adds one to its database after its last, as a database page's does (rowPagePropertyAdd.ts).
-  const addProperty = editable && onCommitProperties ? (type: PropertyType, name?: string, icon?: string) => {
-    const property = newRowPageProperty(type, dataSourceId, properties, name, icon);
-    void onCommitProperties([property]);
-    return property.id;
-  } : undefined;
+  const addProperty = editable && onCommitProperties ? (type: PropertyType, name?: string, icon?: string) =>
+    writeNewRowPageProperty(newRowPageProperty(type, dataSourceId, properties, name, icon), onCommitProperties) : undefined;
   // Its comments, as a database page's (comment_policy.go takes a template's).
   const [comments, setComments] = useState<{ detail?: OpenCommentsDetail } | null>(null);
   // Its window opens as the address names it, beside or in the middle; ⤢ and its view menu's "전체 페이지 보기" open it whole at

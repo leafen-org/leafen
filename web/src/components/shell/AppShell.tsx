@@ -425,8 +425,8 @@ export function AppShell({
       } });
     };
   }, [drawerOpen]);
-  // All beside the drawer is shut while it is open, Tab going round it (usePhoneDrawerShut).
-  usePhoneDrawerShut(drawerOpen, mobileSidebarSlot);
+  // All beside the drawer is shut while it is open, Tab going round it; Android's back closes it (usePhoneDrawerShut).
+  usePhoneDrawerShut(drawerOpen, mobileSidebarSlot, setSidebarOpen);
   const collapseSidebar = useCallback(() => {
     if (isMobile) return;
     storeDeviceValue(SIDEBAR_COLLAPSED_KEY, "true");

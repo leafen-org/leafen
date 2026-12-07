@@ -131,8 +131,12 @@
     "repliesAndMentions": "Ответы и @упоминания",
     "allUpdates": "Все обновления",
     "shortAll": "Комментарии",
+    "shortAllUpdates": "Все",
     "shortMentions": "Упоминания",
     "allUpdatesHint": "Все комментарии и изменения свойств",
+    "importantUpdates": "Важные обновления",
+    "shortImportant": "Важные",
+    "importantUpdatesHint": "Все комментарии, а также изменения статуса, исполнителя и срока",
     "loadFailed": "Не удалось загрузить"
   },
   "moveConfirm": {

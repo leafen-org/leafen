@@ -87,7 +87,7 @@ func blockShare(
 			return err
 		}
 	case leafen.PublicMutationPrincipalEmail:
-		userID, err = leafen.SharingSecurityEmailMember(app, organizationID, principalID)
+		userID, err = leafen.SharingSecurityEmailMember(app, organizationID, workspaceID, principalID)
 		if err != nil {
 			return err
 		}

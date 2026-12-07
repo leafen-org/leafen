@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 	"os"
+	"runtime"
 	"strconv"
 	"strings"
 	"time"
@@ -427,5 +428,7 @@ func projectScheduledBackup(stored storedScheduledBackup) administratorScheduled
 		ContainerFolder: scheduledBackupContainerFolder(), NoKeptFolder: serverInContainer() && scheduledBackupContainerFolder() == "",
 		FolderNotKept:    target == scheduledBackupTargetFolder && stored.Folder != "" && !backupFolderKept(stored.Folder),
 		SnapshotsMissing: snapshotsMissing,
+		// A folder is typed as this server's system names it: the screen's example is a Windows path here.
+		WindowsFolders: runtime.GOOS == "windows",
 	}
 }

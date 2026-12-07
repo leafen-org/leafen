@@ -42,6 +42,11 @@
     },
     "quoteSize": "ទំហំសម្រង់",
     "quoteLarge": "ធំ",
+    "clickEffect": "ឥទ្ធិពលចុច",
+    "clickEffects": {
+      "confetti": "កុងហ្វេទី",
+      "none": "គ្មាន"
+    },
     "turnIntoPage": "បំប្លែងទៅជាទំព័រ",
     "turnIntoInline": "បំប្លែងទៅជាមូលដ្ឋានទិន្នន័យអ៊ីនឡាញ",
     "turnIntoDatabase": "បំប្លែងទៅជាមូលដ្ឋានទិន្នន័យ",

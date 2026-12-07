@@ -18,6 +18,7 @@ import advanced from "./TopBarShareAdvanced.module.css";
 import { useMenuButtonTrigger } from "@/lib/menuButtonTrigger";
 import { useOpenedFromKeyboard } from "@/lib/openedFromKeyboard";
 import { joinSentences } from "@/lib/sentenceGap";
+import { ownWords } from "@/lib/textDirection";
 
 /**
  * "고급" in the share tab, as Notion's (seen 2026-10-11, its sections placed
@@ -82,7 +83,7 @@ export function TopBarShareAdvanced({ state, loadApps, database, disabled, pageR
     <AgentGrantPicker value={agentScope} disabled={disabled || !state} onChange={onAgentGrantScope} phone={phone} />
     {agents.map(({ app, role }) => <div key={app.appId} className={styles.shareRow} data-share-agent={app.appId}>
       <PersonAvatar className={styles.shareAvatar} userId={app.userId} name={app.name} size={32} />
-      <span className={styles.shareText}><span>{app.name}</span><span>{t("agentAccount")}</span></span>
+      <span className={styles.shareText}><span {...ownWords()}>{app.name}</span><span>{t("agentAccount")}</span></span>
       <span className={styles.sharePermission}>{sharePermissionLabel(role, t)}</span>
     </div>)}
     {apps !== null && !agents.length ? <p className={phone ? phoneCss.advancedNote : advanced.advancedNote} data-share-no-agents>

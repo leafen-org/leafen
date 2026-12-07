@@ -28,6 +28,8 @@ import type {
   AuthMFARecoveryInput,
   AuthMFARevalidationInput,
   AuthMFAState,
+  AuthProviderChoice,
+  AuthProviderChoiceWay,
   AuthProviderList,
   AuthSession,
   LoginInput,
@@ -83,16 +85,21 @@ export function createAccountApi() {
     ),
     // A code an app's sign-in brought back goes with its PKCE verifier.
     // An account with 2-step verification is asked for its code next, as after its password.
-    exchangeAuthProvider: (code: string, verifier?: string) => request<Session | AuthMFAChallenge>(
-      "/auth/providers/exchange", { method: "POST", body: JSON.stringify(verifier ? { code, verifier } : { code }) },
-    ),
+    // An address another account holds unproven asks its person to choose first, and the way
+    // chosen goes with the code; "account" with the session just made in that account
+    // (components/auth/useProviderSignIn.ts).
+    exchangeAuthProvider: (code: string, verifier?: string, choice?: AuthProviderChoiceWay, session?: Session) =>
+      request<Session | AuthMFAChallenge | AuthProviderChoice | void>("/auth/providers/exchange", {
+        method: "POST", body: JSON.stringify({ code, ...(verifier ? { verifier } : {}), ...(choice ? { choice } : {}) }),
+      }, session),
     // A work email's company sign-in, by its domain (organization/enterprise_saml_find.go).
     findCompanySignIn: (email: string) => request<{ organizationId: string }>(
       "/auth/saml/find", { method: "POST", body: JSON.stringify({ email }) },
     ),
-    exchangeSAMLCompletion: (code: string, verifier?: string) => request<Session>(
-      "/auth/saml/exchange", { method: "POST", body: JSON.stringify(verifier ? { code, verifier } : { code }) },
-    ),
+    exchangeSAMLCompletion: (code: string, verifier?: string, choice?: AuthProviderChoiceWay, session?: Session) =>
+      request<Session | AuthProviderChoice | void>("/auth/saml/exchange", {
+        method: "POST", body: JSON.stringify({ code, ...(verifier ? { verifier } : {}), ...(choice ? { choice } : {}) }),
+      }, session),
     // The sign-in page asks the server to show its administrator a one-time
     // code in its own log while none has it open; it answers whether one is
     // shown there, never the code (administrator_sign_in_code.go).

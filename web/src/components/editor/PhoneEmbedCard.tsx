@@ -10,6 +10,7 @@ import { phoneEmbedCardWords, phoneEmbedForm } from "./phoneEmbedForm";
 import { openUploadedEmbedPreview } from "./uploadedEmbedPreview";
 import { useBlockFileActions } from "./useBlockFileActions";
 import editorStyles from "./editorStyles.generated.module.css";
+import { ownWords } from "@/lib/textDirection";
 
 /**
  * What a phone shows this uploaded embed as (phoneEmbedForm); null on any
@@ -46,7 +47,7 @@ export function PhoneEmbedCard({ adapter, block, marks }: {
   return <figure className={editorStyles.embedBlock} contentEditable={false} {...marks} data-phone-embed="card">
     <button type="button" className={styles.card} disabled={!actions.available} onClick={open}>
       <LinkCaptureIcon className={styles.mark} aria-hidden="true" />
-      <span className={styles.title}>{words.title}</span>
+      <span className={styles.title} {...ownWords()}>{words.title}</span>
       <span className={styles.kind}>{words.kind}</span>
     </button>
   </figure>;

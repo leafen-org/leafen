@@ -74,6 +74,8 @@ func authorizeWorkspaceImportDataSourcePage(app core.App, ownerID, workspaceID, 
 			return pageAuthorization{}, workspaceImportParentHeld(busy)
 		}
 	}
+	// A database edited alone by its own shares takes rows from it too.
+	container, err = authorizeImportedDatabaseAlone(app, ownerID, source.PageID, dataSourceID, container, err)
 	if err != nil {
 		return pageAuthorization{}, err
 	}

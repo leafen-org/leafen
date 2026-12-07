@@ -52,15 +52,18 @@ type workspaceImportStagedItem struct {
 	// task settings and its dependency binding, written when it publishes.
 	TaskSettings *workspaceImportStagedTaskSettings `json:"taskSettings,omitempty"`
 	// StarterIdentity is what an imported data source was made as.
-	StarterIdentity *archiveDataSourceStarterIdentity     `json:"starterIdentity,omitempty"`
-	Page            *workspaceImportStagedPage            `json:"page,omitempty"`
-	Comment         *workspaceImportStagedComment         `json:"comment,omitempty"`
-	Template        *workspaceImportStagedTemplate        `json:"template,omitempty"`
-	BlockTrash      *workspaceImportStagedBlockTrash      `json:"blockTrash,omitempty"`
-	CustomEmoji     *workspaceImportStagedCustomEmoji     `json:"customEmoji,omitempty"`
-	RowPageBlock    *workspaceImportStagedRowPageBlock    `json:"rowPageBlock,omitempty"`
-	RowBlockTrash   *workspaceImportStagedRowBlockTrash   `json:"rowBlockTrash,omitempty"`
-	Automation      *workspaceImportStagedAutomation      `json:"automation,omitempty"`
+	StarterIdentity *archiveDataSourceStarterIdentity   `json:"starterIdentity,omitempty"`
+	Page            *workspaceImportStagedPage          `json:"page,omitempty"`
+	Comment         *workspaceImportStagedComment       `json:"comment,omitempty"`
+	Template        *workspaceImportStagedTemplate      `json:"template,omitempty"`
+	BlockTrash      *workspaceImportStagedBlockTrash    `json:"blockTrash,omitempty"`
+	CustomEmoji     *workspaceImportStagedCustomEmoji   `json:"customEmoji,omitempty"`
+	RowPageBlock    *workspaceImportStagedRowPageBlock  `json:"rowPageBlock,omitempty"`
+	RowBlockTrash   *workspaceImportStagedRowBlockTrash `json:"rowBlockTrash,omitempty"`
+	Automation      *workspaceImportStagedAutomation    `json:"automation,omitempty"`
+	// Teamspace is an archived Teamspace, made with or without pages
+	// (workspace_import_archive_teamspace_items.go).
+	Teamspace       *workspaceImportStagedTeamspace       `json:"teamspace,omitempty"`
 	RowPresentation *workspaceImportStagedRowPresentation `json:"rowPresentation,omitempty"`
 	// SourceTimes and DatabaseTimes are when an imported data source, and the
 	// databases a block places, or the block, by their IDs, were made and last

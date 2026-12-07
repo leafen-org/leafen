@@ -42,6 +42,11 @@
     },
     "quoteSize": "ഉദ്ധരണി വലുപ്പം",
     "quoteLarge": "വലുത്",
+    "clickEffect": "ക്ലിക്ക് ഇഫക്ട്",
+    "clickEffects": {
+      "confetti": "കോൺഫെറ്റി",
+      "none": "ഒന്നുമില്ല"
+    },
     "turnIntoPage": "പേജാക്കി മാറ്റുക",
     "turnIntoInline": "ഇൻലൈൻ ഡാറ്റാബേസാക്കി മാറ്റുക",
     "turnIntoDatabase": "ഡാറ്റാബേസാക്കി മാറ്റുക",

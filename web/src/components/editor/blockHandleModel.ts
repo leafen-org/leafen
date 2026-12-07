@@ -101,16 +101,18 @@ export function blockTextCounts(texts: readonly string[]) {
  * chosen counts its lines, as Notion's (seen 2026-11-18 in Chrome at 1440:
  * "6개의 단어, 15자", its two lines' words and characters); a divider, a
  * picture or a file, holding no text, shows no count at all (2026-11-13).
+ * Each is read only when asked: which blocks have texts is known at once, and
+ * their words are counted after (BlockMenuFooter, blockTextCountsLater.ts).
  */
-export function blockMenuOwnTexts(adapter: NativeEditorGraphAdapter, block: GraphBlock,
-  pageOf: (block: GraphBlock) => { title?: string; kind?: string } | undefined): string[] {
-  if (block.type === "child_page") { const page = pageOf(block); return page?.kind === "database" ? [] : [page?.title ?? ""]; }
+export function blockMenuOwnTextReads(adapter: NativeEditorGraphAdapter, block: GraphBlock,
+  pageOf: (block: GraphBlock) => { title?: string; kind?: string } | undefined): (() => string)[] {
+  if (block.type === "child_page") { const page = pageOf(block); return page?.kind === "database" ? [] : [() => page?.title ?? ""]; }
   if (block.type === "table") {
     return adapter.graph.blocks.filter((row) => row.parentId === block.id && row.type === "table_row")
-      .flatMap((row) => (Array.isArray(row.content.cells) ? row.content.cells : []).map(countedSpans));
+      .flatMap((row) => (Array.isArray(row.content.cells) ? row.content.cells : []).map((cell: unknown) => () => countedSpans(cell)));
   }
   if (!(graphTextBlockTypes as readonly string[]).includes(block.type)) return [];
-  return [countedText(adapter.collaborationDocument?.getText(BLOCK_TEXT_ROOT_PREFIX + block.id))];
+  return [() => countedText(adapter.collaborationDocument?.getText(BLOCK_TEXT_ROOT_PREFIX + block.id))];
 }
 
 /**
@@ -121,10 +123,10 @@ export function blockMenuOwnTexts(adapter: NativeEditorGraphAdapter, block: Grap
  * own texts; a simple table's are its cells and a sub-page's its title, what
  * they hold counted through them.
  */
-export function blockMenuCountedTexts(graph: ContentGraph, ids: readonly string[], own: (block: GraphBlock) => readonly string[]) {
+export function blockMenuCountedTexts<T = string>(graph: ContentGraph, ids: readonly string[], own: (block: GraphBlock) => readonly T[]) {
   const chosen = new Set(ids);
   const byId = new Map(graph.blocks.map((block) => [block.id, block]));
-  const texts: string[] = [];
+  const texts: T[] = [];
   const add = (block: GraphBlock) => {
     texts.push(...own(block));
     if (block.type === "table" || block.type === "child_page") return;

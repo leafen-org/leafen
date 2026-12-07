@@ -844,7 +844,9 @@ type ConnectionConfig struct {
 	// this peer sends and answers the state the room applies and broadcasts in
 	// its place: nil drops that client's state as removed. A peer that may
 	// show its presence only in part — a reader on a page, whom the others
-	// count but don't name — is sent on this way.
+	// count but don't name — is sent on this way. Only an entry newer than the
+	// room's clock for its client is given; others, which a y-websocket client
+	// sends on of what it heard, are left out (rewriteAwarenessStates).
 	AwarenessState func(state []byte) []byte
 	// WriteGate, when set (Leafen fork), is asked before each inbound document
 	// write of a writable peer — sync step-2, update and sync reply. False drops
@@ -868,6 +870,11 @@ type ConnectionConfig struct {
 	// It identifies the sender of an update, not the author of the items in
 	// it: see PeerUpdateInfo.Identity.
 	Identity any
+	// Name (Leafen fork), when set, names the connection in the server's
+	// warnings about it — a peer the inbound limits disconnect is named with
+	// it and what it sent, by kind — so the person and the client that sent
+	// too much can be found. It is never read from a frame.
+	Name string
 	// OutboundUpdate (Leafen fork), when set, is given each document update
 	// the server sends this peer — the sync step-2 of its state, and every
 	// update after — with the room's document, and answers the update to
@@ -2298,6 +2305,8 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		identity:            connectionConfig.Identity,
 		outboundUpdate:      connectionConfig.OutboundUpdate,
 		hocuspocusFraming:   s.HocuspocusFraming,
+		name:                connectionConfig.Name,
+		inbound:             inboundKinds{since: time.Now()},
 	}
 
 	// Verify the room is still in the server map before adding the peer.
@@ -2428,15 +2437,17 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		// Per-peer inbound rate limit (#51). On exceed, disconnect rather than
 		// drop the message: silently discarding a CRDT update would leave this
-		// peer permanently diverged.
+		// peer permanently diverged. The warning names the peer and what it
+		// sent, by kind (inbound_kinds.go; Leafen fork).
+		p.inbound.note(data, p.hocuspocusFraming)
 		if p.limiter != nil && !p.limiter.Allow() {
 			p.server.log().Warn("disconnecting peer: inbound message rate limit exceeded",
-				"room", p.roomName)
+				append([]any{"room", p.roomName}, p.inboundAttrs()...)...)
 			break
 		}
 		if p.byteLimiter != nil && !p.byteLimiter.AllowN(time.Now(), len(data)) {
 			p.server.log().Warn("disconnecting peer: inbound byte rate limit exceeded",
-				"room", p.roomName, "bytes", len(data))
+				append([]any{"room", p.roomName, "bytes", len(data)}, p.inboundAttrs()...)...)
 			break
 		}
 		p.handleMessage(data)

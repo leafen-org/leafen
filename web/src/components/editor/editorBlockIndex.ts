@@ -31,6 +31,26 @@ export function editorBlockChildren(graph: ContentGraph, parentId: string | null
   return [...(childIndex(graph).byParent.get(parentId) ?? [])];
 }
 
+// Each graph's blocks by ID, made once for its blocks as their parents' lists
+// are. A block's woken handle looked each chosen block up through the whole
+// page every time it drew, and its menu read the page's blocks once more for
+// each to see whether a synced block may go there (2026-12-06: ⌘/ over the
+// 30,000 lines ⌘A chose held the tab two minutes, its Escape five seconds).
+type IdIndex = { length: number; byId: Map<string, GraphBlock> };
+const idIndexes = new WeakMap<readonly GraphBlock[], IdIndex>();
+
+/** The graph's block of this ID: the first of it, as a search through its blocks finds. */
+export function editorBlockById(graph: Pick<ContentGraph, "blocks">, id: string): GraphBlock | undefined {
+  let index = idIndexes.get(graph.blocks);
+  if (!index || index.length !== graph.blocks.length) {
+    const byId = new Map<string, GraphBlock>();
+    for (const block of graph.blocks) if (!byId.has(block.id)) byId.set(block.id, block);
+    index = { length: graph.blocks.length, byId };
+    idIndexes.set(graph.blocks, index);
+  }
+  return index.byId.get(id);
+}
+
 /** The block after this one among its siblings, and its first child. */
 export function editorBlockNeighbors(graph: ContentGraph, block: GraphBlock) {
   const index = childIndex(graph);
@@ -41,13 +61,26 @@ export function editorBlockNeighbors(graph: ContentGraph, block: GraphBlock) {
   };
 }
 
+/**
+ * These blocks and every block inside them, level by level, each parent's
+ * blocks in the graph's order. The graph is read once, by parent: walking the
+ * whole page again for every block inside took a toggle of 30,000 lines a
+ * minute (2026-12-06, its "옮기기" froze the tab).
+ */
 export function editorDescendantIds(graph: ContentGraph, roots: readonly string[]) {
   const selected = new Set(roots);
+  if (!roots.length) return selected;
+  const byParent = new Map<string, GraphBlock[]>();
+  for (const block of graph.blocks) {
+    if (!block.parentId) continue;
+    const siblings = byParent.get(block.parentId);
+    if (siblings) siblings.push(block);
+    else byParent.set(block.parentId, [block]);
+  }
   const queue = [...roots];
-  while (queue.length) {
-    const parentId = queue.shift();
-    for (const child of graph.blocks) {
-      if (child.parentId !== parentId || selected.has(child.id)) continue;
+  for (let at = 0; at < queue.length; at += 1) {
+    for (const child of byParent.get(queue[at]!) ?? []) {
+      if (selected.has(child.id)) continue;
       selected.add(child.id);
       queue.push(child.id);
     }

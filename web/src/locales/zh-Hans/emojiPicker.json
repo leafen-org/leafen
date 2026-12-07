@@ -71,7 +71,18 @@
     },
     "chooseEachTime": "每次询问",
     "noColor": "无颜色",
-    "colorChoicesLabel": "{{name}}图标颜色"
+    "colorChoicesLabel": "{{name}}图标颜色",
+    "groupsLabel": "图标分组",
+    "groups": {
+      "people": "人物",
+      "nature": "动物与自然",
+      "food": "食物与饮料",
+      "activity": "活动",
+      "travel": "旅行与地点",
+      "objects": "物品",
+      "shapes": "箭头与形状",
+      "symbols": "符号与控件"
+    }
   },
   "custom": {
     "uploadFailed": "无法上传此图片",
@@ -107,5 +118,8 @@
   },
   "pageIconCard": {
     "title": "页面图标"
+  },
+  "propertyIconCard": {
+    "title": "图标"
   }
 }

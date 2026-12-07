@@ -5,6 +5,7 @@ import { appleTouchDevice } from "@/lib/iosViewport";
 import { phoneSheetStyles as sheetStyles } from "../shell/PhoneSheet";
 import { SheetWindowContext } from "../shell/sheetWindow";
 import styles from "./DatabaseTouchMenuWindow.module.css";
+import { Backdrop } from "@/lib/overlayLayer";
 
 /**
  * A database toolbar's filter or sort on a touch screen wider than a phone,
@@ -31,8 +32,7 @@ export function DatabaseTouchMenuWindow({ title, label, menuRef, layer, shadeLay
   if (typeof document === "undefined") return null;
   return createPortal(
     <>
-      <button type="button" className={`${sheetStyles.shade} ${styles.shade}`} style={{ zIndex: shadeLayer }} tabIndex={-1}
-        aria-label={t("closeMenu")} onClick={onClose} data-toolbar-menu-backdrop data-apple={appleTouchDevice() ? "true" : "false"} />
+      <Backdrop className={`${sheetStyles.shade} ${styles.shade}`} style={{ zIndex: shadeLayer }} onClick={onClose} data-toolbar-menu-backdrop data-apple={appleTouchDevice() ? "true" : "false"} />
       <div ref={menuRef} className={styles.window} style={{ zIndex: layer }} role="dialog" aria-label={label} data-touch-menu-window="" {...data}>
         <div className={`${sheetStyles.head} ${styles.head}`}>
           <span className={sheetStyles.headSide} />

@@ -44,12 +44,19 @@ func completeAuthProviderSignIn(
 		if err != nil {
 			return err
 		}
+		expiresAt := now.Add(authProviderExchangeTTLSeconds * time.Second).UnixMilli()
+		var choice *authProviderChoice
 		if !identityExists {
 			user, err = findOrCreateAuthProviderUser(txApp, claims, newPassword)
-			if err != nil {
-				return err
+			if errors.Is(err, errAddressHeldUnproven) {
+				// Its person chooses first (auth_provider_choice.go), on a
+				// code that waits longer for them to log in to that account.
+				expiresAt = now.Add(authProviderChoiceTTLSeconds * time.Second).UnixMilli()
+				choice, err = authProviderChoiceFor(txApp, exchangeHash, state.Provider, claims, user.Id, expiresAt)
+			} else if err == nil {
+				err = createAuthProviderExternalIdentity(txApp, state.Provider, claims, user)
 			}
-			if err := createAuthProviderExternalIdentity(txApp, state.Provider, claims, user); err != nil {
+			if err != nil {
 				return err
 			}
 		}
@@ -58,10 +65,15 @@ func completeAuthProviderSignIn(
 			"app_challenge":          state.AppChallenge,
 			"provider_second_factor": authProviderSecondFactorFlag(claims.SecondFactor),
 			"status":                 authProviderExchangePending,
-			"expires_at":             now.Add(authProviderExchangeTTLSeconds * time.Second).UnixMilli(),
+			"expires_at":             expiresAt,
 			"consumed_at":            0, "created_at": now.UnixMilli(),
 		}).Execute(); err != nil {
 			return err
+		}
+		if choice != nil {
+			if err := offerAuthProviderChoice(txApp, *choice, now.UnixMilli()); err != nil {
+				return err
+			}
 		}
 		result, err := txApp.DB().NewQuery(`
 			UPDATE {{leafen_auth_provider_states}}
@@ -148,21 +160,12 @@ func createAuthProviderExternalIdentity(
 func findOrCreateAuthProviderUser(app core.App, claims authProviderClaims, newPassword preparedPassword) (*core.Record, error) {
 	user, err := findAccountByEmail(app, claims.Email)
 	if err == nil {
-		if err := claimUnprovenAddress(app, user, claims.Email); err != nil {
-			return nil, err
-		}
-		if !user.Verified() && normalizePageShareEmail(user.Email()) == claims.Email {
-			user.SetVerified(true)
-			if err := app.Save(user); err != nil {
-				return nil, err
-			}
-			// The sign-in provider confirmed the address (account_email_proof.go).
-			if err := markAccountEmailProven(app, claims.Email); err != nil {
-				return nil, err
-			}
-			if err := admitVerifiedEmailInvitations(app, user); err != nil {
-				return nil, err
-			}
+		// The sign-in provider proved the address: a sign-up that never
+		// confirmed it becomes its owner's, and one that holds it unproven
+		// answers errAddressHeldUnproven with itself, for its person to choose
+		// (account_email_proof.go).
+		if err := claimUnprovenAddress(app, user, claims.Email, claims.Name); err != nil {
+			return user, err
 		}
 		return user, nil
 	}
@@ -213,29 +216,27 @@ func findOrCreateAuthProviderUser(app core.App, claims authProviderClaims, newPa
 
 func consumeAuthProviderExchange(
 	app core.App,
-	code string,
-	verifier string,
+	ask authProviderExchangeAsk,
 	metadata browserSessionMetadata,
-) (sessionResponse, authMFAChallengeResponse, string, error) {
-	if len(code) < 40 || len(code) > 128 {
-		return sessionResponse{}, authMFAChallengeResponse{}, "", errAuthProviderExchangeInvalid
+) (authProviderExchangeOutcome, error) {
+	outcome := authProviderExchangeOutcome{}
+	if len(ask.Code) < 40 || len(ask.Code) > 128 {
+		return outcome, errAuthProviderExchangeInvalid
 	}
-	response := sessionResponse{}
-	challenge := authMFAChallengeResponse{}
-	ownerID := ""
+	codeHash := hashAuthProviderToken(ask.Code)
 	err := app.RunInTransaction(func(txApp core.App) error {
 		exchange := storedAuthProviderExchange{}
 		err := txApp.DB().NewQuery(`
 			SELECT [[id]], [[user_id]], [[app_challenge]], [[status]], [[expires_at]], [[provider_second_factor]]
 			FROM {{leafen_auth_provider_exchanges}} WHERE [[code_hash]] = {:codeHash}
-		`).Bind(dbx.Params{"codeHash": hashAuthProviderToken(code)}).One(&exchange)
+		`).Bind(dbx.Params{"codeHash": codeHash}).One(&exchange)
 		if errors.Is(err, sql.ErrNoRows) {
 			return errAuthProviderExchangeInvalid
 		}
 		if err != nil {
 			return err
 		}
-		ownerID = exchange.UserID
+		outcome.OwnerID = exchange.UserID
 		if exchange.Status == authProviderExchangeConsumed {
 			return errAuthProviderExchangeUsed
 		}
@@ -244,8 +245,12 @@ func consumeAuthProviderExchange(
 			return errAuthProviderExchangeInvalid
 		}
 		// A code an app's sign-in brought back is taken only from that app.
-		if exchange.AppChallenge != "" && !authAppVerifierMatches(exchange.AppChallenge, verifier) {
+		if exchange.AppChallenge != "" && !authAppVerifierMatches(exchange.AppChallenge, ask.Verifier) {
 			return errAuthProviderExchangeInvalid
+		}
+		// A sign-in waiting on its person's choice is settled their way first.
+		if settled, err := settleAuthProviderChoice(txApp, codeHash, &exchange, ask, &outcome); err != nil || settled {
+			return err
 		}
 		result, err := txApp.DB().NewQuery(`
 			UPDATE {{leafen_auth_provider_exchanges}}
@@ -262,6 +267,12 @@ func consumeAuthProviderExchange(
 		if err != nil || changed != 1 {
 			return refusedUnlessStorage(errAuthProviderExchangeUsed, err)
 		}
+		if outcome.Joined {
+			// The browser is signed in already, as the account it chose.
+			return recordAuthAttemptInTransactionSuccessWithMetadata(
+				txApp, ask.SignedIn.Id, ask.SignedIn.Email(), authAuditMethodOAuthSignin, authAuditPhaseVerify, metadata,
+			)
+		}
 		user, err := txApp.FindRecordById("users", exchange.UserID)
 		if err != nil {
 			return err
@@ -270,7 +281,7 @@ func consumeAuthProviderExchange(
 		// 2-step verification asks for its code before the session opens,
 		// as after a password.
 		mfaRequired := false
-		response, challenge, mfaRequired, err = beginMFAChallengeForSignInInTransaction(
+		outcome.Session, outcome.Challenge, mfaRequired, err = beginMFAChallengeForSignInInTransaction(
 			txApp, user, metadata, false, authSessionReplayIdentity{}, samlAuthenticationMethodOAuth,
 			authProviderSecondFactor(exchange.ProviderSecondFactor),
 		)
@@ -282,5 +293,5 @@ func consumeAuthProviderExchange(
 			signInStepPhase(mfaRequired), metadata,
 		)
 	})
-	return response, challenge, ownerID, err
+	return outcome, err
 }

@@ -16,6 +16,7 @@ import selectStyles from "./NotionSelect.module.css";
 import styles from "./DatabaseQuickFilterBar.module.css";
 import ownStyles from "./DatabaseOptionFilterChoices.module.css";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
+import { ownWords } from "@/lib/textDirection";
 
 type Option = { id?: string; name?: string; color?: string };
 
@@ -77,7 +78,7 @@ export function OptionFilterRuleValue({ property, value, onChange }: {
           <span className={styles.ruleOptionChips}>
             {chips.map((chip) => (
               <span key={chip.key} className={styles.editorChip} style={chipStyle(chip.color)}>
-                <span className={styles.editorChipText}>{chip.name}</span>
+                <span className={styles.editorChipText} {...ownWords()}>{chip.name}</span>
               </span>
             ))}
           </span>
@@ -161,7 +162,7 @@ function SelectFilterChoices({ property, chosen, onChoose, onCleared }: {
         {[...chosen].map((id) => {
           const option = options.find((candidate) => candidate.id === id || candidate.name === id);
           return option ? <span key={id} className={`${styles.editorChip} ${styles.editorChipRemovable}`} style={chipStyle(option.color)}>
-            <span className={styles.editorChipText}>{option.name}</span>
+            <span className={styles.editorChipText} {...ownWords()}>{option.name}</span>
             <button type="button" tabIndex={-1} aria-label={labels.removeQuickFilter(option.name ?? "")} onClick={() => toggle(option)}>
               <XMarkIcon size="small" aria-hidden="true" />
             </button>
@@ -196,7 +197,8 @@ function SelectFilterChoices({ property, chosen, onChoose, onCleared }: {
               onClick={() => toggle(option)}>
               <span className={styles.editorOptionBox} data-checked={on ? "true" : undefined} aria-hidden="true">
               </span>
-              {statesOnly ? <span>{option.name}</span> : <span className={styles.editorChip} style={chipStyle(option.color)}><span className={styles.editorChipText}>{option.name}</span></span>}
+              {statesOnly ? <span {...ownWords()}>{option.name}</span>
+                : <span className={styles.editorChip} style={chipStyle(option.color)}><span className={styles.editorChipText} {...ownWords()}>{option.name}</span></span>}
             </button>
           );
         })}
@@ -299,7 +301,7 @@ function StatusFilterChoices({ property, chosen, onChoose }: {
                 () => onChoose(toggle({ kind: "group", id: group.id })), { "data-quick-filter-status-group": group.id })}
               {membersOf(group.id).filter((option) => !folded.has(option.id)).map((option) => row(
                 option.id, optionOn(option),
-                <span className={styles.editorChip} style={chipStyle(option.color)} data-status-chip=""><span className={styles.editorChipText}>{option.name}</span></span>,
+                <span className={styles.editorChip} style={chipStyle(option.color)} data-status-chip=""><span className={styles.editorChipText} {...ownWords()}>{option.name}</span></span>,
                 () => onChoose(toggle({ kind: "option", id: option.id })), { "data-quick-filter-option": option.id }, true,
               ))}
             </Fragment>

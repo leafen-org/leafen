@@ -1084,6 +1084,9 @@
   "emailMissing": "Tämä osoite ei ole enää tällä käyttäjätilillä.",
   "emailChanged": "Sähköpostiosoitteesi ovat muuttuneet muualla. Tarkista nykyinen luettelo ja yritä sitten uudelleen.",
   "emailAdded": "Sähköpostiosoite lisätty!",
+  "emailUnverified": "Vahvistamaton",
+  "emailProveDescription": "Syötä tähän osoitteeseen lähetetty koodi ja vahvista, että se on sinun.",
+  "emailVerified": "Sähköpostiosoite vahvistettu",
   "emailSendFailed": "Koodia ei voitu lähettää. Tarkista, että palvelimelle on määritetty sähköpostin lähetys.",
   "emailUpdateFailed": "Sähköpostiosoitteiden päivitys epäonnistui. Päivitä ja yritä uudelleen.",
   "emailSecondaryPolicy": "Sallitut toissijaiset sähköpostit",
@@ -2026,6 +2029,7 @@
       "placeHidden": "{{address}} (Docker-verkon takana; todellinen osoite on piilotettu)",
       "placeUnknown": "tuntematon osoite",
       "effect": "Se toimii sinuna ja voi tehdä kaiken, mitä sinä voit tehdä Leafenissa, kaikissa työtiloissasi. Yhteys pysyy voimassa {{date}} asti, ellet katkaise sitä aiemmin Leafenin kohdassa ”{{screen}}”.",
+      "effectGuest": "Se toimii sinun nimissäsi vieraana: vain sinulle jaetuilla sivuilla, lukien ja muokaten niin paljon kuin siellä voit. Yhteys säilyy {{date}} asti, ellet katkaise sitä aiemmin Leafenin kohdassa ”{{screen}}”.",
       "own": "Salli se vain, jos aloitit tämän yhteyden itse toisella tietokoneellasi."
     },
     "connectorHint": "Lisää yhdistin tällä osoitteella Claudessa (Mukauta → Yhdistimet → Lisää → Lisää mukautettu yhdistin) tai ChatGPT:ssä (Liitännäiset → + → Lisää mukautettu MCP-palvelin) ja kirjaudu sitten Leafeniin, kun sitä pyydetään.",
@@ -2995,5 +2999,8 @@
   "auditSettingOthers_other": "{{count}} muuta asetusta",
   "emailRemove": "Poista",
   "emailRemoved": "Sähköpostiosoite poistettu",
-  "auditOutwardConnectionsUpdate": "Ulkoiset yhteydet otettu käyttöön tai poistettu käytöstä"
+  "auditOutwardConnectionsUpdate": "Ulkoiset yhteydet otettu käyttöön tai poistettu käytöstä",
+  "auditCommercialLicenseUpdate": "Kaupallisen lisenssitiedoston muutos",
+  "auditCommercialLicenseRevokedUpdate": "Kaupallisen lisenssin peruutuksen muutos",
+  "auditDetailRevoked": "Peruutettu: {{value}}"
 }

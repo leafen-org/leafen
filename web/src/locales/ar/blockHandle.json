@@ -42,6 +42,11 @@
     },
     "quoteSize": "حجم الاقتباس",
     "quoteLarge": "كبير",
+    "clickEffect": "تأثير النقر",
+    "clickEffects": {
+      "confetti": "قصاصات ورقية",
+      "none": "بلا تأثير"
+    },
     "turnIntoPage": "تحويل إلى صفحة",
     "turnIntoInline": "تحويل إلى قاعدة بيانات مضمنة",
     "turnIntoDatabase": "تحويل إلى قاعدة بيانات",

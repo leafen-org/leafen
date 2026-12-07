@@ -58,6 +58,15 @@
   border-bottom: 1px solid var(--border-default);
 }
 
+/* A row with a failure under it (SettingsRowNotice's RowNotice) leaves its
+   line to the failure. Asked of the row, not of every element: as
+   "div:has(+ …)" every element of every page was looked at for it, and each
+   line drawn in a toggle of 30,000 had the browser go through its siblings
+   (2026-12-06: 25 ms a line of 3,000, 8 ms so). */
+.row:has(+ [data-after-row]) {
+  border-bottom-color: transparent;
+}
+
 .icon {
   display: inline-flex;
   flex: 0 0 auto;

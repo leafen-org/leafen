@@ -129,8 +129,12 @@
     "repliesAndMentions": "Replies and @mentions",
     "allUpdates": "All updates",
     "shortAll": "Comments",
+    "shortAllUpdates": "All",
     "shortMentions": "Mentions",
     "allUpdatesHint": "All comments and property changes",
+    "importantUpdates": "Important updates",
+    "shortImportant": "Important",
+    "importantUpdatesHint": "All comments, and changes to status, assignee or due date",
     "loadFailed": "Couldn’t load"
   },
   "moveConfirm": {

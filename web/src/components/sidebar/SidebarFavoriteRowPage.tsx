@@ -51,6 +51,7 @@ import { isPeopleDatabasePage, rememberPeopleDatabasePage } from "@/lib/peopleDa
 import { ownWords } from "@/lib/textDirection";
 import { SidebarFavoritePeopleRow } from "./SidebarFavoritePeopleRow";
 import { addFailedNotice } from "./addFailedNotice";
+import { Backdrop } from "@/lib/overlayLayer";
 
 const MoveToDialog = lazyScreen(() => (
   import("@/components/MoveToDialog").then(({ MoveToDialog: Dialog }) => ({ default: Dialog }))
@@ -244,7 +245,7 @@ function FavoriteRowPage({ page, template, href, link, person, session, sharedFa
           <span className={treeStyles.treeIcon} data-tree-icon="true"
             data-tree-emoji={page.iconType === "emoji" && page.icon ? "true" : undefined}><PageIconGlyph page={page} size={18} fallback="file" /></span>
         </span>
-        <span id={titleId} className={treeStyles.treeTitle} data-tree-title="true" {...ownWords()}><TitleWithCustomEmoji text={title} named={page} workspaceId={page.workspaceId} /></span>
+        <span id={titleId} className={treeStyles.treeTitle} data-tree-title="true" {...ownWords("words", title)}><TitleWithCustomEmoji text={title} named={page} workspaceId={page.workspaceId} /></span>
         <span className={treeStyles.treeActions}>
           {template || guest ? null : (
             <button type="button" className={treeStyles.iconBtn} title={t("pageTreeItem:addInsideTitle")}
@@ -338,7 +339,6 @@ function FavoriteRowPageMenu({ anchor, page, canEdit, snapshot, favorite, guest,
   onClose(): void; onFavorite(): void; onCopyLink(): void; onRename(): void; onMove(at: MovePopoverAnchor | null): void; onArchive?: () => void;
   onOpenInNewTab(): void; onOpenInSidePeek(): void;
 }) {
-  const { t } = useTranslation("rowMenu");
   const menuRef = useRef<HTMLDivElement>(null);
   const place = usePopoverPlacement(menuRef, (size, viewport) => placeAtPoint(anchor, size, viewport), [anchor], undefined,
     { kind: "menu", onEscape: onClose, onOutsidePress: onClose });
@@ -347,7 +347,7 @@ function FavoriteRowPageMenu({ anchor, page, canEdit, snapshot, favorite, guest,
   const move = usePageMoveRow(page, false, snapshot?.accessRole === "full_access");
   return createPortal(
     <>
-      <button type="button" className={styles.backdrop} style={popoverBackdropStyle(place)} tabIndex={-1} aria-label={t("aria.closePageActions")} onClick={onClose} />
+      <Backdrop under="menu" className={styles.backdrop} style={popoverBackdropStyle(place)} onClick={onClose} />
       <div ref={menuRef} className={`${styles.menu} ${styles.contextMenu}`} data-row-menu-variant="sidebar" data-favorite-row-page-menu
         style={{ "--menu-x": `${anchor.x}px`, "--menu-y": `${anchor.y}px`, ...(place ? popoverPlacementStyle(place) : {}) } as CSSProperties}
         onClick={(event) => event.stopPropagation()}>

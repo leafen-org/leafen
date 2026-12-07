@@ -5,7 +5,7 @@ import type { AppRemovalPreview } from "@/appPlatformWire.generated";
 import type { Session } from "@/types";
 import { WorkspaceExportDialog } from "@/components/WorkspaceExportDialog";
 import { countText } from "@/lib/i18n";
-import { useOverlayLayer } from "@/lib/overlayLayer";
+import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import pageStyles from "./AdministratorSettingsPage.module.css";
 import styles from "./AdministratorApps.module.css";
 
@@ -37,7 +37,7 @@ export function AppRemovalDialog({ session, name, preview, busy, error, onRemove
   });
   return createPortal(
     <div ref={overlayRef} className={styles.overlay} style={{ zIndex }} data-app-removal>
-      <button type="button" className={styles.backdrop} tabIndex={-1} aria-label={t("common:actions.close")} disabled={busy} onClick={onClose} />
+      <Backdrop className={styles.backdrop} disabled={busy} onClick={onClose} />
       <section ref={dialogRef} className={styles.dialog} role="alertdialog" aria-modal="true" aria-labelledby={titleId} aria-busy={busy || undefined}>
         <h2 id={titleId} className={styles.dialogTitle}>{t("apps.removeConfirmTitle", { name })}</h2>
         <p className={styles.note}>{t("apps.removal.intro")}</p>

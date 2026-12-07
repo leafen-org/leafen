@@ -27,6 +27,7 @@ import { ReadFailed } from "@/components/ReadFailed";
 import { LeafenApiError } from "@/apiTransport";
 import { nameInitial } from "@/lib/nameInitial";
 import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
+import { ownWords } from "@/lib/textDirection";
 
 /**
  * A member's profile, as Notion's (seen 2026-10-12): a cover, their picture
@@ -161,7 +162,7 @@ export function PersonProfileView({ session, workspace, userId, embedded = false
                         <span className={styles.sideIcon}>
                           <KeptIconGlyph icon={teamspace.icon} fallback={nameInitial(teamspace.name)} />
                         </span>
-                        <span>{teamspace.name}</span>
+                        <span {...ownWords()}>{teamspace.name}</span>
                       </div>
                     ))}
                     {profile.teamspaces.length ? null : <div className={styles.sideNone}>{t("noTeamspaces")}</div>}

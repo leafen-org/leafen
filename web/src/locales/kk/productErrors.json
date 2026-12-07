@@ -651,6 +651,20 @@
         "uncertainEffect": "Leafen өзгерістің сақталғанын растай алмады.",
         "stateCheckAction": "Қайта өзгерту алдында сыртқы қосылымдардың қосулы екенін көру үшін баптауды қайта жүктеңіз."
       }
+    },
+    "administratorCommercialLicense": {
+      "read": {
+        "operation": "Коммерциялық лицензияны жүктеу",
+        "deniedEffect": "Коммерциялық лицензия жүктелмеді; ештеңе өзгертілмеді.",
+        "uncertainEffect": "Leafen бұл серверде қай лицензия файлы бар екенін растай алмады.",
+        "stateCheckAction": "Лицензияны өзгертпес бұрын оны қайта жүктеңіз."
+      },
+      "save": {
+        "operation": "Лицензия файлын қосу, ауыстыру, жою немесе тексеру",
+        "deniedEffect": "Лицензия файлы өзгеріссіз қалды.",
+        "uncertainEffect": "Leafen өзгерістің сақталғанын растай алмады.",
+        "stateCheckAction": "Қайталап көру алдында қолданыстағы файлды көру үшін лицензияны қайта жүктеңіз."
+      }
     }
   },
   "correctable": {
@@ -710,7 +724,7 @@
     "anotherServerOperationTemporarilyLockedFile": "Басқа сервер операциясы файл қоймасын уақытша құлыптады.",
     "anotherServerOperationTemporarilyLockedPage": "Басқа сервер операциясы бет мазмұнының қоймасын уақытша құлыптады.",
     "anotherServerOperationTemporarilyLockedProduct": "Басқа сервер операциясы өнім қоймасын уақытша құлыптады.",
-    "askOrganizationAdministratorToAllow": "Ұйым әкімшісінен немесе топ кеңістігінің иесінен оған рұқсат беруін сұраңыз.",
+    "askOrganizationAdministratorToAllow": "Ұйым әкімшісінен немесе командалық кеңістіктің иесінен оған рұқсат беруін сұраңыз.",
     "askServerAdministratorCheckEmailDelivery": "Сервер әкімшісінен электрондық пошта жеткізілімін тексеруін сұрап, содан кейін қайталап көріңіз.",
     "backupArtifactNotCompleteYet": "Сақтық көшірме файлы әлі толық емес.",
     "backupStateNoLongerPermitsControl": "Сақтық көшірменің ағымдағы күйі бұл әрекетке енді рұқсат бермейді.",
@@ -762,7 +776,7 @@
     "organizationStorageAuthorityInconsistent": "Ұйымның сақтау орнын пайдалану жазбасы сәйкес емес.",
     "organizationDlpBlocksOperation": "Ұйымыңыздың деректерді жоғалтудан қорғау саясаты бұған жол бермейді.",
     "takeOutTermOrAskAboutDlp": "Құпия саналатын термин болса, оны алып тастап, қайталап көріңіз немесе сенімді болмасаңыз, ұйым әкімшісінен сұраңыз.",
-    "organizationSettingsDoNotAllowOperation": "Ұйымыңыздың немесе топ кеңістігінің параметрлері бұған рұқсат етпейді.",
+    "organizationSettingsDoNotAllowOperation": "Ұйымыңыздың немесе командалық кеңістіктің параметрлері бұған рұқсат етпейді.",
     "organizationStorageLimitWouldExceeded": "Ұйымның сақтау орнының шегінен асып кетеді.",
     "serverDiskAlmostFull": "Сервер дискісі толып қала жаздады.",
     "askServerAdministratorToFreeSpace": "Сервер әкімшісінен орын босатуды сұраңыз; орын пайда болғанда қайта жұмыс істейді.",

@@ -3,7 +3,8 @@ import { desktopTabBackReach, desktopTabEntryPlace, desktopTabEntryState, noteDe
 import { loadSession } from "./authSessionStore";
 import { fullPageDatabasePage } from "./inlineDatabaseAddress";
 import { pageHref } from "./navigation";
-import { requestPageTitleFocus } from "./pageTitleFocus";
+import { replaceRoute, routeInfoFromPath } from "./router";
+import { handTypingToNewTab, takeTypingForNewPage } from "./newTabTyping";
 import { serverUrl } from "./serverOrigin";
 import { tabSignIn, watchTabSignIn } from "./tabSignIn";
 import { printingInLight } from "./theme";
@@ -38,6 +39,8 @@ type TabReport = {
   look?: { colors: Record<string, string>; dark: boolean; rtl: boolean; groups: Record<string, TabGroupLook>; words: Record<string, string> };
   /** The first screen is drawn whole: a tab opened behind may rest (desktop/window_tabs_start.go). */
   drawn?: boolean;
+  /** What the app said as it sent this page, started ahead, to a new tab's page, once drawn there (goForNewTab). */
+  went?: string;
   /** How many entries back the tab's history goes (desktopTabBackReach). */
   back?: number;
   /** The sign-in it shows, which the app keeps with the tab (tabSignIn.ts). */
@@ -121,6 +124,7 @@ function reportFirstScreenDrawn(): void {
     }
     watching.disconnect();
     report.drawn = true;
+    readSidebar();
     tell();
   };
   const watching = new MutationObserver(() => { if (!frame) frame = window.requestAnimationFrame(check); });
@@ -225,22 +229,66 @@ export function onCopyTabLink(copy: (url: string, pageId: string, title: string)
 // (Notion's app opens it so, isNewPage), its history one entry long.
 const NEW_PAGE_WORD = "new";
 
-/** Opens a page just made in a new tab at the end, in front, with the caret in its title (Notion's app's "새로" and ⌘N,
- * and search for a new tab's "새 페이지"). */
+/** Opens a page just made in a new tab at the end, in front, with the caret in its title and what was typed since the
+ * press there (newTabTyping.ts) — Notion's app's "새로" and ⌘N, and search for a new tab's "새 페이지". */
 export function openNewPageInNewDesktopTab(pageId: string): void {
   const address = new URL(`${pageHref(pageId)}?${NEW_PAGE_WORD}=page`, window.location.href).href;
+  const letGo = handTypingToNewTab(pageId);
   void import("@wailsio/runtime")
     .then(({ Call }) => Call.ByName("main.WindowOpener.Open", address, true, true))
-    .catch(() => undefined);
+    .catch(letGo);
 }
+export { holdTypingForNewTab, letGoOfTypingForNewTab } from "./newTabTyping";
 
 function takeNewPageWord() {
   const url = new URL(window.location.href);
   if (url.searchParams.get(NEW_PAGE_WORD) !== "page") return;
-  url.searchParams.delete(NEW_PAGE_WORD);
-  history.replaceState(history.state, "", `${url.pathname}${url.search}${url.hash}`);
-  const page = /^\/p\/([^/?#]+)/.exec(url.pathname);
-  if (page) requestPageTitleFocus(decodeURIComponent(page[1]));
+  history.replaceState(history.state, "", withoutNewPageWord(url));
+}
+
+/** The address without the word, the page it names giving its title the caret and what is typed for it meanwhile. */
+function withoutNewPageWord(url: URL): string {
+  if (url.searchParams.get(NEW_PAGE_WORD) === "page") {
+    url.searchParams.delete(NEW_PAGE_WORD);
+    const page = /^\/p\/([^/?#]+)/.exec(url.pathname);
+    if (page) takeTypingForNewPage(decodeURIComponent(page[1]));
+  }
+  return `${url.pathname}${url.search}${url.hash}`;
+}
+
+// ---- A page started ahead for a new tab ----
+
+// The app keeps a page started at home behind its window for the next new
+// tab, as Notion's app keeps its prewarmed tab (desktop/window_tabs_spare.go):
+// the new tab's page is told here and goes there in place, its one entry of
+// history, and says it is drawn there once that page names itself and two
+// frames in a row show no loading screen — or past GO_WAIT_MS, as it is.
+const GO_WAIT_MS = 3_000;
+
+function goForNewTab(data: unknown) {
+  const asked = data as { path?: unknown; token?: unknown } | null;
+  if (typeof asked?.path !== "string" || !asked.path.startsWith("/") || asked.path.startsWith("//") || typeof asked.token !== "string") return;
+  const token = asked.token;
+  report.drawn = false;
+  report.went = undefined;
+  const path = withoutNewPageWord(new URL(asked.path, window.location.href));
+  const route = routeInfoFromPath(new URL(path, window.location.href).pathname);
+  const page = route.kind === "page" ? route.pageId : route.kind === "database" ? route.databaseId : "";
+  replaceRoute(path);
+  const since = performance.now();
+  let clear = 0;
+  const check = () => {
+    const named = !page || (report.page === page && report.title !== "");
+    clear = named && !document.querySelector("[data-loading-screen]") ? clear + 1 : 0;
+    if (clear < 2 && performance.now() - since < GO_WAIT_MS) {
+      window.requestAnimationFrame(check);
+      return;
+    }
+    report.drawn = true;
+    report.went = token;
+    tell();
+  };
+  window.requestAnimationFrame(check);
 }
 
 // ---- Where a page asked for opens ----
@@ -341,7 +389,10 @@ function readLook() {
 function readSidebar() {
   const slot = document.querySelector<HTMLElement>("[data-sidebar-slot]");
   if (!slot) {
-    report.sidebar = { shown: false, expanded: false, width: 0, inbox: "", new: "" };
+    // A page still starting tells no sidebar yet: the strip keeps the one
+    // its tab had (a copied tab's, the window's) till the first screen says
+    // whether it has one, rather than drawing none for the seconds it starts.
+    if (report.drawn) report.sidebar = { shown: false, expanded: false, width: 0, inbox: "", new: "" };
     return;
   }
   const expanded = slot.dataset.collapsed !== "true";
@@ -386,6 +437,7 @@ export function startDesktopTabReports(): void {
   // The app keeps the sign-in the tab shows with it, to start in again.
   watchTabSignIn(tell);
   watchPageShade((shade) => { report.shade = shade; tell(); });
+  onDesktopWindowEvent("leafen:tab-go", goForNewTab);
   // The theme, the contrast and the language's direction are the root's.
   new MutationObserver(look).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "class", "style", "dir", "lang", "data-contrast"] });
   // The sidebar comes and goes with the screen (looked for each second),

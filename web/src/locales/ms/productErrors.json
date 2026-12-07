@@ -651,6 +651,20 @@
         "uncertainEffect": "Leafen tidak dapat mengesahkan sama ada perubahan itu disimpan.",
         "stateCheckAction": "Muat semula tetapan untuk melihat sama ada sambungan luar aktif sebelum mengubahnya lagi."
       }
+    },
+    "administratorCommercialLicense": {
+      "read": {
+        "operation": "Muatkan lesen komersial",
+        "deniedEffect": "Lesen komersial tidak dimuatkan; tiada apa-apa diubah.",
+        "uncertainEffect": "Leafen tidak dapat mengesahkan fail lesen yang ada pada pelayan ini.",
+        "stateCheckAction": "Muat semula lesen sebelum mengubahnya."
+      },
+      "save": {
+        "operation": "Tambah, ganti, alih keluar atau semak fail lesen",
+        "deniedEffect": "Fail lesen kekal seperti sedia ada.",
+        "uncertainEffect": "Leafen tidak dapat mengesahkan sama ada perubahan telah disimpan.",
+        "stateCheckAction": "Muat semula lesen untuk melihat fail yang sedang berkuat kuasa sebelum mencuba lagi."
+      }
     }
   },
   "correctable": {

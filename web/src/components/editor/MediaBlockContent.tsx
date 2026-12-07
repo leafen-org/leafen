@@ -8,7 +8,7 @@ import {
 } from "react";
 import type { GraphBlock } from "@/contentGraph";
 import { isManagedFileBlock } from "@/contentGraph";
-import { FileText, VideoUnplayableIcon, WarningCircleIcon } from "@/icons/leafen";
+import { VideoUnplayableIcon, WarningCircleIcon } from "@/icons/leafen";
 import { emptyRowMark } from "./emptyRowMarks";
 import { fileNameFromUrl } from "../database/files";
 import { blockItemText } from "./blockItemLabels";
@@ -26,7 +26,7 @@ import { HtmlEmbedEmpty, HtmlEmbedFrame } from "./HtmlEmbedBlock";
 import { normalizedFileContentType } from "@/lib/fileSecurity";
 import { sandboxedHtmlContentType } from "@/fileSecurityPolicy.generated";
 import { fileActionsInMenu, ManagedFileBlock } from "./ManagedFileBlock";
-import { fileKindIcon, fileRowKindOf } from "./fileKindIcon";
+import { LinkedFileBlock } from "./LinkedFileBlock";
 import { useBlockDocumentApp } from "./useBlockDocumentApp";
 import { emptyText, MediaUploadForm, missingFileRow, UploadingMedia } from "./MediaUploadForm";
 import { blockUploadRunning, useBlockUploadJob, useTakeFinishedBlockUpload } from "./mediaBlockUpload";
@@ -435,26 +435,7 @@ function FileBlock({ adapter, block }: { adapter: NativeEditorGraphAdapter; bloc
   }
   if (url || stored) {
     const name = String(block.content.name || (url && new URL(url).pathname.split("/").filter(Boolean).at(-1)) || stored || blockItemText("file.label"));
-    const linkedKind = fileRowKindOf(name, "");
-    const LinkedKindIcon = fileKindIcon(linkedKind, FileText);
-    return <figure className={styles.fileBlock} contentEditable={false} data-file-source="external">
-      <div className={styles.fileCard}>
-        {/* Its icon and name alone, as Notion's (seen 2026-11-05), a reader's too where its menu holds them (fileActionsInMenu); its mark by its kind, as an uploaded one's. */}
-        <span className={styles.fileIcon} data-kind={linkedKind ?? undefined}><LinkedKindIcon size="wide" aria-hidden="true" /></span>
-        <span className={styles.fileInfo}>
-          {url ? <a className={styles.fileName} href={url} target="_blank" rel="noopener noreferrer" data-file-row-link>{name}</a>
-            : <span className={styles.fileName}>{name}</span>}
-        </span>
-        <span className={styles.fileActions}>
-          {!adapter.readOnly ? <button type="button" aria-label={blockItemText("file.replaceNamed", { fileName: name })} data-editor-file-action
-            onClick={event => requestEditorBlockCommand(block.id, "mediaReplace", undefined, event.currentTarget)}>{blockItemText("common.replace")}</button> : null}
-          {url ? <><a href={url} target="_blank" rel="noreferrer" aria-label={blockItemText("file.openNamed", { fileName: name })}
-            data-editor-file-action={fileActionsInMenu(adapter.readOnly, adapter.session) ? "true" : undefined}>{blockItemText("common.open")}</a>
-          <a href={url} download aria-label={blockItemText("file.downloadNamed", { fileName: name })}
-            data-editor-file-action={fileActionsInMenu(adapter.readOnly, adapter.session) ? "true" : undefined}>{blockItemText("common.download")}</a></> : null}
-        </span>
-      </div>
-    </figure>;
+    return <LinkedFileBlock adapter={adapter} block={block} url={url} name={name} />;
   }
   if (adapter.readOnly) return <BlockEmptyRow name="file" icon={emptyRowMark("file")} label={missingFileRow(block) ?? emptyText("file").row} />;
   return <MediaUploadForm adapter={adapter} block={block} kind="file" accept="" icon={emptyRowMark("file")} row={missingFileRow(block)}

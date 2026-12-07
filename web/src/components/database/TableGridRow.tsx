@@ -20,7 +20,7 @@ import { stickyPad, type TablePart } from "./tableInteractionModel";
 import { chosenCellTakesComposition } from "./chosenCellComposition";
 import {
   caretAtEndOfPressedText, cellClears, cellFills, cellOpensFromRoom, cellTyping, clearsChosenCell, editChosenCellByKey,
-  enterMovesDown, escapeKeepsChosen, fitCellEditor, keepCellChosen, openCellFromRoom, phoneCellLeavesKey, stepsPageHistory,
+  enterMovesDown, fitCellEditor, keepCellChosen, openCellFromRoom, phoneCellLeavesKey, stepsPageHistory,
   tabChoosesNextCell, typeIntoChosenCell
 } from "./tableCellKeys";
 import { undoneCellKey } from "./tableCellUndoneChoice";
@@ -29,6 +29,8 @@ import type { TableProjectedRow } from "./tableGridLines";
 import type { useTableCellRange } from "./useTableCellRange";
 import { PeekHalo } from "./PeekHalo";
 import { CellCommentsContext, discussedValue, useDiscussedIn, useRowCommentCount, useRowDiscussing } from "./cellCommentsContext";
+import { openShownCellMark } from "./shownCellMarks";
+import { useReadOnlyValueBox } from "./ReadOnlyValueBox";
 import { toolsCellKey, type CellToolsShown } from "./cellToolsShown";
 import { TableCellValueTools } from "./TableCellValueTools";
 import { TableRowOpenButton } from "./TableRowOpenButton";
@@ -209,6 +211,7 @@ export const TableGridRow = memo(function TableGridRow(props: TableGridRowProps)
   // "새 페이지" as an untitled page is called, never a bare " 선택".
   const label = pageNames.title(page);
   const cellComments = useContext(CellCommentsContext);
+  const valueBox = useReadOnlyValueBox();
   // Its own of the cells' comments, so a value's discussion opening redraws its row alone (cellCommentsContext.ts).
   const discussing = useRowDiscussing(row.id), discussed = useDiscussedIn(row.id), commented = useRowCommentCount(row.id) > 0;
   const valueContext = props.valueContext;
@@ -287,6 +290,11 @@ export const TableGridRow = memo(function TableGridRow(props: TableGridRowProps)
             ref={secondTapStaysATap}
             className={styles.cell}
             onClick={(event) => {
+              // A text value only shown here opens its box, a title the thread on its marked words pressed (ReadOnlyValueBox).
+              if (!editable && !row.hiddenValues?.includes(property.id)) {
+                if (valueBox.press(event, property)) return;
+                if (openShownCellMark(event, cellComments, row.id, property)) return;
+              }
               if (rollupForm) { if (!(event.target as HTMLElement).closest("a, button")) configure(event.currentTarget); return; }
               if (event.button === 0 && !event.shiftKey && !event.metaKey && !event.ctrlKey && !event.altKey) openCellFromRoom(event.currentTarget, event.target);
             }}
@@ -338,11 +346,10 @@ export const TableGridRow = memo(function TableGridRow(props: TableGridRowProps)
                 event.stopPropagation();
                 return;
               }
-              // Its value's editor left with Escape or Enter keeps the cell chosen; a title's or
+              // Its value's editor left with Escape or Enter keeps the cell chosen (keepCellChosen); a title's or
               // text's left with Enter chooses the one under it in its group (Notion's, seen 2026-11-02
-              // and 2026-11-26; tablePart), with Escape none while words are in it (escapeKeepsChosen).
-              if ((event.key === "Escape" || fieldEnter(event)) && event.target !== event.currentTarget
-                && !imeComposing(event) && !(event.key === "Escape" && !escapeKeepsChosen(property.type, event.target))) {
+              // and 2026-11-26; tablePart).
+              if ((event.key === "Escape" || fieldEnter(event)) && event.target !== event.currentTarget && !imeComposing(event)) {
                 keepCellChosen(event.currentTarget, fieldEnter(event) && !event.shiftKey && enterMovesDown(property.type)
                   && live.current.part(live.current.placeOf(line)));
               }
@@ -460,6 +467,7 @@ export const TableGridRow = memo(function TableGridRow(props: TableGridRowProps)
         style={frame.newColumnLeft ? { ...stickyPad, position: "sticky", insetInlineStart: frame.newColumnLeft, zIndex: 2, background: "var(--table-surface, var(--bg-app))" } : undefined} />)}
       {/* Under the head's "+", the row's line runs on to the table's end, as Notion's (seen 2026-11-02). */}
       {frame.addable && <div className={styles.trailingGridCell} aria-hidden="true" data-table-row-trailing />}
+      {valueBox.box(page)}
     </div>
   );
 }, sameRow);

@@ -6,10 +6,13 @@
 // this browser through a reload, the app's start and another tab, as
 // Notion's login page keeps its choice for the next one opened (seen
 // 2026-11-19) — and the first administrator's account takes it, so the
-// language step after the name is not asked again. Someone signing in to a
-// server meets that server's account language; this only chooses ahead in
-// its step. Once an account here has its language, the choice is spent
-// (forgetFirstRunLanguage).
+// language step after the name is not asked again; so does an account
+// without a language yet that opens here next — made by an invitation's
+// name, or made by an administrator and signed in to — whose language step
+// is not asked either (2026-12-05: an invited person chose Khmer on the
+// first screen and was asked it again after joining). Someone signing in to
+// an account that has its language meets that language. Once an account
+// here has its language, the choice is spent (forgetFirstRunLanguage).
 //
 // No i18n here: the page's start (i18n/index.ts) reads it.
 
@@ -87,8 +90,8 @@ export function carryLanguage(preference: string): void {
  * so no language step asks it once more (2026-11-29: opening one's own space,
  * and another server's setup, offered the app's language on a step of its
  * own, to be gone on with by "계속"). A first setup takes either, and so does
- * an account being added as it opens (AuthenticatedAccountGates); there a
- * choice at the sign-in screen's foot alone only chooses ahead in its step.
+ * an account without a language as it opens (AuthenticatedAccountGates). A
+ * language this browser only took from the device is neither.
  */
 export function languageChosenAhead(): string {
   return firstRunLanguage() || carriedLanguage();

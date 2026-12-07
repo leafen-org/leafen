@@ -16,7 +16,8 @@ import (
 // pages", read 2026-10-12): a visitor signed in to this server copies the
 // page they are on, with the pages under it that the site shows, into the
 // private pages of a workspace of theirs, where the site lets visitors
-// duplicate it ("템플릿으로 복제", on by default). The copy reads its pages
+// duplicate it ("템플릿으로 복제", on by default); at a database published
+// alone, the database alone (public_database_duplicate.go). The copy reads its pages
 // through the site's link, not the workspace the visitor is outside of: the
 // site must stay published and letting them duplicate while it runs, and the
 // copy takes what the site shows alone, whoever makes it
@@ -50,7 +51,7 @@ func startPublicPageDuplicate(event *core.RequestEvent) error {
 		len(input.PageID) > maxWorkspacePermissionIdentifierLength || len(input.WorkspaceID) > maxWorkspacePermissionIdentifierLength {
 		return pageDuplicationError(event, errPageDuplicationInvalid, "validate")
 	}
-	authority, err := authorizePublicSitePages(event.App, slug, []string{input.PageID}, time.Now().UTC())
+	authority, err := authorizePublicSiteDuplicate(event.App, slug, input.PageID, time.Now().UTC())
 	if errors.Is(err, errPublicVisibilityNotFound) {
 		return pageDuplicationError(event, errPageDuplicationNotFound, "site")
 	}
@@ -101,7 +102,9 @@ func publicPageDuplicationSource(app core.App, linkID, pageID string) (pageAutho
 }
 
 // publicPageDuplicationOpen fails unless the link's site is published, lets
-// its visitors duplicate it and shows the page.
+// its visitors duplicate it and shows the page: its root, or the database
+// its root holds published alone (public_database_duplicate.go), or a page
+// its graph shows.
 func publicPageDuplicationOpen(app core.App, linkID, pageID string) error {
 	var open int
 	err := app.DB().NewQuery(`
@@ -112,12 +115,15 @@ func publicPageDuplicationOpen(app core.App, linkID, pageID string) error {
 			AND ([[link]].[[root_page_id]] = {:page} OR EXISTS (
 				SELECT 1 FROM {{leafen_public_share_graph_memberships}} [[member]]
 				WHERE [[member]].[[share_link_id]] = [[link]].[[id]] AND [[member]].[[page_id]] = {:page}
-					AND [[member]].[[state]] = 'complete'))
+					AND [[member]].[[state]] = 'complete' AND ` + publicGraphMemberShownSQL("[[member]]", "[[link]]") + `))
 	`).Bind(dbx.Params{"link": linkID, "page": pageID}).Row(&open)
 	if errors.Is(err, sql.ErrNoRows) || err == nil && open == 0 {
 		return errPageDuplicationNotFound
 	}
-	return err
+	if err != nil {
+		return err
+	}
+	return publicDatabaseAloneCopyOpen(app, linkID, pageID)
 }
 
 // publicPageDuplicationChildSQL keeps a visitor's copy to the pages the site

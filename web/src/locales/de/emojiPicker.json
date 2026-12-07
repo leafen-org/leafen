@@ -71,7 +71,18 @@
     },
     "chooseEachTime": "Jedes Mal fragen",
     "noColor": "keine Farbe",
-    "colorChoicesLabel": "Farben des {{name}}-Icons"
+    "colorChoicesLabel": "Farben des {{name}}-Icons",
+    "groupsLabel": "Icon-Gruppen",
+    "groups": {
+      "people": "Personen",
+      "nature": "Tiere und Natur",
+      "food": "Essen und Trinken",
+      "activity": "Aktivitäten",
+      "travel": "Reisen und Orte",
+      "objects": "Objekte",
+      "shapes": "Pfeile und Formen",
+      "symbols": "Symbole & Steuerelemente"
+    }
   },
   "custom": {
     "uploadFailed": "Das Bild konnte nicht hochgeladen werden",
@@ -107,5 +118,8 @@
   },
   "pageIconCard": {
     "title": "Seiten-Icon"
+  },
+  "propertyIconCard": {
+    "title": "Icon"
   }
 }

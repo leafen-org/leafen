@@ -3,7 +3,7 @@
 import { useRef, type MutableRefObject } from "react";
 import type { GraphProperty, GraphRow } from "@/contentGraph";
 import type { DbProperty, DbView } from "@/lib/types";
-import { holdTypingForField } from "@/lib/pageTitleFocus";
+import { holdTypingForField, newRowOpensItsPage } from "@/lib/pageTitleFocus";
 import { viewFilterSeedValues, type ViewFilterSeedValues } from "./query";
 import { dateKey } from "./dateUtils";
 import { filledFromTemplate } from "./freshRows";
@@ -39,7 +39,7 @@ export function useTimelineRowsMade({ operations, run, readOnly, offersNewRows, 
   run: Run;
   readOnly: boolean;
   offersNewRows: boolean;
-  snapshot: Pick<TimelineViewSnapshot, "contextPageId" | "currentUserId" | "queryBounds" | "view" | "properties" | "workspaceId">;
+  snapshot: Pick<TimelineViewSnapshot, "contextPageId" | "currentUserId" | "queryBounds" | "view" | "properties" | "workspaceId" | "dependencyPropertyId">;
   properties: DbProperty[];
   view: DbView;
   startProperty?: DbProperty;
@@ -67,17 +67,28 @@ export function useTimelineRowsMade({ operations, run, readOnly, offersNewRows, 
     return seed === undefined ? filtered : { ...filtered, properties: { ...filtered.properties, [groupProperty!.id]: seed } };
   };
 
-  const createAt = (first: number | null, duration: number, groupKey?: string) => {
+  // A row made `after` a bar — a link from its end handle released on "+ 새로 만들기" — waits on it: its Blocked by names
+  // that bar and the link drawn goes with it, so the server makes both in the same change, moving it past the bar where
+  // they would overlap as a link drawn to a bar moves that bar, and ⌘Z takes it all away as one step, as Notion's (seen
+  // 2026-12-05 twice, dropped after the bar's end and before it; useTimelineSuccessorChoice).
+  const following = (given: ViewFilterSeedValues, after?: string): ViewFilterSeedValues => {
+    const blockedBy = after ? properties.find((property) => property.id === snapshot.dependencyPropertyId && property.type === "relation") : undefined;
+    return blockedBy ? { ...given, properties: { ...given.properties, [blockedBy.id]: [after] } } : given;
+  };
+  const createAt = (first: number | null, duration: number, groupKey?: string, after?: string) => {
     // By a rollup, or from the table (`first` null), "+ 새로 만들기" makes a page of no date, as Notion's (seen 2026-11-06; 2026-11-15 twice).
     if (readOnly || !startProperty) return;
     const start = timelineColumnStart(anchor, first ?? 0, columnStep), end = timelineColumnStart(anchor, (first ?? 0) + duration, columnStep);
     const value = first === null ? "" : hourly ? `${dateTimeValue(start)}/${dateTimeValue(end)}` : duration ? `${dateKey(start)}/${dateKey(end)}` : dateKey(start);
-    const given = seeds(groupKey), [from, to] = value.split("/");
+    const given = following(seeds(groupKey), after), [from, to] = value.split("/");
     // One the view would leave out — in a template's body, by a view kept to "this page" — opens at its title instead,
     // as Notion's timeline (seen 2026-11-27 twice: a bar pressed on its canvas and its "+ 새로 만들기"; newViewRow.ts).
-    if (!newRowSeedsShow(value ? { ...given, properties: { ...given.properties, [startProperty.id]: to ? { start: from, end: to } : { start: from } } } : given, snapshot)) {
+    // So does every one on a touch screen, as a view's "+ 새 페이지" there (newRowOpensItsPage): Notion's phone timeline
+    // (seen 2026-12-05 twice on a Galaxy A90, a full-page and an inline database) made "+ 새로 만들기"'s row from the
+    // day pressed over five days and opened its whole page, the letter typed next going into its title.
+    if (newRowOpensItsPage() || !newRowSeedsShow(value ? { ...given, properties: { ...given.properties, [startProperty.id]: to ? { start: from, end: to } : { start: from } } } : given, snapshot)) {
       const made: { row: GraphRow | null; context?: TimelineViewOperationContext } = { row: null };
-      void makeRowThatOpens((opened) => run("row:create", async (context) => { made.context = context; made.row = await operations.createDatedRow(value, given, context, opened); }).then(() => made.row),
+      void makeRowThatOpens((opened) => run("row:create", async (context) => { made.context = context; made.row = await operations.createDatedRow(value, given, context, opened, after); }).then(() => made.row),
         (rowId) => { if (made.context) operations.openRow(rowId, made.context); });
       return;
     }
@@ -85,7 +96,7 @@ export function useTimelineRowsMade({ operations, run, readOnly, offersNewRows, 
     void holdTypingForField(async () => {
       let done = false;
       // Its title's editor comes with the bar, drawn as it shows.
-      await run("row:create", context => operations.createDatedRow(value, given, context, (row) => { if (first !== null) newRowMade.current = row.id; else setNewTableRowId(row.id); }),
+      await run("row:create", context => operations.createDatedRow(value, given, context, (row) => { if (first !== null) newRowMade.current = row.id; else setNewTableRowId(row.id); }, after),
         row => { if (row) { (first === null ? setNewTableRowId : setNewRowId)(row.id); done = true; } });
       return done;
     });

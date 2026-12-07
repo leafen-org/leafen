@@ -34,7 +34,7 @@
 // them in Notion's).
 (function () {
   "use strict";
-  // strip: its state, its menu and how it tells the app (tab_strip.js).
+  // strip: its state, its menu, its tabs' row and how it tells the app (tab_strip.js).
   window.leafenStripPress = function (strip) {
     // Whether the press on its way leaves the keys where they are at its release.
     let stays = false;
@@ -104,6 +104,33 @@
       if (event.button !== 2 && !left && !strip.menu.isOpen()) strip.send({ do: "focus" });
     }
 
-    return { down, up, stays: () => stays };
+    // A tab pressed keeps the strip as it stands till the press ends — let
+    // go, or its drag over (tab_strip_drag.js) — what the app tells
+    // meanwhile waiting but for the mark of the tab shown. Drawn anew at the
+    // press, the strip moved its tabs aside when the tab chosen has its
+    // page's sidebar another way (folded below 1024 wide), and the tab went
+    // from under the pointer: its drag never started (seen 2026-12-06 on a
+    // Mac). Notion's tab bar keeps the pressed tab as it draws the choice,
+    // and the drag starts on it.
+    let tabHeld = false;
+    function tabDown() { tabHeld = true; }
+    // The press ended: whether the strip held what the app told.
+    function tabUp() {
+      const was = tabHeld;
+      tabHeld = false;
+      return was;
+    }
+    // The tab the app says is shown, marked so on the strip as it stands.
+    function markShown(next) {
+      const shown = (next.tabs || []).find((tab) => tab.active);
+      for (const slot of strip.tabs.querySelectorAll(".slot")) {
+        const on = Boolean(shown) && slot.dataset.id === String(shown.id);
+        slot.classList.toggle("active", on);
+        const face = slot.querySelector(".tab");
+        if (face) face.setAttribute("aria-selected", on ? "true" : "false");
+      }
+    }
+
+    return { down, up, stays: () => stays, tabDown, tabUp, tabHeld: () => tabHeld, markShown };
   };
 })();

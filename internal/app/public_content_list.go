@@ -23,7 +23,10 @@ const (
 
 type publicContentItem struct {
 	PageID string `json:"pageId"`
-	Title  string `json:"title"`
+	// DatabaseID is, for a database's site, the database of the page
+	// published alone, which its title names (database_share_publish.go).
+	DatabaseID string `json:"databaseId,omitempty"`
+	Title      string `json:"title"`
 	// The title's spans as its reader reads them, while its name holds a
 	// mention (page_title_spans.go).
 	TitleSpans []graphTextSpan `json:"titleSpans,omitempty"`
@@ -47,6 +50,7 @@ type publicContentResponse struct {
 type storedPublicContentItem struct {
 	ItemID      string `db:"item_id"`
 	PageID      string `db:"page_id"`
+	DatabaseID  string `db:"database_id"`
 	Title       string `db:"title"`
 	Slug        string `db:"slug"`
 	PublisherID string `db:"publisher_id"`
@@ -90,14 +94,18 @@ func listWorkspacePublicContent(event *core.RequestEvent) error {
 	if kind := strings.TrimSpace(query.Get("kind")); kind != "" {
 		kinds = []string{kind}
 	}
+	// One page's sites are its own; one database's, the database's published alone.
+	pageID := strings.TrimSpace(query.Get("pageId"))
+	if database := strings.TrimSpace(query.Get("database")); database != "" {
+		pageID += "\x00" + database
+	}
 	cursor, err := decodeTextIDCursor(query.Get("cursor"))
 	if err != nil || (cursor.ID != "" && len(kinds) != 1) {
 		return apiError(event, http.StatusBadRequest, errorCodeWorkspaceConnectionInvalid, "Give a kind with the nextCursor of its last list, or no cursor to start.")
 	}
 	response := publicContentResponse{Sites: []publicContentItem{}, Forms: []publicContentItem{}, Links: []publicContentItem{}}
 	for _, kind := range kinds {
-		items, next, err := workspacePublicContentWindow(event.App, user.Id, workspaceID, kind,
-			strings.TrimSpace(query.Get("pageId")), cursor)
+		items, next, err := workspacePublicContentWindow(event.App, user.Id, workspaceID, kind, pageID, cursor)
 		if errors.Is(err, errListWindowCursor) {
 			return apiError(event, http.StatusBadRequest, errorCodeWorkspaceConnectionInvalid, "Ask for sites, forms or links.")
 		}
@@ -136,6 +144,9 @@ func workspacePublicContentWindow(app core.App, readerID, workspaceID, kind, pag
 // reader, as written, for the caller to read.
 func workspacePublicContentWindowOf(app core.App, readerID, workspaceID, kind, pageID string, after textIDCursor) ([]publicContentItem, []string, string, error) {
 	items, ids, next, err := workspacePublicContentRowsOf(app, readerID, workspaceID, kind, pageID, after)
+	if err == nil {
+		err = publicDatabaseItemsNamed(app, readerID, items)
+	}
 	if err == nil && readerID != "" {
 		publicContentItemsAsRead(app, readerID, items)
 	}
@@ -146,19 +157,24 @@ func workspacePublicContentWindowOf(app core.App, readerID, workspaceID, kind, p
 func publicContentItemsAsRead(app core.App, readerID string, items []publicContentItem) {
 	titles := make(map[string]*string, len(items))
 	for index := range items {
-		titles[items[index].PageID] = &items[index].Title
+		if items[index].DatabaseID == "" {
+			titles[items[index].PageID] = &items[index].Title
+		}
 	}
 	pageTitlesAsRead(app, readerID, titles, true)
 	spans := pageTitlesSpansAsRead(app, readerID, titles)
 	for index := range items {
-		items[index].TitleSpans = spans[items[index].PageID]
+		if items[index].DatabaseID == "" {
+			items[index].TitleSpans = spans[items[index].PageID]
+		}
 	}
 }
 
 func workspacePublicContentRowsOf(app core.App, readerID, workspaceID, kind, pageID string, after textIDCursor) ([]publicContentItem, []string, string, error) {
 	queries := map[string]string{
 		"sites": `
-			SELECT [[site]].[[id]] AS [[item_id]], [[site]].[[root_page_id]] AS [[page_id]], [[page]].[[title]], [[site]].[[slug]],
+			SELECT [[site]].[[id]] AS [[item_id]], [[site]].[[root_page_id]] AS [[page_id]], [[site]].[[root_container_id]] AS [[database_id]],
+				[[page]].[[title]], [[site]].[[slug]],
 				[[site]].[[first_published_by]] AS [[publisher_id]], COALESCE([[person]].[[name]], '') AS [[publisher]],
 				[[site]].[[first_published_at]] AS [[published_at]], '' AS [[expires_at]],
 				NOT ` + pageOutOfTrashPathSQL("[[page]].[[id]]") + ` AS [[in_trash]]
@@ -167,12 +183,12 @@ func workspacePublicContentRowsOf(app core.App, readerID, workspaceID, kind, pag
 				AND ([[site]].[[root_page_id]] = {:pageId} OR ` + pageOutOfTrashPathSQL("[[page]].[[id]]") + `)
 			LEFT JOIN {{users}} [[person]] ON [[person]].[[id]] = [[site]].[[first_published_by]]
 			WHERE [[site]].[[workspace_id]] = {:workspaceId} AND [[site]].[[published]] = 1
-				AND ({:pageId} = '' OR [[site]].[[root_page_id]] = {:pageId})
+				AND ({:pageId} = '' OR [[site]].[[root_page_id]] = {:pageId} AND [[site]].[[root_container_id]] = {:databaseId})
 				AND ({:afterId} = '' OR [[site]].[[first_published_at]] < {:afterAt}
 					OR ([[site]].[[first_published_at]] = {:afterAt} AND [[site]].[[id]] < {:afterId}))
 			ORDER BY [[site]].[[first_published_at]] DESC, [[site]].[[id]] DESC LIMIT {:limit}`,
 		"links": `
-			SELECT [[link]].[[id]] AS [[item_id]], [[link]].[[root_page_id]] AS [[page_id]], [[page]].[[title]], '' AS [[slug]],
+			SELECT [[link]].[[id]] AS [[item_id]], [[link]].[[root_page_id]] AS [[page_id]], '' AS [[database_id]], [[page]].[[title]], '' AS [[slug]],
 				[[link]].[[first_published_by]] AS [[publisher_id]], COALESCE([[person]].[[name]], '') AS [[publisher]],
 				[[link]].[[first_published_at]] AS [[published_at]], [[link]].[[expires_at]]
 			FROM {{leafen_public_share_links}} [[link]]
@@ -184,7 +200,7 @@ func workspacePublicContentRowsOf(app core.App, readerID, workspaceID, kind, pag
 					OR ([[link]].[[first_published_at]] = {:afterAt} AND [[link]].[[id]] < {:afterId}))
 			ORDER BY [[link]].[[first_published_at]] DESC, [[link]].[[id]] DESC LIMIT {:limit}`,
 		"forms": `
-			SELECT [[form]].[[id]] AS [[item_id]], [[form]].[[page_id]], [[page]].[[title]], '' AS [[slug]],
+			SELECT [[form]].[[id]] AS [[item_id]], [[form]].[[page_id]], '' AS [[database_id]], [[page]].[[title]], '' AS [[slug]],
 				[[form]].[[created_by]] AS [[publisher_id]], COALESCE([[person]].[[name]], '') AS [[publisher]],
 				[[form]].[[created_at]] AS [[published_at]], '' AS [[expires_at]]
 			FROM {{leafen_form_links}} [[form]]
@@ -203,8 +219,9 @@ func workspacePublicContentRowsOf(app core.App, readerID, workspaceID, kind, pag
 	}
 	scan := workspacePublicContentWindowSize * 4
 	rows := []storedPublicContentItem{}
+	pageID, databaseID, _ := strings.Cut(pageID, "\x00")
 	if err := app.DB().NewQuery(query).Bind(dbx.Params{
-		"workspaceId": workspaceID, "web": formAudienceWeb, "pageId": pageID,
+		"workspaceId": workspaceID, "web": formAudienceWeb, "pageId": pageID, "databaseId": databaseID,
 		"afterAt": after.At, "afterId": after.ID, "limit": scan + 1,
 	}).All(&rows); err != nil {
 		return nil, nil, "", err
@@ -226,7 +243,7 @@ func workspacePublicContentRowsOf(app core.App, readerID, workspaceID, kind, pag
 			if row.InTrash {
 				requirement = permissionWorkspaceWrite
 			}
-			if _, err := authorizePage(app, readerID, row.PageID, requirement); err != nil {
+			if err := authorizePublicContentItemReader(app, readerID, row, requirement); err != nil {
 				if isPermissionDenied(err) {
 					continue
 				}
@@ -234,7 +251,7 @@ func workspacePublicContentRowsOf(app core.App, readerID, workspaceID, kind, pag
 			}
 		}
 		item := publicContentItem{
-			PageID: row.PageID, Title: row.Title, PublishedAt: row.PublishedAt,
+			PageID: row.PageID, DatabaseID: row.DatabaseID, Title: row.Title, PublishedAt: row.PublishedAt,
 			PublishedBy: workspaceConnectionPerson{ID: row.PublisherID, Name: row.Publisher},
 		}
 		if row.Slug != "" {

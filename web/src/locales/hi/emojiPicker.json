@@ -71,7 +71,18 @@
     },
     "chooseEachTime": "हर बार पूछें",
     "noColor": "कोई रंग नहीं",
-    "colorChoicesLabel": "{{name}} आइकन के रंग"
+    "colorChoicesLabel": "{{name}} आइकन के रंग",
+    "groupsLabel": "आइकन समूह",
+    "groups": {
+      "people": "लोग",
+      "nature": "जानवर और प्रकृति",
+      "food": "खाना और पीना",
+      "activity": "गतिविधि",
+      "travel": "यात्रा और स्थान",
+      "objects": "वस्तुएँ",
+      "shapes": "तीर और आकृतियाँ",
+      "symbols": "प्रतीक और नियंत्रण"
+    }
   },
   "custom": {
     "uploadFailed": "छवि अपलोड नहीं हो सकी।",
@@ -107,5 +118,8 @@
   },
   "pageIconCard": {
     "title": "पेज आइकन"
+  },
+  "propertyIconCard": {
+    "title": "आइकन"
   }
 }

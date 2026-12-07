@@ -77,8 +77,11 @@
   },
   "update": {
     "noConnection": "Impossible de joindre le serveur de mise à jour. Vérifiez votre connexion Internet, puis réessayez un peu plus tard.",
+    "checkFailed": "Impossible de vérifier s’il existe une nouvelle version. Le serveur de mise à jour n’a pas envoyé de réponse que cette application puisse utiliser. Réessayez dans un moment.",
     "latest": "Cette copie de Leafen est la version la plus récente.",
     "downloading": "Une version plus récente de Leafen est en cours de téléchargement en arrière-plan. Lorsqu’elle sera prête, le menu de l’application proposera de redémarrer pour l’installer.",
+    "moveToApplications": "Ouvert depuis son image disque ou depuis son emplacement de téléchargement, Leafen ne peut pas se mettre à jour. Déplacez-le dans le dossier Applications et ouvrez-le à nouveau.",
+    "folderLocked": "Cet utilisateur ne peut pas modifier le dossier où se trouve Leafen : l’application ne peut donc pas se mettre à jour. Téléchargez la nouvelle version et remplacez Leafen dans Applications par celle-ci.",
     "available": "Une nouvelle version de Leafen est disponible. Mettez-la à jour depuis le Microsoft Store, ou téléchargez le nouveau fichier zip.",
     "openDownloadPage": "Ouvrir la page de téléchargement ?"
   },
@@ -96,6 +99,7 @@
   },
   "tabs": {
     "newTab": "Nouvel onglet",
+    "newTabTip": "Nouvel onglet",
     "back": "Retour",
     "forward": "Avancer",
     "openSidebar": "Ouvrir la barre latérale",

@@ -36,7 +36,7 @@ func databaseRowPageMutationAuthorization(
 	if err != nil {
 		return databaseRowPageAuthority{}, pageAuthorization{}, err
 	}
-	page, err := authorizePageBody(app, principalID, authority.ContainerPageID, requirement)
+	page, err := authorizeRowDatabase(app, principalID, authority, requirement)
 	if isPermissionDenied(err) {
 		page, err = authorizeDatabaseRowPageGrant(app, principalID, authority, pageAccessRoleForWorkspaceRequirement(requirement))
 		if err == nil {

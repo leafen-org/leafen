@@ -68,7 +68,13 @@ function takeComposition(cell: HTMLElement) {
   cell.setAttribute("virtualkeyboardpolicy", "manual");
   // Given to the cell that holds the focus already, the input method wakes for
   // it only as the page's selection comes into it (Chrome on Linux: the keys
-  // after an arrow moved the choice came as plain letters).
+  // after an arrow moved the choice came as plain letters). The cell, taking
+  // text now, would draw that selection as a caret blinking at its start (Chrome
+  // and the Windows app's Edge, after Enter, Escape or an arrow): it draws
+  // none, as Notion's chosen cell shows its ring alone, the focus on its page
+  // (seen 2026-12-07 in Chrome at 1440 in two tabs at different times and in
+  // Notion's Windows app, looked at after the key only).
+  cell.dataset.cellTakesText = "";
   window.getSelection()?.collapse(cell, 0);
   const shown = cell.querySelector<HTMLElement>(":scope > [data-cell-editor]");
   const words = cell.dataset.cellTyping === "text";
@@ -157,6 +163,7 @@ function takeComposition(cell: HTMLElement) {
   cell.addEventListener("blur", left);
   holdCellComposition(cell, () => {
     host.editContext = null;
+    delete cell.dataset.cellTakesText;
     cell.removeAttribute("virtualkeyboardpolicy");
     cell.removeEventListener("keydown", keyDown, true);
     window.removeEventListener("pointerdown", press, true);

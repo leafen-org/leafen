@@ -7,6 +7,7 @@ import { NativeTiptapAtomView } from "./NativeTiptapAtomView";
 import { NativeTiptapCaptionView, NativeTiptapChildrenView, NativeTiptapTableCellView, NativeTiptapTableCellsView } from "./NativeTiptapFieldView";
 import { keepsOwnDrawing } from "./nativeTiptapDomRead";
 import { marksItsRun } from "./nativeTiptapBlockRuns";
+import { closesWithItsToggle } from "./closedToggleLines";
 
 // What a person presses inside a widget by tag or by role: a database's
 // cell, card or row drawn as role="button" as much as a button or an input.
@@ -97,7 +98,8 @@ const makeNodeViews = () => keptDrawings({
   nativeCaption: ReactNodeViewRenderer(NativeTiptapCaptionView),
   nativeTableCells: ReactNodeViewRenderer(NativeTiptapTableCellsView),
   nativeTableCell: ReactNodeViewRenderer(NativeTiptapTableCellView),
-  nativeChildren: ReactNodeViewRenderer(NativeTiptapChildrenView),
+  // A closed toggle's lines aren't drawn (closedToggleLines.ts).
+  nativeChildren: closesWithItsToggle(ReactNodeViewRenderer(NativeTiptapChildrenView)),
   // Atom controls own their pointer press. PM still owns keyboard selection,
   // clipboard and surrounding text; selecting the node on mousedown must not
   // replace the React click target before its date/equation menu opens.

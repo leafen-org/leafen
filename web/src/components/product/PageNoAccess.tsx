@@ -16,7 +16,11 @@ import { nameInitial } from "@/lib/nameInitial";
  * isn't read out, as Notion's has nothing behind it. What opens later over it,
  * such as adding an account, stays reachable, and so does a window already
  * open over it (2026-11-06: a restore took the open page, and the "서버의
- * 데이터가 바뀌었습니다" window over its "not found" took no press).
+ * 데이터가 바뀌었습니다" window over its "not found" took no press) — and
+ * what stands in the top layer, as a modal window's isolation passes over it:
+ * the field holding what is typed for a page opening (pageTitleFocus.ts) lost
+ * the focus as a new tab's page showed this a moment before its page came,
+ * and what was typed meanwhile went nowhere (the Windows VM, 2026-12-06).
  */
 function WholeWindowScreen({ children, ...data }: { children: ReactNode; [key: `data-${string}`]: unknown }) {
   const screen = useRef<HTMLDivElement>(null);
@@ -25,7 +29,8 @@ function WholeWindowScreen({ children, ...data }: { children: ReactNode; [key: `
     const over = (element: Element) => element.getAttribute("aria-modal") === "true" || Boolean(element.querySelector("[aria-modal=true]"));
     for (let node: Element | null = screen.current; node?.parentElement; node = node.parentElement) {
       for (const sibling of node.parentElement.children) {
-        if (sibling !== node && sibling.tagName !== "SCRIPT" && !sibling.hasAttribute("inert") && !over(sibling)) behind.push(sibling);
+        if (sibling !== node && sibling.tagName !== "SCRIPT" && !sibling.hasAttribute("inert") && !over(sibling)
+          && !sibling.hasAttribute("data-react-aria-top-layer")) behind.push(sibling);
       }
     }
     for (const element of behind) element.setAttribute("inert", "");
@@ -137,6 +142,10 @@ export function PageNoAccess({ pageId, workspaceName, appSlug, account, onAddAcc
           </button>
           {outcome && outcome !== "busy" ? <p className={styles.outcome} data-route-access-request-outcome={accessRequestKind(outcome)}>
             {accessRequestWords(outcome, (kind) => t(`accessRequest_${kind}`))}</p> : null}
+          {/* A guest invite link lets in only with its code after "#", which a chat app pasting it may cut off, leaving
+              this card: it says so under the request at every page's address, so it tells no one which pages have such a
+              link (Leafen's own, as the links are). */}
+          <p className={styles.inviteHint} data-route-no-access-invite-hint>{t("noAccessInviteHint")}</p>
         </>}
       </div>}
       <SignedInAs account={account} onAddAccount={onAddAccount} />

@@ -1,0 +1,122 @@
+/* The CSV window's and the import windows' end and progress, over the
+   window's ground (CsvImportDialog, ImportFinishedWindow). */
+
+/* Notion's end and progress windows sit their content 4px above the
+   window's middle (measured 2026-11-07). */
+.done {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 24px 28px;
+  text-align: center;
+}
+
+.doneMarks {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.doneMarks img {
+  border-radius: 10px;
+}
+
+.doneTile {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 8px;
+  background: var(--bg-hover);
+  color: var(--text-default);
+}
+
+.doneTile svg {
+  width: 32px;
+  height: 32px;
+}
+
+.doneCheck {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--accent-blue);
+  color: #ffffff;
+}
+
+.doneCheck[data-failed="true"] {
+  background: var(--danger);
+}
+
+/* The progress window's marks, smaller than the finished window's, as
+   Notion's "가져오는 중…" (measured 2026-11-07): a 36px tile, an arrow, a
+   32px mark, 12px apart; its hint wraps at 340px. */
+.progressMarks {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.progressMarks img {
+  border-radius: 7px;
+}
+
+.progressTile {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 6px;
+  background: var(--bg-hover);
+  color: var(--text-default);
+}
+
+.progressTile svg {
+  width: 20px;
+  height: 20px;
+}
+
+.progressArrow {
+  color: var(--text-secondary);
+}
+
+.progressHint {
+  max-width: 340px;
+}
+
+.doneTitle {
+  margin: 20px 0 0;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 26px;
+}
+
+.doneHint {
+  margin: 12px 0 0;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.doneOpen {
+  height: 28px;
+  margin-top: 20px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--button-outline);
+  color: var(--text-default);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.doneOpen:hover {
+  background: var(--bg-hover);
+}

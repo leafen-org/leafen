@@ -71,7 +71,18 @@
     },
     "chooseEachTime": "每次都詢問",
     "noColor": "沒有顏色",
-    "colorChoicesLabel": "{{name}} 圖示的顏色"
+    "colorChoicesLabel": "{{name}} 圖示的顏色",
+    "groupsLabel": "圖示分類",
+    "groups": {
+      "people": "人物",
+      "nature": "動物與自然",
+      "food": "食物與飲料",
+      "activity": "活動",
+      "travel": "旅行與地點",
+      "objects": "物件",
+      "shapes": "箭頭與形狀",
+      "symbols": "符號與控制項"
+    }
   },
   "custom": {
     "uploadFailed": "無法上傳該圖片",
@@ -107,5 +118,8 @@
   },
   "pageIconCard": {
     "title": "頁面圖示"
+  },
+  "propertyIconCard": {
+    "title": "圖示"
   }
 }

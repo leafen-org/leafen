@@ -105,7 +105,7 @@ export const CalendarWeek = memo(function CalendarWeek({ weekIndex, days, cards,
             {/* A day's space adds a page on a double click alone, not one click nor one closing a panel (Notion's, 2026-11-15, two tabs); "+" left, the day right, a month's first with its month (2026-11-03)
                 — but today's circle holds the day's number alone, the first of a month too, as Notion's (seen 2026-12-02 in Chrome, its clock set to the 1st: "1" in the 24px circle). */}
             <div className={styles.calendarDayHead}>
-              {adds && <button type="button" aria-label={t("calendarView:cell.newRowAriaLabel", { date: key })} onClick={() => act.addOn(day)}><Plus size="small" /></button>}
+              {adds && <button type="button" data-edit-control aria-label={t("calendarView:cell.newRowAriaLabel", { date: key })} onClick={() => act.addOn(day)}><Plus size="small" /></button>}
               {day.getDate() === 1 && key !== todayKey ? <span data-month-start>{`${monthStartLabel(day)} `}</span> : <span>{day.getDate()}</span>}
             </div>
             <div className={styles.calendarCards} style={{ height: laneTop(lanes) }}>

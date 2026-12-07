@@ -6,6 +6,8 @@ import { blockItemText } from "@/components/editor/blockItemText";
 import { focusNativeTiptapBlock } from "@/components/editor/nativeTiptapFocus";
 import { ChevronUpDown } from "@/icons/leafen";
 import type { NativeComment } from "@/lib/commentService";
+import { closedTogglesAroundBlock, openTogglesAroundBlock } from "@/components/editor/foldedBlocks";
+import { viewsWaiting } from "@/components/editor/NativeEditorContent";
 import { commentBlockElement, commentWordsBlockId } from "./commentBlockElement";
 import { authorLabel, commentAuthorFace } from "./commentModel";
 import type { useCommentsPanelController } from "./useCommentsPanelController";
@@ -35,14 +37,28 @@ function closedTogglesAround(block: Element) {
   return folds;
 }
 
-/** Where the card for a hidden block's discussions stands from `origin`, and the toggle it stands for; null for a block drawn. */
-export function foldedCardPlace(block: Element, origin: number) {
+/** Where the card stands for the discussions a closed toggle (its own box, `toggle`) hides. */
+const placeBy = (toggle: HTMLElement, origin: number) => (
+  { key: foldedCardKey(toggle.id.slice("block-".length)), top: Math.round(toggle.getBoundingClientRect().top - origin) - FOLDED_RISE }
+);
+
+/**
+ * Where the card for a hidden block's discussions stands from `origin`, and
+ * the toggle it stands for; null for a block drawn. `block`: its element, or
+ * its ID when it has none — a closed toggle's lines aren't drawn
+ * (closedToggleLines.ts), so the toggles around it are the page's editor's
+ * (closedTogglesAroundBlock).
+ */
+export function foldedCardPlace(block: Element | string, origin: number) {
+  if (typeof block === "string") {
+    // The first toggle drawn going out from the block: a toggle shut inside another stands in its card.
+    const toggle = closedTogglesAroundBlock(block).reverse().map((id) => commentBlockElement(id)).find((fold) => fold?.getClientRects().length);
+    return toggle ? placeBy(toggle, origin) : null;
+  }
   if (block.getClientRects().length) return null;
-  // The first toggle drawn going out from the block: a toggle shut inside another stands in its card.
   const toggle = closedTogglesAround(block).reverse().find((fold) => fold.getClientRects().length)
     ?.querySelector<HTMLElement>('[id^="block-"]');
-  if (!toggle) return null;
-  return { key: foldedCardKey(toggle.id.slice("block-".length)), top: Math.round(toggle.getBoundingClientRect().top - origin) - FOLDED_RISE };
+  return toggle ? placeBy(toggle, origin) : null;
 }
 
 /** The last line drawn before an element's own words in its page, by its block. */
@@ -62,12 +78,16 @@ export function unfoldAround(block: Element) {
   return folds.length;
 }
 
-/** Tells `then` once a block is drawn, looked at each frame for about a second, or that it never was. */
+/**
+ * Tells `then` once a block is drawn, looked at each frame for about a
+ * second — and on while a page's editor draws its views a part a frame, as
+ * a long toggle's lines are as it opens (viewsWaiting) — or that it never was.
+ */
 export function whenBlockDrawn(blockId: string, then: (drawn: boolean) => void) {
   let frames = 0;
   const wait = () => {
     if (commentBlockElement(blockId)?.getClientRects().length) then(true);
-    else if (++frames < 60) window.requestAnimationFrame(wait);
+    else if (++frames < 60 || viewsWaiting()) window.requestAnimationFrame(wait);
     else then(false);
   };
   window.requestAnimationFrame(wait);
@@ -82,11 +102,14 @@ export function whenBlockDrawn(blockId: string, then: (drawn: boolean) => void) 
  * toggle, the card's reply field empty).
  */
 export function openFolded(thread: NativeComment, open: (thread: NativeComment) => void) {
-  const block = thread.blockId ? commentBlockElement(thread.blockId) : null;
-  if (!thread.blockId || !block) return;
-  const folds = closedTogglesAround(block);
-  const before = folds[0] ? lineBefore(folds[0]) : null;
-  unfoldAround(block);
+  if (!thread.blockId) return;
+  const block = commentBlockElement(thread.blockId);
+  // A block a closed toggle's lines hold isn't drawn: its toggles are the page's editor's.
+  const outermost = block ? closedTogglesAround(block)[0] : closedTogglesAroundBlock(thread.blockId).map((id) => commentBlockElement(id))[0];
+  if (!block && !outermost) return;
+  const before = outermost ? lineBefore(outermost) : null;
+  if (block) unfoldAround(block);
+  else openTogglesAroundBlock(thread.blockId);
   whenBlockDrawn(thread.blockId, (drawn) => {
     if (!drawn) return;
     open(thread);

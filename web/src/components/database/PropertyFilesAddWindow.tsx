@@ -38,8 +38,9 @@ export function FilesAddWindow(props: FilesAddWindowProps) {
 type FilesAddWindowProps = {
   /** The "+ 파일 또는 이미지를 추가하세요" line it opens from. */
   line: RefObject<HTMLElement | null>;
-  /** The editor holding that line, whose foot it hangs from. */
+  /** The editor holding that line, whose foot it hangs from, this far under it (none where unset). */
   holder: RefObject<HTMLElement | null>;
+  gap?: number;
   /** What takes the focus back as it closes: the line, or the editor where it opened by itself. */
   returnTo?: RefObject<HTMLElement | null>;
   /** Whether its closing now leaves the focus on nothing rather than on `returnTo`. */
@@ -55,7 +56,7 @@ type FilesAddWindowProps = {
   onClose(): void;
 };
 
-function FilesAddPopover({ line, holder, returnTo = line, leavesFocus, ringsFirst = false, busy, status, error, onFiles, onLink, onClose }: FilesAddWindowProps) {
+function FilesAddPopover({ line, holder, gap = 0, returnTo = line, leavesFocus, ringsFirst = false, busy, status, error, onFiles, onLink, onClose }: FilesAddWindowProps) {
   const { t } = useTranslation(["propertyCell", "blockItem"]);
   const [tab, setTab] = useState<AddTab>("upload");
   const [draft, setDraft] = useState("");
@@ -73,7 +74,7 @@ function FilesAddPopover({ line, holder, returnTo = line, leavesFocus, ringsFirs
     get right() { return line.current?.getBoundingClientRect().right ?? 0; },
     contextElement: holder.current ?? undefined,
   };
-  const place = usePopoverPlacement(windowRef, (size, viewport) => placeAround(anchor, size, viewport, { gap: 0 }), [tab, busy, error],
+  const place = usePopoverPlacement(windowRef, (size, viewport) => placeAround(anchor, size, viewport, { gap }), [tab, busy, error],
     undefined, { kind: "picker", onEscape: onClose, onOutsidePress: onClose, inside: () => [line.current], returnFocusRef: returnTo,
       shouldRestoreFocus: leavesFocus && (() => !leavesFocus()), initialFocus: firstFocus });
   const mod = primaryKeyName();

@@ -27,6 +27,7 @@ import { activeDateLocale } from "@/lib/i18n";
 import { keptAnalyticsRanges } from "@/lib/pageAnalyticsView";
 import { SettingsSectionTitle } from "@/components/settings/SettingsSectionTitle";
 import { AppSelect } from "@/components/AppSelect";
+import { ownWords } from "@/lib/textDirection";
 
 type AnalyticsTab = "overview" | "members" | "content" | "search";
 
@@ -139,7 +140,7 @@ export function WorkspaceAnalyticsSection({ session, workspace }: { session: Ses
                 <ol className={analyticsStyles.ranking}>
                   {data.teamspaces.slice(0, 5).map((teamspace) => (
                     <li key={teamspace.teamspaceId}>
-                      <span>{teamspace.name}</span>
+                      <span {...ownWords()}>{teamspace.name}</span>
                       <strong>{t("workspaceAnalytics:viewsCount", { count: teamspace.views })}</strong>
                     </li>
                   ))}

@@ -1,7 +1,7 @@
 import { type FormEvent, type ReactNode, startTransition, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useAttemptNotice } from "@/lib/useNoticeFor";
 import { takeFreshAccount } from "@/lib/freshAccount";
-import { carriedLanguage, firstRunLanguage, forgetFirstRunLanguage } from "@/lib/firstRunLanguage";
+import { firstRunLanguage, forgetFirstRunLanguage, languageChosenAhead } from "@/lib/firstRunLanguage";
 import { firstRunSetupState, hearFirstRun, readFirstRunStepsAhead, type FirstRunState } from "@/lib/firstRunSteps";
 import { followAcrossTabs, hearTabs, tellTabs } from "@/lib/followAcrossTabs";
 import { wakeTabsBehind } from "@/lib/desktopTabs";
@@ -88,12 +88,17 @@ export function AuthenticatedAccountGates({
   const [fresh] = useState(() => (cachedLanguage ? null : takeFreshAccount(session.user.id)));
   const freshAccount = fresh !== null;
   // One whose language was chosen ahead takes the one its step would offer
-  // without the step, when the step's turn comes: one an agent signed the app
-  // in to a moment ago (lib/agentCodeSignIn.ts), and one being added from the
-  // person's account here, which carried its language to it — signed in,
-  // made by an invitation's name or by an administrator — as its first setup
-  // does (lib/firstRunLanguage.ts languageChosenAhead).
-  const [chosenAhead] = useState(() => !cachedLanguage && (agentSignedInJustNow(session.user.id) || carriedLanguage() !== ""));
+  // without the step, when the step's turn comes — signed in, made by an
+  // invitation's name or by an administrator — as a first setup does
+  // (lib/firstRunLanguage.ts languageChosenAhead): one an agent signed the
+  // app in to a moment ago (lib/agentCodeSignIn.ts), one whose person chose
+  // the language in this browser before any account here (the first
+  // screen's language step, the sign-in screen's foot), and one being added
+  // from the person's account here, which carried its language to it. A
+  // language this browser only took from the device is asked, and so is one
+  // the account couldn't keep (no longer offered).
+  const [chosenAhead] = useState(() => !cachedLanguage && (agentSignedInJustNow(session.user.id)
+    || isSelectableLanguagePreference(languageChosenAhead())));
   const [gate, setGate] = useState<Gate>(cachedLanguage ? "clear" : fresh === "" && !chosenAhead ? "language" : "checking");
   const [languageRequired, setLanguageRequired] = useState(!cachedLanguage);
   // Its organization asks for a password and 2-step verification, which it
@@ -170,8 +175,9 @@ export function AuthenticatedAccountGates({
           return;
         }
         // An account without one — invited, or signed in to a server — is asked
-        // its language here, in the app as in a browser; the first
-        // administrator chose it on the setup's first screen (2026-11-19).
+        // its language here, in the app as in a browser, unless it was chosen
+        // ahead (chosenAhead); the first administrator chose it on the
+        // setup's first screen (2026-11-19).
         const language = freshAccount && hiddenChoice ? "required" : await applyLanguageState(session.user.id, state);
         if (controller.signal.aborted || generation !== operationGeneration.current) return;
         if (language === "required" && chosenAhead && !state.mustChangePassword && !twoStepAhead) {

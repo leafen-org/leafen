@@ -5,7 +5,7 @@ import { PageIconGlyph } from "@/components/page/PageIcon";
 import { PendingCheckbox } from "@/components/PendingCheckbox";
 import { useProductPages } from "@/components/product/productPagesContext";
 import { Search } from "@/icons/leafen";
-import { useOverlayLayer } from "@/lib/overlayLayer";
+import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { outOfTrashIn } from "@/lib/pageIndex";
 import { usePageNames } from "@/lib/pageNames";
 import { PageTitleText } from "@/components/page/TitleWithCustomEmoji";
@@ -72,7 +72,7 @@ export function InternalConnectionPagesPicker({ session, grantId, toggle: change
   }
   return createPortal(
     <div className={styles.overlay} style={{ zIndex }} data-internal-connection-pages>
-      <button type="button" className={styles.backdrop} tabIndex={-1} aria-label={t("common:actions.close")} onClick={onClose} />
+      <Backdrop className={styles.backdrop} onClick={onClose} />
       <section ref={dialogRef} className={styles.dialog} role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <h2 id={titleId} className={styles.dialogTitle}>{title ?? t("developerTools.internal.editAccess")}</h2>
         <div className={styles.dialogBody}>

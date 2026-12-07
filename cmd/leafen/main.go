@@ -34,7 +34,7 @@ func run() int {
 	finish := commandline.Prepare(args)
 	defer finish()
 	if len(args) > 0 && args[0] == "app" {
-		return app.RunAppCommand(args[1:])
+		return app.RunAppCommand("leafen", args[1:])
 	}
 	if err := app.Execute(app.New()); err != nil {
 		return commandline.Failed(err)

@@ -1,4 +1,4 @@
-import type { PageActionAccessReader } from "@/lib/pageActionAccess";
+import { holdsFullAccess, type PageActionAccessReader } from "@/lib/pageActionAccess";
 
 /**
  * How a sidebar drag judges the pages it asks about — the page it carries,
@@ -33,10 +33,13 @@ export function editsInHope(access: PageActionAccessReader, dragged: { id: strin
  * access, and a page above they may leave (its aboveClosed, which a guest's
  * page at the top of what is shared with them is too), as the server's move
  * asks both. A member given only edit reorders it among the pages beside it
- * and moves it nowhere else, so its drag lights only those places.
+ * and moves it nowhere else, so its drag lights only those places. Its full
+ * access not answered — the server out of reach — is its edit, as the menus'
+ * (holdsFullAccess): offline, a page of one's own still moves, and goes when
+ * the server is back.
  */
 export function movesPage(access: PageActionAccessReader, pageId: string): boolean {
-  return access.canManage(pageId) && !access.aboveClosed(pageId);
+  return holdsFullAccess(access, pageId, access.canEdit(pageId)) && !access.aboveClosed(pageId);
 }
 
 /** movesPage, or a page not read yet, taken in hope as editsOrUnread does; its drop judges once read. */

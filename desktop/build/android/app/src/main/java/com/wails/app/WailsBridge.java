@@ -42,7 +42,6 @@ import android.util.DisplayMetrics;
 import android.util.Log;
 import android.view.View;
 import android.view.WindowInsets;
-import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.webkit.WebView;
 import android.widget.Toast;
@@ -616,41 +615,11 @@ public class WailsBridge {
     }
 
     /**
-     * Set status-bar appearance. json: {"style":"light|dark|default","hidden":bool}.
-     * "light" = light (white) icons; "dark" = dark icons.
+     * Set the status and navigation bars: their ground, their icons and the
+     * status bar's showing (LeafenSystemBars.apply has the JSON's keys).
      */
     public void setStatusBar(final String json) {
-        mainHandler.post(() -> {
-            try {
-                JSONObject opts = new JSONObject(json);
-                String style = opts.optString("style", "default");
-                boolean hidden = opts.optBoolean("hidden", false);
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                    WindowInsetsController c = activity.getWindow().getInsetsController();
-                    if (c != null) {
-                        if ("dark".equals(style)) {
-                            c.setSystemBarsAppearance(
-                                    WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS,
-                                    WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS);
-                        } else if ("light".equals(style)) {
-                            c.setSystemBarsAppearance(0,
-                                    WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS);
-                        }
-                        if (hidden) c.hide(WindowInsets.Type.statusBars());
-                        else c.show(WindowInsets.Type.statusBars());
-                    }
-                } else {
-                    int vis = activity.getWindow().getDecorView().getSystemUiVisibility();
-                    if ("dark".equals(style)) vis |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
-                    else if ("light".equals(style)) vis &= ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
-                    if (hidden) vis |= View.SYSTEM_UI_FLAG_FULLSCREEN;
-                    else vis &= ~View.SYSTEM_UI_FLAG_FULLSCREEN;
-                    activity.getWindow().getDecorView().setSystemUiVisibility(vis);
-                }
-            } catch (Exception e) {
-                Log.e(TAG, "setStatusBar failed", e);
-            }
-        });
+        mainHandler.post(() -> LeafenSystemBars.apply(activity, json));
     }
 
     // MARK: - Mobile features (Phase C)

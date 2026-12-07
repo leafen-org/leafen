@@ -141,6 +141,9 @@
     "filesRetry": "Enviarlos de nuevo",
     "filesRetrying": "Enviándolos de nuevo…",
     "filesAllIn": "Los archivos que no se habían importado ya están en su lugar.",
+    "someFailed_one": "No se importó {{failed}} de {{total}}.",
+    "someFailed_many": "No se importaron {{failed}} de {{total}}.",
+    "someFailed_other": "No se importaron {{failed}} de {{total}}.",
     "unfinished": "La importación de “{{names}}” no terminó: se importaron {{imported}} de {{total}}. Vuelve a elegir los mismos archivos para el mismo lugar para importar los {{remaining}} restantes.",
     "unfinishedSending": "La importación de “{{names}}” no terminó: el envío se detuvo en {{imported}} de {{total}}, así que todavía no se importó nada. Vuelve a seleccionar los mismos archivos para el mismo lugar para enviar e importar los {{remaining}} archivos restantes.",
     "endedShort": "Se importaron {{imported}} de {{total}}. Vuelve a seleccionar los mismos archivos para el mismo lugar para importar los {{remaining}} archivos restantes.",
@@ -504,7 +507,10 @@
     "dayOrderHint": "Un formato de fecha como Día/mes/año o Mes/día/año hace que se lean en ese orden.",
     "numbersUnread_one": "{{count}} celda de “{{column}}” no se lee como número, así que se dejará vacía.",
     "numbersUnread_many": "{{count}} celdas de “{{column}}” no se leen como números, así que se dejarán vacías.",
-    "numbersUnread_other": "{{count}} celdas de “{{column}}” no se leen como números, así que se dejarán vacías."
+    "numbersUnread_other": "{{count}} celdas de “{{column}}” no se leen como números, así que se dejarán vacías.",
+    "automationsNotRun_one": "Este CSV tiene más de {{count}} fila, así que las automatizaciones de la base de datos no se ejecutarán para las filas que se agreguen.",
+    "automationsNotRun_many": "Este CSV tiene más de {{count}} filas, así que las automatizaciones de la base de datos no se ejecutarán para las filas que se agreguen.",
+    "automationsNotRun_other": "Este CSV tiene más de {{count}} filas, así que las automatizaciones de la base de datos no se ejecutarán para las filas que se agreguen."
   },
   "tabs": {
     "browse": "Explorar",

@@ -24,10 +24,10 @@ import (
 // (macOS), the menu bar icon or the tray (Windows) brings it back, and its
 // menus' quit ends it. Turned off, closing the last window ends the app.
 // While this computer serves — its workspace reached from other devices — it
-// says so in the menu bar or tray; it opens at login; and, when the person
-// allowed it at install, it keeps the computer from sleeping — never the
-// display, and on battery only when they say so, as the systems' own
-// "prevent sleeping" settings hold on a power adapter only.
+// says so in the menu bar or tray; it opens at login; and, unless the person
+// turned it off, it keeps the computer from sleeping — never the display,
+// and on battery only when they say so, as the systems' own "prevent
+// sleeping" settings hold on a power adapter only.
 type Background struct {
 	mu      sync.Mutex
 	app     *application.App
@@ -71,7 +71,9 @@ type backgroundSettings struct {
 	// Closing the last window hides it rather than ending the app.
 	KeepRunning bool `json:"keepRunning"`
 	OpenAtLogin bool `json:"openAtLogin"`
-	// Allowed at install (desktop-agent consent), off until then.
+	// Keeping the computer awake while it serves, on until turned off: a
+	// computer serving other devices that fell asleep would drop them. Only
+	// on a power adapter unless AwakeOnBattery, off until turned on.
 	KeepAwake      bool `json:"keepAwake"`
 	AwakeOnBattery bool `json:"awakeOnBattery"`
 	// ⇧⌘K (Ctrl+Shift+K) opens the app's search from anywhere
@@ -104,8 +106,13 @@ func backgroundFile() (string, error) {
 	return filepath.Join(filepath.Dir(local), "background.json"), nil
 }
 
+// loadBackgroundSettings reads the saved settings over the defaults, which
+// hold only where nothing was saved: the file is written whole at the first
+// change, every switch in it, so a new install takes the defaults and a
+// saved choice stays as it is — one left at an earlier default (keeping
+// awake was off once) can't be told from one the person turned off.
 func loadBackgroundSettings() backgroundSettings {
-	settings := backgroundSettings{KeepRunning: true, OpenAtLogin: true, CommandSearch: true, MenuBarIcon: true}
+	settings := backgroundSettings{KeepRunning: true, OpenAtLogin: true, KeepAwake: true, CommandSearch: true, MenuBarIcon: true}
 	if path, err := backgroundFile(); err == nil {
 		if data, err := os.ReadFile(path); err == nil {
 			_ = json.Unmarshal(data, &settings)
@@ -173,6 +180,7 @@ func (background *Background) start(desktop *application.App, window *applicatio
 		background.mu.Unlock()
 		go func() {
 			_ = takeCommandSearchKey(settings.CommandSearch, commandSearchKeyText(settings))
+			followCommandSearch(settings.CommandSearch)
 			background.poke()
 		}()
 		go background.watch(hidden())
@@ -374,6 +382,9 @@ func (background *Background) Set(settings backgroundSettings) (BackgroundState,
 			background.mu.Unlock()
 			return BackgroundState{}, err
 		}
+	}
+	if before.CommandSearch != settings.CommandSearch {
+		followCommandSearch(settings.CommandSearch)
 	}
 	background.step()
 	return background.State(), nil

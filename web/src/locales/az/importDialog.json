@@ -118,7 +118,7 @@
   "batch": {
     "failedTitle": "İdxal alınmadı",
     "backToApp": "Leafen-ə qayıt",
-    "archiveRoot": "{{date}} {{name}} idxal et",
+    "archiveRoot": "{{name}} {{date}} idxalı",
     "failed": "Uğursuz",
     "skipped": "Dəstəklənmir",
     "tooLarge": "Fayl və ya onun mətni 50 MiB-dən böyükdür.",
@@ -137,6 +137,8 @@
     "filesRetry": "Yenidən göndərin",
     "filesRetrying": "Yenidən göndərilir…",
     "filesAllIn": "Gəlməyən fayllar artıq öz yerlərindədir.",
+    "someFailed_one": "{{total}} fayldan {{failed}} daxil olmadı.",
+    "someFailed_other": "{{total}} fayldan {{failed}} daxil olmadı.",
     "unfinished": "“{{names}}” idxalı tamamlanmadı — {{total}} fayldan {{imported}} fayl idxal edildi. Qalan {{remaining}} faylı idxal etmək üçün eyni faylları yenidən eyni yerə seçin.",
     "unfinishedSending": "“{{names}}” idxalı tamamlanmadı — göndərmə {{total}} fayldan {{imported}} faylda dayandı, ona görə hələ heç nə idxal edilməyib. Qalan {{remaining}} faylı göndərib idxal etmək üçün eyni faylları yenidən eyni yerə seçin.",
     "endedShort": "{{total}} fayldan {{imported}} fayl idxal edildi. Qalan {{remaining}} faylı idxal etmək üçün eyni faylları yenidən eyni yerə seçin.",
@@ -447,7 +449,9 @@
     "monthFirst": "ay/gün",
     "dayOrderHint": "Gün/Ay/İl və ya Ay/Gün/İl tarix formatı onları bu sıra ilə oxuyur.",
     "numbersUnread_one": "“{{column}}” sütununda {{count}} xana rəqəm kimi oxunmur, ona görə boş qalacaq.",
-    "numbersUnread_other": "“{{column}}” sütununda {{count}} xana rəqəm kimi oxunmur, ona görə boş qalacaq."
+    "numbersUnread_other": "“{{column}}” sütununda {{count}} xana rəqəm kimi oxunmur, ona görə boş qalacaq.",
+    "automationsNotRun_one": "Bu CSV-də {{count}} sətirdən çox sətir var, ona görə verilənlər bazasının avtomatlaşdırmaları əlavə etdiyi sətirlər üçün işləməyəcək.",
+    "automationsNotRun_other": "Bu CSV-də {{count}} sətirdən çox sətir var, ona görə verilənlər bazasının avtomatlaşdırmaları əlavə etdiyi sətirlər üçün işləməyəcək."
   },
   "tabs": {
     "browse": "Kəşf et",
@@ -597,8 +601,8 @@
       "formats_not_read_other": "Notionun necə göründüyü hələ oxunmur — səhifələrin, sətirlərin və şablonların tam eni, kiçik mətn və şrift, səhifə tərtibatları, lövhə sütunlarının sırası, gizlədilməsi və rəngləri, sətir keçidi, əl ilə sıraya salınmış sətirlər, formaların başlıqları, təsvirləri və sualları Leafenin standart dəyərləri ilə gəlir, yalnız bir görünüş üçün təyin edilmiş standart şablon verilənlər bazasının standart şablonu kimi gəlir, formalar isə heç bir cavab qəbul etmədən gəlir. Görünüşlərin şərtlərinin Notionda silinmiş xüsusiyyətlərə istinad edib-etmədiyi də bilinmir.",
       "person_not_member_one": "Heç bir üzvlə uyğunlaşdırılmamış {{count}} Notion şəxsi — onun dəyərləri Notion adını saxlayır, yaratdığı və ya dəyişdirdiyi sətirlər isə idxal edən şəxsi göstərir",
       "person_not_member_other": "Heç bir üzvlə uyğunlaşdırılmamış {{count}} Notion şəxsi — onların dəyərləri Notion adını saxlayır, yaratdıqları və ya dəyişdirdikləri sətirlər isə idxal edən şəxsi göstərir",
-      "sharing_not_moved_one": "Paylaşma və icazələr köçürülmür — Leafen-də də, Notion-da olduğu kimi, komanda məkanları və paylaşma kimin nəyi gördüyünü müəyyən edir",
-      "sharing_not_moved_other": "Paylaşma və icazələr köçürülmür — Leafen-də də, Notion-da olduğu kimi, komanda məkanları və paylaşma kimin nəyi gördüyünü müəyyən edir",
+      "sharing_not_moved_one": "Paylaşma və icazələr köçürülmür — Leafen-də də, Notion-da olduğu kimi, komanda sahələri və paylaşma kimin nəyi gördüyünü müəyyən edir",
+      "sharing_not_moved_other": "Paylaşma və icazələr köçürülmür — Leafen-də də, Notion-da olduğu kimi, komanda sahələri və paylaşma kimin nəyi gördüyünü müəyyən edir",
       "history_not_moved_one": "Versiya tarixçəsi köçürülmür — məzmun köçürmə anındakı kimi gəlir",
       "history_not_moved_other": "Versiya tarixçəsi köçürülmür — məzmun köçürmə anındakı kimi gəlir",
       "automations_not_moved_one": "Avtomatlaşdırmalar köçürülmür — Notion onları bağlantıya vermir",

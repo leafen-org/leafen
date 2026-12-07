@@ -4,7 +4,7 @@ import { type ReactElement, type ReactNode, useId, useLayoutEffect, useRef, useS
 import { createRoot, type Root } from "react-dom/client";
 import { i18next } from "@/i18n";
 import { focusWhenFree, lockedOpener } from "@/lib/focusThroughWaits";
-import { useOverlayLayer } from "@/lib/overlayLayer";
+import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { Trash, X } from "@/icons/leafen";
 import { QuestionCircleIcon } from "@/icons/leafen/automationIcons";
 import styles from "./ConfirmActionDialog.module.css";
@@ -285,10 +285,10 @@ function ConfirmActionDialog({ message, detail, confirmLabel, cancelLabel, dange
     kind: "alertdialog", ref: dialogRef, modalOwned: () => [dialogRef.current?.parentElement], restoreFocus: false,
     onEscape: () => { if (!required && !staysOnEscape) onAnswer(null); }, initialFocus: closeFirst && closes ? closeRef : actionRef,
   });
+  // The dimmed page around the card answers "취소" to a press, the card's answers the only things named (Backdrop).
   return (
     <div className={styles.overlay} style={{ zIndex }}>
-      <button type="button" className={styles.backdrop} tabIndex={-1} aria-label={cancel ?? confirmLabel}
-        onClick={() => { if (!required) onAnswer(null); }} />
+      <Backdrop className={styles.backdrop} onClick={() => { if (!required) onAnswer(null); }} />
       <div ref={dialogRef} className={spacious ? `${styles.dialog} ${spaciousStyles.spacious}` : styles.dialog} role="alertdialog" aria-modal="true" aria-labelledby={messageId}
         aria-describedby={detail ? detailId : undefined}
         onKeyDown={tabKeepsAction ? (event) => {

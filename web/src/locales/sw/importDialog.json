@@ -118,7 +118,7 @@
   "batch": {
     "failedTitle": "Uingizaji umeshindikana",
     "backToApp": "Rudi kwa Leafen",
-    "archiveRoot": "Ingiza {{name}} {{date}}",
+    "archiveRoot": "Uingizaji wa {{name}} {{date}}",
     "failed": "Imeshindwa",
     "skipped": "Haiungwi mkono",
     "tooLarge": "Faili au maandishi yake ni kubwa kuliko 50 MiB.",
@@ -137,6 +137,8 @@
     "filesRetry": "Zitume tena",
     "filesRetrying": "Zinatumwa tena…",
     "filesAllIn": "Faili ambazo hazikuja sasa ziko katika nafasi zao.",
+    "someFailed_one": "Kati ya {{total}}, {{failed}} hakikuingia.",
+    "someFailed_other": "Kati ya {{total}}, {{failed}} hayakuingia.",
     "unfinished": "Uingizaji wa “{{names}}” haukukamilika — {{imported}} kati ya {{total}} zimeingizwa. Chagua faili zile zile kwa mahali pale pale tena ili kuingiza {{remaining}} zilizobaki.",
     "unfinishedSending": "Uingizaji wa “{{names}}” haukukamilika — utumaji ulisimama katika {{imported}} kati ya {{total}}, kwa hiyo hakuna kilichoingizwa bado. Chagua faili zile zile kwa mahali pale pale tena ili kutuma {{remaining}} zilizobaki na kuziingiza.",
     "endedShort": "{{imported}} kati ya {{total}} zimeingizwa. Chagua faili zile zile kwa mahali pale pale tena ili kuingiza {{remaining}} zilizobaki.",
@@ -447,7 +449,9 @@
     "monthFirst": "mwezi kwanza",
     "dayOrderHint": "Mfumo wa tarehe wa Siku/Mwezi/Mwaka au Mwezi/Siku/Mwaka husoma tarehe kwa mpangilio huo.",
     "numbersUnread_one": "Seli {{count}} katika “{{column}}” haisomwi kama nambari, kwa hiyo itaachwa tupu.",
-    "numbersUnread_other": "Seli {{count}} katika “{{column}}” hazisomwi kama nambari, kwa hiyo zitaachwa tupu."
+    "numbersUnread_other": "Seli {{count}} katika “{{column}}” hazisomwi kama nambari, kwa hiyo zitaachwa tupu.",
+    "automationsNotRun_one": "CSV hii ina zaidi ya mstari {{count}}, kwa hivyo uendeshaji kiotomatiki wa hifadhidata hautafanyika kwa mistari inayoongezwa.",
+    "automationsNotRun_other": "CSV hii ina zaidi ya mistari {{count}}, kwa hivyo uendeshaji kiotomatiki wa hifadhidata hautafanyika kwa mistari inayoongezwa."
   },
   "tabs": {
     "browse": "Gundua",

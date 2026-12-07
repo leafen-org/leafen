@@ -18,6 +18,8 @@
     "storeSecurity": "Vyšla bezpečnostní aktualizace Leafen {{version}}. Jakmile se dostane do {{store}}, obchod tuto aplikaci aktualizuje.",
     "openStore": "Otevřít {{store}}",
     "rolledBack": "Leafen {{version}} se nespustil, takže se aplikace vrátila k předchozí verzi a k datům z doby před aktualizací.",
+    "moveToApplications": "Je k dispozici Leafen {{version}}. Leafen spuštěný z diskového obrazu nebo z místa stažení se sám neaktualizuje: přesuňte ho do složky Aplikace a znovu ho otevřete.",
+    "folderLocked": "Je k dispozici Leafen {{version}}. Tento uživatel nemůže měnit složku, ve které Leafen je, proto si stáhněte novou verzi a nahraďte současnou.",
     "dismiss": "Zavřít"
   },
   "serverKeyChanged": {
@@ -103,6 +105,8 @@
     "damagedBody": "Databázi se nedaří otevřít.",
     "diskFullTitle": "Disk je plný",
     "diskFullBody": "Leafen potřebuje volné místo na disku, kde má svá data. Uvolněte místo a zkuste to znovu.",
+    "newerTitle": "Data aktualizoval novější Leafen",
+    "newerBody": "Tato verze Leafenu je nedokáže otevřít, proto jsou data ponechána tak, jak jsou. Otevřete znovu novější Leafen, nebo aktualizujte Leafen na nejnovější verzi.",
     "failedTitle": "Leafen se nepodařilo spustit",
     "failedBody": "Zkuste to znovu. Pokud se to opakuje, uložte protokol a pošlete ho tomu, kdo vám s Leafenem pomáhá.",
     "backup": "Poslední záloha byla vytvořena {{when}}. Obnovením se současná data odloží stranou až do další zálohy, nejdéle na 7 dní, takže obnovení lze vrátit zpět.",

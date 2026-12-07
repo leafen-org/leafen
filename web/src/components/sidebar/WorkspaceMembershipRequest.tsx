@@ -5,7 +5,7 @@ import { api } from "@/api";
 import type { Session } from "@/types";
 import { accessRequestBounds, type WorkspaceMembershipRequestStatus } from "@/accessRequestWire.generated";
 import { ComposeIcon, Copy, LightningIcon, X } from "@/icons/leafen";
-import { useOverlayLayer } from "@/lib/overlayLayer";
+import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { useClosedForLink } from "@/lib/productWindows";
 import { useSidebarLayout } from "../shell/AppShell";
 import { MembershipAskPicture } from "./MembershipAskPicture";
@@ -93,7 +93,7 @@ function WorkspaceMembershipRequestDialog({ session, workspaceId, status, onStat
 
   return createPortal(
     <div className={styles.overlay} style={{ zIndex }}>
-      <button type="button" className={styles.backdrop} tabIndex={-1} aria-label={t("common:actions.close")} onClick={onClose} />
+      <Backdrop className={styles.backdrop} onClick={onClose} />
       <div ref={dialogRef} className={styles.dialog} role="dialog" aria-modal="true" aria-labelledby={titleId}
         data-workspace-membership-request={status.pending ? "pending" : "open"}>
         <button type="button" className={styles.close} aria-label={t("common:actions.close")} onClick={onClose}>

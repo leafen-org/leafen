@@ -1044,6 +1044,9 @@
   "emailMissing": "Alamat ini sudah tidak ada di akun ini.",
   "emailChanged": "Alamat email Anda berubah di tempat lain. Periksa daftar saat ini, lalu coba lagi.",
   "emailAdded": "Alamat email ditambahkan!",
+  "emailUnverified": "Belum diverifikasi",
+  "emailProveDescription": "Masukkan kode yang kami kirim ke alamat ini untuk membuktikan bahwa ini milik Anda.",
+  "emailVerified": "Alamat email diverifikasi",
   "emailSendFailed": "Tidak dapat mengirim kode. Periksa apakah server sudah dikonfigurasi untuk pengiriman email.",
   "emailUpdateFailed": "Tidak dapat memperbarui alamat email Anda. Segarkan dan coba lagi.",
   "emailSecondaryPolicy": "Mengizinkan email sekunder",
@@ -1967,6 +1970,7 @@
       "placeHidden": "{{address}} (di luar jaringan Docker; alamat sebenarnya disembunyikan)",
       "placeUnknown": "alamat tidak dikenal",
       "effect": "Ini bekerja sebagai Anda dan dapat melakukan semua yang dapat Anda lakukan di Leafen, di semua ruang kerja Anda. Koneksinya bertahan hingga {{date}}, kecuali Anda memutusnya lebih awal di “{{screen}}” Leafen.",
+      "effectGuest": "Ini bekerja sebagai Anda, seorang tamu: hanya pada halaman yang dibagikan kepada Anda, membaca dan mengedit sejauh yang Anda boleh lakukan di sana. Koneksinya berlangsung hingga {{date}}, kecuali Anda memutusnya lebih awal di “{{screen}}” Leafen.",
       "own": "Izinkan hanya jika Anda sendiri yang memulai koneksi ini di komputer Anda yang lain."
     },
     "connectorHint": "Tambahkan konektor dengan alamat ini di Claude (Sesuaikan → Konektor → Tambahkan → Tambahkan konektor kustom) atau ChatGPT (Plugin → + → Tambahkan MCP server kustom), lalu login ke Leafen saat diminta.",
@@ -2910,5 +2914,8 @@
   "auditSettingOthers_other": "{{count}} pengaturan lainnya",
   "emailRemove": "Hapus",
   "emailRemoved": "Alamat email dihapus",
-  "auditOutwardConnectionsUpdate": "Koneksi eksternal diaktifkan atau dinonaktifkan"
+  "auditOutwardConnectionsUpdate": "Koneksi eksternal diaktifkan atau dinonaktifkan",
+  "auditCommercialLicenseUpdate": "Perubahan file lisensi komersial",
+  "auditCommercialLicenseRevokedUpdate": "Perubahan pencabutan lisensi komersial",
+  "auditDetailRevoked": "Dicabut: {{value}}"
 }

@@ -61,6 +61,8 @@ type replicationSession struct {
 	// to where it was sent; verifyMisses counts the times in a row it didn't.
 	verifiedAt   time.Time
 	verifyMisses int
+	// catching sends what waits once the place answers again (replica_session_catch_up.go).
+	catching replicaCatchUp
 }
 
 // paused is whether the server takes no changes for this session.
@@ -141,8 +143,10 @@ func (runner *replicationRunner) startSession(ctx context.Context, stored stored
 		if err := resetReplica(app, store); err != nil {
 			return nil, err
 		}
+		// Naming the servers it went on as, for one that takes it over in
+		// turn (replica_takeover_lineage.go).
 		if err := writeReplicaOwner(store, replicaOwner{Holder: holder.Holder, Origin: configuredPublicOrigin(),
-			KeyID: keyID, Since: time.Now().UnixMilli()}); err != nil {
+			KeyID: keyID, Since: time.Now().UnixMilli(), Succeeds: holder.Succeeds}); err != nil {
 			return nil, err
 		}
 		// Two servers given the same empty place at once both write their
@@ -314,6 +318,7 @@ func (session *replicationSession) tick(ctx context.Context) error {
 	if err := session.guard(ctx); err != nil {
 		return err
 	}
+	session.catchUp(ctx, time.Now())
 	if sinceBoth(session.verifiedAt, time.Now()) >= replicaVerifyEvery {
 		session.verifiedAt = time.Now()
 		if err := session.verifyPlace(ctx); err != nil {

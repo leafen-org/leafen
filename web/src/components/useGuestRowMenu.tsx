@@ -14,9 +14,9 @@ type GuestRowMenuInput = {
   pages: readonly Page[];
   /** Whether the reader is a guest in the page's workspace. */
   guest: boolean;
-  /** Whether they edit the page, and whether they have its full access (usePageFullAccess); outside the product, their edit. */
+  /** Whether they edit the page, and whether they have its full access (usePageFullAccess: their edit until its read answers, and outside the product). */
   canEdit: boolean;
-  fullAccess: boolean | null;
+  fullAccess: boolean;
   /** The favorites' copy of the page. */
   favoritesList: boolean;
   close(): void;
@@ -49,17 +49,17 @@ export type GuestSidebarRows = {
  * shared with them has "나가기" (useGuestLeavePage),
  * and their sidebar menus' rows follow their access (GuestSidebarRows).
  * Anyone's "옮기기" in those menus follows the one rule of every menu of the
- * page (usePageMoveRow), read with their full access (outside the product,
- * with their edit).
+ * page (usePageMoveRow), read with their full access (their edit until its
+ * read answers, and outside the product).
  */
 export function useGuestRowMenu({ session, page, pages, guest, canEdit, fullAccess, favoritesList, close }: GuestRowMenuInput) {
   const editsAbove = useGuestEditsPageAbove(page.parentId, guest);
   // Anyone's page leaves the page it is in — moved or thrown away — only if they edit that page (usePageLeavesAbove).
   const leavesAbove = usePageLeavesAbove(page.id);
-  const move = usePageMoveRow(page, guest, fullAccess ?? canEdit);
+  const move = usePageMoveRow(page, guest, fullAccess);
   const leave = useGuestLeavePage({ session, page, pages, guest, favoritesList, close });
   // Turning it into a wiki, or back, is anyone's with full access alone, as the server asks (wiki_guest.go).
-  const turnsWiki = pageMenuGuestRows(guest, canEdit && (fullAccess ?? canEdit)).wiki;
+  const turnsWiki = pageMenuGuestRows(guest, canEdit && fullAccess).wiki;
   const rows: GuestSidebarRows | undefined = guest ? {
     duplicate: canEdit && editsAbove,
     trash: canEdit && editsAbove && leavesAbove,

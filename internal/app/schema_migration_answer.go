@@ -341,6 +341,9 @@ var migrationAnswerWords = map[string][2]string{
 	"failed":       {"Leafen couldn’t finish updating", "리펜 업데이트를 마치지 못했습니다"},
 	"failedBody": {"The person who runs this server sees why with leafen update-failure on it (with Docker: docker compose exec leafen leafen update-failure).",
 		"이 서버를 운영하는 사람은 서버에서 leafen update-failure를 실행하면 이유를 봅니다(Docker: docker compose exec leafen leafen update-failure)."},
+	// The desktop app's program serving a folder (update_failure_reason.go).
+	"failedBodyDesktop": {"The person who runs this Leafen sees why in the terminal window it runs in, in the line starting “leafen: the update to”.",
+		"이 리펜을 실행한 사람은 그 터미널 창에서 “leafen: the update to”로 시작하는 줄로 이유를 봅니다."},
 }
 
 // writeMigrationAnswerPage is the page a browser gets: Leafen is updating,
@@ -352,9 +355,13 @@ func writeMigrationAnswerPage(response http.ResponseWriter, request *http.Reques
 		language = 1
 	}
 	word := func(key string) string { return migrationAnswerWords[key][language] }
+	failedBody := "failedBody"
+	if typedDesktopProgram != "" {
+		failedBody = "failedBodyDesktop"
+	}
 	title, body := word("updating"), word("updatingBody")
 	if failed {
-		title, body = word("failed"), word("failedBody")
+		title, body = word("failed"), word(failedBody)
 		// A noted failure says its reason in a few words (update_failure_reason.go).
 		if failure != nil {
 			body = failure.reason(language)
@@ -384,7 +391,7 @@ func writeMigrationAnswerPage(response http.ResponseWriter, request *http.Reques
 		// with the way back, where the server goes on saying so.
 		page += `<script nonce="` + nonce + `">(function(){var t=document.getElementById("title"),b=document.getElementById("body");` +
 			`function ask(){fetch("` + apiRoot + `/health",{cache:"no-store"}).then(function(r){return r.json().then(function(j){` +
-			`if(r.ok||j&&j.wayBack){location.reload();return}if(j&&j.status==="failed"){t.textContent=` + jsString(word("failed")) + `;b.textContent=` + jsString(word("failedBody")) + `;return}` +
+			`if(r.ok||j&&j.wayBack){location.reload();return}if(j&&j.status==="failed"){t.textContent=` + jsString(word("failed")) + `;b.textContent=` + jsString(word(failedBody)) + `;return}` +
 			`setTimeout(ask,2000)})}).catch(function(){setTimeout(ask,2000)})}setTimeout(ask,2000)})()</script>`
 	}
 	page += `</body></html>`

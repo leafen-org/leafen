@@ -112,7 +112,6 @@ export function NativeTiptapWidgetView(props: NodeViewProps) {
   const context = useNativeTiptapNode(props);
   const { block, depth, selection, setSelection, staticReadOnlySemantics } = context;
   const adapter = useWidgetAdapter(block, context.adapter);
-  const selected = useNativeTiptapUi(state => block ? state.selection.has(block.id) : false, false);
   // A synced copy of another page's original, chosen, is framed with its toolbar (syncedFrameChoice).
   const synced = block?.type === "synced_block" && context.occurrenceId ? context.occurrenceId : null;
   const chosen = useNativeTiptapUi(state => synced ? syncedFrameChoice(state.selection, synced, context.graphIndex.byId) : null, null);
@@ -126,7 +125,7 @@ export function NativeTiptapWidgetView(props: NodeViewProps) {
     : media.has(block.type) ? <MediaBlockContent adapter={adapter} block={block} nested={depth > 1} />
     : pages.has(block.type) ? <PageBlockContent adapter={adapter} block={block} pagesById={adapter.mentionSnapshot?.pagesById} />
     : block.type === "inline_database" ? <InlineDatabaseBlock block={block} props={{
-      adapter, block, depth, selection, setSelection, selected, staticReadOnlySemantics,
+      adapter, block, depth, selection, setSelection, staticReadOnlySemantics,
     }} /> : block.type === "synced_block" && !structural ? <SyncedBlockContent adapter={adapter} block={block} chosen={chosen} />
     : structural ? null : <SpecialBlockContent adapter={adapter} block={block} />;
   return <NodeViewWrapper contentEditable={false} data-native-widget hidden={structural}>{content}</NodeViewWrapper>;

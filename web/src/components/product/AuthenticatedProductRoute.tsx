@@ -20,6 +20,7 @@ import { usePageWorkspace } from "@/components/auth/usePageLoginWall";
 import { resolveAuthenticatedProductRoute } from "./authenticatedProductRouteModel";
 import { PageNoAccess, PageNotFound, PageProblemPending } from "./PageNoAccess";
 import { useLeavingPage } from "./useLeavingPage";
+import { databaseAloneOn } from "@/lib/pagesOutsideList";
 
 // The screens a link opens at their top (not pages, which keep their own place).
 const SCREENS_FROM_TOP: ReadonlySet<string> = new Set(["apps", "app", "developers", "myTasks"]);
@@ -279,8 +280,8 @@ export function AuthenticatedProductRoute({
       ? <PageProblem pageId={pageId} account={account ?? ""} onAddAccount={onAddAccount} onRequestAccess={onRequestAccess} onKnown={onPageProblem} onReadList={onReadPageList}
         onReadPage={onReadPage} listCurrent={pageListCurrent?.(pageId)} />
       : <RouteProblem kind="not-found" />;
-    // A page open here and taken away is no row shared on its own to try first.
-    content = sharedRowView && !(pageId && pageListCurrent?.(pageId)) ? sharedRowView(problem) : problem;
+    // A page open here and taken away is no row shared on its own to try first, nor one whose database the address opens alone.
+    content = sharedRowView && !(pageId && (pageListCurrent?.(pageId) || databaseAloneOn(pageId))) ? sharedRowView(problem) : problem;
   }
   else content = <RouteProblem kind="invalid" />;
 

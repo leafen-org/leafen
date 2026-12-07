@@ -71,7 +71,18 @@
     },
     "chooseEachTime": "Hər dəfə soruş",
     "noColor": "rəng yoxdur",
-    "colorChoicesLabel": "{{name}} ikonunun rəngləri"
+    "colorChoicesLabel": "{{name}} ikonunun rəngləri",
+    "groupsLabel": "İkon qrupları",
+    "groups": {
+      "people": "İnsanlar",
+      "nature": "Heyvanlar və təbiət",
+      "food": "Yemək və içki",
+      "activity": "Fəaliyyət",
+      "travel": "Səyahət və yerlər",
+      "objects": "Obyektlər",
+      "shapes": "Oxlar və fiqurlar",
+      "symbols": "Simvollar və idarəetmə"
+    }
   },
   "custom": {
     "uploadFailed": "Bu şəkli yükləmək mümkün olmadı",
@@ -107,5 +118,8 @@
   },
   "pageIconCard": {
     "title": "Səhifə ikonası"
+  },
+  "propertyIconCard": {
+    "title": "İkon"
   }
 }

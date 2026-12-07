@@ -78,7 +78,7 @@ func enforceTeamspaceShare(
 	case publicMutationPrincipalUser:
 		userID = principalID
 	case publicMutationPrincipalEmail:
-		userID, err = sharingSecurityEmailMember(app, organizationID, principalID)
+		userID, err = sharingSecurityEmailMember(app, organizationID, workspaceID, principalID)
 		if err != nil {
 			return err
 		}

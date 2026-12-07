@@ -45,7 +45,9 @@ type leafenMCPBugReportOutput struct {
 	SimilarNote   string           `json:"similarNote,omitempty"`
 	Repository    string           `json:"repository"`
 	Security      string           `json:"security"`
-	Next          string           `json:"next"`
+	// Where a server holding Leafen's commercial license sends it privately.
+	Licensed *bugReportLicensedPath `json:"licensed,omitempty"`
+	Next     string                 `json:"next"`
 }
 
 func registerMCPBugReportTool(server *mcp.Server, app core.App) {
@@ -89,6 +91,7 @@ func draftBugReport(ctx context.Context, app core.App, authority mcpAuthority, i
 	draft.Personal = bugReportPersonal(app, authority, title, input.Data, input.Steps, input.Result, input.Fix, input.Details, input.Client)
 	draft.NewIssueURL, draft.NotInLink = bugReportLink(title, answers)
 	draft.Similar, draft.SimilarNote = bugReportSimilar(ctx, title)
+	draft.Licensed = bugReportLicensed(app, title)
 	draft.Next = bugReportNext(draft)
 	return draft
 }
@@ -96,6 +99,11 @@ func draftBugReport(ctx context.Context, app core.App, authority mcpAuthority, i
 // bugReportNext says what the agent does with the draft.
 func bugReportNext(draft leafenMCPBugReportOutput) string {
 	steps := []string{}
+	if draft.Licensed != nil {
+		steps = append(steps, "This server holds Leafen's commercial license: ask the person whether to send the report privately, by mail to "+
+			draft.Licensed.Mail+" with the license number (the subject in licensed), or as a public issue below whose link they then mail there with the number. "+
+			"By mail their own data may stay; company data (page content, names, addresses, personal data in logs) goes only by mail, never into a public issue.")
+	}
 	if len(draft.Personal) > 0 {
 		steps = append(steps, "Replace with made-up data what looks like "+strings.Join(draft.Personal, ", ")+", then call this again.")
 	}

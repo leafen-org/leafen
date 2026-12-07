@@ -46,3 +46,16 @@
   flex: none;
   max-width: 50%;
 }
+/* A title that fits its line reads whole, in one piece as Notion's
+   (MiddleTitle watchFit): drawn in two, the end held to half the line cut a
+   title that fit. */
+.title[data-fits] > .whole {
+  position: static;
+  flex: 0 1 auto;
+  min-width: 0;
+  opacity: 1;
+}
+.title[data-fits] > .start,
+.title[data-fits] > .end {
+  display: none;
+}

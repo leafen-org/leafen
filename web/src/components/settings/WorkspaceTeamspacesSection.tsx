@@ -28,15 +28,17 @@ import chipStyles from "./SettingsFilterChip.module.css";
 import { ReadFailed } from "@/components/ReadFailed";
 import styles from "./WorkspaceTeamspacesSection.module.css";
 import { styles as settingsStyles } from "./workspaceSettingsOverviewStyles";
+import { ownWords } from "@/lib/textDirection";
 
 type TeamspaceStatus = "active" | "archived";
 type OpenDialog = { view: TeamspaceDialogView; teamspaceId?: string; invite?: boolean } | null;
 
-// The day in the table's short form, as Notion's ("26. 11. 6.", seen 2026-11-07).
+// The day in the language's short date, as Notion's ("26. 11. 6.", seen 2026-11-07):
+// "11/6/26" in English and, where the language writes its year whole, "2026-11-06" in Afrikaans.
 function updatedLabel(value: number) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "—";
-  return date.toLocaleDateString(activeDateLocale(), { year: "2-digit", month: "numeric", day: "numeric" });
+  return date.toLocaleDateString(activeDateLocale(), { dateStyle: "short" });
 }
 
 export function WorkspaceTeamspacesSection({
@@ -257,7 +259,7 @@ export function WorkspaceTeamspacesSection({
               onClick={status === "active" ? (event) => openFromRow(event, teamspace.id) : undefined}>
               <span className={styles.nameCell} role="cell">
                 <span className={styles.icon} aria-hidden="true">{teamspaceGlyph(teamspace)}</span>
-                <span><span className={styles.nameLine}><strong>{teamspace.name}</strong>{status === "archived" ? (
+                <span><span className={styles.nameLine}><strong {...ownWords()}>{teamspace.name}</strong>{status === "archived" ? (
                   <span className={styles.archivedBadge} data-teamspace-archived-badge>{t("teamspaceDialog:tabs.archived")}</span>
                 ) : null}</span>{teamspace.summary.memberCount ? (
                   // "멤버 1명 • 참여 중" for one the reader is in, as Notion's.
@@ -334,7 +336,7 @@ export function WorkspaceTeamspacesSection({
           <SettingsPhoneMenuScreen title={menuFor.name} label={label} rows={rows} close={() => setMenuFor(null)}
             data={{ "data-teamspace-actions-screen": "" }} />
         ) : createPortal(<SidebarActionMenu button={menuButton} label={label}
-          backdropLabel={t("common:actions.close")} close={() => setMenuFor(null)} contentWidth pastWindow rows={rows} />, document.body);
+          close={() => setMenuFor(null)} contentWidth pastWindow rows={rows} />, document.body);
       })() : null}
       {restoreFor && phone ? (() => {
         const lock = teamspaceRestoreLock(restoreFor, controller.settings);

@@ -18,8 +18,10 @@ import (
 // administrator is): whoever opens an
 // email invitation's link, or a workspace's or teamspace's invite link,
 // gives the name others see and is in on that device, with no email or
-// password asked. An email invitation's address, which its token proves,
-// becomes the account's and joins what it was invited to; a workspace invite
+// password asked. An email invitation's address becomes the account's —
+// proven on the whole server by the server's mail, trusted inside the
+// invitation's workspace by a copied link (account_email_workspace_trust.go)
+// — and joins what it is invited to where it counts; a workspace invite
 // link's account has no email and joins the workspace at once. The
 // device is the account's first, signed in until signed out; a password or
 // another address comes later, as a backup. Joins by a link many may use,
@@ -51,6 +53,8 @@ func joinWithInvitation(event *core.RequestEvent) error {
 			http.StatusBadRequest, errorCodeInvalidInput, "Give the name others will see.",
 		)
 	}
+	// An email invitation's code may come with its mail's mark (invitation_mail_mark.go).
+	token, mailed := readInvitationLinkCode(event.App, token)
 	limiter := event.App.Store().GetOrSet(invitationJoinLimiterStoreKey, func() any {
 		return newRequestWindowLimiter(invitationJoinsByAddress, invitationJoinSpan)
 	}).(*requestWindowLimiter)
@@ -95,10 +99,10 @@ func joinWithInvitation(event *core.RequestEvent) error {
 		if _, err := authorizeSelfServiceAccountCreation(txApp, admission); err != nil {
 			return err
 		}
+		// Another account's hold on the address gives way only to the
+		// server's mail (account_email_proof.go).
 		if email != "" {
-			if _, err := findAccountByEmail(txApp, email); err == nil {
-				return errRegistrationAccountExists
-			} else if !errors.Is(err, sql.ErrNoRows) {
+			if err := freeAddressForMailedInvitation(txApp, token, email, "", mailed); err != nil {
 				return err
 			}
 		}
@@ -110,7 +114,8 @@ func joinWithInvitation(event *core.RequestEvent) error {
 		record.SetEmail(email)
 		unknown.set(record)
 		record.Set("name", name)
-		// The token proves its address; an account with none has none to prove.
+		// The token stands for its address (keepInvitedAddress says where);
+		// an account with none has none to prove.
 		record.SetVerified(true)
 		if err := txApp.Save(record); err != nil {
 			return err
@@ -122,6 +127,9 @@ func joinWithInvitation(event *core.RequestEvent) error {
 			return err
 		}
 		if email != "" {
+			if err := keepInvitedAddress(txApp, record.Id, email, admission.Join.WorkspaceID, mailed, false, time.Now()); err != nil {
+				return err
+			}
 			if err := admitVerifiedEmailInvitations(txApp, record); err != nil {
 				return err
 			}

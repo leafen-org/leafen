@@ -16,6 +16,7 @@
   "noAccessAccount": "Pålogget som <name>{{account}}</name>",
   "noAccessAddAccount": "Legg til konto",
   "requestAccess": "Be om tilgang",
+  "noAccessInviteHint": "Kom du hit via en gjesteinvitasjonslenke? Den åpnes bare i sin helhet: åpne hele lenken, med delen fra «#invitation=» og utover, eller be om den på nytt.",
   "accessRequestSentTitle": "Forespørselen er sendt!",
   "accessRequestSentBody": "Når tilgangsforespørselen din er godkjent, får du et varsel.",
   "noAccessBackToContent": "Tilbake til innholdet mitt",

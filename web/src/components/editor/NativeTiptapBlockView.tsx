@@ -36,9 +36,7 @@ export function NativeTiptapBlockView(props: NodeViewProps) {
   const { block, adapter, graphIndex, selection, setSelection, depth, occurrenceId, attrs, setActiveTabs } = context;
   const selectTab = useCallback((id: string) => setActiveTabs(current => current.get(occurrenceId) === id ? current
     : new Map([...current, [occurrenceId, id]])), [occurrenceId, setActiveTabs]);
-  // A view draws again when its own block is selected or not, not for
-  // every block selected.
-  const selected = useNativeTiptapUi(state => block ? state.selection.has(block.id) : false, false);
+  // Its block chosen or let go draws its frame's wash alone (BlockFrame's ChosenWash), not this view.
   const tab = block?.parentId ? graphIndex.byId.get(block.parentId) : undefined;
   let tabOccurrence = "";
   if (block && tab?.type === "tab") {
@@ -109,7 +107,7 @@ export function NativeTiptapBlockView(props: NodeViewProps) {
     data-native-collapsed={collapsed ? "true" : undefined} data-kind={block.type} data-native-occurrence={occurrenceId}
     hidden={closedPage || sourceless || undefined} data-page-closed={closedPage ? "true" : undefined}>
     <SyncedMirror.Provider value={Boolean(attrs.sourceId)}>
-      <BlockFrame adapter={adapter} block={block} depth={depth} selection={selection} setSelection={setSelection} selected={selected}
+      <BlockFrame adapter={adapter} block={block} depth={depth} selection={selection} setSelection={setSelection}
         run={blockRun(block.type, words, block.content)} occurrence={occurrenceId || block.id}>
         {body}
         {TOGGLE_BLOCK_TYPES.has(block.type) && !collapsed && !children.length && !adapter.readOnly ? <button type="button" contentEditable={false} data-empty-hint

@@ -23,6 +23,7 @@ import { untitledPageDisplayTitle } from "../../lib/pageTitle";
 import { fieldFocusOnOpen } from "@/lib/screenKind";
 import { pagesByIdOf } from "@/lib/pageIndex";
 import type { Session } from "@/types";
+import { ownWords } from "@/lib/textDirection";
 
 /**
  * The "+" beside a tabbed layout's tabs, as Notion's (seen 2026-10-12):
@@ -158,7 +159,7 @@ export function PageLayoutTabMenu({ button, session, databasePageId, databaseTit
       {relations.map((property) => (
         <button key={property.id} type="button" className={styles.row} onClick={() => onRelationTab(property)} data-layout-tab-relation={property.id}>
           <span className={styles.icon}><PropertyIcon property={property} size="regular" /></span>
-          <span className={styles.text}><span>{property.name}</span></span>
+          <span className={styles.text}><span {...ownWords()}>{property.name}</span></span>
         </button>
       ))}
       {relations.length > 0 && searchSources ? <div className={styles.divider} role="separator" /> : null}

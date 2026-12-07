@@ -14,15 +14,26 @@ import (
 
 var errFormAuthenticationRequired = errors.New(errorCodeUnauthorized)
 
-// errFormClosed is a form's own link its maker closed: it takes no answers,
-// and says so — not that it isn't public, nor to log in (2026-12-02: a closed
-// form told outsiders and members alike to log in to submit it). It is a form
-// not found to everything else.
+// errFormClosed is a form's own link its maker closed, or whose form is gone
+// (formGone): it takes no answers, and says so — not that it isn't public,
+// nor to log in (2026-12-02: a closed form told outsiders and members alike
+// to log in to submit it). It is a form not found to everything else.
 var errFormClosed = fmt.Errorf("%w: closed", errFormNotFound)
+
+// errFormLinkUnknown is a link no form has: cut short or mistyped, made on
+// another server, or its form's database deleted for good (its link goes
+// with it). Its answer names the token (writeFormError), so a visitor is told
+// the form is closed or gone rather than that it isn't public and to log in,
+// and an agent learns its link is the thing to check (2026-12-06: a link an
+// agent wrote on a public page six characters short read as a form not open
+// to the public for four days, its form open to the web all along). It is a
+// form not found to everything else; anyone may hold such a link, so it tells
+// nothing of any form.
+var errFormLinkUnknown = fmt.Errorf("%w: no form has this link", errFormNotFound)
 
 func loadStoredFormLinkByToken(app core.App, token string) (storedFormLink, error) {
 	if !validFormToken(token) {
-		return storedFormLink{}, errFormNotFound
+		return storedFormLink{}, errFormLinkUnknown
 	}
 	rows := []storedFormLink{}
 	err := app.DB().NewQuery(`
@@ -35,6 +46,9 @@ func loadStoredFormLinkByToken(app core.App, token string) (storedFormLink, erro
 	if err != nil {
 		return storedFormLink{}, err
 	}
+	if len(rows) == 0 {
+		return storedFormLink{}, errFormLinkUnknown
+	}
 	if len(rows) != 1 {
 		return storedFormLink{}, errFormNotFound
 	}
@@ -43,13 +57,41 @@ func loadStoredFormLinkByToken(app core.App, token string) (storedFormLink, erro
 		return storedFormLink{}, err
 	}
 	if !hmac.Equal([]byte(expected), []byte(token)) {
-		return storedFormLink{}, errFormNotFound
+		return storedFormLink{}, errFormLinkUnknown
 	}
 	// Its own link, closed: only one who holds the link learns it was a form.
-	if !rows[0].Enabled {
+	// So is one whose form is gone — deleted, or its database in the trash or
+	// going for good: it reads as closed or deleted, signed in or not, as the
+	// guide says, never as a form not open to the public that asks its visitor
+	// to log in; a form back from the trash opens again as it was.
+	if gone, err := formGone(app, rows[0]); err != nil {
+		return storedFormLink{}, err
+	} else if gone || !rows[0].Enabled {
 		return storedFormLink{}, errFormClosed
 	}
 	return rows[0], nil
+}
+
+// formGone says a form's link has no form behind it any more: its database's
+// page is in the trash, under a page there (pageInTrashPath, the one trash
+// rule) or being deleted for good, or its form view is deleted, turned into
+// another layout, or shows a data source in the trash (loadStoredFormView).
+func formGone(app core.App, link storedFormLink) (bool, error) {
+	if fenced, err := pagePermanentDeleteFenceActive(app, link.PageID); err != nil || fenced {
+		return fenced, err
+	}
+	if trashed, err := pageInTrashPath(app, link.PageID); err != nil || trashed {
+		return trashed, err
+	}
+	_, _, err := loadStoredFormView(app, link.Owner, link.PageID, link.DataSourceID, link.ViewID)
+	switch {
+	case errors.Is(err, errFormNotFound):
+		return true, nil
+	case errors.Is(err, errFormConflict):
+		// Its settings unreadable: the read that needs them says so.
+		return false, nil
+	}
+	return false, err
 }
 
 func authorizeFormDefinition(

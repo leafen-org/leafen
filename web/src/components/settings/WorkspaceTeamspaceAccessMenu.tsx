@@ -54,7 +54,7 @@ export function WorkspaceTeamspaceAccessMenu({ teamspace, canChange, workspaceAd
     {open && phone ? (
       <SettingsPhoneMenuScreen title={t("workspaceSettingsDialog:teamspacesAccess")} current={kind} rows={rows} close={() => setOpen(false)} />
     ) : open ? createPortal(<SidebarActionMenu button={button} label={t("workspaceSettingsDialog:teamspacesAccess")}
-      backdropLabel={t("common:actions.close")} close={() => setOpen(false)} width={180} gap={0} current={kind}
+      close={() => setOpen(false)} width={180} gap={0} current={kind}
       rows={rows} />, document.body) : null}
   </>;
 }

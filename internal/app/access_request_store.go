@@ -21,8 +21,9 @@ func upsertAccessRequest(app core.App, request storedAccessRequest) (storedAcces
 		existing := storedAccessRequest{}
 		err := txApp.DB().NewQuery(`SELECT ` + accessRequestColumns + ` FROM {{leafen_access_requests}}
 			WHERE [[workspace_id]]={:workspaceId} AND [[kind]]={:kind} AND [[page_id]]={:pageId}
-				AND [[requester_id]]={:requesterId} AND [[principal_id]]={:principalId} AND [[status]]='pending'`).Bind(dbx.Params{
-			"workspaceId": request.WorkspaceID, "kind": request.Kind, "pageId": request.PageID,
+				AND [[requester_id]]={:requesterId} AND [[principal_id]]={:principalId} AND [[status]]='pending'
+				AND [[container_id]]={:containerId}`).Bind(dbx.Params{
+			"workspaceId": request.WorkspaceID, "kind": request.Kind, "pageId": request.PageID, "containerId": request.ContainerID,
 			"requesterId": request.RequesterID, "principalId": request.PrincipalID,
 		}).One(&existing)
 		now := time.Now().UTC().UnixMilli()
@@ -53,7 +54,7 @@ func upsertAccessRequest(app core.App, request storedAccessRequest) (storedAcces
 			"id": request.ID, "workspace_id": request.WorkspaceID, "kind": request.Kind,
 			"requester_id": request.RequesterID, "page_id": request.PageID, "principal_type": request.PrincipalType,
 			"principal_id": request.PrincipalID, "role": request.Role, "status": request.Status,
-			"created_at": now, "updated_at": now, "message": request.Message,
+			"created_at": now, "updated_at": now, "message": request.Message, "container_id": request.ContainerID,
 		}).Execute()
 		return err
 	})
@@ -132,7 +133,7 @@ func accessRequestVisible(app core.App, principalID, workspaceRole string, row s
 	case row.RequesterID == principalID:
 		return true, nil
 	case row.Kind == accessRequestKindPage:
-		_, err := authorizeRequestedPageRole(app, principalID, row.PageID, pageAccessRoleFullAccess)
+		_, err := authorizeRequestDecider(app, principalID, row)
 		if err != nil && !isPermissionDenied(err) {
 			return false, err
 		}
@@ -194,11 +195,6 @@ func readAccessRequests(app core.App, principalID, workspaceID string, rawIDs []
 		item, err := accessRequestResponseFor(app, row, principalID)
 		if err != nil {
 			return response, err
-		}
-		// Someone outside the workspace reads their own request without a
-		// page title a revoked share would reveal (ownPendingAccessRequests).
-		if role == "" {
-			item.PageTitle, item.PageKind, item.ViewBlock, item.SourceTitles = "", "", false, nil
 		}
 		response.Requests = append(response.Requests, item)
 	}
@@ -269,7 +265,7 @@ func decideStoredAccessRequest(ctx context.Context, app core.App, deciderID, req
 	switch request.Kind {
 	case accessRequestKindPage:
 		// Its page, held a while by an operation, says so (page_held_refusal.go).
-		if _, err := authorizeRequestedPageRole(app, deciderID, request.PageID, pageAccessRoleFullAccess); err != nil {
+		if _, err := authorizeRequestDecider(app, deciderID, request); err != nil {
 			return accessRequestResponse{}, refusalOnPage(err, request.PageID)
 		}
 	default:
@@ -311,7 +307,7 @@ func decideStoredAccessRequest(ctx context.Context, app core.App, deciderID, req
 				}
 			}
 		}
-		if err := grantAccessRequest(ctx, app, deciderID, grant); err != nil {
+		if err := grantAccessRequestOrDatabase(ctx, app, deciderID, grant); err != nil {
 			return accessRequestResponse{}, err
 		}
 	}
@@ -386,7 +382,17 @@ func accessRequestResponseFor(app core.App, request storedAccessRequest, viewerI
 	case publicMutationPrincipalEmail:
 		response.PrincipalLabel = request.PrincipalID
 	}
-	if request.PageID != "" {
+	named, err := accessRequestPageNamedTo(app, request, viewerID)
+	if err != nil {
+		return response, err
+	}
+	if request.ContainerID != "" {
+		// A database's request names the database alone (database_share_requests.go).
+		response.PageID = request.ContainerID
+		if named {
+			return response, accessRequestDatabaseNamed(app, request, &response)
+		}
+	} else if named {
 		page, err := app.FindRecordById(pagesCollection, request.PageID)
 		if err == nil {
 			response.PageTitle = page.GetString("title")
@@ -404,6 +410,32 @@ func accessRequestResponseFor(app core.App, request storedAccessRequest, viewerI
 		}
 	}
 	return response, nil
+}
+
+// accessRequestPageNamedTo reports whether a request's page is named — its
+// title, kind and sources' names — to the person reading the request. Those
+// who decide it may read it and are told; the person who asked is told only
+// while they may read the page now: before it is shared with them, after it
+// is declined or their share is gone, the answer names no page they can't
+// open, as the no-access screens they ask from name none (a page's card, a
+// synced copy's or a linked view's box). Every road a request is read by —
+// made, listed, read again by ID, decided — answers through here.
+func accessRequestPageNamedTo(app core.App, request storedAccessRequest, viewerID string) (bool, error) {
+	if request.PageID == "" {
+		return false, nil
+	}
+	if request.RequesterID != viewerID {
+		return true, nil
+	}
+	if request.ContainerID != "" {
+		role, err := databaseRoleOf(app, viewerID, request.PageID, request.ContainerID)
+		return role > pageAccessRoleNone, err
+	}
+	_, err := pageAccessDespiteHold(authorizeRequestedPageRole(app, viewerID, request.PageID, pageAccessRoleView))
+	if storageFailure(err) {
+		return false, err
+	}
+	return err == nil, nil
 }
 
 // accessRequestExternal reports whether the person a page's or a guest's

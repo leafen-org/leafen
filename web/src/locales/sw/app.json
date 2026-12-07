@@ -18,6 +18,8 @@
     "storeSecurity": "Sasisho la usalama, Leafen {{version}}, limetoka. Likiisha kufika kwenye {{store}}, duka hilo husasisha app hii.",
     "openStore": "Fungua {{store}}",
     "rolledBack": "Leafen {{version}} haikuanza, kwa hivyo programu ilirudi kwenye toleo la awali na data ya kabla ya sasisho.",
+    "moveToApplications": "Leafen {{version}} imetoka. Leafen iliyofunguliwa kutoka kwenye picha ya diski au mahali ilipopakuliwa haiwezi kujisasisha yenyewe: ihamishe kwenye folda ya Programu na uifungue tena.",
+    "folderLocked": "Leafen {{version}} imetoka. Mtumiaji huyu hawezi kubadilisha folda ambayo Leafen iko, kwa hivyo pakua toleo jipya na uibadilishe.",
     "dismiss": "Ondoa"
   },
   "serverKeyChanged": {
@@ -103,6 +105,8 @@
     "damagedBody": "Hifadhidata yake haifunguki.",
     "diskFullTitle": "Diski imejaa",
     "diskFullBody": "Leafen inahitaji nafasi kwenye diski iliyo na data yake. Fanya nafasi, kisha ujaribu tena.",
+    "newerTitle": "Leafen mpya zaidi imesasisha data hii",
+    "newerBody": "Toleo hili la Leafen haliwezi kuifungua, kwa hivyo data imeachwa kama ilivyo. Fungua tena Leafen mpya zaidi, au sasisha Leafen hadi toleo la hivi punde.",
     "failedTitle": "Leafen haikuweza kuanza",
     "failedBody": "Jaribu tena. Ikiendelea kutokea, hifadhi logi na uitume kwa anayekusaidia na Leafen.",
     "backup": "Nakala rudufu ya mwisho ilifanywa {{when}}. Kuirejesha kunaweka data ya sasa kando hadi nakala rudufu ijayo, kwa hadi siku 7, ili urejeshaji uweze kutenduliwa.",

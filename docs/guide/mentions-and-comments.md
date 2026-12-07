@@ -28,8 +28,10 @@ then type to filter it:
   them in their inbox. Someone who cannot open the page yet is marked, and
   Leafen asks **Invite to page?**: "Without an invite to the page, they get no
   notification." **Invite** shares the page with them (as **Can edit**);
-  **Ignore** leaves the mention alone. **Invite "…"…** invites a new person
-  by email.
+  **Ignore** leaves the mention alone. Either way that mention never
+  notifies them, even once the page is shared — invited, they hear of the
+  invitation, and a mention after that in another block or a comment
+  reaches them. **Invite "…"…** invites a new person by email.
 - **Link to page** — pages you can open. The mention shows the page's current
   icon and title and opens it.
 - **New page** — **New "…" sub-page** makes a sub-page named by what you
@@ -58,7 +60,11 @@ line. With Settings › **Preferences** › **Use Enter to add a new line** on,
 Enter starts a new line and Cmd+Enter (Ctrl+Enter) sends. In a comment you can **@** people, pages and dates,
 use the same text formatting as a page, and attach up to 10 files — with
 **Attach file**, by pasting them into the comment, or by dropping them on it.
-Files dropped on an open discussion go to its reply.
+Files dropped on an open discussion go to its reply. Pressed in a sent
+comment, a picture opens in the picture view, a Word, Excel, PowerPoint or PDF
+file in a preview, and any other file in a new tab, where a text or Markdown
+file shows its text and the browser shows or saves the rest (the desktop app
+saves it).
 
 Hover a comment for:
 

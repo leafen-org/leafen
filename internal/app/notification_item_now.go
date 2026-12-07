@@ -65,8 +65,34 @@ func noticeItemsNow(app core.App, notices []noticeNow) {
 		for _, index := range wanted[row.ID] {
 			*notices[index].ItemID, *notices[index].Title = row.ID, title
 		}
+		delete(wanted, row.ID)
 	}
+	databaseNoticesNow(app, notices, wanted)
 	databasePersonLinesNow(app, notices)
+}
+
+// databaseNoticesNow names each notice about a database in a page — one
+// shared on its own tells of it at its own address (notifyDatabaseShareInvite)
+// — by the database as it is called now, never by the page holding it, which
+// may be closed to its reader.
+func databaseNoticesNow(app core.App, notices []noticeNow, wanted map[string][]int) {
+	ids := make([]string, 0, len(wanted))
+	for id := range wanted {
+		ids = append(ids, id)
+	}
+	names, err := databaseContainerNames(app, ids)
+	// dropped read: words of a notice only; unread, the notices keep their kept words
+	if err != nil {
+		return
+	}
+	for id, name := range names {
+		for _, index := range wanted[id] {
+			*notices[index].ItemID = id
+			if title := strings.TrimSpace(name.Title); title != "" {
+				*notices[index].Title = title
+			}
+		}
+	}
 }
 
 // databasePersonLinesNow puts each person property's notice's line as the

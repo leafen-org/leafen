@@ -8,7 +8,7 @@
   "keepRunningHelp": "Hide Leafen instead of quitting it when you close its last window, so Command Search and serving go on.",
   "openAtLogin": "Open at login",
   "openAtLoginHelp": "While this computer serves its workspace to other devices, Leafen opens when you log in.",
-  "openAtLoginApproval": "Allow Leafen in System Settings → General → Login Items.",
+  "openAtLoginApproval": "Allow Leafen in System Settings → General → Login Items & Extensions.",
   "openAtLoginApprovalWindows": "Turn Leafen on in Windows Settings → Apps → Startup.",
   "keepAwake": "Keep this computer awake while it serves",
   "keepAwakeHelp": "The computer doesn’t fall asleep while it serves its workspace to other devices. The display still turns off.",

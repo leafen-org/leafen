@@ -19,8 +19,9 @@ import type { Session } from "@/types";
  * phone's "…" sheet offers "페이지 업데이트" to one who may comment on it too
  * (`phoneCommenter`), as Notion's Android app does a comment guest's, the
  * row alone in its group (seen 2026-12-03 on the Galaxy A90, two app starts;
- * a read-only reader's sheet not seen); the server reads a page's updates to
- * whoever reads the page.
+ * a read-only reader's sheet not seen); the server reads the versions a
+ * page's updates are made of to whoever may comment on it or edit it, never
+ * to one who may only read it (page_history_contents_access.go).
  */
 export function opensPageUpdates(canEdit: boolean, phoneCommenter = false): boolean {
   return canEdit || phoneCommenter;

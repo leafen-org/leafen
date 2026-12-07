@@ -18,6 +18,8 @@
     "storeSecurity": "Er is een beveiligingsupdate beschikbaar, Leafen {{version}}. Zodra deze in de {{store}} staat, werkt de store deze app bij.",
     "openStore": "{{store}} openen",
     "rolledBack": "Leafen {{version}} is niet gestart, dus de app is teruggezet naar de vorige versie en de gegevens van vóór de update.",
+    "moveToApplications": "Leafen {{version}} is beschikbaar. Leafen dat je opent vanuit de schijfkopie of vanaf de downloadlocatie kan zichzelf niet bijwerken: verplaats het naar de map Programma's en open het opnieuw.",
+    "folderLocked": "Leafen {{version}} is beschikbaar. Deze gebruiker kan de map waarin Leafen staat niet wijzigen. Download de nieuwe versie en vervang Leafen daarmee.",
     "dismiss": "Negeren"
   },
   "serverKeyChanged": {
@@ -103,6 +105,8 @@
     "damagedBody": "De database opent niet.",
     "diskFullTitle": "De schijf is vol",
     "diskFullBody": "Leafen heeft ruimte nodig op de schijf met de gegevens. Maak ruimte vrij en probeer het opnieuw.",
+    "newerTitle": "Nieuwere Leafen heeft deze gegevens bijgewerkt",
+    "newerBody": "Deze versie van Leafen kan ze niet openen, dus de gegevens zijn ongewijzigd gelaten. Open de nieuwere Leafen opnieuw of werk Leafen bij naar de nieuwste versie.",
     "failedTitle": "Leafen kon niet starten",
     "failedBody": "Probeer het opnieuw. Als het blijft gebeuren, sla je het logbestand op en stuur je het naar degene die je met Leafen helpt.",
     "backup": "De laatste back-up is {{when}} gemaakt. Als je die herstelt, worden de huidige gegevens tot de volgende back-up apart gehouden, maximaal 7 dagen, zodat het herstel ongedaan kan worden gemaakt.",

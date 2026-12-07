@@ -21,9 +21,10 @@ import { type PageShield, syncPageShield } from "./pageHoverShield";
 import { usePreventPageScroll } from "./preventPageScroll";
 import { sheetLayerTop } from "./sheetLayers";
 import { focusLeftBySheet, shadePressLeavesPage, sheetPressLeavesPage } from "./sheetPressFocus";
-import { keyboardPropsEvent, type LayerKey } from "./layerKeyEvent";
+import { keyboardPropsEvent, type LayerKey, tabKey } from "./layerKeyEvent";
+import { Backdrop, isBackdrop } from "./overlayBackdrop";
 import { fieldEscape, imeComposing } from "./fieldKeyBoundary";
-export { keyboardPropsEvent };
+export { Backdrop, keyboardPropsEvent };
 
 const LAYER_BASE = 2000, LAYER_STEP = 10;
 // Layers that stay above every other, however late those open: a question
@@ -128,10 +129,10 @@ function markedOpener(opener: HTMLElement | null, host: Layer | null) {
 // Where a closed layer leaves the focus, as Notion's (seen 2026-11-10 menu by menu, opened by a press or a key, closed
 // by Escape or a press outside): a control of a bar — the top bar, a side peek's bar, the sidebar's head and foot, a
 // database's title, tabs and toolbar, a table head's "+" — takes it back; one that belongs to an item of a page or of
-// the sidebar's tree — a block, a page's property, a database's row, card, bar or column, a tree's page, a row's comment
-// count in its title cell — leaves it on the page, so no ring is left on it and ⌘Z answers at once (the row page's
-// "+ 속성 추가", a bookmark's window, a picture's preview, a sidebar page's "⋯" and its rename, the discussions a row's
-// count opened: 2026-12-03, two tabs). A file's row, itself the control its preview opened from, takes it back though
+// the sidebar's tree — a block, a page's property, a database's row, card, bar or column (not a chosen one's own control,
+// chosenItemFocus.ts), a tree's page, a row's comment count in its title cell — leaves it on the page, so no ring is left
+// on it and ⌘Z answers at once (the row page's "+ 속성 추가", a bookmark's window, a picture's preview, a sidebar page's "⋯"
+// and its rename, the discussions a row's count opened: 2026-12-03, two tabs). A file's row, itself the control its preview opened from, takes it back though
 // (seen 2026-11-12, and twice on 2026-11-15 in fresh Chrome tabs with no script before the action: × or Escape, then a
 // typed key landing nowhere, the focus on the row, Escape's ringed), as does a count the keys opened. Text being edited
 // and a table's cell, which its keys move from, keep it. A database's view counts as its own place, so an inline one's
@@ -196,12 +197,6 @@ function syncModalIsolation() {
   if (targets.length === isolated.length && targets.every((node, index) => node === isolated[index])) return;
   restoreIsolation?.(); isolated = targets;
   restoreIsolation = targets.length ? isolateBodyForModal(targets) : undefined;
-}
-// The Tab a layer keeps, read field by field: a DOM event's key and
-// defaultPrevented are its prototype's getters, which spreading it drops
-// (2026-10-28: no modal kept Tab from a window listener, so it left them).
-function tabKey(event: LayerKey) {
-  return { key: event.key, shiftKey: Boolean(event.shiftKey), defaultPrevented: event.defaultPrevented, preventDefault: () => event.preventDefault() };
 }
 // A hover tip is drawn over the others yet takes none of their keys or presses: Escape and a press outside still reach
 // the menu or editor under it (2026-11-06: a card value's tip held the first Escape meant for a filter's editor, and
@@ -290,7 +285,7 @@ function closeHostsOutside(layer: Layer | null, target: Element | null) {
   for (let at = layer; target && at;) {
     const host = menuBeside(at), box = host?.ref.current?.getBoundingClientRect();
     if (!host || holds(host, target) || box && pressedAt.x >= box.left && pressedAt.x <= box.right && pressedAt.y >= box.top && pressedAt.y <= box.bottom) return;
-    const shade = host.outsidePress() ? null : host.modalOwned().find((part): part is HTMLButtonElement => part instanceof HTMLButtonElement);
+    const shade = host.outsidePress() ? null : host.modalOwned().find(isBackdrop);
     if (shade) window.requestAnimationFrame(() => shade.click()); at = host;
   }
 }
@@ -305,7 +300,7 @@ export function pressOutsidePage() {
   const top = escapeLayer();
   if (!top || top.modal || top.followsText() || top.surface()) return;
   pressedAt = { x: -1, y: -1 };
-  const shade = top.outsidePress() ? null : top.modalOwned().find((part): part is HTMLButtonElement => part instanceof HTMLButtonElement);
+  const shade = top.outsidePress() ? null : top.modalOwned().find(isBackdrop);
   shade?.click();
   closeHostsOutside(top, document.documentElement);
 }
@@ -634,7 +629,7 @@ export function useOverlayLayer(open: boolean, given: OverlayLayerOptions): {
       const leftOnPage = dropped.current;
       dropped.current = false;
       if (leftOnPage) droppedAt = Date.now(); if (latest.current.ringsAfterPress) handRingOn();
-      const drawnRoot = layer.ref.current, closing = document.activeElement, focusWasIn = !closing || closing === document.body || holdsPlaced(drawnRoot, closing);
+      const drawnRoot = layer.ref.current, closing = document.activeElement, focusWasIn = !closing || closing === document.body || holdsPlaced(drawnRoot, closing) || closing === host?.ref.current;
       // A phone sheet a press closed, or a layer a press on its shade closed that asks so, leaves the focus where Notion's does (sheetPressFocus.ts).
       const sheetLeaves = sheetPressLeavesPage(drawnRoot, closing, opener) || shadePressLeavesPage(latest.current, closing, opener);
       const index = layers.indexOf(layer); if (index >= 0) layers.splice(index, 1);
@@ -674,7 +669,7 @@ export function useOverlayLayer(open: boolean, given: OverlayLayerOptions): {
           // across a large page, which the press's frame need not wait for (iPhone Safari, 38k elements: 20–40 ms a
           // focus, 2026-11-13); Notion's phone leaves it on the page.
           if (keyCameLast()) { focusWhenFree(target); return; }
-          afterNextPaint(() => { // The window it stands in (host), focused as itself as the focus in a menu drawn outside it went, holds none (2026-11-13: a share role picked by a press).
+          afterNextPaint(() => { // The window it stands in (host), focused as itself as the focus in a menu drawn outside it went or by a press on its own empty room, holds none (2026-11-13: a share role picked by a press; 2026-12-05: Notion's "섹션 추가" takes it back as a press on its settings' empty head closes a name box).
             const now = document.activeElement;
             const kept = now && now !== document.body && now.isConnected && !holdsPlaced(drawnRoot, now) && !(focusWasIn && now === host?.ref.current);
             if (!current.current && !kept) focusWhenFree(target, latest.current.ringsAfterPress || takeHandedRing() || undefined);

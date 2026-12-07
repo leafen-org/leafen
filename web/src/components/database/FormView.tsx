@@ -28,6 +28,7 @@ import {
   isFormQuestionOffered,
   type FormQuestionNode,
 } from "@/lib/formViewModel";
+import { formQuestionRenamed } from "@/lib/formQuestionPropertyName";
 import { newId } from "@/lib/ids";
 import { lendFormSettings } from "@/lib/formSettingsBridge";
 import type { NativeFormService } from "@/lib/nativeFormService";
@@ -58,6 +59,7 @@ import { disambiguatePropertyLabels } from "./propertyOptionLabels";
 import { propertyAfterTypeChange } from "./propertyEditModel";
 import { inPublicOrder, publicOrderOf } from "./propertyPublicOrder";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
+import { ownWords } from "@/lib/textDirection";
 
 type FormViewProps = {
   bounds: FormSurfaceBounds;
@@ -666,10 +668,9 @@ export function FormView({
         if (graph) onUpdateProperty({ ...graph, config: { ...graph.config, options } });
       } : undefined}
       onRename={onUpdateProperty && !readOnly ? (name) => {
-        const graph = graphProperties.find((item) => item.id === property.id);
-        if (!graph || graphProperties.some((item) => item.id !== property.id && item.name.trim() === name.trim())) return false;
-        onUpdateProperty({ ...graph, name });
-        return true;
+        const graph = graphProperties.find((item) => item.id === property.id), named = graph && formQuestionRenamed(graphProperties, graph, name);
+        if (named) onUpdateProperty(named);
+        return named?.name;
       } : undefined}
       onDuplicate={() => void duplicateQuestion(question)}
       // A question goes with the groups under it and their questions, as Notion's (seen 2026-11-05).
@@ -697,8 +698,8 @@ export function FormView({
 
   return (
     <div className={styles.root} data-form-builder>
-      {/* A touch screen, a tablet's as a phone's, edits no form: the view says so under a screen, its
-          "미리보기" and "공유" kept beside the tabs (Notion's iPad and iPhone, seen 2026-11-13). */}
+      {/* A touch screen edits no form: the view says so under a screen, "미리보기" and "공유" kept beside the tabs,
+          "공유" opening its window or a phone's sheet (Notion's iPad and iPhone, 2026-11-13 and -12-05; FormShareMenu). */}
       <div className={styles.desktopOnly} role="note">
         <MonitorIcon size="empty" aria-hidden="true" />
         <span>{t("formView:desktopOnlyEditing")}</span>
@@ -728,9 +729,9 @@ export function FormView({
         <FormBuilderColumn label={t("formView:editForm")} hasCover={Boolean(draft.cover)}>
           <FormHeadDecor form={draft} onChange={changeDecor} />
           {/* A long title runs on to more lines, as Notion's (seen 2026-11-06), staying one line of text. */}
-          <textarea ref={titleRef} className={styles.formTitle} rows={1} value={draft.title} placeholder={t("formView:title")} aria-label={t("formView:title")}
+          <textarea ref={titleRef} className={styles.formTitle} rows={1} value={draft.title} placeholder={t("formView:title")} aria-label={t("formView:title")} {...ownWords()}
             onChange={(event) => changeDraft((form) => ({ ...form, title: event.target.value.replace(/[\r\n]+/gu, " ") }))} onKeyDown={(event) => { if (fieldEnter(event)) event.preventDefault(); }} />
-          <textarea className={styles.formDescription} rows={1} value={draft.description}
+          <textarea className={styles.formDescription} rows={1} value={draft.description} {...ownWords()}
             placeholder={t("formView:descriptionOptional")} aria-label={t("formView:description")}
             onChange={(event) => changeDraft((form) => ({ ...form, description: event.target.value }))} />
           <FormAudienceNotice audience={audience} workspaceName={workspaceName} buttonRef={changeAudienceRef}

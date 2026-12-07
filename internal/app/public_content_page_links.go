@@ -63,11 +63,14 @@ func newPublicLinkedReach(
 ) *publicLinkedReach {
 	reach := &publicLinkedReach{
 		app: app, authorization: authorization, now: now,
-		shown: map[string]bool{authorization.RootPageID: true}, published: map[string]bool{},
-		decided: map[string]bool{},
+		shown: map[string]bool{}, published: map[string]bool{}, decided: map[string]bool{},
 	}
-	for _, pageID := range shownPageIDs {
-		reach.shown[pageID] = true
+	// The page holding a database published alone isn't shown: the database
+	// alone is (public_database_root.go).
+	for _, pageID := range append(shownPageIDs, authorization.RootPageID) {
+		if authorization.databasesAlone(pageID) == nil {
+			reach.shown[pageID] = true
+		}
 	}
 	return reach
 }
@@ -183,13 +186,13 @@ func (reach *publicLinkedReach) isShown(pageID string) (bool, error) {
 	}
 	count := 0
 	err := reach.app.DB().NewQuery(`
-		SELECT COUNT(*) FROM {{leafen_public_share_graph_memberships}}
+		SELECT COUNT(*) FROM {{leafen_public_share_graph_memberships}} [[member]]
 		WHERE [[share_link_id]] = {:linkId} AND [[page_id]] = {:pageId}
 			AND [[root_page_id]] = {:rootPageId} AND [[source_revision]] = {:sourceRevision}
-			AND [[state]] = 'complete'
+			AND [[state]] = 'complete' AND ` + publicRootShownSQL("[[member]]") + `
 	`).Bind(dbx.Params{
-		"linkId": reach.authorization.AuthorityID, "pageId": pageID,
-		"rootPageId": reach.authorization.RootPageID, "sourceRevision": reach.authorization.SourceRevision,
+		"linkId": reach.authorization.AuthorityID, "pageId": pageID, "rootPageId": reach.authorization.RootPageID,
+		"rootContainerId": reach.authorization.RootContainerID, "sourceRevision": reach.authorization.SourceRevision,
 	}).Row(&count)
 	if count > 0 {
 		reach.shown[pageID] = true
@@ -217,7 +220,7 @@ func (reach *publicLinkedReach) isPublished(pageID string) (bool, error) {
 			ON [[member]].[[share_link_id]] = [[link]].[[id]] AND [[member]].[[page_id]] = {:pageId}
 				AND [[member]].[[root_page_id]] = [[link]].[[root_page_id]]
 				AND [[member]].[[source_revision]] = [[link]].[[source_revision]]
-				AND [[member]].[[state]] = 'complete'
+				AND [[member]].[[state]] = 'complete' AND ` + publicGraphMemberShownSQL("[[member]]", "[[link]]") + `
 		JOIN {{leafen_pages}} [[root]] ON [[root]].[[id]] = [[link]].[[root_page_id]]
 		JOIN {{leafen_pages}} [[page]] ON [[page]].[[id]] = [[member]].[[page_id]]
 		WHERE [[link]].[[workspace_id]] = {:workspaceId} AND [[link]].[[enabled]] = 1
@@ -252,7 +255,7 @@ func (reach *publicLinkedReach) linkedFromShown(pageID string) (bool, error) {
 		"pageId": pageID, "workspaceId": reach.authorization.WorkspaceID,
 		"ownerId": reach.authorization.Workspace.GetString("owner"),
 		"linkId":  reach.authorization.AuthorityID, "rootPageId": reach.authorization.RootPageID,
-		"sourceRevision": reach.authorization.SourceRevision,
+		"rootContainerId": reach.authorization.RootContainerID, "sourceRevision": reach.authorization.SourceRevision,
 	}
 	placeholders := make([]string, 0, len(reach.shown))
 	for shownID := range reach.shown {
@@ -277,7 +280,7 @@ func (reach *publicLinkedReach) linkedFromShown(pageID string) (bool, error) {
 						AND [[member]].[[page_id]] = [[reference]].[[source_page_id]]
 						AND [[member]].[[root_page_id]] = {:rootPageId}
 						AND [[member]].[[source_revision]] = {:sourceRevision}
-						AND [[member]].[[state]] = 'complete'
+						AND [[member]].[[state]] = 'complete' AND ` + publicRootShownSQL("[[member]]") + `
 				))
 			LIMIT 1
 		)

@@ -73,7 +73,7 @@ func (r *durableJobRunner) createWorkspaceMarkdownAppend(event *core.RequestEven
 	pageID := strings.TrimSpace(event.Request.PathValue("pageId"))
 	// Markdown adds to a page's body, as a database page's body takes it,
 	// while the page takes changes (workspace_import_target_gone.go).
-	authorization, err := admitWorkspaceImportTarget(event.App, user.Id, workspaceID, pageID)
+	authorization, err := admitWorkspaceImportTarget(event.App, user.Id, workspaceID, pageID, "")
 	if isPermissionDenied(err) {
 		return workspaceImportPageRefused(event, user.Id, pageID, err, "authorize-append")
 	}
@@ -141,7 +141,7 @@ func (r *durableJobRunner) prepareWorkspaceMarkdownAppend(
 			)
 		}
 		if _, err := authorizeWorkspaceImportTarget(
-			txApp, current.Owner, current.WorkspaceID, workspaceImportPrimaryRootPageID(payload),
+			txApp, current.Owner, current.WorkspaceID, workspaceImportPrimaryRootPageID(payload), payload.MergeDataSourceID,
 		); err != nil {
 			return err
 		}

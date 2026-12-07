@@ -56,7 +56,9 @@ export function StartupRecoveryScreen({ problem, onStartAgain }: { problem: Star
   const kind = problem === null ? "slow"
     : problem.reason === "locked" ? "locked"
       : problem.reason === "damaged" ? "damaged"
-        : problem.reason === "disk_full" ? "diskFull" : "failed";
+        : problem.reason === "disk_full" ? "diskFull"
+          // Data a newer Leafen brought up to date: that one opens it again.
+          : problem.reason === "newer" ? "newer" : "failed";
   const restorable = problem?.backupAt != null && (kind === "damaged" || kind === "failed");
   const when = problem?.backupAt != null
     ? displayDateTime(problem.backupAt)

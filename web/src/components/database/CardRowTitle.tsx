@@ -101,6 +101,9 @@ export function CardRowTitle({ row, icon, editingIcon, className, readOnly, inli
     setBusy(true);
     try { await onCommit(value); } finally { setBusy(false); }
   }
+  // A card's tools name themselves over it, the "⋯" as what its menu does, as Notion's (seen 2026-12-07 in a front window:
+  // "편집" and "이름 바꾸기, 삭제, 옮기기 등" 6px over the gallery card's pencil and "⋯", centred on each).
+  const above = inline ? undefined : "top";
   const tools = writable || onMenu ? <span className={inline ? styles.inlineTools : styles.cardTools}
     data-row-card-tools onClick={event => event.stopPropagation()} onKeyDown={event => event.stopPropagation()}
     onPointerDown={event => event.stopPropagation()} onContextMenu={keepRightPress}>
@@ -109,12 +112,12 @@ export function CardRowTitle({ row, icon, editingIcon, className, readOnly, inli
       <SidePeekIcon size="small" aria-hidden="true" /></button>
     : writable && <button ref={editRef} type="button" aria-label={t("editRowTitle", { title })}
       // Not pressed again while the title is saved, yet still able to hold the focus given back to it.
-      title={t("editTitle")} aria-disabled={busy || undefined} data-row-title-edit onClick={event => {
+      title={t("editTitle")} data-tip-side={above} aria-disabled={busy || undefined} data-row-title-edit onClick={event => {
         if (busy) return;
         finished.current = false; fromKeyboard.current = keysLedFocus(event.currentTarget); caretAt.current = undefined; setDraft(shown);
       }}><Pencil size="small" aria-hidden="true" /></button>}
     {!inline && onMenu && <button type="button" aria-label={t("rowMenu", { title })}
-      title={t("rowActions")} onClick={event => onMenu(event.currentTarget)}>
+      title={t("cardMenuTip")} data-tip-side="top" onClick={event => onMenu(event.currentTarget)}>
       <DotsHorizontal size="small" aria-hidden="true" /></button>}
   </span> : null;
   const openSide = onOpenSide && draft !== null ? <span className={styles.inlineOpen} data-row-card-tools onClick={event => event.stopPropagation()}

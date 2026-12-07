@@ -129,8 +129,12 @@
     "repliesAndMentions": "Antworten und @-Erwähnungen",
     "allUpdates": "Alle Updates",
     "shortAll": "Kommentare",
+    "shortAllUpdates": "Alle",
     "shortMentions": "Erwähnungen",
     "allUpdatesHint": "Alle Kommentare und Änderungen an Eigenschaften",
+    "importantUpdates": "Wichtige Updates",
+    "shortImportant": "Wichtig",
+    "importantUpdatesHint": "Alle Kommentare und Änderungen an Status, Zuständigkeit oder Fälligkeitsdatum",
     "loadFailed": "Konnte nicht geladen werden"
   },
   "moveConfirm": {

@@ -1,5 +1,5 @@
 import { X } from "@/icons/leafen";
-import { useOverlayLayer } from "@/lib/overlayLayer";
+import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { nativeArchiveOrigin, sameNativeArchiveOrigin } from "@/lib/nativeArchiveV2";
 import { LEAFEN_FILE_TOOL } from "@/lib/bundleSourceWords";
 import { useCallback, useEffect, useId, useRef } from "react";
@@ -13,6 +13,7 @@ import { useToolImport } from "./useToolImport";
 import importStyles from "./ImportDialog.module.css";
 import windowStyles from "./NotionMigrationWindow.module.css";
 import styles from "./ToolImportWindow.module.css";
+import { ownWords } from "@/lib/textDirection";
 
 // A Leafen file brought into a workspace that already has pages: as another
 // tool's bundle is (docs/bundle.md "Moving from another tool"), it goes into a
@@ -59,12 +60,12 @@ export function LeafenArchiveMoveWindow({ file, onClose, session, workspaceId }:
 
   const window_ = (
     <div className={importStyles.overlay} style={{ zIndex }} data-leafen-archive-move-window>
-      <button type="button" className={importStyles.backdrop} onClick={onClose} tabIndex={-1} aria-label={t("importDialog:close")} />
+      <Backdrop className={importStyles.backdrop} onClick={onClose} />
       <section ref={dialogRef} className={`${importStyles.dialog} ${windowStyles.window}`} role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <header className={windowStyles.header}>
           <div>
             <h2 id={titleId}>{t("importDialog:archive.moveTitle")}</h2>
-            <p>{file.name}</p>
+            <p {...ownWords()}>{file.name}</p>
           </div>
           <button ref={closeRef} type="button" className={importStyles.close} onClick={onClose} aria-label={t("importDialog:close")}>
             <X size="regular" aria-hidden="true" />

@@ -101,13 +101,27 @@ function rowTerm(row: GraphRow, place: number, lane: 0 | 1) {
 export function graphRowsIdentity(rows: readonly GraphRow[]) {
   let sums = rowsSums.get(rows);
   if (!sums) {
-    const before = workedOutBefore(rows, rowsSums);
+    const before = workedOutBefore(rows, rowsSums), spliced = before ? undefined : splicedBefore(rows, rowsSums);
     let first = 0, second = 0;
     if (before) {
       [first, second] = before.value;
       for (const place of before.at) {
         first = (first - rowTerm(before.from[place], place, 0) + rowTerm(rows[place], place, 0)) >>> 0;
         second = (second - rowTerm(before.from[place], place, 1) + rowTerm(rows[place], place, 1)) >>> 0;
+      }
+    } else if (spliced) {
+      // Spliced, the rows before the first place taken out or put in keep
+      // theirs: only those from it on are counted again (rows put at the end
+      // alone, a merge's).
+      [first, second] = spliced.value;
+      const from = Math.min(spliced.removed[0] ?? Infinity, spliced.added[0] ?? Infinity);
+      for (let place = from; place < spliced.from.length; place += 1) {
+        first = (first - rowTerm(spliced.from[place], place, 0)) >>> 0;
+        second = (second - rowTerm(spliced.from[place], place, 1)) >>> 0;
+      }
+      for (let place = from; place < rows.length; place += 1) {
+        first = (first + rowTerm(rows[place], place, 0)) >>> 0;
+        second = (second + rowTerm(rows[place], place, 1)) >>> 0;
       }
     } else {
       rows.forEach((row, place) => {
@@ -343,6 +357,20 @@ export function nativeDatabaseHydratedRelationTargetIds(graph: DatabaseFilterGra
     && before.at.every((place) => named(before.from[place]) === named(graph.rows[place]))) {
     hydratedTargets.set(graph.rows, before.value);
     return before.value.value;
+  }
+  // Rows put in (another session's, a CSV merged) add theirs to what the rows
+  // named; rows moved naming the same pages name the same (spliceItems).
+  const spliced = before ? undefined : splicedBefore(graph.rows, hydratedTargets);
+  if (spliced?.value.properties === graph.properties) {
+    const out = new Map(spliced.removed.map((place) => [spliced.from[place].id, named(spliced.from[place])]));
+    const moved = spliced.added.filter((place) => out.get(graph.rows[place].id) === named(graph.rows[place]));
+    if (moved.length === out.size) {
+      const comes = spliced.added.filter((place) => !out.has(graph.rows[place].id));
+      const value = comes.length ? new Set(spliced.value.value) : spliced.value.value;
+      for (const place of comes) addRelationTargetIds(graph.rows[place].values, relationPropertyIds, (value as Set<string>).add(graph.rows[place].id));
+      hydratedTargets.set(graph.rows, { properties: graph.properties, value });
+      return value;
+    }
   }
   const targetIds = new Set(graph.rows.map(({ id }) => id));
   for (const row of graph.rows) addRelationTargetIds(row.values, relationPropertyIds, targetIds);

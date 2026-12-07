@@ -42,6 +42,11 @@
     },
     "quoteSize": "引用サイズ",
     "quoteLarge": "大",
+    "clickEffect": "クリック効果",
+    "clickEffects": {
+      "confetti": "紙吹雪",
+      "none": "なし"
+    },
     "turnIntoPage": "フルページに変換",
     "turnIntoInline": "インラインデータベースに変換",
     "turnIntoDatabase": "データベースに変換",

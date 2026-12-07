@@ -3,6 +3,7 @@ import type { Node } from "@tiptap/pm/model";
 import { Plugin, TextSelection, type Transaction } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
 import { takeDomSelection } from "@/lib/tiptapDomSelection";
+import { takeTypedOver } from "./menuInputCaret";
 import { imeComposing } from "@/lib/fieldKeyBoundary";
 import { textLongPress } from "./textLongPress";
 
@@ -83,9 +84,10 @@ function domReadKeepsWidgets() {
     props: { handleDOMEvents: {
       beforeinput: (view, event) => {
         const text = typedText(view, event);
-        // A caret's typing is the browser's: only text over what is chosen is looked at.
+        // A caret's typing is the browser's: only text over what is chosen is looked at. Words the
+        // input chose itself (WebKit's input method typing in place) are its own to the menus.
         if (text === null || view.state.selection.empty && view.dom.ownerDocument.getSelection()?.isCollapsed !== false) return false;
-        takeDomSelection(view);
+        takeTypedOver(() => takeDomSelection(view));
         if (!typesOverLines(view)) return false;
         event.preventDefault();
         typeOver(view, text);

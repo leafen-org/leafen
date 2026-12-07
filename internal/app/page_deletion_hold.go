@@ -191,22 +191,12 @@ func holdPageForPermanentDeletion(
 			return err
 		}
 		authorization.Page.Set("deletion_job_id", pageDeletionFence(pageID))
-		if err := txApp.Save(authorization.Page); err != nil {
+		if err := savePageKeepingLastEdit(txApp, authorization.Page); err != nil {
 			return err
 		}
 		return auditPageDeletionHold(txApp, hold.WorkspaceID, actorID, pageDeletionAuditHeld, pageID)
 	})
 	return hold, duplicate, err
-}
-
-// auditPageDeletionHold records what happened to a page in its 30 days on the
-// organization's audit log.
-func auditPageDeletionHold(app core.App, workspaceID, actorID, action, pageID string) error {
-	organizationID, err := loadLegalHoldWorkspaceOrganization(app, workspaceID)
-	if err != nil {
-		return err
-	}
-	return recordOrganizationAudit(app, organizationID, actorID, action, "page", pageID)
 }
 
 // pagePermanentDeleteResponseForHold answers the deletion's request as done:
@@ -390,6 +380,12 @@ func recoverDeletedPage(rooms workspaceRoomInvalidator) func(*core.RequestEvent)
 			if err := auditPageDeletionHold(txApp, workspaceID, user.Id, pageDeletionAuditRecovered, pageID); err != nil {
 				return err
 			}
+			// Whatever it is, the sources kept in the trash where they stand
+			// inside it come back with 30 days there.
+			now := time.Now().UTC()
+			if err := restartDatabaseSourcesTrashedInPlace(txApp, workspaceID, pageID, now); err != nil {
+				return err
+			}
 			if other, err := recoverHeldKind(txApp, workspaceID, pageID); other || err != nil {
 				return err
 			}
@@ -404,7 +400,7 @@ func recoverDeletedPage(rooms workspaceRoomInvalidator) func(*core.RequestEvent)
 				_, err := txApp.DB().NewQuery(`
 					UPDATE {{leafen_database_row_trash}} SET [[expires_at]] = {:expires} WHERE [[root_row_id]] = {:rootId}
 				`).Bind(dbx.Params{
-					"expires": time.Now().UTC().Add(recoverableBlockTrashRetention).UnixMilli(), "rootId": pageID,
+					"expires": now.Add(recoverableBlockTrashRetention).UnixMilli(), "rootId": pageID,
 				}).Execute()
 				return err
 			}
@@ -412,8 +408,8 @@ func recoverDeletedPage(rooms workspaceRoomInvalidator) func(*core.RequestEvent)
 			if err != nil {
 				return err
 			}
-			applyPageTrashState(page, true, time.Now().UTC().Format(time.RFC3339Nano))
-			return txApp.Save(page)
+			returnPageToTrash(page, now.Format(time.RFC3339Nano))
+			return savePageKeepingLastEdit(txApp, page)
 		})
 		if err != nil {
 			return pagePermanentDeleteError(event, err, "deleted-page-recover")

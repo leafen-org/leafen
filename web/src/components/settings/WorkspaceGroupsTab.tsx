@@ -153,7 +153,7 @@ export function WorkspaceGroupsTab({ session, workspace, members, canManage, cre
         </span>
       </div>
       {sortOpen ? (
-        <SidebarActionMenu button={sortButton} label={t("groupsSort")} width={180} backdropLabel={t("common:actions.close")}
+        <SidebarActionMenu button={sortButton} label={t("groupsSort")} width={180}
           close={() => setSortOpen(false)}
           rows={(["name", "members"] as const).map((key) => ({
             key, label: t(key === "name" ? "groupsSortName" : "groupsSortMembers"),

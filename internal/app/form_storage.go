@@ -239,7 +239,6 @@ func configureForm(
 	prepared.Link.TokenDigest = formTokenDigest(token)
 	// The link keeps the audience it has until saveFormLink, which asks
 	// whether this change opens the form to the web.
-	audienceBefore := prepared.Link.Audience
 
 	nextConfig := make(map[string]any, len(prepared.Source.ViewConfig)+4)
 	for key, value := range prepared.Source.ViewConfig {
@@ -284,12 +283,8 @@ func configureForm(
 					authorization.Workspace.WorkspaceID != prepared.Link.WorkspaceID {
 					return errFormForbidden
 				}
-				if err := saveFormLink(txApp, prepared.Link, prepared.Link.TokenDigest, input.Audience); err != nil {
-					return err
-				}
-				// Opened or closed: the audit log keeps the audience before and after.
-				return recordFormAudienceAudit(txApp, authorization, principalID, prepared.Source.View.ID,
-					prepared.Source.View.Name, audienceBefore, input.Audience)
+				// Opened or closed: the audit log keeps the audience before and after (setFormAudience).
+				return setFormAudience(txApp, prepared.Link, prepared.Link.TokenDigest, input.Audience, principalID)
 			},
 		},
 	)

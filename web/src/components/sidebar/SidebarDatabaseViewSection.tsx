@@ -26,6 +26,7 @@ import {
   sidebarViewRowNameChange, type SidebarViewRowName, useSidebarViewTemplateAhead, viewWithRowsPlaced,
 } from "./sidebarViewNewRow";
 import { useOpenPageGraphStore } from "@/lib/pageGraphStore";
+import { graphEditsDatabase } from "@/lib/databaseEditableAlone";
 import { renameShowing, type ShownChange } from "@/lib/renameShownAtPress";
 import type { TextSpan } from "@/lib/types";
 import { notePageChangeStep } from "@/components/editor/pageUndo";
@@ -37,6 +38,7 @@ import { onTreeRowKeyDown } from "./pageTreeDom";
 import { focusRowAfterRename, onRowContextMenu } from "./sidebarRowPress";
 import { viewDisplayName } from "@/components/database/databaseViewShared";
 import { graphDataSourceName } from "@/lib/dataSourceGraphName";
+import { ownWords } from "@/lib/textDirection";
 
 /**
  * The view a database view section shows: the one it names, or, once that
@@ -129,8 +131,10 @@ export function SidebarDatabaseViewSection({ view, limit, session, workspaceId, 
   // here, the open page's table, a peek, a favorite — shows so here at the
   // press, as on the open page (useRowsShownBeside).
   const graph = useRowsShownBeside(read.status === "ready" ? read.graph : null);
+  // Its rows take this reader's edits: the page's content does, or the database is shared with them to edit on its own.
+  const edits = read.status === "ready" && graphEditsDatabase(read, view.dataSourceId);
   // Its template is read ahead, so "새 페이지" opens with it at once.
-  useSidebarViewTemplateAhead(session, view, read.status === "ready" && read.canEdit);
+  useSidebarViewTemplateAhead(session, view, edits);
   const shownView = sidebarSectionShownView(view, graph);
   // A row made here shows first in the section at once, until the section
   // reads the server's own rows (a press answers on the next frame).
@@ -200,7 +204,7 @@ export function SidebarDatabaseViewSection({ view, limit, session, workspaceId, 
   const openRow = (rowId: string) => openSidebarPageIn(rowId, sidebarViewOpenMode(view), { pages: [], openPage: () => {} });
 
   async function addRow() {
-    if (!graph || creating || read.status !== "ready" || !read.canEdit) return;
+    if (!graph || creating || !edits) return;
     setCreating(true);
     try {
       // What is typed before its page opens goes into its title.
@@ -320,7 +324,7 @@ export function SidebarDatabaseViewSection({ view, limit, session, workspaceId, 
             <OpenInNew size="small" aria-hidden="true" />
           </a>
           <button type="button" className={`${styles.sectionAction} ${styles.sectionAdd}`} aria-label={t("newPage")} title={t("newPage")}
-            data-sidebar-view-new-row disabled={!graph || !shownView || creating || read.status !== "ready" || !read.canEdit} onClick={() => void addRow()}>
+            data-sidebar-view-new-row disabled={!graph || !shownView || creating || !edits} onClick={() => void addRow()}>
             <Plus size="small" aria-hidden="true" />
           </button>
           {menu(graph)}
@@ -348,7 +352,7 @@ export function SidebarDatabaseViewSection({ view, limit, session, workspaceId, 
                 <button type="button" role="treeitem" className={styles.viewRow} data-sidebar-view-row={row.id}
                   onClick={() => openRow(row.id)} onKeyDown={(event) => onTreeRowKeyDown(event, { open: () => openRow(row.id) })}>
                   {icon}
-                  <span className={styles.viewRowTitle}><TitleWithCustomEmoji text={title} named={page} workspaceId={workspaceId} /></span>
+                  <span className={styles.viewRowTitle} {...ownWords("words", title)}><TitleWithCustomEmoji text={title} named={page} workspaceId={workspaceId} /></span>
                 </button>
                 {renaming?.rowId === row.id ? (
                   <PageRenamePopover page={{ ...page, icon: page.icon ?? "", iconType: page.iconType ?? "none" }}
@@ -360,7 +364,7 @@ export function SidebarDatabaseViewSection({ view, limit, session, workspaceId, 
                       return change ? [change.operation] : null;
                     })}
                     onTitleChange={(next, spans) => void saveRowTitle(row.id, next, spans)} onTitleShown={(next, spans) => showRowTitle(row.id, next, spans)} onClose={endRename}
-                    onPresentationChange={read.status === "ready" && read.canEdit ?
+                    onPresentationChange={edits ?
                       (change) => void saveRowIcon(row.id, change,
                         presentationBefore({ icon: page.icon ?? "", iconType: page.iconType ?? "none" }, change)) :
                       undefined} />

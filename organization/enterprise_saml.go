@@ -244,12 +244,18 @@ func exchangeSAMLCompletion(event *core.RequestEvent) error {
 		return leafen.APIError(event, http.StatusBadRequest, leafen.ErrorCodeSAMLCompletionInvalid,
 			"Check code: the completion code the SAML login page sent back.")
 	}
-	response, err := consumeSAMLCompletion(
-		event.App, strings.TrimSpace(input.Code), strings.TrimSpace(input.Verifier),
-		leafen.BrowserSessionMetadataFromEvent(event),
-	)
-	if err != nil {
+	ask, answered, err := samlExchangeAskOf(event, input)
+	if answered {
+		return err
+	}
+	response, choice, joined, err := consumeSAMLCompletion(event.App, ask, leafen.BrowserSessionMetadataFromEvent(event))
+	switch {
+	case err != nil:
 		return samlAPIError(event, err, "exchange-consume")
+	case choice != nil:
+		return event.JSON(http.StatusAccepted, choice)
+	case joined:
+		return event.NoContent(http.StatusNoContent)
 	}
 	return event.JSON(http.StatusOK, response)
 }
@@ -344,6 +350,8 @@ func samlAPIError(event *core.RequestEvent, err error, stage string) error {
 		status, code, message = http.StatusConflict, leafen.ErrorCodeSAMLCompletionConsumed, "The SAML login completion was already used."
 	case errors.Is(err, leafen.ErrSAMLRequired):
 		status, code, message = http.StatusForbidden, leafen.ErrorCodeSAMLRequired, "This organization requires SAML login."
+	case errors.Is(err, leafen.ErrAuthProviderChoiceOtherAccount):
+		status, code, message = http.StatusConflict, leafen.ErrorCodeAuthProviderChoiceOtherAccount, "Log in to the account that holds this address."
 	default:
 		var protocolErr *samlProtocolError
 		if protocolCode := samlProtocolFailureCode(err); errors.As(err, &protocolErr) {

@@ -27,9 +27,13 @@
   100% { opacity: 0; }
 }
 /* Inside a selected block, a selected child adds no wash of its own: one
-   layer over both, as Notion's (seen 2026-11-01). */
+   layer over both, as Notion's (seen 2026-11-01). A simple table's table and
+   a view's grid are named here by their column count before their role: a
+   block chosen or let go restyles what these rules name inside it, and the
+   browser goes by the first attribute named, "role" being on every block's
+   own boxes (2026-12-06: half of choosing a toggle of 3,000 lines). */
 .blockGroup[data-selected="true"] .blockGroup[data-selected="true"] > .selectionHalo,
-.blockGroup[data-selected="true"] .blockGroup[data-selected="true"] :is([data-database-view] > :is([data-database-chrome], [data-view-type]), [data-structured-table] [role="table"])::after {
+.blockGroup[data-selected="true"] .blockGroup[data-selected="true"] :is([data-database-view] > :is([data-database-chrome], [data-view-type]), [data-structured-table] [aria-colcount][role="table"])::after {
   display: none;
 }
 /* A run block's is 1px inside where another of its run runs on above or
@@ -152,8 +156,10 @@
    of columns from the text's start, over a 700px column). A view looks into
    itself (":has()") only while its block is chosen: matched from the view
    first, the look ran through the whole table at each row it put in or took
-   out (2026-11-13). */
-.blockGroup[data-block-type="inline_database"][data-selected="true"] [data-database-view] > [data-view-type="board"]:where(.blockGroup[data-selected="true"] *):has([data-board-scroll])::after {
+   out (2026-11-13). That check names the view itself, not "*": with "*" a
+   block chosen or let go restyled everything inside it, a toggle of 30,000
+   lines for some 20 seconds (2026-12-06). */
+.blockGroup[data-block-type="inline_database"][data-selected="true"] [data-database-view] > [data-view-type="board"]:where(.blockGroup[data-selected="true"] [data-view-type]):has([data-board-scroll])::after {
   display: none;
 }
 .blockGroup[data-block-type="inline_database"][data-selected="true"] [data-database-view] > [data-view-type="board"] [data-board-scroll] {
@@ -178,13 +184,13 @@
    cut at the page's edges where its scroller is (Notion's, seen 2026-11-11 at
    1191px: from 368 to the scroller's end at 1173, from its edge at 267 once
    scrolled sideways). */
-.blockGroup[data-block-type="inline_database"][data-selected="true"] [data-database-view] > [data-view-type]:where(.blockGroup[data-selected="true"] *):has([data-table-scroll][data-page-wide="true"])::after {
+.blockGroup[data-block-type="inline_database"][data-selected="true"] [data-database-view] > [data-view-type]:where(.blockGroup[data-selected="true"] [data-view-type]):has([data-table-scroll][data-page-wide="true"])::after {
   display: none;
 }
-.blockGroup[data-block-type="inline_database"][data-selected="true"] [data-table-scroll][data-page-wide="true"] > [role="grid"] {
+.blockGroup[data-block-type="inline_database"][data-selected="true"] [data-table-scroll][data-page-wide="true"] > [aria-colcount][role="grid"] {
   position: relative;
 }
-.blockGroup[data-block-type="inline_database"][data-selected="true"] [data-table-scroll][data-page-wide="true"] > [role="grid"]::after {
+.blockGroup[data-block-type="inline_database"][data-selected="true"] [data-table-scroll][data-page-wide="true"] > [aria-colcount][role="grid"]::after {
   position: absolute;
   inset-block: 2px 0;
   inset-inline: calc(var(--table-gutter-width) - 6px) 0;
@@ -239,10 +245,10 @@
 .blockGroup[data-block-type="table"] > .selectionHalo {
   display: none;
 }
-.blockGroup[data-block-type="table"][data-selected="true"] [data-structured-table] [role="table"] {
+.blockGroup[data-block-type="table"][data-selected="true"] [data-structured-table] [aria-colcount][role="table"] {
   position: relative;
 }
-.blockGroup[data-block-type="table"][data-selected="true"] [data-structured-table] [role="table"]::after {
+.blockGroup[data-block-type="table"][data-selected="true"] [data-structured-table] [aria-colcount][role="table"]::after {
   position: absolute;
   inset: 1.5px;
   z-index: 2;

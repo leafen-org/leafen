@@ -3,6 +3,7 @@
   "pageWallTitle": "Neredeyse tamam!",
   "pageWall": "<name>{{workspace}}</name> içindeki bu sayfayı görmek için giriş yapın",
   "pageWallShareHint": "Birisi bu sayfayı web'de paylaştıysa, paylaşım penceresindeki “Bağlantıyı kopyala”dan aldığı bağlantıyı ondan isteyin.",
+  "pageWallInviteHint": "Misafir davet bağlantısı yalnızca bütün olarak, “#invitation=” ile başlayan kısmıyla birlikte açılır.",
   "providerNotReady": "Bu sosyal giriş sağlayıcısı hazır değil",
   "signupRestricted": "Bu sunucuda kayıt, yönetici politikası gereği kapalıdır. Davet almak için bir yöneticiden veya bu sunucudan size bahseden kişiden davet isteyin.",
   "signupClosedWhoMay": "Bu sunucuda kayıt kapalıdır: yalnızca davet edilmiş bir e-posta adresi veya izin verilen bir şirket adresi hesap oluşturabilir. Davet almak için yöneticiye başvurun.",
@@ -26,7 +27,8 @@
   "nameInvitationExpired": "Bu davetin 7 günlük süresi doldu. Sizi davet eden kişiden yeni bir davet isteyin.",
   "nameInvitationUnknown": "Bu davet bulunamıyor. Bağlantının tamamını kopyaladığınızdan emin olun veya sizi davet eden kişiden yeni bir davet isteyin.",
   "inviteLinkOff": "Bu davet bağlantısı kapatıldı. Gönderen kişiden yeni bir bağlantı isteyin.",
-  "inviteLinkUnknown": "Bu davet bağlantısı bulunamıyor. Yeni bir bağlantıyla değiştirilmiş olabilir: gönderen kişiden geçerli bağlantıyı isteyin.",
+  "inviteLinkUnknown": "Bu davet bağlantısı bulunamadı. Bağlantının tamamının kopyalandığını kontrol edin. Yeni bir bağlantıyla değiştirilmiş de olabilir: gönderen kişiden güncel bağlantıyı isteyin.",
+  "inviteLinkCut": "Bu adres, “#” sonrası kısmı eksik bir davet bağlantısı. Davet bağlantısı yalnızca bütün olarak açılır: aldığınız bağlantının tamamını açın veya gönderen kişiden yeniden göndermesini isteyin.",
   "invitationWorkspaceDeleted": "Bu davetin çalışma alanı silindi.",
   "invitationMemberAddsStopped": "Bu sunucu şu anda çalışma alanlarının üye eklemesine izin vermediği için bu davet kullanılamıyor. Sunucu yöneticisine başvurun.",
   "sessionEnded": "Oturumunuzun süresi doldu veya oturumunuz kapatıldı. Kaldığınız yere dönmek için tekrar giriş yapın.",
@@ -144,7 +146,7 @@
     "agentIntro": "<client>{{client}}</client> siz olarak Leafen'e bağlanmak istiyor",
     "access": "Seçili çalışma alanlarında sizin yapabildiğiniz her şeyi sizin adınıza yapabilir: okuma, düzenleme ve yöneticiyseniz yönetme. Seçmediğiniz çalışma alanları gizli kalır.",
     "agentAccess": "Sizin kimliğinizle çalışır; Leafen'de yapabildiğiniz her şeyi tüm çalışma alanlarınızda yapar — okuma, düzenleme ve yöneticiyseniz yönetme — değiştirdiği şeylerde adınız yer alır. Leafen ayarlarından istediğiniz zaman bağlantısını kesebilirsiniz.",
-    "agentAccessGuest": "Burada misafir olan siz olarak çalışır: yalnızca sizinle paylaşılan sayfalarda, izin verdiğiniz ölçüde okur ve düzenler, değiştirdiklerinde adınız görünür. Bağlantısını kesmek için ona bağlantıyı kesmesini söyleyin.",
+    "agentAccessGuest": "Buradaki misafir olarak sizin adınıza çalışır: yalnızca sizinle paylaşılan sayfalarda, yapabildiğiniz kadarını okuyup düzenler ve değiştirdiklerinde adınız görünür. Bağlantıyı Leafen ayarlarından istediğiniz zaman kesebilirsiniz.",
     "agentRefusedGuest": "Burada misafirsiniz ve sizinle sayfa paylaşan kuruluş misafirlerin ajanlarını kapattığı için sizin bir ajanınız bağlanamıyor. Oradaki bir yönetici bunları yeniden açabilir.",
     "workspacesLegend": "Bağlanacak çalışma alanları",
     "moreWorkspaces": "Daha fazla çalışma alanı göster",
@@ -409,6 +411,8 @@
   "setupRestorePlaceUnreadable": "O konum okunamadı. Adresini veya yolunu ve oturum açma bilgilerini kontrol edin.",
   "setupRestorePlaceInvalid": "Yedeklerin bulunduğu konumu belirtin. Klasör için tam yol girin.",
   "setupRestoreUnavailable": "Bu yedek açılamıyor veya listesinde yazanları içermiyor.",
+  "setupRestorePrimarySending": "Bu kopyayı yazan eski sunucu hâlâ ona değişiklik gönderiyor, bu yüzden devralınmadı. Devralındığında o sunucu artık değişiklik kaydetmez. Önce o sunucuyu durdurup yeniden deneyin veya “Yine de devral”ı seçin.",
+  "setupRestoreTakeOverAnyway": "Yine de devral",
   "setupRestoreEarlierLeafen": "Bu yedek daha eski bir Leafen sürümünden; bu sürüm onu açmaz. Bunun yerine burada sıfırdan başlayın, sonra çalışma alanlarını tek tek taşıyın: burada yeni bir çalışma alanı oluşturun ve “Başka sunucudan taşı” ile başlatın, sonra kodunu eski Leafen'deki çalışma alanı ayarlarında, “Bu çalışma alanını taşı” altına yapıştırın.",
   "setupRestoreNewerLeafen": "Bu yedek, bu sürümden daha yeni bir Leafen sürümünden. O sürümü veya daha yenisini kurun, sonra geri yükleyin.",
   "setupRestoreAgentOpen": "Ajana bırak",
@@ -500,5 +504,15 @@
   "twoStepConfirmCta": "Onayla ve devam et",
   "twoStepRecoveryTitle": "Bu kurtarma kodlarını saklayın",
   "twoStepRecoveryBody": "Kimlik doğrulayıcı uygulamayı kaybederseniz, her kod uygulamanın kodu yerine bir kez oturum açmanızı sağlar. Bunları bu cihaz dışında bir yerde saklayın.",
-  "twoStepContinue": "Devam edin"
+  "twoStepContinue": "Devam edin",
+  "providerChoice": {
+    "title": "Bu adresi kullanan bir hesap var",
+    "body": "Bu sunucudaki bir hesap {{email}} adresine sahip, ancak bu adresin o hesaba ait olduğu henüz doğrulanmadı.",
+    "account": "O hesapla giriş yapın",
+    "accountHelp": "O hesap size aitse, kodunu, parolasını veya geçiş anahtarını kullanarak bir kez giriş yapın. Az önce kullandığınız yöntem o hesaba bağlanır ve diğer cihazlardaki oturumlar açık kalır.",
+    "newAccount": "Yeni hesap oluştur",
+    "newAccountHelp": "Diğer hesap olduğu gibi kalır; yalnızca bu adres yeni hesaba taşınır.",
+    "signInNotice": "{{email}} hesabına giriş yapın. Giriş yaptığınızda, az önce kullandığınız yöntem bu hesaba bağlanır.",
+    "otherAccount": "Farklı bir hesapla giriş yapıldı. {{email}} hesabına giriş yapın veya yeni bir hesap oluşturun."
+  }
 }

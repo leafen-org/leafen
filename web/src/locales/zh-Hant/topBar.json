@@ -1,6 +1,7 @@
 {
   "canComment": "可以評論",
   "canEdit": "可以編輯",
+  "canEditContent": "可以編輯內容",
   "canView": "可以查看",
   "closePageMenu": "關閉頁面選單",
   "closeSidebar": "關閉側邊欄",
@@ -18,6 +19,9 @@
   "hiddenBreadcrumbCount_other": "其他 {{count}} 個",
   "hiddenBreadcrumbPages": "已隱藏的上層頁面",
   "crumbMenuRest_other": "其他 {{count}} 個",
+  "crumbMenuViews": "瀏覽模式",
+  "crumbMenuDatabasePages": "{{name}}中的其他頁面",
+  "crumbMenuMorePages": "更多頁面",
   "verified": "已驗證",
   "availableOffline": "可離線使用",
   "updatesAndAnalytics": "更新和分析",
@@ -130,6 +134,7 @@
   "emailNoLink": "電子郵件沒有連結",
   "fullAccessDescription": "編輯、建議、留言及分享",
   "canEditDescription": "編輯、建議並留言",
+  "canEditContentDescription": "可變更列和其中的值，但不能變更瀏覽模式或屬性",
   "canCommentDescription": "建議並留言",
   "youMark": "（你）",
   "generalAccess": "一般存取權限",
@@ -344,6 +349,7 @@
     "listHead": "你可以授予讀取權限的項目",
     "allow": "授予讀取權限",
     "ok": "好的",
+    "allowed": "你邀請的所有人現在都能讀取連結的項目。",
     "refused": "無法將部分項目開放給他們。"
   },
   "shareOffline": {

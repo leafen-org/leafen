@@ -15,6 +15,10 @@
 // WebKit wrote (the plain text, and its own record of the page's data, which
 // a paste in the app reads): only while the pasteboard still holds that copy
 // — one item whose plain text is the copy's — so a later copy is never undone.
+// The HTML says it is UTF-8, as WebKit's and Chromium's copies do: a reader
+// takes HTML that doesn't say in the system's own encoding, and Korean
+// copied from the app pasted in TextEdit with every letter garbled
+// (2026-12-06, read as the Korean Mac encoding).
 
 static NSArray<NSPasteboardType> *leafenStyledTypes(void) {
 	// What WebKit derives from the HTML it re-serialized: a reader takes a
@@ -33,6 +37,9 @@ bool leafenKeepCopiedHTML(const char *text, const char *html) {
 	if (![item.types containsObject:NSPasteboardTypeHTML]) return false;
 	NSString *shown = [item stringForType:NSPasteboardTypeString] ?: @"";
 	if (![shown isEqualToString:plain]) return false;
+	if ([page rangeOfString:@"<meta charset" options:NSCaseInsensitiveSearch].location == NSNotFound) {
+		page = [@"<meta charset='utf-8'>" stringByAppendingString:page];
+	}
 	NSPasteboardItem *kept = [NSPasteboardItem new];
 	NSArray<NSPasteboardType> *styled = leafenStyledTypes();
 	for (NSPasteboardType type in item.types) {

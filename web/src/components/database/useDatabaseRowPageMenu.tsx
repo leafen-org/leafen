@@ -38,6 +38,7 @@ import { pageMenuGuestRows, pageMenuOffers, type PageMenuRowKey } from "@/lib/pa
 import { usePageMenuDimmedTips } from "@/lib/dimmedRowTips";
 import { usePageExportsOff } from "@/lib/pageExportsOff";
 import { usePageFullAccess } from "@/lib/pageActionAccessContext";
+import { notifyLevelHintKey, notifyLevelLabelKey, notifyLevelShortKey } from "@/components/comments/notifyLevelWords";
 
 /** The open row page the menu acts on. */
 export type RowPageMenuPage = { id: string; title: string; workspaceId: string; session: Session; dataSourceId?: string; sendable?: boolean;
@@ -51,7 +52,8 @@ export type RowPageMenuPage = { id: string; title: string; workspaceId: string; 
    * holds the layout for this reader, who may still change its comments, there. */
   layout?: { pageId: string; dataSourceId: string; lockHeld: boolean } };
 
-const ROW_NOTIFY_LEVELS = ["all_updates", "all_comments", "replies_and_mentions"] as const;
+// A row's "알림 받기" choices unless its preference names them: a task's row offers important updates in their place.
+const ROW_NOTIFY_LEVELS: readonly DatabaseRowNotificationLevel[] = ["all_updates", "all_comments", "replies_and_mentions"];
 
 /**
  * A database page's shares, as its own share menu reads and changes them; only its owners change them.
@@ -106,7 +108,7 @@ function rowPageShares(session: Session, rowId: string): PageConnectionShares {
  * aren't Leafen's. The rows go in the menu, the rows beside it outside it.
  */
 export function useDatabaseRowPageMenu({
-  page, query, busy, readOnly, archived, pageStyle, lock, suggesting, notifyLevel, notifyBusy, onNotifyLevel, onNotifyRetry,
+  page, query, busy, readOnly, archived, pageStyle, lock, suggesting, notifyLevel, notifyLevels = ROW_NOTIFY_LEVELS, notifyBusy, onNotifyLevel, onNotifyRetry,
   moveTargets, searchMoveTargets, onMove, onPreviewMove, onOpenMove, onCopyLink, onDuplicate, onArchive, onTrash,
   onImport, onExport, onAnalytics, onHistory, onCustomizeLayout, onClose,
 }: {
@@ -121,6 +123,8 @@ export function useDatabaseRowPageMenu({
   suggesting?: PageSuggestingControl;
   /** How the reader follows the row once read; null while unknown or not offered. */
   notifyLevel: DatabaseRowNotificationLevel | null;
+  /** The levels the row offers, in its menu's order (Notion's task rows: important updates for all comments, seen 2026-12-05). */
+  notifyLevels?: readonly DatabaseRowNotificationLevel[];
   notifyBusy: boolean;
   onNotifyLevel?: (level: DatabaseRowNotificationLevel) => void;
   /** The "Notify me" choice couldn't be read; choosing the row reads it again. */
@@ -150,7 +154,7 @@ export function useDatabaseRowPageMenu({
   const guest = useProductPages()?.workspaces?.find(({ id }) => id === page?.workspaceId)?.guest === true;
   // Moving it, a guest's read log, contents and export take full access, as a page's "⋯" asks (pageMenuGuestRows).
   const fullAccess = usePageFullAccess(page?.id ?? "", Boolean(page) && !readOnly);
-  const guestRows = pageMenuGuestRows(guest, !readOnly && (fullAccess ?? true));
+  const guestRows = pageMenuGuestRows(guest, !readOnly && fullAccess);
   // Its rows dimmed for want of full access say why beside them, as a page's (usePageMenuDimmedTips, dimmedRowTips.ts);
   // an export its organization or teamspace keeps in dims its contents' rows too, as a page's (usePageExportsOff).
   const dimmedTips = usePageMenuDimmedTips();
@@ -216,11 +220,13 @@ export function useDatabaseRowPageMenu({
       notify(t("rowMenu:toast.couldntCopyContents"), "error");
     }
   };
-  const levelLabel = (level: DatabaseRowNotificationLevel) => t(level === "all_updates" ? "rowMenu:notify.allUpdates"
-    : level === "all_comments" ? "rowMenu:notify.allComments" : "rowMenu:notify.repliesAndMentions");
-  // The menu's line says the level short, as Notion's "알림 받기 댓글" and "멘션" (seen 2026-10-30).
-  const shownLevel = (level: DatabaseRowNotificationLevel) => level === "replies_and_mentions" ? t("rowMenu:notify.shortMentions")
-    : level === "all_comments" ? t("rowMenu:notify.shortAll") : levelLabel(level);
+  const levelLabel = (level: DatabaseRowNotificationLevel) => t(notifyLevelLabelKey(level));
+  // The menu's line says the level short (notifyLevelShortKey).
+  const shownLevel = (level: DatabaseRowNotificationLevel) => t(notifyLevelShortKey(level));
+  const levelHint = (level: DatabaseRowNotificationLevel) => {
+    const hint = notifyLevelHintKey(level);
+    return hint ? t(hint) : undefined;
+  };
 
   const notifyLabel = t("rowMenu:notify.label");
   const notifyRow: PageMenuSubmenu | null = onNotifyLevel ? {
@@ -231,15 +237,12 @@ export function useDatabaseRowPageMenu({
     data: { "data-row-notify-level": notifyLevel ?? "", ...(onNotifyRetry && !notifyLevel ? { "data-read-failed": "" } : {}) },
     panel: (row, close) => (
       <RowMenuChoiceSubmenu row={row} label={notifyLabel} value={notifyLevel}
-        choices={ROW_NOTIFY_LEVELS.map((level) => ({
-          value: level, label: levelLabel(level),
-          hint: level === "all_updates" ? t("rowMenu:notify.allUpdatesHint") : undefined,
-        }))}
+        choices={notifyLevels.map((level) => ({ value: level, label: levelLabel(level), hint: levelHint(level) }))}
         onChoose={onNotifyLevel} onClose={close} />
     ),
     // A search lists the choices under its name, once read.
     sections: notifyLevel ? (show, searching) => searching ? [{
-      rows: ROW_NOTIFY_LEVELS.map((level) => item(show, `notify-${level}`, levelLabel(level), null, () => onNotifyLevel(level),
+      rows: notifyLevels.map((level) => item(show, `notify-${level}`, levelLabel(level), null, () => onNotifyLevel(level),
         { disabled: notifyBusy, role: "menuitemradio", checked: notifyLevel === level, trailing: menuCheck(notifyLevel === level),
           data: { "data-page-notify-choice": level } })),
     }] : [] : undefined,
@@ -356,7 +359,7 @@ export function useDatabaseRowPageMenu({
       value: notifyLevel ? shownLevel(notifyLevel)
         : onNotifyRetry ? t("rowMenu:notify.loadFailed") : "",
       current: notifyLevel, disabled: notifyBusy,
-      choices: ROW_NOTIFY_LEVELS.map((level) => ({ value: level, label: levelLabel(level) })),
+      choices: notifyLevels.map((level) => ({ value: level, label: levelLabel(level) })),
       onChoose: (level) => onNotifyLevel(level as DatabaseRowNotificationLevel), onRetry: onNotifyRetry,
     } : undefined,
     connections: !readOnly && connections.manageable && guestRows.phoneConnections ? {

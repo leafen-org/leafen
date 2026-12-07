@@ -1,6 +1,8 @@
 package app
 
 import (
+	"database/sql"
+	"errors"
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -56,22 +58,33 @@ func databaseSQLAuditSources(app core.App, sources []databaseSQLAuthorizedSource
 }
 
 // recordFormAudienceAudit puts a form's audience changed — opened to the
-// workspace or the web, or closed — in the organization's audit log with
-// the audience before and after.
-func recordFormAudienceAudit(
-	txApp core.App, authorization pageAuthorization, principalID, viewID, viewName, from, to string,
-) error {
-	if from == to || authorization.Workspace.Organization.OrganizationID == "" {
+// workspace or the web, or closed — in the audit log of its workspace's
+// organization with the audience before and after and the form view's name
+// as it reads now; a workspace outside an organization keeps none.
+// setFormAudience, the one way an audience changes, calls it.
+func recordFormAudienceAudit(app core.App, link storedFormLink, actorID, from, to string) error {
+	if from == to {
 		return nil
 	}
-	if from == "" {
-		from = formAudienceNone
+	organizationID := ""
+	err := app.DB().NewQuery(`SELECT COALESCE([[organization]], '') FROM {{leafen_workspaces}} WHERE [[id]] = {:id}`).
+		Bind(dbx.Params{"id": link.WorkspaceID}).Row(&organizationID)
+	if errors.Is(err, sql.ErrNoRows) || (err == nil && organizationID == "") {
+		return nil
 	}
-	return recordOrganizationAuditEvent(txApp, organizationAuditEvent{
-		OrganizationID: authorization.Workspace.Organization.OrganizationID,
-		WorkspaceID:    authorization.Workspace.WorkspaceID, ActorID: principalID,
-		Action: "database.form.audience_changed", TargetType: "view", TargetID: viewID,
-		Metadata: map[string]any{"name": viewName, "pageId": authorization.Page.Id, "from": from, "to": to},
+	if err != nil {
+		return err
+	}
+	viewName := ""
+	err = app.DB().NewQuery(`SELECT [[name]] FROM {{leafen_database_views}} WHERE [[id]] = {:id} AND [[page_id]] = {:pageId}`).
+		Bind(dbx.Params{"id": link.ViewID, "pageId": link.PageID}).Row(&viewName)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return err
+	}
+	return recordOrganizationAuditEvent(app, organizationAuditEvent{
+		OrganizationID: organizationID, WorkspaceID: link.WorkspaceID, ActorID: actorID,
+		Action: "database.form.audience_changed", TargetType: "view", TargetID: link.ViewID,
+		Metadata: map[string]any{"name": viewName, "pageId": link.PageID, "from": from, "to": to},
 	})
 }
 

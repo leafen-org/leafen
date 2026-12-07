@@ -141,6 +141,9 @@
     "filesRetry": "Trimite-le din nou",
     "filesRetrying": "Se trimit din nou…",
     "filesAllIn": "Fișierele care nu veniseră sunt acum la locurile lor.",
+    "someFailed_one": "{{failed}} din {{total}} nu s-a importat.",
+    "someFailed_few": "{{failed}} din {{total}} nu s-au importat.",
+    "someFailed_other": "{{failed}} din {{total}} nu s-au importat.",
     "unfinished": "Importul „{{names}}” nu s-a terminat — {{imported}} din {{total}} importate. Alege din nou aceleași fișiere pentru același loc pentru a importa restul de {{remaining}}.",
     "unfinishedSending": "Importul „{{names}}” nu s-a terminat — trimiterea s-a oprit la {{imported}} din {{total}}, așa că încă nu s-a importat nimic. Alege din nou aceleași fișiere pentru același loc pentru a trimite restul de {{remaining}} și a le importa.",
     "endedShort": "{{imported}} din {{total}} importate. Alege din nou aceleași fișiere pentru același loc pentru a importa restul de {{remaining}}.",
@@ -504,7 +507,10 @@
     "dayOrderHint": "Un format de dată zi/lună/an sau lună/zi/an le citește în acea ordine.",
     "numbersUnread_one": "{{count}} celulă din „{{column}}” nu poate fi citită ca număr, așa că va fi lăsată goală.",
     "numbersUnread_few": "{{count}} celule din „{{column}}” nu pot fi citite ca numere, așa că vor fi lăsate goale.",
-    "numbersUnread_other": "{{count}} de celule din „{{column}}” nu pot fi citite ca numere, așa că vor fi lăsate goale."
+    "numbersUnread_other": "{{count}} de celule din „{{column}}” nu pot fi citite ca numere, așa că vor fi lăsate goale.",
+    "automationsNotRun_one": "Acest CSV are mai mult de {{count}} rând, așa că automatizările bazei de date nu vor rula pentru rândurile adăugate.",
+    "automationsNotRun_few": "Acest CSV are mai mult de {{count}} rânduri, așa că automatizările bazei de date nu vor rula pentru rândurile adăugate.",
+    "automationsNotRun_other": "Acest CSV are mai mult de {{count}} rânduri, așa că automatizările bazei de date nu vor rula pentru rândurile adăugate."
   },
   "tabs": {
     "browse": "Descoperă",

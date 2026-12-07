@@ -12,6 +12,7 @@ import { administratorUserStyles as userStyles } from "./administratorUserManage
 import { SettingsSectionTitle } from "@/components/settings/SettingsSectionTitle";
 import { EmptyLineReadFailed } from "@/components/settings/SettingsRowNotice";
 import { nameInitial } from "@/lib/nameInitial";
+import { ownWords } from "@/lib/textDirection";
 
 /**
  * Every workspace on the server by name, with its owner, members, pages and
@@ -103,7 +104,7 @@ export function AdministratorWorkspaceList({ session }: { session: Session }) {
             data-admin-workspace-row={workspace.id} onClick={() => setOpened(workspace)}>
             <span className={userStyles.memberAvatar} aria-hidden="true">{nameInitial(workspace.name)}</span>
             <span className={userStyles.memberText}>
-              <strong>{workspace.name}</strong>
+              <strong {...ownWords()}>{workspace.name}</strong>
               <span className={userStyles.memberMetaWrap}>
                 {administratorWorkspaceSummary(workspace, tc)}
               </span>

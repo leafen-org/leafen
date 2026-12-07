@@ -48,20 +48,20 @@ func mcpCallCommand() *cobra.Command {
 	command := &cobra.Command{
 		Use:   "call [tool] [arguments as JSON]",
 		Short: "Call one of Leafen's MCP tools as the agent Leafen added to Claude Code",
-		Long: "Calls a Leafen MCP tool from the command line, as the connection `leafen connect --add-to claude-code` gave Claude Code, " +
+		Long: "Calls a Leafen MCP tool from the command line, as the connection `" + leafenCommand("connect --add-to claude-code") + "` gave Claude Code, " +
 			"for a conversation that can't load Leafen's tools yet (Claude Code without a terminal, as the Claude app, shows them from " +
 			"the next conversation). Without a tool it lists Leafen's tools with its instructions; with --schema, what the tool takes. " +
 			"The arguments are a JSON object, or - to read it from standard input: in Windows PowerShell, which hands a program its " +
-			"argument without the JSON's double quotes, give it there, as UTF-8 (" + jsonCommandPowerShell("leafen mcp call <tool>",
+			"argument without the JSON's double quotes, give it there, as UTF-8 (" + jsonCommandPowerShell(leafenCommand("mcp call <tool>"),
 			"<arguments as JSON>", "") + "). A JSON object alone with a method and a path is " +
 			"leafen_call's: it runs that operation. It takes Leafen's address and key from Claude Code " +
 			"(its one Leafen entry, or the entry --entry names where it holds several), so run it where Claude Code runs; the key never shows.",
-		Example: "  leafen mcp call\n" +
-			"  leafen mcp call --schema leafen_call\n" +
-			"  leafen mcp call leafen_call '{\"method\": \"GET\", \"path\": \"/bootstrap\"}'\n" +
-			"  leafen mcp call '{\"method\": \"GET\", \"path\": \"/bootstrap\"}'    # the same, leafen_call\n" +
-			"  leafen mcp call --entry leafen-home-kxb leafen_search '{\"query\": \"plan\"}'\n" +
-			"  " + jsonCommandPowerShell("leafen mcp call leafen_call", `{"method": "GET", "path": "/bootstrap"}`, "") + "    # in Windows PowerShell",
+		Example: "  " + leafenCommand("mcp call") + "\n" +
+			"  " + leafenCommand("mcp call --schema leafen_call") + "\n" +
+			"  " + leafenCommand("mcp call leafen_call '{\"method\": \"GET\", \"path\": \"/bootstrap\"}'") + "\n" +
+			"  " + leafenCommand("mcp call '{\"method\": \"GET\", \"path\": \"/bootstrap\"}'") + "    # the same, leafen_call\n" +
+			"  " + leafenCommand("mcp call --entry leafen-home-kxb leafen_search '{\"query\": \"plan\"}'") + "\n" +
+			"  " + jsonCommandPowerShell(leafenCommand("mcp call leafen_call"), `{"method": "GET", "path": "/bootstrap"}`, "") + "    # in Windows PowerShell",
 		Args:         cobra.MaximumNArgs(2),
 		SilenceUsage: true,
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -155,7 +155,7 @@ func claudeCodeLeafenEntry(ctx context.Context, name string) (mcpCallEntry, erro
 	program, found := claudeCodeProgram()
 	if !found {
 		return mcpCallEntry{}, errors.New("Claude Code's own program isn't where this runs: run it where Claude Code runs, once " +
-			"`leafen connect --approved --add-to claude-code` added Leafen to it")
+			"`" + leafenCommand("connect --approved --add-to claude-code") + "` added Leafen to it")
 	}
 	ctx, cancel := context.WithTimeout(ctx, mcpCallClaudeCodeGet)
 	defer cancel()
@@ -175,7 +175,7 @@ func claudeCodeLeafenEntry(ctx context.Context, name string) (mcpCallEntry, erro
 			said = strings.ReplaceAll(said, entry.key(), "<key>")
 		}
 		return mcpCallEntry{}, fmt.Errorf("Claude Code has no Leafen entry with a key here (claude mcp get %s: %s): connect with "+
-			"`leafen connect --name \"Claude Code\"` first", name, firstNonempty(said, "it said nothing"))
+			"`%s` first", name, firstNonempty(said, "it said nothing"), leafenCommand("connect --name \"Claude Code\""))
 	}
 	return entry, nil
 }
@@ -226,7 +226,7 @@ func mcpCallAsk(ctx context.Context, entry mcpCallEntry, method string, params a
 	switch {
 	case response.StatusCode == http.StatusUnauthorized:
 		return nil, errors.New("Leafen refused Claude Code's key (disconnected, or the server moved): connect again with " +
-			"`leafen connect --name \"Claude Code\"`, which adds Leafen beside this entry and says the name it took — call " +
+			"`" + leafenCommand("connect --name \"Claude Code\"") + "`, which adds Leafen beside this entry and says the name it took — call " +
 			"with --entry and that name then; this entry stays, never remove it yourself")
 	case response.StatusCode < 200 || response.StatusCode >= 300:
 		return nil, fmt.Errorf("Leafen answered %d: %s", response.StatusCode, appOneLine(string(answer), 300))

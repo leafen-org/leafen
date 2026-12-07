@@ -16,6 +16,7 @@ import { statusFilterFolded } from "./statusRowOptions";
 import { PropertyTypeIcon } from "./PropertyTypeIcon";
 import styles from "./DatabasePhonePickers.module.css";
 import { PhoneSheetSearch } from "@/components/shell/PhoneSheetSearch";
+import { ownWords } from "@/lib/textDirection";
 
 type PickerProperty = Pick<DbProperty, "id" | "name" | "type" | "config">;
 
@@ -152,7 +153,7 @@ export function chosenFilterOptionList(property: Pick<DbProperty, "type" | "conf
 
 /** An option's coloured pill in a phone's sheet: 24px high, 16px words, 8px in, 4px round (Notion's, seen 2026-10-21 and 10-24). */
 export function PhoneOptionPill({ option }: { option: Option }) {
-  return <span className={styles.pill} style={chipStyle(option.color)}>{option.name}</span>;
+  return <span className={styles.pill} style={chipStyle(option.color)} {...ownWords()}>{option.name}</span>;
 }
 
 /**
@@ -213,7 +214,7 @@ export function PhoneFilterOptions({ property, value, onChange, onClear }: {
           <label className={styles.picks}>
             {named.map((option) => (
               <span key={option.id ?? option.name} className={`${styles.pill} ${styles.fieldPill}`} style={chipStyle(option.color)}>
-                <span className={styles.pillName}>{option.name}</span>
+                <span className={styles.pillName} {...ownWords()}>{option.name}</span>
                 <button type="button" aria-label={labels.sheetRemoveChoice(option.name ?? "")} data-filter-option-remove=""
                   onClick={(event) => {
                     event.preventDefault();

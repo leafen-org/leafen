@@ -1,6 +1,7 @@
 {
   "canComment": "Puede comentar",
   "canEdit": "Puede editar",
+  "canEditContent": "Puede editar contenido",
   "canView": "Puede ver",
   "closePageMenu": "Cerrar menú de la página",
   "closeSidebar": "Cerrar la barra lateral",
@@ -22,6 +23,9 @@
   "crumbMenuRest_one": "{{count}} más",
   "crumbMenuRest_many": "{{count}} más",
   "crumbMenuRest_other": "{{count}} más",
+  "crumbMenuViews": "Vistas",
+  "crumbMenuDatabasePages": "Otras páginas en {{name}}",
+  "crumbMenuMorePages": "Más páginas",
   "verified": "Verificada",
   "availableOffline": "Disponible sin conexión",
   "updatesAndAnalytics": "Notificaciones y estadísticas",
@@ -138,6 +142,7 @@
   "emailNoLink": "El correo electrónico no tiene enlace",
   "fullAccessDescription": "Editar, sugerir, comentar y compartir",
   "canEditDescription": "Editar, sugerir y comentar",
+  "canEditContentDescription": "Cambiar filas y sus valores, pero no vistas ni propiedades",
   "canCommentDescription": "Sugerir y comentar",
   "youMark": "(Tú)",
   "generalAccess": "Acceso general",
@@ -370,6 +375,7 @@
     "listHead": "Puedes dar acceso de lectura a",
     "allow": "Dar acceso de lectura",
     "ok": "Entendido",
+    "allowed": "Todas las personas que invitaste ya pueden leer los elementos vinculados.",
     "refused": "No se pudo dar acceso a algunos elementos."
   },
   "shareOffline": {

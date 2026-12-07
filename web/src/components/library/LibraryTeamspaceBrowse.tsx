@@ -153,7 +153,7 @@ export function LibraryTeamspaceBrowseRow({ teamspace, canCreate, expanded, touc
       </span>
       <span className={`${styles.column} ${browseStyles.members}`} role="cell">{teamspace.summary.memberCount}</span>
       {menu && !touch ? createPortal(<SidebarActionMenu button={button} label={menuLabel}
-        backdropLabel={t("common:actions.close")} close={close} contentWidth
+        close={close} contentWidth
         rows={teamspaceMenuRows({ t, teamspace, canCreate, onManage, onAct, close })} />, document.body) : null}
     </div>
   );
@@ -163,7 +163,7 @@ export function LibraryTeamspaceBrowseRow({ teamspace, canCreate, expanded, touc
 export function LibraryTeamspaceDescription({ teamspace }: { teamspace: Pick<DialogTeamspace, "description"> }) {
   return (
     <span className={`${styles.column} ${browseStyles.description}`} role="cell">
-      <span className={styles.cellText}>{teamspace.description}</span>
+      <span className={styles.cellText} {...ownWords()}>{teamspace.description}</span>
     </span>
   );
 }

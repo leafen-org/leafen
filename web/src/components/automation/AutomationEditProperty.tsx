@@ -27,6 +27,7 @@ import styles from "./AutomationEditProperty.module.css";
 import { fieldFocusOnOpen } from "@/lib/screenKind";
 import { pagesByIdOf } from "@/lib/pageIndex";
 import { PhoneSheetSearch } from "@/components/shell/PhoneSheetSearch";
+import { ownWords } from "@/lib/textDirection";
 
 export { AutomationValuePopover } from "./AutomationValuePopover";
 
@@ -148,7 +149,7 @@ export function EditPropertySentence({ action, property, properties = [], surfac
   const words = <span className={styles.sentence} data-valued={clears || people ? undefined : ""}
     data-people={chosen ? chosen.some((item) => typeof item === "string") ? "members" : "" : undefined}
     data-card-words={chosen ? cardWords(property.name, chosen) : undefined}>
-    {parts.map((part, index) => part === PROPERTY ? <strong key={index}>{property.name}</strong>
+    {parts.map((part, index) => part === PROPERTY ? <strong key={index} {...ownWords()}>{property.name}</strong>
       : part === VALUE ? chosen ? <PersonValueChips key={index} items={chosen} surface={surface} />
         : pages?.length ? <RelationValueChips key={index} items={pages} property={property} />
         : options?.length ? <OptionValueChips key={index} options={options} />
@@ -202,7 +203,7 @@ export function AutomationPropertyPick({ properties, onPick, onBack, onClose }: 
     {shown.map((property) => <button key={property.id} type="button" className={styles.pickRow} data-automation-property={property.id}
       onClick={() => onPick(property)}>
       <span className={styles.pickIcon} aria-hidden="true"><AutomationPropertyMark property={property} /></span>
-      <span className={styles.pickName}>{property.name}</span><ChevronRight size="small" aria-hidden="true" />
+      <span className={styles.pickName} {...ownWords()}>{property.name}</span><ChevronRight size="small" aria-hidden="true" />
     </button>)}
   </div>;
 }

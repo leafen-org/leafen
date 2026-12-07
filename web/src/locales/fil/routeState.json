@@ -16,6 +16,7 @@
   "noAccessAccount": "Naka-log in bilang <name>{{account}}</name>",
   "noAccessAddAccount": "Magdagdag ng account",
   "requestAccess": "Humiling ng access",
+  "noAccessInviteHint": "Galing ka ba sa link ng imbitasyon ng bisita? Buo lamang itong bumubukas: buksan ang lahat nito, kasama ang bahagi mula sa “#invitation=”, o humingi muli nito.",
   "accessRequestSentTitle": "Naipadala ang request!",
   "accessRequestSentBody": "Kapag naaprubahan na ang iyong access request, makakatanggap ka ng notification.",
   "noAccessBackToContent": "Bumalik sa aking content",

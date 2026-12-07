@@ -71,7 +71,18 @@
     },
     "chooseEachTime": "Întreabă de fiecare dată",
     "noColor": "fără culoare",
-    "colorChoicesLabel": "Culorile pictogramei {{name}}"
+    "colorChoicesLabel": "Culorile pictogramei {{name}}",
+    "groupsLabel": "Grupuri de pictograme",
+    "groups": {
+      "people": "Persoane",
+      "nature": "Animale și natură",
+      "food": "Mâncare și băutură",
+      "activity": "Activitate",
+      "travel": "Călătorii și locuri",
+      "objects": "Obiecte",
+      "shapes": "Săgeți și forme",
+      "symbols": "Simboluri și comenzi"
+    }
   },
   "custom": {
     "uploadFailed": "Nu s-a putut încărca imaginea",
@@ -107,5 +118,8 @@
   },
   "pageIconCard": {
     "title": "Pictograma paginii"
+  },
+  "propertyIconCard": {
+    "title": "Pictogramă"
   }
 }

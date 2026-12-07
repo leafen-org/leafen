@@ -10,7 +10,7 @@ import notice from "./SettingsRowNotice.module.css";
 /** Right after a list row (SettingsItemRows .row), inside the row's line. */
 export function RowNotice({ text, ...data }: { text: string | null } & { [data: `data-${string}`]: string | boolean }) {
   return text ? (
-    <div className={notice.afterRow}>
+    <div className={notice.afterRow} data-after-row>
       <div className={settingsStyles.errorText} role="alert" {...data}>{text}</div>
     </div>
   ) : null;

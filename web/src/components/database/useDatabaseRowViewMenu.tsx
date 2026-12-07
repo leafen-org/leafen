@@ -19,6 +19,7 @@ import { SidePeekContext } from "./databaseRowOpeners";
 import type { DatabaseRowMoveTargetSearch } from "./useDatabaseRowMoveTargets";
 import { menuKeyHint } from "@/lib/menuKeyHint";
 import type { DimmedRowTip } from "@/lib/dimmedRowTips";
+import { ownWords } from "@/lib/textDirection";
 
 /** A row's ways to open, from its menu's "다음에서 열기 ›". */
 export type DatabaseRowMenuOpenMode = DatabaseRowPageOpenMode | "new_tab";
@@ -227,7 +228,7 @@ export function useDatabaseRowViewMenu({
         <button key={property.id} type="button" role="menuitem" className={styles.submenuItem} data-row-edit-property={property.id}
           onClick={choose(() => editProperties.onEdit(property.id))}>
           <PropertyIcon property={property} size="regular" />
-          <span>{property.name}</span>
+          <span {...ownWords()}>{property.name}</span>
         </button>
       ))}
     </RowMenuBesideSubmenu>

@@ -347,7 +347,9 @@
         { "goName": "PageKind", "jsonName": "pageKind", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "ViewBlock", "jsonName": "viewBlock", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "SourceTitles", "jsonName": "sourceTitles", "goType": "[]databaseSourceTitle", "tsType": "Array<string | { title: string; linked: true }>", "optional": true },
-        { "goName": "ItemTitle", "jsonName": "itemTitle", "goType": "string", "tsType": "string", "optional": true }
+        { "goName": "ItemTitle", "jsonName": "itemTitle", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "ItemIcon", "jsonName": "itemIcon", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "ItemIconType", "jsonName": "itemIconType", "goType": "string", "tsType": "string", "optional": true }
       ]
     },
     {

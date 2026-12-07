@@ -16,6 +16,7 @@
   "noAccessAccount": "Connecté·e en tant que <name>{{account}}</name>",
   "noAccessAddAccount": "Ajouter un compte",
   "requestAccess": "Demander l’accès",
+  "noAccessInviteHint": "Vous arrivez via un lien d’invitation d’invité ? Il ne s’ouvre que s’il est complet : ouvrez-le en entier, avec la partie à partir de « #invitation= », ou demandez-en un nouveau.",
   "accessRequestSentTitle": "Demande envoyée !",
   "accessRequestSentBody": "Une fois votre demande d’accès approuvée, vous recevrez une notification.",
   "noAccessBackToContent": "Retour à mon contenu",

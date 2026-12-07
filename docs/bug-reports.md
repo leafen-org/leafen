@@ -28,6 +28,12 @@ Not in an issue:
   the form with the draft filled in, finds issues with the same words — when
   one is the same problem, add to it instead of opening another — and posts
   nothing.
+- On a server that holds Leafen's commercial license
+  ([self-hosting](self-hosting.md#commercial-license)), the report can also go
+  privately, by mail to the address the license names with the license
+  number, or as a public issue whose link is then mailed there with the
+  number; `leafen_bug_report` says so. The company's own data goes only in
+  the mail, never in a public issue.
 - Write the report with the person: ask what they did, what they expected and
   what happened, one thing at a time, in their language.
 - Use made-up data only. Never copy the person's pages, databases, files,

@@ -37,7 +37,26 @@ export type PublicContentDocument = {
   /** A web link that lets the organization's people comment or edit. */
   linkRole?: PublicContentSnapshotResult["linkRole"];
   documents: Record<string, PublicContentPageDocument>;
+  /**
+   * A page asked for by another spelling of its ID than the one its read
+   * answers with — its 32 digits without dashes, as a page's address gives
+   * them, or the UUID a page made before UUIDs answers to — and the page it
+   * is (publicContentPageKey).
+   */
+  aliases?: Record<string, string>;
 };
+
+/**
+ * The page an ID asked for is, as the reads answered: the server takes a
+ * page's ID in more than one spelling and answers with the page's own, so a
+ * page asked for as `?page=<32 digits>` was never found among the pages
+ * read and was asked for again and again, as fast as the server answered —
+ * a site's visitor saw it loading until the server refused the address for
+ * too many requests (2026-12-05).
+ */
+export function publicContentPageKey(document: PublicContentDocument, pageId: string | undefined) {
+  return pageId ? document.aliases?.[pageId] ?? pageId : pageId;
+}
 
 /**
  * The page read, as the list names it where the read listed it not: an
@@ -204,8 +223,14 @@ export function mergePublicContentDocument(
     : pagesOnly
       ? { ...existing, page: snapshot.page }
       : pageDocument(snapshot);
+  // A page asked for by another spelling of its ID is kept as the page it is.
+  const asked = request.pageId;
+  const aliases = asked && asked !== snapshot.page.id && current.aliases?.[asked] !== snapshot.page.id
+    ? { ...current.aliases, [asked]: snapshot.page.id }
+    : current.aliases;
   return {
     ...current,
+    ...(aliases ? { aliases } : {}),
     pages: mergeById(current.pages, [pageSummary(snapshot.page)], snapshot.pages),
     pagesNextCursor: request.pagesCursor !== undefined
       ? snapshot.pagesNextCursor
@@ -224,7 +249,7 @@ export function activePublicContentPage(
   document: PublicContentDocument,
   requestedPageId?: string,
 ) {
-  return document.documents[requestedPageId || document.rootPageId];
+  return document.documents[publicContentPageKey(document, requestedPageId) || document.rootPageId];
 }
 
 export function nextPublicContentRequest(
@@ -232,14 +257,15 @@ export function nextPublicContentRequest(
   requestedPageId?: string,
   supplementalPageIds: readonly string[] = [],
 ): PublicContentWindowRequest | undefined {
-  const primaryPageId = requestedPageId || document.rootPageId;
+  const primaryPageId = publicContentPageKey(document, requestedPageId) || document.rootPageId;
   const admittedPageIds = new Set(document.pages.map(({ id }) => id));
+  const supplemental = supplementalPageIds.map((pageId) => publicContentPageKey(document, pageId) ?? pageId);
   const pageIds = [
     primaryPageId,
-    ...supplementalPageIds.filter((pageId, index) => (
+    ...supplemental.filter((pageId, index) => (
       pageId !== primaryPageId
       && admittedPageIds.has(pageId)
-      && supplementalPageIds.indexOf(pageId) === index
+      && supplemental.indexOf(pageId) === index
     )),
   ];
   for (const pageId of pageIds) {

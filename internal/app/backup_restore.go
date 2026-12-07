@@ -89,7 +89,7 @@ func restoreCommand(pb *pocketbase.PocketBase) *cobra.Command {
 	var expectedSHA256 string
 	var passwordFile string
 	var codeFile string
-	var replica bool
+	var replica replicaRestoreFlags
 	before := &restoreTargetBefore{}
 	command := &cobra.Command{
 		Use:          "restore",
@@ -118,10 +118,10 @@ func restoreCommand(pb *pocketbase.PocketBase) *cobra.Command {
 				return fmt.Errorf("%s: %w", errorCodeRestoreFailed, err)
 			}
 			secret := scheduledBackupSecret{Password: password, Code: code}
-			var receipt restoreReceipt
+			var receipt any
 			switch {
-			case replica:
-				receipt, err = restoreReplicaIntoFreshRoot(command.Context(), pb, input, secret)
+			case replica.given():
+				receipt, err = replica.restore(command.Context(), pb, input, secret)
 			case strings.TrimSpace(input) == "":
 				err = errors.New("input path is required")
 			default:
@@ -142,8 +142,7 @@ func restoreCommand(pb *pocketbase.PocketBase) *cobra.Command {
 		"a file whose first line is an encrypted backup's password (or set "+scheduledBackupPasswordEnv+")")
 	command.Flags().StringVar(&codeFile, "recovery-code-file", "",
 		"a file whose first line is an encrypted backup's recovery code (or set "+scheduledBackupRecoveryCodeEnv+")")
-	command.Flags().BoolVar(&replica, "replica", false,
-		"restore the continuous replica: from the \""+scheduledBackupRootName+"\" folder given as --input, or from the place the backup environment names")
+	replica.add(command)
 	return command
 }
 

@@ -57,7 +57,7 @@ export function useSidebarNewMenu(button: RefObject<HTMLButtonElement | null>, c
   const ask = choices?.onAsk;
   const rows = choices && !ask ? sidebarNewRows(t, choices, close) : [];
   const menu = open && rows.length ? createPortal(<SidebarActionMenu button={button} label={t("newMenu")} width={place.width}
-    shift={place.shift} highlightFirst={place.highlightFirst} backdropLabel={t("closeNewMenu")} close={close} rows={rows} />, document.body) : null;
+    shift={place.shift} highlightFirst={place.highlightFirst} close={close} rows={rows} />, document.body) : null;
   // The button is named "새 페이지" (its tip "신규..."), and only its menu "새로 만들기", as Notion's (its name read
   // 2026-11-29 for a member, and 2026-11-12 for a guest, whose press opens the asking window): a database's
   // "새로 만들기" beside it is another button, which one asked by name must not take for this — on a phone's "+" and
@@ -103,6 +103,12 @@ export function SidebarTopActions({
   phone: boolean;
   homeActive: boolean;
   inboxActive: boolean;
+  /**
+   * Only with no workspace at all. While the workspace is still read as a page starts the inbox shows as it will,
+   * as Notion's shows only once usable, never dimmed (its web app, seen twice 2026-12-06), and a press then opens it
+   * once the workspace comes (useSidebarInbox); dimmed till then, it lit up about 1.5 s into each start, in the
+   * desktop strip too.
+   */
   inboxDisabled: boolean;
   /** How many notifications are unread; the inbox's row counts them, as Notion's badge does. */
   inboxUnread: number;

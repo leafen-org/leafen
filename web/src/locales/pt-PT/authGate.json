@@ -3,6 +3,7 @@
   "pageWallTitle": "Está quase!",
   "pageWall": "Inicie sessão para ver esta página em <name>{{workspace}}</name>",
   "pageWallShareHint": "Se alguém partilhou esta página na Web, peça-lhe o link que obteve com «Copiar link» na janela de partilha.",
+  "pageWallInviteHint": "Uma ligação de convite de convidado só abre por inteiro, com a parte a partir de «#invitation=» incluída.",
   "providerNotReady": "Esse fornecedor de início de sessão social não está pronto",
   "signupRestricted": "O registo neste servidor está fechado por política do administrador. Para obter um convite, peça a um administrador ou à pessoa que lhe falou deste servidor.",
   "signupClosedWhoMay": "O registo neste servidor está fechado: apenas um endereço de e-mail convidado ou um endereço de empresa autorizado pode criar uma conta. Para obter um convite, peça ao administrador.",
@@ -26,7 +27,8 @@
   "nameInvitationExpired": "Este convite já ultrapassou os 7 dias. Peça um novo a quem o convidou.",
   "nameInvitationUnknown": "Não é possível encontrar este convite. Verifique se copiou o link completo ou peça um novo a quem o convidou.",
   "inviteLinkOff": "Este link de convite foi desativado. Peça um novo a quem o enviou.",
-  "inviteLinkUnknown": "Não é possível encontrar este link de convite. Pode ter sido substituído por um novo: peça o link atual a quem o enviou.",
+  "inviteLinkUnknown": "Não é possível encontrar esta ligação de convite. Verifique se copiou a ligação completa. Também pode ter sido substituída por uma nova: peça a quem a enviou a ligação atual.",
+  "inviteLinkCut": "Este endereço é uma ligação de convite sem a parte a seguir a «#». Uma ligação de convite só abre por inteiro: abra a ligação completa que recebeu ou peça a quem a enviou que a envie novamente.",
   "invitationWorkspaceDeleted": "O espaço de trabalho deste convite foi eliminado.",
   "invitationMemberAddsStopped": "Este servidor não permite que os espaços de trabalho adicionem membros neste momento, pelo que este convite não pode ser utilizado. Contacte o administrador do servidor.",
   "sessionEnded": "A sua sessão expirou ou foi terminada. Inicie sessão novamente para voltar ao ponto onde estava.",
@@ -146,7 +148,7 @@
     "agentIntro": "<client>{{client}}</client> pede para se ligar ao Leafen em seu nome",
     "access": "Nos espaços de trabalho selecionados, a aplicação pode fazer tudo o que o utilizador pode, em seu nome: ler, editar e, caso seja administrador, gerir. Os espaços de trabalho que não selecionar permanecem ocultos.",
     "agentAccess": "Funciona em seu nome, com tudo o que pode fazer no Leafen, em todos os seus espaços de trabalho — ler, editar e, se for administrador, gerir — e o seu nome fica no que alterar. Pode desligá-lo quando quiser nas definições do Leafen.",
-    "agentAccessGuest": "Funciona em seu nome, como convidado aqui: apenas nas páginas partilhadas consigo, lendo e editando conforme as suas permissões, com o seu nome no que alterar. Para o desligar, peça-lhe que o faça.",
+    "agentAccessGuest": "Funciona em seu nome, como convidado aqui: apenas nas páginas partilhadas consigo, lendo e editando na medida em que lhe for permitido, e o seu nome fica no que alterar. Pode desligá-lo a qualquer momento nas definições do Leafen.",
     "agentRefusedGuest": "É convidado aqui e a organização que partilhou páginas consigo desativou os agentes dos convidados, pelo que um agente seu não se pode ligar. Um administrador dessa organização pode voltar a ativá-los.",
     "workspacesLegend": "Espaços de trabalho a ligar",
     "moreWorkspaces": "Mostrar mais espaços de trabalho",
@@ -415,6 +417,8 @@
   "setupRestorePlaceUnreadable": "Não foi possível ler esse local. Verifique o endereço ou o caminho e os dados de início de sessão.",
   "setupRestorePlaceInvalid": "Indique o local onde estão as cópias de segurança. Para uma pasta, indique o caminho completo.",
   "setupRestoreUnavailable": "Não é possível abrir essa cópia de segurança ou o conteúdo não corresponde ao que a lista indica.",
+  "setupRestorePrimarySending": "O servidor antigo que escreve nesta réplica ainda lhe está a enviar alterações, por isso não foi assumida. Depois de assumida, esse servidor deixa de guardar alterações. Pare-o primeiro e tente novamente ou escolha «Assumir mesmo assim».",
+  "setupRestoreTakeOverAnyway": "Assumir mesmo assim",
   "setupRestoreEarlierLeafen": "Essa cópia de segurança é de uma versão anterior do Leafen, que esta versão não abre. Comece antes de novo aqui e transfira os espaços de trabalho um a um: crie aqui um novo espaço de trabalho e inicie-o com «Mover de outro servidor» e, depois, cole o código nas definições do espaço de trabalho do Leafen anterior, em Mover este espaço de trabalho.",
   "setupRestoreNewerLeafen": "Essa cópia de segurança é de uma versão do Leafen mais recente do que esta. Instale essa versão ou uma posterior e restaure-a.",
   "setupRestoreAgentOpen": "Deixar a um agente",
@@ -508,5 +512,15 @@
   "twoStepConfirmCta": "Confirmar e continuar",
   "twoStepRecoveryTitle": "Guarde estes códigos de recuperação",
   "twoStepRecoveryBody": "Se perder a aplicação de autenticação, cada código permite-lhe iniciar sessão uma vez em vez do código da aplicação. Guarde-os num local que não seja este dispositivo.",
-  "twoStepContinue": "Continuar"
+  "twoStepContinue": "Continuar",
+  "providerChoice": {
+    "title": "Há uma conta com este endereço",
+    "body": "Uma conta neste servidor tem {{email}}, mas ainda não se confirmou que o endereço é dessa conta.",
+    "account": "Iniciar sessão nessa conta",
+    "accountHelp": "Se for sua, inicie sessão nela uma vez com o código, a palavra-passe ou a chave de acesso. O método que acabou de usar fica associado a ela e a sessão nos outros dispositivos mantém-se.",
+    "newAccount": "Criar uma nova conta",
+    "newAccountHelp": "A outra conta fica como está; só este endereço passa para a nova conta.",
+    "signInNotice": "Inicie sessão na conta com {{email}}. Depois de o fazer, o método que acabou de usar fica associado a ela.",
+    "otherAccount": "Essa é uma conta diferente. Inicie sessão na conta com {{email}} ou crie uma nova conta."
+  }
 }

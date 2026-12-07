@@ -18,11 +18,12 @@ import type { PagePreviewBlock } from "@/workspaceSearchWire.generated";
 import type { SearchHit } from "./searchModel";
 import { searchLineInFile, searchPreviewLine } from "./searchResultDetails";
 import { HighlightedText } from "./SearchResults";
-import { searchTypedStart } from "./searchMarks";
+import { searchTypedAfter, searchTypedStart } from "./searchMarks";
 import { SearchPagePreview } from "./SearchPagePreview";
 import { CoverCredit } from "@/components/page/CoverCredit";
 import { SearchSkeletonCard } from "./SearchSkeleton";
 import styles from "./SearchHighlightPanel.module.css";
+import { ownWords } from "@/lib/textDirection";
 
 const NO_PAGES: readonly Page[] = [];
 
@@ -142,8 +143,10 @@ export function SearchHighlightPanel({ hit, loading = false, onOpen, pagesById, 
     );
   }
   const location = hit.row ? databasePagePlace(hit.row.containerPageId, pagesById, hit.row, hit.page.id) : pagePlace(hit.page, pagesById);
-  // Its lines mark the last word typed by the letters it starts a word with, unless its title holds it (searchTypedStart).
+  // Its lines mark the last word typed by the letters it starts a word with, right after the word typed before it,
+  // unless its title marks it (searchTypedStart).
   const typedStart = searchTypedStart(query, hit.page.title, placeText(location));
+  const typedAfter = searchTypedAfter(query);
   // A database, full-page or in a page's body, says so above its place, as Notion's preview does (seen 2026-11-14:
   // "w925 합성 표" in a page's body and "w925 전체 표"), its rows for each of its sources too, though they carry no
   // mark of their own (seen 2026-11-18 in two tabs: found by its name, named or not, full-page or inline); a wiki
@@ -185,14 +188,14 @@ export function SearchHighlightPanel({ hit, loading = false, onOpen, pagesById, 
           {/* A line found in a document's words shows under its file. */}
           {inFile && hit.file ? (<>
             <div className={styles.highlightFile} data-search-highlight-file>
-              <FileText size="small" aria-hidden="true" /><span>{hit.file.name}</span>
+              <FileText size="small" aria-hidden="true" /><span {...ownWords()}>{hit.file.name}</span>
             </div>
             {searchPreviewLine(hit.preview, query) ? (
-              <p className={styles.highlightLine}><HighlightedText text={searchPreviewLine(hit.preview, query)} query={query} starts={{ typedStart }} /></p>
+              <p className={styles.highlightLine}><HighlightedText text={searchPreviewLine(hit.preview, query)} query={query} starts={{ typedStart, typedAfter }} /></p>
             ) : null}
           </>) : null}
           {lines.map((line, index) => (
-            <p key={`${index}:${line}`} className={styles.highlightLine}><HighlightedText text={line} query={query} starts={{ typedStart }} /></p>
+            <p key={`${index}:${line}`} className={styles.highlightLine}><HighlightedText text={line} query={query} starts={{ typedStart, typedAfter }} /></p>
           ))}
           {showsBody && (body?.pageId === pageId || keptBody) ? (
             <SearchPagePreview blocks={body?.pageId === pageId ? body.blocks : keptBody ?? []} workspaceId={workspaceId} />

@@ -3,6 +3,7 @@ import type {
   WorkspaceCSVMergeTargetProperty,
 } from "../workspaceImportWire.generated";
 import { defaultCSVNewDatabaseChoices, type CSVDateFormat, type CSVPreviewColumn } from "./csvImportModel";
+import { CSV_MERGE_OPTION_NAME_MAX } from "./csvOptionColumns";
 
 /**
  * What a CSV column fills, as Notion's "CSV 열 설정" chooses it (seen
@@ -35,12 +36,15 @@ export type CSVMergeNewType = (typeof CSV_MERGE_NEW_TYPES)[number];
  * (defaultCSVNewDatabaseChoices) — Notion's, seen 2026-11-16 in two tabs
  * merging into a database whose title is "이름": "Name,Count,Note" and
  * "Item,Score,Tagline" put Name and Item in the title and Count and Score in
- * new numbers, "Qty,Label,Extra" a new number, then Label in the title.
+ * new numbers, "Qty,Label,Extra" a new number, then Label in the title. A
+ * column of names longer than a merge's new option may be is a new text
+ * property, which keeps them whole where a select would fail the merge.
  */
 export function defaultCSVMergeChoices(
   headers: readonly string[],
   properties: readonly WorkspaceCSVMergeTargetProperty[],
   records: readonly string[][] = [],
+  sample: readonly string[][] = records,
 ): CSVMergeChoice[] {
   const used = new Set<string>();
   const named = headers.map((header) => {
@@ -50,7 +54,7 @@ export function defaultCSVMergeChoices(
     if (property) used.add(property.id);
     return property;
   });
-  const read = defaultCSVNewDatabaseChoices(records, headers.length);
+  const read = defaultCSVNewDatabaseChoices(records, headers.length, CSV_MERGE_OPTION_NAME_MAX, sample);
   const title = properties.find((property) => property.type === "title" && !used.has(property.id));
   const asText = (index: number) => !read[index] || read[index] === "title" || read[index] === "rich_text";
   const titled = title ? headers.findIndex((_, index) => !named[index] && asText(index)) : -1;

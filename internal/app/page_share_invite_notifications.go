@@ -43,15 +43,16 @@ func pageShareStoredPrincipal(app core.App, pageID, principalType, principalID s
 	return stored[0], nil
 }
 
-// pageShareEmailAccount is the account that verified an address a page is
-// shared with, or "" while no one has.
-func pageShareEmailAccount(app core.App, email string) (string, error) {
+// pageShareEmailAccount is the account whose address a page of the
+// workspace is shared with — proven, or trusted there
+// (account_email_workspace_trust.go) — or "" while no one's is.
+func pageShareEmailAccount(app core.App, workspaceID, email string) (string, error) {
 	accounts := []string{}
 	if err := app.DB().NewQuery(`
-		SELECT [[user_id]] FROM {{leafen_account_emails}}
-		WHERE [[email]]={:email} AND ` + provenAccountEmailSQL("") + `
+		SELECT [[address]].[[user_id]] FROM {{leafen_account_emails}} [[address]]
+		WHERE [[address]].[[email]]={:email} AND ` + provenAccountEmailInSQL("[[address]].", "{:workspaceId}") + `
 		LIMIT 2
-	`).Bind(dbx.Params{"email": normalizePageShareEmail(email)}).Column(&accounts); err != nil {
+	`).Bind(dbx.Params{"email": normalizePageShareEmail(email), "workspaceId": workspaceID}).Column(&accounts); err != nil {
 		return "", err
 	}
 	if len(accounts) != 1 {
@@ -154,7 +155,7 @@ func notifyEmailSharesOnAdmission(app core.App, user *core.Record) error {
 	}{}
 	if err := app.DB().NewQuery(`
 		SELECT [[id]],[[workspace_id]],[[page_id]],[[created_by]],[[invite_message]] FROM {{leafen_page_permissions}}
-		WHERE [[principal_type]]='email' AND lower(trim([[principal_id]])) IN (` + verifiedAccountEmailSQL("userId") + `)
+		WHERE [[principal_type]]='email' AND ` + accountShareEmailSQL("{{leafen_page_permissions}}", "userId") + `
 		ORDER BY [[created_at]] DESC, [[id]] LIMIT {:limit}
 	`).Bind(dbx.Params{"userId": user.Id, "limit": maxEmailShareNotificationsOnAdmission}).All(&shares); err != nil {
 		return err

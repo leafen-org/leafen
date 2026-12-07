@@ -13,6 +13,7 @@ import type { Page as WirePage } from "@/types";
 import { personLabel } from "../database/people";
 import { pageIconText } from "../page/PageIcon";
 import { blockItemLabels, blockItemText } from "./blockItemLabels";
+import { shortTimeFields } from "@/lib/i18n";
 import {
   type BlockPickerSnapshot,
   collectMentionPages,
@@ -56,18 +57,14 @@ export function automationDateSuggestions(now = new Date()): MentionItem[] {
 }
 
 function mentionTimeLabel(date: Date) {
-  return new Intl.DateTimeFormat(blockItemLabels().dateDisplayLocale, {
-    hour: "numeric",
-    minute: "2-digit",
-  }).format(date);
+  const locale = blockItemLabels().dateDisplayLocale;
+  return new Intl.DateTimeFormat(locale, shortTimeFields(locale)).format(date);
 }
 
 /** A reminder row's time as Notion's menu writes it: "오전 9시" on the hour (seen 2026-10-28), minutes otherwise. */
 function mentionHourLabel(date: Date) {
-  return new Intl.DateTimeFormat(blockItemLabels().dateDisplayLocale, {
-    hour: "numeric",
-    ...(date.getMinutes() ? { minute: "2-digit" as const } : {}),
-  }).format(date);
+  const locale = blockItemLabels().dateDisplayLocale;
+  return new Intl.DateTimeFormat(locale, date.getMinutes() ? shortTimeFields(locale) : { hour: "numeric" }).format(date);
 }
 
 function organizationProfileMentionLabel(profile: OrganizationProfile) {

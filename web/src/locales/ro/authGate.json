@@ -3,6 +3,7 @@
   "pageWallTitle": "Ești aproape gata!",
   "pageWall": "Conectează-te pentru a vedea această pagină în <name>{{workspace}}</name>",
   "pageWallShareHint": "Dacă cineva a partajat această pagină pe web, cere-i linkul primit din „Copiază linkul” în fereastra de partajare.",
+  "pageWallInviteHint": "Un link de invitație pentru invitați se deschide doar întreg, cu partea lui de la „#invitation=” încolo.",
   "providerNotReady": "Furnizorul respectiv de conectare socială nu este disponibil.",
   "signupRestricted": "Înregistrarea pe acest server este închisă prin politica administratorului. Pentru a primi o invitație, adresează-te unui administrator sau persoanei care ți-a spus de acest server.",
   "signupClosedWhoMay": "Înregistrarea pe acest server este închisă: doar o adresă invitată sau o adresă de companie permisă poate crea un cont. Pentru a primi o invitație, adresează-te administratorului.",
@@ -26,7 +27,8 @@
   "nameInvitationExpired": "Această invitație a expirat după 7 zile. Cereți persoanei care v-a invitat o invitație nouă.",
   "nameInvitationUnknown": "Această invitație nu poate fi găsită. Verificați dacă linkul a fost copiat în întregime sau cereți persoanei care v-a invitat o invitație nouă.",
   "inviteLinkOff": "Acest link de invitație a fost dezactivat. Cereți persoanei care l-a trimis un link nou.",
-  "inviteLinkUnknown": "Acest link de invitație nu poate fi găsit. Este posibil să fi fost înlocuit cu unul nou: cereți persoanei care l-a trimis linkul actual.",
+  "inviteLinkUnknown": "Acest link de invitație nu poate fi găsit. Verifică dacă ai copiat linkul întreg. S-ar putea să fi fost înlocuit cu unul nou: cere-i persoanei care l-a trimis linkul actual.",
+  "inviteLinkCut": "Această adresă este un link de invitație fără partea de după „#”. Un link de invitație se deschide doar întreg: deschide linkul complet pe care l-ai primit sau roagă persoana care l-a trimis să îl trimită din nou.",
   "invitationWorkspaceDeleted": "Spațiul de lucru al acestei invitații a fost șters.",
   "invitationMemberAddsStopped": "Acest server nu permite momentan spațiilor de lucru să adauge membri, așa că această invitație nu poate fi folosită. Adresați-vă administratorului serverului.",
   "sessionEnded": "Conectarea ta a expirat sau a fost încheiată. Conectează-te din nou pentru a reveni unde erai.",
@@ -146,7 +148,7 @@
     "agentIntro": "<client>{{client}}</client> cere să se conecteze la Leafen în numele tău",
     "access": "În spațiile de lucru selectate poate face, în numele tău, tot ce poți face tu: să citească, să editeze și, dacă ești administrator, să administreze. Spațiile de lucru pe care nu le selectezi rămân ascunse.",
     "agentAccess": "Funcționează în numele dumneavoastră, cu tot ce puteți face în Leafen, în toate spațiile de lucru — citește, editează și, dacă sunteți administrator, administrează — iar numele dumneavoastră apare pe ceea ce modifică. Îl puteți deconecta oricând din setările Leafen.",
-    "agentAccessGuest": "Acționează în numele dumneavoastră, ca invitat aici: doar pe paginile partajate cu dumneavoastră, citind și editând în măsura în care aveți voie, iar numele dumneavoastră apare pe tot ce modifică. Pentru a-l deconecta, cereți-i să se deconecteze.",
+    "agentAccessGuest": "Funcționează ca tine, invitat aici: doar pe paginile partajate cu tine, citind și editând în măsura în care ai voie, cu numele tău pe ce modifică. Îl poți deconecta oricând din setările Leafen.",
     "agentRefusedGuest": "Sunteți invitat aici, iar organizația care a partajat pagini cu dumneavoastră a dezactivat agenții invitaților, așa că un agent al dumneavoastră nu se poate conecta. Un administrator al acelei organizații îi poate reactiva.",
     "workspacesLegend": "Spații de lucru de conectat",
     "moreWorkspaces": "Mai multe spații de lucru",
@@ -415,6 +417,8 @@
   "setupRestorePlaceUnreadable": "Nu s-a putut citi acea locație. Verificați adresa sau calea și datele de conectare.",
   "setupRestorePlaceInvalid": "Indică locația în care se află backupurile. Pentru un folder, folosește calea completă.",
   "setupRestoreUnavailable": "Backupul respectiv nu poate fi deschis sau nu conține ce indică lista.",
+  "setupRestorePrimarySending": "Serverul vechi care scrie în această replică încă trimite modificări către ea, așa că nu a fost preluată. Odată preluată, serverul respectiv nu mai salvează modificări. Oprește-l mai întâi și încearcă din nou, sau alege „Preia oricum”.",
+  "setupRestoreTakeOverAnyway": "Preia oricum",
   "setupRestoreEarlierLeafen": "Backupul respectiv provine dintr-o versiune mai veche de Leafen, pe care această versiune nu îl deschide. În schimb, începe de la zero aici, apoi mută de acolo spațiile de lucru, unul câte unul: creează aici un spațiu de lucru nou și pornește-l cu „Mută de pe alt server”, apoi lipește codul primit în setările spațiului de lucru din versiunea mai veche de Leafen, la Mută acest spațiu de lucru.",
   "setupRestoreNewerLeafen": "Backupul respectiv provine dintr-o versiune de Leafen mai nouă decât aceasta. Instalează acea versiune sau una mai nouă, apoi restaurează-l.",
   "setupRestoreAgentOpen": "Lasă pe seama unui agent",
@@ -508,5 +512,15 @@
   "twoStepConfirmCta": "Confirmați și continuați",
   "twoStepRecoveryTitle": "Păstrează aceste coduri de recuperare",
   "twoStepRecoveryBody": "Dacă pierzi aplicația de autentificare, fiecare cod te conectează o singură dată în locul codului din aplicație. Păstrează-le în alt loc decât acest dispozitiv.",
-  "twoStepContinue": "Continuă"
+  "twoStepContinue": "Continuă",
+  "providerChoice": {
+    "title": "Există un cont cu această adresă",
+    "body": "Un cont de pe acest server are adresa {{email}}, dar nu s-a confirmat încă faptul că adresa îi aparține.",
+    "account": "Conectează-te la acel cont",
+    "accountHelp": "Dacă este al tău, conectează-te o dată la el cu codul, parola sau cheia de acces a acestuia. Metoda pe care tocmai ai folosit-o este alipită la el, iar celelalte dispozitive ale lui rămân conectate.",
+    "newAccount": "Creează un cont nou",
+    "newAccountHelp": "Celălalt cont rămâne așa cum este; doar această adresă trece la cel nou.",
+    "signInNotice": "Conectează-te la contul cu adresa {{email}}. După conectare, metoda pe care tocmai ai folosit-o este alipită la el.",
+    "otherAccount": "Este un alt cont. Conectează-te la contul cu adresa {{email}} sau creează un cont nou."
+  }
 }

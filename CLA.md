@@ -114,7 +114,15 @@ aware that would make these representations inaccurate in any respect.
 
 ## Signing
 
-On Your first pull request, the CLA Assistant check asks You to accept this
-agreement with Your GitHub account, by posting as a comment the sentence it
-gives; it keeps the record in this repository, and the pull request can be
-merged once You have.
+You accept this agreement once, with Your GitHub account, by posting a comment
+on Your pull request that holds only this sentence:
+
+```text
+I have read the CLA Document and I hereby sign the CLA
+```
+
+On Your first pull request, the CLA Assistant check asks You for it in a
+comment; it keeps the record in this repository, and the pull request can be
+merged once You have. If the check has not asked on Your first pull request,
+post the sentence anyway: the check answers with its request, and a second
+comment — the sentence again, or `recheck` — records Your acceptance.

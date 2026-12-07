@@ -85,7 +85,7 @@ func agentConnectionWorkspaceIDs(app core.App, ownerID string) ([]string, error)
 func mcpTokenNotAgent(doing string) string {
 	return doing + " takes an agent connection, which reaches all its person's workspaces and pages; this one is an MCP token kept " +
 		"to its workspace or to the pages chosen on its page, as Notion's tokens are. Your person connects you as an agent by a " +
-		"connection code or `leafen connect`."
+		"connection code or `" + leafenCommand("connect") + "`."
 }
 
 // connectionNarrowing is what a connection's page narrows it to: the tools
@@ -121,9 +121,12 @@ func agentConnectionNotNarrowedRefusal(event *core.RequestEvent) error {
 	return apiError(event, http.StatusBadRequest, errorCodeAgentConnectionNotNarrowed, errAgentConnectionNotNarrowed.Error())
 }
 
-// errMCPTokenOneWorkspace refuses a new MCP token naming several workspaces.
-var errMCPTokenOneWorkspace = errors.New("An MCP token is for one workspace, as Notion's are: make one token for each workspace " +
-	"(an agent connection, by a connection code or `leafen connect`, reaches all of its person's workspaces).")
+// mcpTokenOneWorkspaceRefusal refuses a new MCP token naming several
+// workspaces, the command named as it is typed on Leafen's computer.
+func mcpTokenOneWorkspaceRefusal() string {
+	return "An MCP token is for one workspace, as Notion's are: make one token for each workspace " +
+		"(an agent connection, by a connection code or `" + leafenCommand("connect") + "`, reaches all of its person's workspaces)."
+}
 
 // Migration 866 marks every agent connection kept before it (an OAuth grant
 // for MCP, a request a code, a device code or the command made) and gives it

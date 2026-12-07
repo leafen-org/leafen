@@ -71,7 +71,18 @@
     },
     "chooseEachTime": "សួររាល់ដង",
     "noColor": "គ្មានពណ៌",
-    "colorChoicesLabel": "ពណ៌រូបតំណាង {{name}}"
+    "colorChoicesLabel": "ពណ៌រូបតំណាង {{name}}",
+    "groupsLabel": "ក្រុមរូបតំណាង",
+    "groups": {
+      "people": "មនុស្ស",
+      "nature": "សត្វ និងធម្មជាតិ",
+      "food": "អាហារ និងភេសជ្ជៈ",
+      "activity": "សកម្មភាព",
+      "travel": "ការធ្វើដំណើរ និងទីកន្លែង",
+      "objects": "វត្ថុ",
+      "shapes": "ព្រួញ និងរាង",
+      "symbols": "និមិត្តសញ្ញា និងការបញ្ជា"
+    }
   },
   "custom": {
     "uploadFailed": "មិនអាចផ្ទុកឡើងរូបភាពនោះបានទេ",
@@ -107,5 +118,8 @@
   },
   "pageIconCard": {
     "title": "រូបតំណាងទំព័រ"
+  },
+  "propertyIconCard": {
+    "title": "រូបតំណាង"
   }
 }

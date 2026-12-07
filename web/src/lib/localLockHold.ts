@@ -37,6 +37,17 @@ function tabToken(): string {
   }
 }
 
+// What this tab tells the worker reaches it in the order it was told: a drop
+// told before a hold goes first. Turning the lock on drops the keys this tab
+// held and then holds the new one; the hold, waiting for the worker to be
+// ready, went out before the drop, which asked for the worker anew and then
+// took the new key away, so the reload right after asked for the passphrase
+// just chosen (2026-12-06).
+let told: Promise<unknown> = Promise.resolve();
+function postInTurn(worker: () => Promise<ServiceWorker | null>, post: (worker: ServiceWorker) => void): void {
+  told = told.then(worker).then((active) => { if (active) post(active); }).catch(() => undefined);
+}
+
 async function activeWorker(): Promise<ServiceWorker | null> {
   try {
     const registration = await navigator.serviceWorker?.getRegistration("/");
@@ -55,9 +66,7 @@ export function holdUnlockedKey(userId: string, snapshot: LocalSecretBoxSessionS
   const workers = typeof navigator === "undefined" ? undefined : navigator.serviceWorker;
   if (!token || !workers) return;
   const since = drops;
-  void workers.ready.then((registration) => {
-    const worker = registration.active;
-    if (!worker || drops !== since) return;
+  postInTurn(() => workers.ready.then((registration) => (drops === since ? registration.active : null)), (worker) => {
     worker.postMessage({ type: HOLD, key: `${token}:${userId}`, snapshot });
     keeper ||= window.setInterval(() => void activeWorker().then((active) => active?.postMessage({ type: KEEP })), KEEP_EVERY_MS);
   });
@@ -69,7 +78,7 @@ export function dropUnlockedKeys(): void {
   keeper = 0;
   const token = tabToken();
   if (!token) return;
-  void activeWorker().then((worker) => worker?.postMessage({ type: DROP, prefix: `${token}:` }));
+  postInTurn(activeWorker, (worker) => worker.postMessage({ type: DROP, prefix: `${token}:` }));
 }
 
 export async function readHeldKey(userId: string): Promise<unknown> {

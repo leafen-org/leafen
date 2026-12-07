@@ -149,6 +149,16 @@
   display: none;
 }
 
+/* A phone's months go by the heading's name alone: no month's name at its
+   first day, as Notion's phone (read 2026-12-05 twice on a Galaxy A90's
+   Chrome, its 1st of the month under the heading and in the middle of the
+   screen: no "12월" over it, only "2026년 11월" or "12월" in the heading).
+   The days run on past the page's margin beside the heading, where a month's
+   name read with it ("1" of "12월" before "2026년 12월"). */
+:global([data-phone="true"]) .timelineMonth {
+  visibility: hidden;
+}
+
 :global([data-phone="true"]) .calendarControls::-webkit-scrollbar {
   display: none;
 }

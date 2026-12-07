@@ -42,6 +42,11 @@
     },
     "quoteSize": "ਹਵਾਲੇ ਦਾ ਆਕਾਰ",
     "quoteLarge": "ਵੱਡਾ",
+    "clickEffect": "ਕਲਿੱਕ ਪ੍ਰਭਾਵ",
+    "clickEffects": {
+      "confetti": "ਕਨਫੇਟੀ",
+      "none": "ਕੋਈ ਨਹੀਂ"
+    },
     "turnIntoPage": "ਪੰਨੇ ਵਿੱਚ ਬਦਲੋ",
     "turnIntoInline": "ਇਨਲਾਈਨ ਡੇਟਾਬੇਸ ਵਿੱਚ ਬਦਲੋ",
     "turnIntoDatabase": "ਡੇਟਾਬੇਸ ਵਿੱਚ ਬਦਲੋ",

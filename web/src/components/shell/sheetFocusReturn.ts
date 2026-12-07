@@ -34,16 +34,19 @@ import { sheetClosedByPress } from "@/lib/sheetPressFocus";
  * select's and a date's sheet closed by the shade or a drag left it on the
  * cell, four tabs; a select's or a status's option chosen, and a
  * multi-select's option chosen then its shade, on the body, three tabs). A
- * layer drawn as a sheet, whose own focus would go back to its opener, leaves
- * it the same way (sheetPressLeavesPage).
+ * database page property's name, an item's control, keeps it so too (seen
+ * 2026-12-06 on the A90, no script before the action, a letter typed after it
+ * ringing the name: its sheet closed by the shade and by a drag; after its
+ * "속성 편집" row, on the body). A layer drawn as a sheet, whose own focus
+ * would go back to its opener, leaves it the same way (sheetPressLeavesPage).
  */
 export function giveSheetFocusBack(opener: HTMLElement | null, tappedInside = false) {
   const byPress = sheetClosedByPress(opener);
   const place = placeOf(opener);
   window.requestAnimationFrame(() => {
     const active = document.activeElement;
-    const page = focusGoesToPage(opener);
-    if (byPress && !page && !tappedInside && !appleTouchDevice() && (active === opener || active === place)) {
+    const page = focusGoesToPage(opener), kept = !page || Boolean(opener?.matches(KEEPS_ITS_SHEETS));
+    if (byPress && kept && !tappedInside && !appleTouchDevice() && (active === opener || active === place)) {
       if (active !== place && place?.isConnected) place.focus({ preventScroll: true });
       return;
     }
@@ -54,6 +57,9 @@ export function giveSheetFocusBack(opener: HTMLElement | null, tappedInside = fa
     if ((!active || active === document.body || active === opener) && place?.isConnected) place.focus({ preventScroll: true });
   });
 }
+
+// Item controls that keep the focus their sheet took from them, as Notion's Android (giveSheetFocusBack).
+const KEEPS_ITS_SHEETS = "[data-row-property-name]";
 
 // What a sheet's opener stands for: a table cell for the control in it.
 const CELL = "[data-table-cell]:not([data-table-row-gutter-cell])";

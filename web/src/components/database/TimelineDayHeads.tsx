@@ -44,6 +44,15 @@ type DayTipShown = { index: number; label: string; anchor: PopoverRect };
  * row made or moved drew all its days again (a year of them, two date labels
  * each: some 13 ms a drawing, four drawings a press, 2026-11-13).
  *
+ * Only the columns its zoom names are drawn, each on its own column of the
+ * grid: an hour of the day zoom's four quarter hours, a Monday under quarter
+ * and year, a month's first under five years, and today where its date stands
+ * on its tick; a named one whose label gives way (to now's time, to today's
+ * circle) stays, empty. The columns between draw nothing, as there is nothing
+ * in them: a press choosing the day zoom drew 728 columns, 546 of them empty,
+ * and one choosing five years 9,440, some 310 of them named (2026-12-07 at
+ * 1440, CPU ×2: 144 and 728–960 ms to the first paint).
+ *
  * A labelled day pointed at names its weekday in the dark tip, 6px over its
  * line and centred on its label, as Notion's (seen 2026-11-15 at 1440:
  * "목요일" over 19 under 월, "화요일" under 주 and 2주, "월요일" over a
@@ -96,7 +105,9 @@ export const TimelineDayHeads = memo(function TimelineDayHeads(props: TimelineDa
         {props.nowOffset !== undefined && <div className={styles.timelineNowDot} style={{ insetInlineStart: Math.floor(props.nowOffset) }} />}
         {props.nowOffset !== undefined && props.nowLabel && <TimelineNowTime at={props.nowOffset} label={props.nowLabel} />}
         {props.days.map((day, index) => {
-          const head = props.dayLabel(day), label = tickLabel(props, day, index, typeof head === "string" ? head : head.period + head.time);
+          const head = props.dayLabel(day), named = typeof head === "string" ? head : head.period + head.time, label = tickLabel(props, day, index, named);
+          // A column its zoom leaves unnamed draws nothing (see above).
+          if (!named && !label) return null;
           // A week's days name their weekday before the number; today's
           // circle holds the number alone, as Notion's (seen 2026-11-03).
           const weekday = /^(\D+)\s(\d+)$/u.exec(label);
@@ -104,6 +115,7 @@ export const TimelineDayHeads = memo(function TimelineDayHeads(props: TimelineDa
             <div
               key={day.getTime()}
               className={styles.timelineDay}
+              style={{ gridArea: `1 / ${index + 1}` }}
               data-timeline-day-label={label ? "true" : undefined}
               data-day-index={label ? index : undefined}
               data-on-tick={label && props.dayLabelOnTick ? "true" : undefined}

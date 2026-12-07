@@ -71,7 +71,18 @@
     },
     "chooseEachTime": "Spør hver gang",
     "noColor": "Ingen farge",
-    "colorChoicesLabel": "Farger for {{name}}-ikonet"
+    "colorChoicesLabel": "Farger for {{name}}-ikonet",
+    "groupsLabel": "Ikongrupper",
+    "groups": {
+      "people": "Personer",
+      "nature": "Dyr og natur",
+      "food": "Mat og drikke",
+      "activity": "Aktivitet",
+      "travel": "Reiser og steder",
+      "objects": "Objekter",
+      "shapes": "Piler og former",
+      "symbols": "Symboler og kontroller"
+    }
   },
   "custom": {
     "uploadFailed": "Kunne ikke laste opp bildet",
@@ -107,5 +118,8 @@
   },
   "pageIconCard": {
     "title": "Sideikon"
+  },
+  "propertyIconCard": {
+    "title": "Ikon"
   }
 }

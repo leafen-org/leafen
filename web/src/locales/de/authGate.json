@@ -3,6 +3,7 @@
   "pageWallTitle": "Du hast es fast geschafft!",
   "pageWall": "Melde dich an, um diese Seite in <name>{{workspace}}</name> zu sehen",
   "pageWallShareHint": "Wenn jemand diese Seite im Web geteilt hat, bitte diese Person um den Link, den sie über „Link kopieren“ im Freigabefenster erhalten hat.",
+  "pageWallInviteHint": "Ein Gast-Einladungslink öffnet nur vollständig, mit seinem Teil ab „#invitation=“.",
   "providerNotReady": "Dieser Anbieter für Social Login ist nicht bereit.",
   "signupRestricted": "Die Registrierung auf diesem Server ist durch die Richtlinie des Admins geschlossen. Um eine Einladung zu erhalten, wende dich an einen Admin oder an die Person, die dir von diesem Server erzählt hat.",
   "signupClosedWhoMay": "Die Registrierung auf diesem Server ist geschlossen: Nur eine eingeladene Adresse oder eine zulässige Firmenadresse kann ein Konto erstellen. Um eine Einladung zu erhalten, wende dich an den Admin.",
@@ -26,7 +27,8 @@
   "nameInvitationExpired": "Diese Einladung ist nach 7 Tagen abgelaufen. Bitte die Person, die dich eingeladen hat, um eine neue.",
   "nameInvitationUnknown": "Diese Einladung kann nicht gefunden werden. Prüfe, ob der ganze Link kopiert wurde, oder bitte die Person, die dich eingeladen hat, um eine neue.",
   "inviteLinkOff": "Dieser Einladungslink wurde deaktiviert. Bitte die Person, die ihn gesendet hat, um einen neuen.",
-  "inviteLinkUnknown": "Dieser Einladungslink kann nicht gefunden werden. Vielleicht wurde er durch einen neuen ersetzt: Bitte die Person, die ihn gesendet hat, um den aktuellen Link.",
+  "inviteLinkUnknown": "Dieser Einladungslink wurde nicht gefunden. Überprüfe, ob der Link vollständig kopiert wurde. Vielleicht wurde er auch durch einen neuen ersetzt: Bitte die Person, die ihn geschickt hat, um den aktuellen Link.",
+  "inviteLinkCut": "Diese Adresse ist ein Einladungslink ohne seinen Teil nach „#“. Ein Einladungslink öffnet nur vollständig: Öffne den ganzen Link, den du bekommen hast, oder bitte die Person, die ihn geschickt hat, ihn erneut zu senden.",
   "invitationWorkspaceDeleted": "Der Workspace dieser Einladung wurde gelöscht.",
   "invitationMemberAddsStopped": "Dieser Server erlaubt es Workspaces gerade nicht, Mitglieder hinzuzufügen, daher kann diese Einladung nicht verwendet werden. Wende dich an den Admin des Servers.",
   "sessionEnded": "Deine Anmeldung ist abgelaufen oder wurde beendet. Melde dich erneut an, um dorthin zurückzukehren, wo du warst.",
@@ -144,7 +146,7 @@
     "agentIntro": "<client>{{client}}</client> möchte sich in deinem Namen mit Leafen verbinden",
     "access": "In den ausgewählten Workspaces kann der Client alles, was du kannst, in deinem Namen tun: lesen, bearbeiten und – wenn du Admin bist – verwalten. Workspaces, die du nicht auswählst, bleiben ausgeblendet.",
     "agentAccess": "Es handelt als du, mit allem, was du in Leafen tun kannst, in allen deinen Workspaces – lesen, bearbeiten und, wenn du Admin bist, verwalten. Dein Name steht auf allem, was es ändert. Du kannst die Verbindung jederzeit in den Einstellungen von Leafen trennen.",
-    "agentAccessGuest": "Er handelt als du, als Gast hier: nur auf den Seiten, die mit dir geteilt sind, liest und bearbeitet er so weit, wie du darfst, und dein Name steht auf allem, was er ändert. Um die Verbindung zu trennen, bitte ihn darum.",
+    "agentAccessGuest": "Er arbeitet als du, hier als Gast: nur auf den Seiten, die mit dir geteilt sind, und liest und bearbeitet so weit, wie du es darfst; was er ändert, trägt deinen Namen. Du kannst die Verbindung jederzeit in den Einstellungen von Leafen trennen.",
     "agentRefusedGuest": "Du bist hier Gast, und die Organisation, die Seiten mit dir geteilt hat, hat die Agents von Gästen deaktiviert, daher kann ein Agent von dir keine Verbindung herstellen. Ein Admin dort kann sie wieder aktivieren.",
     "workspacesLegend": "Zu verbindende Workspaces",
     "moreWorkspaces": "Weitere Workspaces anzeigen",
@@ -409,6 +411,8 @@
   "setupRestorePlaceUnreadable": "Dieser Ort konnte nicht gelesen werden. Überprüfe die Adresse bzw. den Pfad und die Anmeldedaten.",
   "setupRestorePlaceInvalid": "Gib den Speicherort der Backups an. Bei einem Ordner ist das der vollständige Pfad.",
   "setupRestoreUnavailable": "Dieses Backup kann nicht geöffnet werden oder enthält nicht, was seine Liste angibt.",
+  "setupRestorePrimarySending": "Der alte Server, der dieses Replikat schreibt, sendet noch Änderungen daran, deshalb wurde es nicht übernommen. Nach der Übernahme speichert dieser Server keine Änderungen mehr. Halte ihn zuerst an und versuche es erneut, oder wähle „Trotzdem übernehmen“.",
+  "setupRestoreTakeOverAnyway": "Trotzdem übernehmen",
   "setupRestoreEarlierLeafen": "Dieses Backup stammt von einem älteren Leafen, das diese Version nicht öffnet. Starte stattdessen hier neu und ziehe die Workspaces dann einzeln herüber: Erstelle hier einen neuen Workspace und starte ihn mit „Von einem anderen Server verschieben“, füge dann den Code in den Workspace-Einstellungen des älteren Leafen unter „Diesen Workspace verschieben“ ein.",
   "setupRestoreNewerLeafen": "Dieses Backup stammt von einem neueren Leafen als diesem. Installiere diese oder eine spätere Version und stelle es dann wieder her.",
   "setupRestoreAgentOpen": "Einem Agent überlassen",
@@ -500,5 +504,15 @@
   "twoStepConfirmCta": "Bestätigen und fortfahren",
   "twoStepRecoveryTitle": "Diese Backup-Codes aufbewahren",
   "twoStepRecoveryBody": "Wenn du die Authenticator-App verlierst, meldet dich jeder Code einmal an – statt des Codes aus der App. Bewahre sie an einem anderen Ort als diesem Gerät auf.",
-  "twoStepContinue": "Weiter"
+  "twoStepContinue": "Weiter",
+  "providerChoice": {
+    "title": "Diese Adresse gehört bereits zu einem Konto",
+    "body": "Ein Konto auf diesem Server verwendet {{email}}, aber es wurde noch nicht bestätigt, dass diese Adresse zu ihm gehört.",
+    "account": "Bei diesem Konto anmelden",
+    "accountHelp": "Wenn es dein Konto ist, melde dich einmal mit seinem Code, Passwort oder Passkey an. Die Art, wie du dich gerade angemeldet hast, wird mit ihm verbunden, und seine anderen Geräte bleiben angemeldet.",
+    "newAccount": "Neues Konto erstellen",
+    "newAccountHelp": "Das andere Konto bleibt unverändert; nur diese Adresse wechselt zum neuen Konto.",
+    "signInNotice": "Melde dich bei dem Konto mit {{email}} an. Danach wird die Art, wie du dich gerade angemeldet hast, mit ihm verbunden.",
+    "otherAccount": "Das ist ein anderes Konto. Melde dich bei dem Konto mit {{email}} an oder erstelle ein neues Konto."
+  }
 }

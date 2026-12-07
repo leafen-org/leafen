@@ -181,7 +181,7 @@ function keepPaste(event: ClipboardEvent) {
 
 function keepHeldKey(event: KeyboardEvent) {
   const last = heldPastes.at(-1), keyLast = last && !(last.data instanceof DataTransfer) && last.at >= (held?.value.length ?? 0);
-  const key = held ? heldKey(event, keyLast ? "key" : held.value || heldPastes.length ? "typed" : "none") : null;
+  const key = held ? heldKey(event, keyLast ? "key" : held.value || heldPastes.length || held.hasAttribute("data-for-new-tab") ? "typed" : "none") : null;
   if (!key || !held) return;
   event.preventDefault(); event.stopImmediatePropagation();
   heldPastes.push({ at: held.selectionStart, data: key });
@@ -190,9 +190,10 @@ function keepHeldKey(event: KeyboardEvent) {
 /**
  * Starts holding what is typed until the new page's title takes it; `focus`
  * false holds it without taking the focus, so a touch screen's keyboard
- * stays down (holdTypingWhileRowOpens).
+ * stays down (holdTypingWhileRowOpens); `forNewTab` holds the app's shortcut
+ * pressed first too, for a page opening in a new tab (newTabTyping.ts).
  */
-export function holdTypingForNewPage(focus = true) {
+export function holdTypingForNewPage(focus = true, forNewTab = false) {
   if (typeof document === "undefined") return;
   stopWaitingForFocus?.();
   stopWaitingToHold();
@@ -210,9 +211,8 @@ export function holdTypingForNewPage(focus = true) {
     document.body.append(held);
   }
   held.value = "";
-  heldPastes = [];
-  heldLeft = false;
-  untaken = null;
+  held.toggleAttribute("data-for-new-tab", forNewTab);
+  heldPastes = []; heldLeft = false; untaken = null;
   document.addEventListener("pointerdown", noteLeftHeld, true);
   if (focus) held.focus({ preventScroll: true });
 }
@@ -291,14 +291,14 @@ export const PAGE_BODY_PRESS_EVENT = "leafen:pagebodypress";
  */
 export const OPENED_PAGE_FRAME = '[data-app-main], [data-row-peek-panel][data-mode="full"]';
 
-// The opened page's frame a press landed in: a full row page's own, else the main's.
-const pressedFrame = (main: Element, target: EventTarget | null) =>
-  (target instanceof Element ? target.closest(OPENED_PAGE_FRAME) : null) ?? main;
+// The opened page's frame a press landed in: a full row page's own, the main's, or none for a layer over them whose presses React passes through the main — a dialog, the layout builder (2026-12-06: a press in its empty room wrote a line into the previewed page).
+const pressedFrame = (main: Element, target: EventTarget | null) => target instanceof Element
+  ? target.closest(OPENED_PAGE_FRAME) ?? (main.contains(target) ? main : null) : null;
 
 /** Whether a press in the page's frame comes before the page's own editor can take it. */
-function pageStillOpening(frame: Element) {
-  return making > 0 || (window.location.pathname.startsWith("/p/")
-    && (!frame.querySelector("[data-editor-root]") || Boolean(frame.querySelector('[aria-busy="true"][data-loading="true"]'))));
+function pageStillOpening(frame: Element | null) {
+  return frame !== null && (making > 0 || (window.location.pathname.startsWith("/p/")
+    && (!frame.querySelector("[data-editor-root]") || Boolean(frame.querySelector('[aria-busy="true"][data-loading="true"]')))));
 }
 
 // The press on the page's frame that came before the page could take it.
@@ -388,7 +388,7 @@ export function afterHeldComposition(then: () => void) {
 }
 
 /** What was held, in the order it came, and holding stops. */
-function takeHeldTyping(): HeldPiece[] {
+export function takeHeldTyping(): HeldPiece[] {
   stopWaitingForFocus?.();
   const text = held?.value ?? "", pieces: HeldPiece[] = [];
   let from = 0;

@@ -9,7 +9,7 @@ import { LeafenApiError } from "@/apiTransport";
 import { enterpriseDLPErrorCodes } from "@/enterpriseDLPWire.generated";
 import { organizationErrorCodes } from "@/organizationWire.generated";
 import { workspaceExportErrorCodes } from "@/workspaceExportWire.generated";
-import { useOverlayLayer } from "@/lib/overlayLayer";
+import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { useAttemptNotice } from "@/lib/useNoticeFor";
 import { phoneWindowForm } from "@/lib/phoneWindowSheet";
 import { phoneScreen } from "@/lib/screenKind";
@@ -233,11 +233,8 @@ export function PageExportDialog({
 
   return createPortal(
     <div ref={overlayRef} className={styles.overlay} style={{ zIndex }}>
-      <button
-        type="button"
+      <Backdrop
         className={styles.backdrop}
-        tabIndex={-1}
-        aria-label={t("common:actions.close")}
         onClick={() => { if (!busy) onClose(); }}
       />
       <section

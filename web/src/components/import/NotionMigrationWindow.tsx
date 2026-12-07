@@ -1,5 +1,5 @@
 import { X } from "@/icons/leafen";
-import { useOverlayLayer } from "@/lib/overlayLayer";
+import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { focusOpenedField } from "@/components/editor/openedFieldCaret";
 import { useEffect, useId, useRef } from "react";
 import { createPortal } from "react-dom";
@@ -55,7 +55,7 @@ export function NotionMigrationWindow({ arrival = "", controller, onClose, sessi
   }, []);
   const window_ = (
     <div className={importStyles.overlay} style={{ zIndex }} data-notion-migration-window>
-      <button type="button" className={importStyles.backdrop} onClick={onClose} tabIndex={-1} aria-label={t("importDialog:close")} />
+      <Backdrop className={importStyles.backdrop} onClick={onClose} />
       <section ref={dialogRef} className={`${importStyles.dialog} ${styles.window}`} role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <header className={styles.header}>
           <div>

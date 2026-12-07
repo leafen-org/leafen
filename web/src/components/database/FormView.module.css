@@ -486,14 +486,14 @@
 
 .readOnly { box-sizing: border-box; padding: 28px; }
 /* A touch screen's form view, as Notion's iPad and iPhone (seen 2026-11-13):
-   no builder, a 72 screen in the tertiary grey 104 under the tabs, its words
-   14 grey on a 24 line 4 under it, 102 over the view's end. */
+   no builder but "양식 공유" and its alerts, a 72 screen in the tertiary grey 104 under
+   the tabs, its words 14 grey on a 24 line 4 under it, 102 over the view's end. */
 .desktopOnly { display: none; }
 
 :global([data-touch="true"]) .root { min-height: 0; }
 :global([data-touch="true"]) .desktopBuilder,
 :global([data-touch="true"] [data-inline-database-wrapper] > section > [data-view-type="form"]) .desktopBuilder { padding: 0; }
-:global([data-touch="true"]) .desktopBuilder > :not(.builderBar) { display: none; }
+:global([data-touch="true"]) .desktopBuilder > :not(.builderBar, .shareMenu, .error) { display: none; }
 :global([data-touch="true"]) .desktopOnly {
   display: grid;
   justify-items: center;

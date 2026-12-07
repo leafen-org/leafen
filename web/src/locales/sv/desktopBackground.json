@@ -8,7 +8,7 @@
   "keepRunningHelp": "Dölj Leafen i stället för att avsluta appen när du stänger dess sista fönster, så att kommandosökning och delning fortsätter.",
   "openAtLogin": "Öppna vid inloggning",
   "openAtLoginHelp": "När den här datorn delar sin arbetsyta med andra enheter öppnas Leafen när du loggar in.",
-  "openAtLoginApproval": "Tillåt Leafen i Systeminställningar → Allmänt → Inloggningsobjekt.",
+  "openAtLoginApproval": "Tillåt Leafen i Systeminställningar → Allmänt → Inloggningsobjekt och utökningar.",
   "openAtLoginApprovalWindows": "Aktivera Leafen i Windows-inställningar → Appar → Uppstart.",
   "keepAwake": "Håll datorn vaken när den delar",
   "keepAwakeHelp": "Datorn somnar inte när den delar sin arbetsyta med andra enheter. Skärmen stängs fortfarande av.",

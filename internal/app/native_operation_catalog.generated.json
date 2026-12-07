@@ -5920,6 +5920,14 @@
      {
       "name": "itemTitle",
       "type": "string"
+     },
+     {
+      "name": "itemIcon",
+      "type": "string"
+     },
+     {
+      "name": "itemIconType",
+      "type": "string"
      }
     ],
     "NotificationActorConnection": [
@@ -6738,6 +6746,14 @@
      {
       "name": "viewIds",
       "type": "string[]"
+     },
+     {
+      "name": "editableAlone",
+      "type": "boolean"
+     },
+     {
+      "name": "editableContentOnly",
+      "type": "boolean"
      }
     ],
     "GraphDataSource": [
@@ -10547,6 +10563,10 @@
      {
       "name": "verifier",
       "type": "string"
+     },
+     {
+      "name": "choice",
+      "type": "\"account\" | \"new\""
      }
     ]
    },
@@ -16145,6 +16165,7 @@
     "PublicMutationRole": [
      "view",
      "comment",
+     "content_edit",
      "edit",
      "full_access"
     ],
@@ -18162,6 +18183,10 @@
      {
       "name": "unreadCells",
       "type": "WorkspaceImportUnreadColumn[]"
+     },
+     {
+      "name": "resumable",
+      "type": "boolean"
      }
     ],
     "WorkspaceImportUnreadColumn": [
@@ -18703,6 +18728,10 @@
      {
       "name": "copyNaming",
       "type": "\"kept\" | \"sources\""
+     },
+     {
+      "name": "databasesAlone",
+      "type": "string[]"
      }
     ],
     "PageActionAccess": [
@@ -18912,6 +18941,10 @@
      },
      {
       "name": "viewBlock",
+      "type": "boolean"
+     },
+     {
+      "name": "sharedAlone",
       "type": "boolean"
      }
     ],

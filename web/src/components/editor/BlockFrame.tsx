@@ -1,4 +1,4 @@
-import { useContext, useMemo, useRef, type MouseEvent, type ReactNode } from "react";
+import { useContext, useLayoutEffect, useMemo, useRef, type MouseEvent, type ReactNode, type RefObject } from "react";
 import { blockChildrenDirection } from "@/lib/textDirection";
 import { openComments } from "@/components/comments/commentPanelEvents";
 import { commentOnOwnBlock } from "./blockOwnComment";
@@ -20,6 +20,7 @@ import { caretBlockIn, usePageTakesPress } from "./caretShiftPress";
 import type { BlockItemProps, EditorSelection } from "./editorRuntimeTypes";
 import type { BlockRun } from "./blockRun";
 import { caretBesideLine } from "./caretBesideLine";
+import { besideFrame, blockAroundFrame } from "./blockFramePress";
 import { keysFocusHolder, pressedByFinger } from "@/lib/lastPress";
 import { phoneScreen } from "@/lib/screenKind";
 import { tapShowsPicture } from "./pictureViewPress";
@@ -29,6 +30,7 @@ import { usePageBlockHalo } from "@/lib/pageBlockHalo";
 import { useBlockFlash } from "@/lib/blockFlash";
 import { useBlockLongPress } from "./useBlockLongPress";
 import { placeCaretInCellBox } from "./simpleTableClipboard";
+import { useNativeTiptapUi } from "./nativeTiptapReactContext";
 import styles from "./editorStyles.generated.module.css";
 
 // A row the keys' focus is in shows its handles (data-keys-within on them).
@@ -44,6 +46,42 @@ function ownText(group: HTMLElement) {
     .find((field) => field.closest(`.${styles.blockGroup}`) === group) ?? null;
 }
 
+/**
+ * Whether a text highlight left from before (⌘A's first press, a drag) runs
+ * through a block as it is chosen: it hides it (EditorCanvas .editable). Told
+ * on the block as it is chosen, not read by the rule from its choice: then
+ * choosing or letting go of a block restyled every line in it (2026-12-06:
+ * about half a second for a toggle of 30,000 lines).
+ */
+function textRangeThrough(group: HTMLElement | null) {
+  const range = group ? document.getSelection() : null;
+  return Boolean(group && range && !range.isCollapsed && range.rangeCount && range.getRangeAt(0).intersectsNode(group));
+}
+
+/**
+ * A block's chosen wash, and the marks its choice puts on its frame
+ * (data-selected, data-hides-text): this part alone draws again as the block
+ * is chosen or let go, not the block's whole view — at ⌘A every block's view
+ * drew again, some 2.6 s of script on a page of 30,000 lines at CPU ×2
+ * (2026-12-06). Unchosen it shows what the frame gives it (a margin card's
+ * flash, a page menu's halo). The text highlight is read as it draws, before
+ * any block's marks are written: read between them, each block's read laid
+ * the page out again (the browser lays it out to read a selection).
+ */
+function ChosenWash({ blockId, frame, children }: { blockId: string; frame: RefObject<HTMLDivElement | null>; children: ReactNode }) {
+  const selected = useNativeTiptapUi(state => state.selection.has(blockId), false);
+  const hidesText = selected && textRangeThrough(frame.current);
+  useLayoutEffect(() => {
+    const group = frame.current;
+    if (!group) return;
+    if (selected) group.setAttribute("data-selected", "true");
+    else group.removeAttribute("data-selected");
+    if (hidesText) group.setAttribute("data-hides-text", "true");
+    else group.removeAttribute("data-hides-text");
+  }, [frame, selected, hidesText]);
+  return selected ? <span className={styles.selectionHalo} aria-hidden="true" /> : children;
+}
+
 /** A chosen block's editor holds no caret and no text range (useBlockSelectionKeys). */
 function leaveNoCaret(root: Element | null) {
   if (document.activeElement instanceof HTMLElement && document.activeElement.isContentEditable) document.activeElement.blur();
@@ -55,7 +93,6 @@ export function BlockFrame({
   block,
   children,
   depth,
-  selected,
   selection,
   setSelection,
   nested,
@@ -115,7 +152,12 @@ export function BlockFrame({
     // The innermost block pressed is the one chosen — a picture nested under a
     // line, not the line — as Notion's (seen 2026-11-07); the press reaches the
     // blocks around it after, and a column's gap still chooses its columns.
-    const inner = event.target instanceof Element ? event.target.closest(`.${styles.blockGroup}`) : null;
+    // Off a framed block's own box — beside an embed's frame, under its
+    // handles — it is the block that one stands in that is pressed, and on
+    // the page or in its columns no block (blockFramePress).
+    const beside = event.target instanceof Element ? besideFrame(event.target, event.clientX) : null;
+    if (beside && !blockAroundFrame(beside)) return;
+    const inner = beside ? blockAroundFrame(beside) : event.target instanceof Element ? event.target.closest(`.${styles.blockGroup}`) : null;
     if (inner && inner !== event.currentTarget && !(inner instanceof HTMLElement && inner.dataset.blockType === "column")) return;
     // A press in a simple table cell's room past its text — under a short
     // cell's line in a row another cell makes taller — puts the caret at the
@@ -241,7 +283,8 @@ export function BlockFrame({
     <div ref={frame} className={styles.blockGroup} id={mirrored ? undefined : blockAnchorId(block.id)} data-block-id={block.id} data-page-id={adapter.pageId}
       // A block suggested in names its suggestion, whose rejecting hides it at the press (SettlingSuggestionMarks).
       data-suggested-by={typeof block.content.suggestionId === "string" && block.content.suggestionId ? block.content.suggestionId : undefined}
-      data-depth={depth} data-block-type={block.type} data-run={run} data-selected={selected ? "true" : undefined}
+      // Its choice marks it (data-selected, data-hides-text) from ChosenWash.
+      data-depth={depth} data-block-type={block.type} data-run={run}
       role="group" aria-label={blockItemText("block.aria", { type: blockTypeLabel(block.type) })} onMouseDown={select}
       onPointerDownCapture={(event) => { pressedInDatabase.current = event.target instanceof Element && event.target.closest("[data-inline-database-wrapper]") !== null; }}
       onContextMenu={openMenu} {...longPress}>
@@ -304,11 +347,12 @@ export function BlockFrame({
         <div className={styles.children} data-direction={blockChildrenDirection(block)}>{nested}</div>
       ) : null}
       {/* A block a margin card was pressed open for washes as chosen for a moment (lib/blockFlash.ts). */}
-      {selected ? <span className={styles.selectionHalo} aria-hidden="true" />
-        : flashTurn ? <span key={flashTurn} className={`${styles.selectionHalo} ${styles.flashHalo}`} data-block-flash aria-hidden="true" />
-        : !mirrored && block.type === "child_page" && typeof block.content.childPageId === "string"
-          ? <PageMenuHalo pageId={block.content.childPageId} />
-          : !mirrored && block.type === "link_to_page" ? <PageMenuHalo pageId={block.id} /> : null}
+      <ChosenWash blockId={block.id} frame={frame}>
+        {flashTurn ? <span key={flashTurn} className={`${styles.selectionHalo} ${styles.flashHalo}`} data-block-flash aria-hidden="true" />
+          : !mirrored && block.type === "child_page" && typeof block.content.childPageId === "string"
+            ? <PageMenuHalo pageId={block.content.childPageId} />
+            : !mirrored && block.type === "link_to_page" ? <PageMenuHalo pageId={block.id} /> : null}
+      </ChosenWash>
     </div>
   );
 }

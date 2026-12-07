@@ -13,6 +13,7 @@ import type { TextSpan } from "@/lib/types";
 import type { Page } from "@/types";
 import type { LibraryPageActions } from "./LibrarySelectionBar";
 import styles from "./LibraryRowEdits.module.css";
+import { Backdrop } from "@/lib/overlayLayer";
 
 type Box = { top: number; left: number; width: number; height: number };
 
@@ -44,7 +45,7 @@ function LibraryNameEditor({ page, cell, onTitleChange, onClose }: {
 
   return createPortal(
     <>
-      <button type="button" className={styles.backdrop} tabIndex={-1} aria-label={t("renamePage")} onClick={close} />
+      <Backdrop under="menu" className={styles.backdrop} onClick={close} />
       <div className={styles.editor} role="dialog" aria-label={t("renamePage")} data-library-name-editor
         style={{ top: cell.top - 1, left: cell.left - 1, width: cell.width + 1 }}>
         {rename.field}

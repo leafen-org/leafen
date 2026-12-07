@@ -8,7 +8,7 @@ import { heldKeyDays, keyLifetimeOffered } from "@/lib/heldKeyDays";
 import { connectionKey } from "@/lib/agentConnection";
 import { changeMcpToken, rememberMcpTokenKey } from "@/lib/mcpTokens";
 import { X } from "@/icons/leafen";
-import { useOverlayLayer } from "@/lib/overlayLayer";
+import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import type { Session, Workspace } from "@/types";
 import dialogStyles from "@/components/settings/DeveloperSettings.module.css";
 
@@ -52,7 +52,7 @@ export function DeveloperMcpTokenDialog({ session, workspace, onClose, onMade }:
   });
   return createPortal(
     <div ref={overlayRef} className={dialogStyles.overlay} style={{ zIndex }} data-developer-mcp-token-dialog>
-      <button type="button" className={dialogStyles.backdrop} tabIndex={-1} aria-label={t("common:actions.close")} disabled={busy}
+      <Backdrop className={dialogStyles.backdrop} disabled={busy}
         onClick={() => onClose(Boolean(made))} />
       <section ref={dialogRef} className={dialogStyles.dialog} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-busy={busy || undefined}>
         {/* Notion's window: its × at the top end, no "취소" (seen 2026-11-09). */}

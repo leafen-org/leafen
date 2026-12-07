@@ -11,7 +11,7 @@ import { ArrowLeft, DoubleChevronRight, OpenAsPage } from "@/icons/leafen";
 import { OPEN_COMMENTS_EVENT, useMarginCompose, type OpenCommentsDetail } from "@/components/comments/commentPanelEvents";
 import type { GraphProperty } from "@/contentGraph";
 import type { DatabaseRowPageSnapshot } from "@/databaseRowPageWire.generated";
-import { useOverlayLayer } from "@/lib/overlayLayer";
+import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { peekControlKeepsEscape, usePeekTitleEscape } from "@/lib/peekTitleEscape";
 import { useSideRowPeekPlace } from "@/lib/sideRowPeekLayout";
 import { useSidePeekMotion } from "@/lib/sidePeekMotion";
@@ -286,7 +286,7 @@ export function DatabaseRowPage({
   const templates = useDatabaseTemplates(snapshot.row.dataSourceId);
   const [templatesSet, setTemplatesSet] = useState(false), takingTemplate = useRowTakingTemplate(snapshot.row.id, bodyEmpty);
   const [findFocusTick, setFindFocusTick] = useState(0);
-  const fullRect = useMainContentRect(mode === "full");
+  const fullRect = useMainContentRect(mode === "full", panelRef);
   // A locked database page keeps its title, properties, icon, cover and
   // body until this person unlocks it, for as long as this tab (pageUnlockSession.ts).
   const unlockedForMe = snapshot.row.unlockedForMe && unlockedInThisTab(snapshot.row.id);
@@ -535,9 +535,8 @@ export function DatabaseRowPage({
   const page = (
     <>
       {mode === "center" && (
-        <button type="button" className={styles.rowPeekBackdrop} data-mode={mode} hidden={underTemplate || undefined}
-          data-row-peek-backdrop data-motion-state={motionState} tabIndex={-1}
-          aria-label={t("databaseView:closeRowPreview")} onClick={onClose} />
+        <Backdrop className={styles.rowPeekBackdrop} data-mode={mode} hidden={underTemplate || undefined}
+          data-row-peek-backdrop data-motion-state={motionState} onClick={onClose} />
       )}
       <aside ref={panelRef} className={styles.rowPeek} data-mode={mode} data-row-peek-panel hidden={underTemplate || undefined}
         data-phone={phone ? "true" : undefined}
@@ -560,7 +559,7 @@ export function DatabaseRowPage({
             {mode === "full" ? (
               <>
                 <TopBarSidebarToggle />
-                <RowPagePath row={snapshot.row} title={title} untitled={fullPageDatabase ? undefined : untitledRow}
+                <RowPagePath row={snapshot.row} title={title} untitled={fullPageDatabase ? undefined : untitledRow} empty={snapshot.body.length === 0 && !snapshot.hasMore}
                   spelled={{ title: storedTitle, titleSpans }} workspaceId={snapshot.workspaceId} database={pathDatabase}
                   onReturn={onClose} currentOnly={phone}
                   verified={shownVerification?.failed === false ? shownVerification.page : undefined}
@@ -672,11 +671,11 @@ export function DatabaseRowPage({
             {pageLayout ? (
               <RowPageLayoutTabs layout={pageLayout} row={valueRow} context={propertyValueContext}
                 underDetails={detailsToggleLast(pageLayout.heading.pinned, properties, details)}
-                memory={snapshot.row.dataSourceId} onSaveTabView={session ? (tabId, view) =>
-                saveDatabasePageLayoutTabView(session, snapshot.row.containerPageId, snapshot.row.dataSourceId, tabId, view) : undefined}>
+                memory={snapshot.row.dataSourceId} onSaveTabView={session ? (tabId, view) => saveDatabasePageLayoutTabView(session, snapshot.row.containerPageId, snapshot.row.dataSourceId, tabId, view) : undefined}>
                 <RowPageLayoutBody layout={pageLayout} details={details} properties={properties} frameMode={phone ? "phone" : mode} valueOf={(propertyId) => valueRow.properties?.[propertyId]}
                   renderModule={(module) => module.kind === "properties"
-                  ? propertyList({ visitor: !session, layout: { items: pageLayout.propertyGroup, placed: placed!, icons: pageLayout.options.propertyIcons } })
+                  ? propertyList({ visitor: !session, layout: { items: pageLayout.propertyGroup, placed: placed!, icons: pageLayout.options.propertyIcons,
+                    place: session && givenLayout === undefined ? { session, pageId: snapshot.row.containerPageId, dataSourceId: snapshot.row.dataSourceId } : undefined } })
                   : module.kind === "property" ? propertyList({ visitor: !session, only: module.propertyId, layout: { items: [], placed: new Set(), icons: pageLayout.options.propertyIcons } })
                     : module.kind === "comments" ? (pageLayout.options.pageComments ? pageComments : null)
                       : pageBody} />

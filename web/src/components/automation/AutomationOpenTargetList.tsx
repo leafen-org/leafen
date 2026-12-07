@@ -24,6 +24,7 @@ import {
   type OpenTargetChoice,
 } from "./automationOpenTargetChoices";
 import menuStyles from "./automationTargetMenu.module.css";
+import { ownWords } from "@/lib/textDirection";
 
 /**
  * Whether the step at this place may open a link: the first alone, as Notion's
@@ -161,7 +162,7 @@ export function AutomationOpenTargetList({
         onClick={() => onChoose({ id, type: "open_form", databaseId: form.databaseId, viewId: form.viewId })}>
         <span className={menuStyles.targetMark}><ViewTypeIcon type="form" size="small" /></span>
         <span>
-          <span className={menuStyles.targetTitle}>{form.name}</span>
+          <span className={menuStyles.targetTitle} {...ownWords()}>{form.name}</span>
           {form.where.length ? <span className={menuStyles.targetPath}><PlaceLine place={form.where} /></span> : null}
         </span>
       </button>)}

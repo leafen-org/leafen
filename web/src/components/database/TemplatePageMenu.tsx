@@ -42,7 +42,7 @@ export function TemplatePageMenu({ session, snapshot, title, anchor, extras, rea
       pageStyle={readOnly ? undefined : extras.style} lock={lock} onHistory={extras.onHistory}
       suggesting={extras.suggesting} onCustomizeLayout={extras.onCustomizeLayout} onExport={extras.onExport} onImport={extras.onImport}
       notifications={{
-        read: async (signal) => (await api.readDatabaseRowNotificationPreference(session, templateId, signal)).level,
+        read: (signal) => api.readDatabaseRowNotificationPreference(session, templateId, signal),
         save: async (level) => (await api.saveDatabaseRowNotificationPreference(session, templateId, level)).level,
       }}
       onClose={onClose} onCopyLink={onCopyLink} onDuplicate={onDuplicate} onTrash={onTrash} onAnalytics={onAnalytics}
