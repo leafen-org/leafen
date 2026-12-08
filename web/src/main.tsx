@@ -2,6 +2,7 @@ import "@/lib/fetchDeadlineInstall";
 import { StrictMode, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { announce } from "react-aria/private/live-announcer/LiveAnnouncer";
+import { putPressStyleInAtStart } from "./lib/pressStyleAtStart";
 import { keepDroppedFilesInApp } from "./lib/fileDropGuard";
 import { keepStripTabDragsOffPage } from "./lib/stripTabDragGuard";
 import { composePastedText } from "./lib/composedPastes";
@@ -30,6 +31,7 @@ import { watchOverflowTitles } from "@/lib/overflowTitles";
 import { watchIconTips } from "@/lib/iconTips";
 import { watchFieldRefusals } from "@/lib/fieldRefusals";
 import { fitEmojiToTheirBoxes } from "@/lib/emojiFit";
+import { loadFontsWholeOnLargePages } from "@/lib/largePageFonts";
 import { watchPointerMoves } from "@/lib/pointerHover";
 import { watchTypingFade } from "@/lib/typingFade";
 import { startEachInputFresh } from "@/lib/inputUpdateCount";
@@ -54,6 +56,7 @@ import { startPublicEntry } from "@/components/publicEntryScreens";
 import App from "./App";
 import "./app/typography.css";
 import "./app/globals.css";
+import "./app/dateDays.css";
 import "./app/sidePanels.css";
 import "./app/darkTip.css";
 import "./app/olderInk.css";
@@ -67,6 +70,7 @@ import "./app/optionColors.css";
 import "./app/reds.css";
 import "./app/fieldRefusal.css";
 import "./app/tabGroupColors.css";
+import "./app/pageFind.css";
 import "./styles.css";
 import "./app/print.css";
 
@@ -120,6 +124,8 @@ composePastedText();
 // the page is empty, not at the first list a tab opens (iPhone Safari, 38k
 // elements: 277–285 ms in the phone's search and filter sheet, 2026-11-13).
 announce("", "polite", 0);
+// So with React Aria's pressables' style (pressStyleAtStart.tsx).
+putPressStyleInAtStart();
 const reactRoot = createRoot(rootElement);
 hideBootScreenOnceDrawn(rootElement);
 // Whatever is drawn waits for the app's styles (appStyles.ts), in the order
@@ -256,6 +262,8 @@ watchOverflowTitles();
 watchIconTips();
 watchFieldRefusals();
 fitEmojiToTheirBoxes();
+// A large page has its faces loaded whole, not piece by piece as its text asks (largePageFonts.ts).
+loadFontsWholeOnLargePages();
 watchPointerMoves();
 watchTypingFade();
 watchFocusThroughWaits();

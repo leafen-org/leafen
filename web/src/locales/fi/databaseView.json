@@ -465,8 +465,8 @@
   "removesProperties": "Poistaa {{names}}",
   "type": "Tyyppi",
   "viewName": "Näkymän nimi",
-  "viewSettings": "Näytä asetukset",
-  "viewSettingsLabel": "Näytä asetukset",
+  "viewSettings": "Näkymän asetukset",
+  "viewSettingsLabel": "Näkymän asetukset",
   "viewTypes": {
     "table": "Taulukko",
     "board": "Taulu",
@@ -1318,6 +1318,7 @@
     "year": "Vuosi"
   },
   "scheduleNeverRuns": "Tätä automaatiota ei suoriteta koskaan",
+  "scheduleMissingField": "Pakollisia kenttiä puuttuu",
   "scheduleChipTitle": "Toistoväli: {{chip}}",
   "scheduleChip": {
     "pending": "Toistuvuus",
@@ -1448,6 +1449,7 @@
   "newProject": "Uusi projekti",
   "newMeeting": "Uusi kokous",
   "newDoc": "Uusi asiakirja",
+  "newGoal": "Uusi tavoite",
   "untitledMeeting": "Uusi kokous",
   "dependencyShifted_one": "Siirrettiin {{count}} riippuvan tehtävän päivämäärät",
   "dependencyShifted_other": "Siirrettiin {{count}} riippuvan tehtävän päivämäärät",
@@ -1494,6 +1496,10 @@
       "title": "Lisää uusi tehtävä",
       "body": "Lisää kohde tähän näkymään napsauttamalla Uusi."
     },
+    "newGoal": {
+      "title": "Lisää uusi tavoite",
+      "body": "Lisää kohde tähän näkymään napsauttamalla ”Uusi”."
+    },
     "views": {
       "title": "Tutki ja luo näkymiä",
       "body": "Näytä samat sivut asettelussa, joka sopii työhön."
@@ -1522,5 +1528,6 @@
   "multiSourceRemoveSource": "Poista lähde",
   "multiSourceChangeIcon": "Vaihda kuvake",
   "multiSourceName": "Suodattimen nimi",
-  "multiSourceEmptyPill": "Suodata"
+  "multiSourceEmptyPill": "Suodata",
+  "pasteLinesStayOut": "Useaa riviä ei voi lisätä tämän tyyppiseen soluun, joten mitään ei liitetty. Taulukkolaskentaohjelmasta kopioitu sarake täyttää alla olevat solut rivi kerrallaan."
 }

@@ -9,8 +9,23 @@
   --chart-default-fill: rgb(227, 226, 224);
   display: flex;
   flex-direction: column;
+  width: 100%;
   min-height: 0;
   padding: 4px 0 12px;
+  transition: width 200ms ease;
+}
+/* A database's own chart draws in the width its view settings leave it
+   while they hang at the page's end, 290 less than its view's, easing there
+   in 200ms and back as they close, and is drawn again at each width on the
+   way (useChartWidth), as Notion's (seen 2026-12-08 in Chrome at 1440,
+   devicePixelRatio 1, in two tabs: "calc(100% - 290px)", 962 then 374–1031
+   beside the panel at 1039, its width eased over about 200ms). Its table and
+   board stay under the panel (DatabaseViewSettingsPanel.module.css); an
+   inline database's settings float over the page and leave its chart as it
+   is (seen the same day). A dashboard's widget keeps its card's width, as it
+   did before: Notion's beside a dashboard's settings is not yet compared. */
+:global(html[data-database-view-settings-open] [data-database-page="true"] [data-view-type="chart"]) .wrap:not([data-chart-widget]) {
+  width: calc(100% - 290px);
 }
 
 .canvasWrap {

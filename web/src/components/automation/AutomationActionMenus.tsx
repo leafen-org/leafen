@@ -7,6 +7,7 @@ import { useOverlayLayer } from "@/lib/overlayLayer";
 import { usePopoverAppear } from "@/lib/popoverAppear";
 import { PhoneSheetMenu, PhoneSheetRow } from "../shell/PhoneSheet";
 import { AutomationActionListIcon } from "./AutomationActionIcon";
+import { AutomationSearchNone } from "./AutomationSearchNone";
 import type { AutomationActionType } from "./automationActionModel";
 import styles from "./automationActionEditor.module.css";
 import { POPOVER_MARGIN } from "@/lib/popoverPlacement";
@@ -160,7 +161,7 @@ function PhoneActionTypeMenu({ types, paged, onChoose, onClose }: {
       onValueChange={setQuery} />
     {choices.map(choice => <PhoneSheetRow key={choice.type} icon={<AutomationActionListIcon type={choice.type} />} label={choice.label}
       more={paged && choice.type === "edit_property"} data={{ "data-automation-action-type": choice.type }} onPress={() => onChoose(choice.type)} />)}
-    {!choices.length ? <p className={styles.phoneNoActions}>{t("noActionsFound")}</p> : null}
+    {!choices.length ? <AutomationSearchNone phone>{t("automationNoMatch")}</AutomationSearchNone> : null}
   </PhoneSheetMenu>;
 }
 
@@ -193,6 +194,6 @@ function DesktopActionTypeMenu({ types, paged, shown, onChoose, onClose, trigger
         {paged && choice.type === "edit_property" ? <ChevronRight size="small" className={styles.menuMore} aria-hidden="true" /> : null}
       </>}
     </NativeMenuItem>)}
-    {!choices.length ? <p>{t("noActionsFound")}</p> : null}
+    {!choices.length ? <AutomationSearchNone>{t("automationNoMatch")}</AutomationSearchNone> : null}
   </div></Placed>;
 }

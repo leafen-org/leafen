@@ -134,7 +134,8 @@
     "joined": "Aangesluit",
     "rename": "Hernoem",
     "changeIcon": "Verander ikoon",
-    "closedTip": "Aansluiting by 'n private spanruimte vereis goedkeuring."
+    "closedTip": "Aansluiting by 'n private spanruimte vereis goedkeuring.",
+    "privateTip": "Net mense wat genooi is, kan ’n privaat spanruimte sien of daarby aansluit."
   },
   "general": {
     "descriptionEmpty": "Geen beskrywing"

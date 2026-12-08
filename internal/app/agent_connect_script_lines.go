@@ -48,8 +48,14 @@ func psListName(program, folder string) string {
 
 // shKeptCodeCall is that call in a POSIX shell.
 func shKeptCodeCall(code string) string {
+	return shKeptCall(`{"code": "` + code + `"}`)
+}
+
+// shKeptCall is that call with its JSON body: a code, or an agent's
+// request its person allowed ({"device_code": …}).
+func shKeptCall(body string) string {
 	return `printf '%s\n' "$K" | curl -sS -X POST "${A%` + nativeMCPPath + `}` + apiRoot + mcpOwnCodePath + `" -H @- ` +
-		`-H 'Content-Type: application/json' -d '{"code": "` + code + `"}'; echo`
+		`-H 'Content-Type: application/json' -d '` + body + `'; echo`
 }
 
 // psKeptCodeCall is that call in PowerShell, $W naming the entry kept. In
@@ -57,9 +63,15 @@ func shKeptCodeCall(code string) string {
 // "$W:" as a variable with a scope or drive ($env:PATH), and the whole line
 // failed to parse (2026-11-25).
 func psKeptCodeCall(code string) string {
+	return psKeptCall(`{"code": "`+code+`"}`, "the code")
+}
+
+// psKeptCall is psKeptCodeCall with its JSON body, what the body names said
+// where Leafen doesn't take it.
+func psKeptCall(body, what string) string {
 	return "try { (Invoke-RestMethod -Method Post -Uri (($A -replace " + psQuoted(nativeMCPPath+"$") + ", '') + " +
 		psQuoted(apiRoot+mcpOwnCodePath) + ") -Headers @{ Authorization = $K } " + psJSONBody + " -Body " +
-		psQuoted(`{"code": "`+code+`"}`) + `).message } catch { "Leafen didn't take the code for $($W): " + ` + psReason + " }"
+		psQuoted(body) + `).message } catch { "Leafen didn't take ` + what + ` for $($W): " + ` + psReason + " }"
 }
 
 // agentEntryShellPatterns are the reach's addresses as a POSIX shell's

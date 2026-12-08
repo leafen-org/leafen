@@ -65,9 +65,10 @@ import { LibraryDocuments } from "./LibraryDocuments";
 import { LibraryTeamspaces } from "./LibraryTeamspaces";
 import { LibraryViewTabs, type LibraryViewListActions } from "./LibraryViewTabs";
 import { useLibraryRowEdits } from "./LibraryRowEdits";
-import { libraryFavoriteOrder, useLibraryRowOrder } from "./useLibraryRowOrder";
+import { useLibraryRowOrder } from "./useLibraryRowOrder";
+import { useLibraryFavorites } from "./useLibraryFavorites";
 import { useLibraryCellChoice } from "./useLibraryCellChoice";
-import { useLibraryPages, useLibraryViewOrder, usePageVisits } from "./useLibraryData";
+import { useLibraryPages, useLibraryViewOrder, useRecentVisits } from "./useLibraryData";
 import { useLibrarySectionSort } from "./useLibrarySectionSort";
 import { lastLibraryView, rememberLibraryView } from "./libraryViewOrder";
 import panelStyles from "./LibraryPanel.module.css";
@@ -81,7 +82,6 @@ let settingsCarried: LibraryViewId | null = null;
 
 // What a view that doesn't read them is given in their place.
 const NO_VISITS: LibraryInput["visits"] = [];
-const NO_PAGE_IDS: readonly string[] = [];
 const NO_PAGES: readonly Page[] = [];
 const NO_ROW_PAGES: ReadonlyMap<string, Page> = new Map();
 
@@ -156,7 +156,7 @@ export function LibraryView({
   }, [current, session.user.id, view, workspace.id]);
   const sidebar = useSidebarLayout(session, workspace.id);
   const sidebarSections = sidebarShownSections(sidebar.layout, SIDEBAR_HOME_TAB);
-  const visits = usePageVisits(session, workspace.id);
+  const visits = useRecentVisits(session, workspace.id);
   const { joinedTeamspaces } = useSidebarTeamspaces({ session, workspace });
   const [shown, setShown] = useState(LIBRARY_ROWS);
   const [firstFrame, setFirstFrame] = useState(true);
@@ -205,8 +205,10 @@ export function LibraryView({
   // shared with the reader aren't in the page list: the server reads what the
   // library shows of them, as Notion's "최근", favorites and shared pages list them too.
   const known = pageMapOf(pages);
+  // The favorites with the databases a page's body holds kept among them, in the reader's order (useLibraryFavorites).
+  const favorites = useLibraryFavorites({ favoritePageIds, workspaceId: workspace.id, order: sidebar.layout.favoriteOrder, shown: current === "favorites", withArchived });
   const unlistedVisits = (current === "recents" ? visits.map((visit) => visit.pageId)
-    : current === "favorites" ? favoritePageIds : current === "shared" ? sharedPageIds : []).filter((id) => !known.has(id));
+    : current === "favorites" ? favorites.ids : current === "shared" ? sharedPageIds : []).filter((id) => !known.has(id));
   const unlistedKey = unlistedVisits.join("\u0000");
   const rowPages = useMemo(() => new Map(unlistedVisits.flatMap((id) => {
     const detail = details.pages.get(id);
@@ -234,12 +236,10 @@ export function LibraryView({
   // the private pages of a 44,000-page workspace worked out again, 7 ms at
   // CPU ×2, as the rows' details came in the library's first frame).
   const ownVisits = current === "recents" ? visits : NO_VISITS;
-  const ownFavorites = useMemo(() => current === "favorites" ? libraryFavoriteOrder(favoritePageIds, sidebar.layout.favoriteOrder) : NO_PAGE_IDS,
-    [current, favoritePageIds, sidebar.layout.favoriteOrder]);
   const ownRowPages = current === "recents" || current === "favorites" || current === "shared" ? rowPages : NO_ROW_PAGES;
   const viewPages = useMemo(() => libraryViewPages(current, {
-    pages: listedPages, favoritePageIds: ownFavorites, sharedPageIds, visits: ownVisits, rowPages: ownRowPages, withArchived,
-  }), [current, listedPages, ownFavorites, ownRowPages, ownVisits, sharedPageIds, withArchived]);
+    pages: listedPages, favoritePageIds: favorites.ids, sharedPageIds, visits: ownVisits, rowPages: ownRowPages, withArchived,
+  }), [current, listedPages, favorites.ids, ownRowPages, ownVisits, sharedPageIds, withArchived]);
   const listed = filterLibraryPages(searchLibraryPages(sortLibraryPages(
     viewPages, sorts, {
       creator: (page) => details.pages.get(page.id)?.creatorName ?? "",
@@ -264,7 +264,7 @@ export function LibraryView({
   }).map((group) => ({ ...group, tree: libraryTreeRows(group.pages, children, open) })) : null;
   const tree = groups ? groups.flatMap((group) => group.tree) : libraryTreeRows(shownPages, children, open);
   const shownRows = tree.flatMap((row) => (row.kind === "page" ? [row.page] : []));
-  const rowOrder = useLibraryRowOrder({ view: current, sidebar, favoritePageIds, privatePages: current === "private" ? viewPages : NO_PAGES,
+  const rowOrder = useLibraryRowOrder({ view: current, sidebar, favorites, privatePages: current === "private" ? viewPages : NO_PAGES,
     shownTops: tree.flatMap((row) => (row.kind === "page" && row.depth === 0 ? [row.page] : [])), sorted: sorts.length > 0, actions: pageActions,
     onManual: viewSort.setManual });
   const cells = useLibraryCellChoice({ rowIds: shownRows.map((page) => page.id), columns: settings.columns, onChooseRow: (id) => setSelected(new Set([id])),
@@ -559,9 +559,9 @@ export function LibraryView({
         {chosen.length > 0 ? (
           <LibrarySelectionBar session={session} workspaceId={workspace.id} chosen={chosen} recents={current === "recents"}
             favorites={current === "favorites"} toTop={groups ? undefined : rowOrder.top}
-            favoritePageIds={favoritePageIds} rowPageIds={new Set(rowPages.keys())} actions={pageActions}
+            favoritePageIds={favoritePageIds} rowPageIds={new Set(rowPages.keys())} rowDetails={details.pages} actions={pageActions}
             hrefOf={(page) => { const detail = rowPages.has(page.id) && details.pages.get(page.id); return detail ? libraryRowLink(detail) : pageHref(page.id); }}
-            onOpenPage={openPage} onClear={() => setSelected(new Set())} menuRequest={rowMenu} onMenuRequestTaken={takeRowMenu} />
+            onOpenPage={openPage} onClear={() => setSelected(new Set())} onChoose={(ids) => setSelected(new Set(ids))} menuRequest={rowMenu} onMenuRequestTaken={takeRowMenu} />
         ) : null}
         {rowEdits.overlays}
         <div className={panelStyles.body}>

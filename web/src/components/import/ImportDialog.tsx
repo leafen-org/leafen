@@ -23,8 +23,12 @@ export type ImportDestination = {
   format?: ImportFormat;
   /** A CSV's rows join the database of this page, from its "CSV와 병합". */
   mergeIntoPage?: boolean;
-  /** Which of the page's databases, for an inline database's "CSV와 병합". */
+  /** Which of the page's databases, for an inline database's "CSV와 병합", or the source a database's shown view reads. */
   mergeDataSourceId?: string;
+  /** That database's own sources, in its order, which the window lets the reader choose among. */
+  mergeDataSourceIds?: readonly string[];
+  /** The name of the source a merge goes into first, as its database names it, for the window's first frame. */
+  mergeSourceName?: string;
   /** A full database's, an inline database's opened alone or a wiki's own "가져오기": the window asks first (pageImportDestination). */
   askFirst?: boolean;
   /** The page took an imported page, which its body shows once read again. */
@@ -94,6 +98,8 @@ export function ImportDialog({
       page={{ pageId: destination.pageId, title: destination.title }}
       merge
       mergeDataSourceId={destination.mergeDataSourceId}
+      mergeDataSourceIds={destination.mergeDataSourceIds}
+      mergeSourceName={destination.mergeSourceName}
       methodChoice={false}
       initialFile={null}
       onImported={() => destination.onImported?.()}

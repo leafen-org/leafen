@@ -69,12 +69,17 @@ function tableCalculationFits(calculation: TableCalculation, type: string) {
 
 const COUNTS = new Set<TableCalculation>(["count_all", "count_values", "unique", "empty", "not_empty", "checked", "unchecked"]);
 
+/** Whether a calculation counts, one of the "수" group's (its 99+ switch's, tableLargeCounts.ts). */
+export function tableCalculationCounts(calculation: TableCalculation) {
+  return COUNTS.has(calculation);
+}
+
 export type TableCalculationEnvironment = {
   properties: readonly DbProperty[];
   propertiesByDatabaseId?: Readonly<Record<string, readonly DbProperty[]>>;
   pagesById: Record<string, Page>;
   bounds: SummaryValueBounds;
-  /** Counts over 99 show as "99+", as Notion's large database switch shows them. */
+  /** Counts over 99 show as "99+", as Notion's large database switch shows them: the column's own (tableLargeCounts.ts). */
   limitLargeCounts?: boolean;
 };
 

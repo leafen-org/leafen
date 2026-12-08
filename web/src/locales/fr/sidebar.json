@@ -197,6 +197,7 @@
     "blankPage": "Page vide",
     "blankDatabase": "Base de données vide",
     "moreOptions": "Plus d’options",
+    "topResults": "Meilleurs résultats",
     "newPage": "Nouvelle page « {{title}} »",
     "newDatabase": "Nouvelle base de données « {{title}} »",
     "searchPlaces": "Enregistrer dans une page…",

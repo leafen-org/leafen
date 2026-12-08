@@ -103,8 +103,8 @@ func notionMigrationIssueLine(label string, count int) string {
 func init() {
 	for code, words := range map[string][2]string{
 		notionMigrationAgendaFormatsNotRead: {
-			"Notion 화면에서 꾸밈을 읽지 않았습니다 — 페이지·행·템플릿의 전체 너비·작은 글씨·글꼴, 페이지 배치, 보드 열 순서·숨김·색, 줄바꿈, 손으로 정한 행 순서, 폼 제목·설명·질문은 리펜 기본값으로 오고, 한 보기에만 정한 기본 템플릿은 데이터베이스의 기본 템플릿으로 오며, 폼은 응답을 받지 않는 채로 옵니다. Notion에서 지운 속성을 가리키는 보기 조건이 있는지도 알 수 없습니다",
-			"How Notion looks wasn’t read in Notion — pages’, rows’ and templates’ full width, small text and font, page layouts, board columns’ order, hiding and colors, wrap, rows put in order by hand and forms’ titles, descriptions and questions come at Leafen’s defaults, a default template set for one view only comes as the database’s default, and forms come taking no answers. Whether views’ conditions name properties deleted in Notion can’t be told either",
+			"Notion 화면에서 꾸밈을 읽지 않았습니다 — 페이지·행·템플릿의 전체 너비·작은 글씨·글꼴, 페이지 배치, 보드 열 순서·숨김·색과 머리의 개수·계산, 줄바꿈, 표·타임라인 바닥 계산, 손으로 정한 행 순서, 폼 제목·설명·질문은 리펜 기본값으로 오고, 한 보기에만 정한 기본 템플릿은 데이터베이스의 기본 템플릿으로 오며, 폼은 응답을 받지 않는 채로 옵니다. Notion에서 지운 속성을 가리키는 보기 조건이 있는지도 알 수 없습니다",
+			"How Notion looks wasn’t read in Notion — pages’, rows’ and templates’ full width, small text and font, page layouts, board columns’ order, hiding and colors and their heads’ counts or calculation, wrap, tables’ and timelines’ foot calculations, rows put in order by hand and forms’ titles, descriptions and questions come at Leafen’s defaults, a default template set for one view only comes as the database’s default, and forms come taking no answers. Whether views’ conditions name properties deleted in Notion can’t be told either",
 		},
 		notionMigrationAgendaPersonNotMember: {
 			"리펜 멤버로 잇지 않은 Notion 사람 %d명 — 사람 값은 Notion 이름으로 남고, 그 사람이 만들거나 고친 행은 옮긴 사람으로 보입니다",

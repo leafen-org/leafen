@@ -18,6 +18,7 @@
   "commandSearchHelp": "即使應用程式已關閉，仍可用快速鍵開啟 Leafen 搜尋。",
   "commandSearchShortcut": "搜尋命令快速鍵",
   "commandSearchShortcutHelp": "設定用來開啟命令搜尋的快速鍵。",
+  "commandSearchShortcutShared": "如果其他應用程式（例如 Notion）使用相同的快速鍵，該快速鍵會由那個應用程式取得；若兩者衝突，請改用其他快速鍵。",
   "menuBarIcon": "在選單列中顯示 Leafen",
   "menuBarIconHelp": "螢幕右上角的圖示可讓你快速前往 Leafen。",
   "shortcutModifierMac": "快速鍵必須包含 Option、Control 或 Command",

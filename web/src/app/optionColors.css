@@ -60,6 +60,27 @@
      warm grey wash pointed at (its card hover, rgba(55,53,47,.04), 2026-11-16). */
   --c-card-bg-plain: var(--bg-element);
   --c-card-hover-plain: rgba(55, 53, 47, 0.04);
+  /* An add window card's see-through ground and its edge by its colour, Notion's *BacPriTra
+     and *BorPri (read 2026-12-08 in Chrome, both themes); its sketch's ground is --c-card-bg-*
+     (*BacEle) and its words --c-chip-text-* (*TexPri). */
+  --c-card-tint-gray: #42230308;
+  --c-card-tint-brown: #733b0309;
+  --c-card-tint-orange: #ba48030b;
+  --c-card-tint-yellow: #cfaf0010;
+  --c-card-tint-green: #03571f09;
+  --c-card-tint-blue: #0080d50c;
+  --c-card-tint-purple: #6203a108;
+  --c-card-tint-pink: #a1034208;
+  --c-card-tint-red: #c7030309;
+  --c-card-edge-gray: #e6e5e3;
+  --c-card-edge-brown: #ebdfd7;
+  --c-card-edge-orange: #f3ddcb;
+  --c-card-edge-yellow: #f2e3b7;
+  --c-card-edge-green: #d7e6dd;
+  --c-card-edge-blue: #cee3f7;
+  --c-card-edge-purple: #e8dbf2;
+  --c-card-edge-pink: #f4d8e4;
+  --c-card-edge-red: #f7d9d5;
 }
 
 [data-theme="dark"] {
@@ -114,6 +135,24 @@
   --c-card-ring-red: rgba(255, 106, 94, 0.173);
   --c-card-bg-plain: rgba(255, 255, 255, 0.055);
   --c-card-hover-plain: rgb(47, 47, 47);
+  --c-card-tint-gray: #fcfcfc08;
+  --c-card-tint-brown: #fd9e650d;
+  --c-card-tint-orange: #fe8b470b;
+  --c-card-tint-yellow: #ffe8300b;
+  --c-card-tint-green: #53ff8c09;
+  --c-card-tint-blue: #298bfd10;
+  --c-card-tint-purple: #c465fd0d;
+  --c-card-tint-pink: #ff4e950e;
+  --c-card-tint-red: #fb6b6b0c;
+  --c-card-edge-gray: #383836;
+  --c-card-edge-brown: #45362d;
+  --c-card-edge-orange: #53361f;
+  --c-card-edge-yellow: #504425;
+  --c-card-edge-green: #263d30;
+  --c-card-edge-blue: #233850;
+  --c-card-edge-purple: #3c2d47;
+  --c-card-edge-pink: #4e2b3c;
+  --c-card-edge-red: #502c29;
   /* A colour's swatch ring on dark (a number's colour list, NumberPropertyConfig), where light rings it in its wash
      (Notion's, seen 2026-12-06 at 1440 dpr 1, the ten). */
   --c-swatch-ring-default: rgba(255, 255, 235, 0.1);

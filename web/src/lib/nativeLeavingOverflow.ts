@@ -1,3 +1,4 @@
+import { deviceWritesLand, holdGoingFor } from "./pageLeaving";
 import { serverScopedName } from "./serverOrigin";
 
 // A change written down as its page goes (nativePageMutationLeaving.ts),
@@ -12,11 +13,30 @@ import { serverScopedName } from "./serverOrigin";
 // (none of a 5.7-million-character change was kept), while the same change
 // in pieces of 30,000 characters was kept whole, and 22 million too
 // (Chrome). The database is opened as the page's changes start to be kept
-// (leavingOverflow): as the page goes there is no time to open it.
+// (leavingOverflow): as the page goes there is no time to open it. WebKit
+// stops a page's writes with the page, so the Mac app waits for these before
+// it takes its closed tab's page away (pageLeaving.ts holdGoingFor).
+//
+// What is kept here is named in one of the two lists, put here in the same
+// task that names it, and taken away once the list no longer names it. A tab
+// gone before that landed left it lying here, named by none, which nothing
+// read or took away (2026-12-08: a tab that crashed 8 s after 30,000 lines
+// were pasted left 232 pieces, 3.6 million characters; a tab closed with the
+// server out of reach left the only copy of 1,000 of its lines and their
+// words so). What no list names, then and still a while after (another tab
+// may see a piece a moment before the list that names it), is named again
+// as a tab gone left it (nativeLeavingUnnamed.ts).
 
 const STORE = "pieces";
 // Characters a piece holds: under 64 KiB as two bytes each.
 const PIECE = 16_000;
+// How long what no list names is looked at again before it counts as named by none.
+const UNNAMED_SETTLES_MS = 10_000;
+
+/** The list of a page's changes written down as it went (nativePageMutationLeaving.ts), naming what lies here. */
+export const leavingChangesListName = (userId: string) => serverScopedName(`leafen:leaving-page-changes:${userId}`);
+/** The list of a page's text written down as it went (pageTextLeaving.ts), naming what lies here. */
+export const leavingTextListName = (userId: string) => serverScopedName(`leafen:leaving-page-text:${userId}`);
 
 export interface LeavingOverflow {
   /** Puts `text` under `id` now, in pieces, before anything is awaited; whether it could (the database open here). */
@@ -25,6 +45,10 @@ export interface LeavingOverflow {
   read(id: string): Promise<string | null>;
   drop(id: string): void;
   clear(): void;
+  /** The ids of what lies here that neither list names, now and a while after. */
+  unnamedAWhile(): Promise<string[]>;
+  /** Whether a list names `id` now; true when one can't be read. */
+  named(id: string): boolean;
 }
 
 function answer<T>(request: IDBRequest<T>): Promise<T> {
@@ -41,13 +65,13 @@ export function leavingOverflow(userId: string): LeavingOverflow {
   const name = serverScopedName(`leafen-leaving:${userId}`);
   let overflow = opened.get(name);
   if (!overflow) {
-    overflow = createLeavingOverflow(name);
+    overflow = createLeavingOverflow(name, [leavingChangesListName(userId), leavingTextListName(userId)]);
     opened.set(name, overflow);
   }
   return overflow;
 }
 
-function createLeavingOverflow(name: string): LeavingOverflow {
+function createLeavingOverflow(name: string, lists: readonly string[]): LeavingOverflow {
   let database: IDBDatabase | null = null;
   let opening: Promise<IDBDatabase | null> | null = null;
   const open = () => opening ??= new Promise<IDBDatabase | null>((resolve) => {
@@ -88,12 +112,32 @@ function createLeavingOverflow(name: string): LeavingOverflow {
       work(transaction.objectStore(STORE));
     }).catch(() => undefined);
   };
+  // Looked for as a list writes it (JSON), anywhere in it, which only ever counts more as named.
+  const named = (id: string) => {
+    try {
+      return lists.some((list) => (localStorage.getItem(list) ?? "").includes(JSON.stringify(id).slice(1, -1)));
+    } catch {
+      return true;
+    }
+  };
+  const unnamedNow = async (): Promise<string[]> => {
+    const made = await open();
+    if (!made) return [];
+    const keys = await answer(made.transaction(STORE, "readonly").objectStore(STORE).getAllKeys());
+    return [...new Set(keys.map((key) => String(key).replace(/\|\d{6,}$/u, "")))].filter((id) => !named(id));
+  };
+  let looking: Promise<string[]> | null = null;
   return {
     write(id, text) {
-      if (!database) return false;
+      if (!database || !deviceWritesLand()) return false;
       try {
         const transaction = database.transaction(STORE, "readwrite");
+        holdGoingFor(new Promise((done) => {
+          for (const end of ["complete", "abort"]) transaction.addEventListener(end, done, { once: true });
+        }));
         const store = transaction.objectStore(STORE);
+        // Written again under the same id (a change written ahead of itself, nativeLeavingAtOnce.ts), it is only what is written now.
+        store.delete(pieces(id));
         let count = 0;
         for (let at = 0; at < text.length; at += PIECE) store.put(text.slice(at, at + PIECE), pieceKey(id, count++));
         // How many pieces make it whole, written last.
@@ -120,5 +164,15 @@ function createLeavingOverflow(name: string): LeavingOverflow {
     clear() {
       change((store) => store.clear());
     },
+    unnamedAWhile() {
+      return looking ??= (async () => {
+        const first = await unnamedNow();
+        if (!first.length) return [];
+        await new Promise((done) => { setTimeout(done, UNNAMED_SETTLES_MS); });
+        const still = new Set(await unnamedNow());
+        return first.filter((id) => still.has(id));
+      })().catch(() => []).finally(() => { looking = null; });
+    },
+    named,
   };
 }

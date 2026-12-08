@@ -56,7 +56,7 @@
     "searchPages": "Søk i sider"
   },
   "retention": "Sider slettes automatisk etter 30 dager i papirkurven",
-  "retentionHeld": "— men ikke sider som en aktiv arkiveringsplikt beskytter; de blir liggende til den oppheves.",
+  "retentionHeld": "— men ikke sider som en aktiv lagringsplikt beskytter; de blir liggende til den oppheves.",
   "phone": {
     "nothingToShow": "Ingen resultater å vise",
     "searchClear": "Tøm søk",

@@ -37,6 +37,10 @@
     "movedCountTo_many": "Moveu {{count}} páginas para {{place}}",
     "movedCountTo_other": "Moveu {{count}} páginas para {{place}}",
     "movedTo": "Moveu {{title}} para {{place}}",
+    "movedOne": "{{title}} movido",
+    "movedCount_one": "{{count}} página movida",
+    "movedCount_many": "{{count}} páginas movidas",
+    "movedCount_other": "{{count}} páginas movidas",
     "go": "Visitar",
     "undo": "Desfazer"
   },

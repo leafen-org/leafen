@@ -560,7 +560,7 @@
     "title": "Quiz ng Team",
     "lead": "Maglaro gamit ang mga tanong na idinadagdag ng iyong team sa “Mga tanong sa quiz” sa workspace ng app.",
     "example": "Halimbawa",
-    "table": "Talahanayan {{n}}",
+    "table": "Mesa {{n}}",
     "name": "Pangalan",
     "sit": "Umupo",
     "start": "Simulan",

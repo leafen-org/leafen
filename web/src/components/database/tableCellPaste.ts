@@ -22,18 +22,57 @@ export type TablePaste = {
 };
 
 /**
- * The cells a paste's text makes: a grid by its tabs and lines where Leafen
- * copied it or where it has both a tab and a line break, else one value with
- * its lines in it, as Notion's (2026-11-26, Chrome, two tabs at two times,
- * judged by the cells after the paste: two lines with no tab went whole into
- * a text cell and a title, a line of tabbed values whole into a text cell and
- * a select, and tabbed lines spread over the cells). A last line break alone
- * makes no line.
+ * The cells a paste makes: a spreadsheet's copy, a table in its HTML, by that
+ * table's rows and cells (`spreadsheetCells`); else its text, a grid by its
+ * tabs and lines where Leafen copied it or where it has both a tab and a line
+ * break, else one value with its lines in it, as Notion's (2026-11-26,
+ * Chrome, two tabs at two times, judged by the cells after the paste: two
+ * lines with no tab went whole into a text cell and a title, a line of tabbed
+ * values whole into a text cell and a select, and tabbed lines spread over
+ * the cells). A last line break alone makes no line.
  */
-export function pastedCells(text: string, own: boolean): string[][] {
+export function pastedCells(text: string, own: boolean, html = ""): string[][] {
+  const sheet = own ? null : spreadsheetCells(html);
+  if (sheet) return sheet;
   if (!text) return [];
   const body = text.replace(/\r?\n$/, "");
   return own || (body.includes("\t") && /[\r\n]/.test(body)) ? parseTableClipboard(text) : [[body]];
+}
+
+/**
+ * The cells of a copy whose HTML is a table and nothing more, as a
+ * spreadsheet's is (Google Sheets, Excel, Numbers, LibreOffice): row by row,
+ * a cell's line breaks kept, a cell spanning columns leaving holes after it.
+ * Notion spreads such a copy over the cells from the one chosen, a single
+ * column too, where the same lines as plain text stay one value (seen
+ * 2026-12-07 in Chrome: three numbers in a column filled three number cells;
+ * as plain text they made one number, 450000020000003000000).
+ */
+function spreadsheetCells(html: string): string[][] | null {
+  if (!html || html.length > TABLE_CLIPBOARD_BOUNDS.maxHtmlCharacters || !/<table[\s>]/iu.test(html)) return null;
+  const body = new DOMParser().parseFromString(html, "text/html").body;
+  const tables = body.querySelectorAll("table");
+  if (tables.length !== 1) return null;
+  const [table] = tables;
+  const rest = body.cloneNode(true) as HTMLElement;
+  rest.querySelectorAll("table, style, script, meta").forEach((element) => element.remove());
+  if (rest.textContent?.trim()) return null;
+  const rows = [...table.rows].map((row) => {
+    const cells: string[] = [];
+    for (const cell of row.cells) {
+      cells.push(cellText(cell));
+      for (let span = 1; span < cell.colSpan; span += 1) cells.length += 1;
+    }
+    return cells;
+  });
+  return rows.some((cells) => cells.length) ? rows : null;
+}
+
+// A cell's words as it shows them: its spaces, line breaks of the HTML among
+// them, run together, and each <br> a line (marked by a private character first).
+function cellText(cell: HTMLTableCellElement) {
+  cell.querySelectorAll("br").forEach((line) => line.replaceWith("\uE000"));
+  return (cell.textContent ?? "").replace(/[\s\u00a0]+/gu, " ").split("\uE000").map((line) => line.trim()).join("\n").trim();
 }
 
 /**
@@ -88,7 +127,7 @@ export function pasteOnTableCell<Row>(event: ClipboardEvent<HTMLElement>, ways: 
     : chosen instanceof HTMLElement && chosen.matches("[data-table-cell]") && chosen.contains(target) ? chosen : null;
   if (!ways.write || !cell) return;
   const entry = readTextWithMime(event.clipboardData, LEAFEN_TABLE_ROWS_MIME, TABLE_CLIPBOARD_BOUNDS);
-  const cells = pastedCells(event.clipboardData.getData("text/plain"), Boolean(entry));
+  const cells = pastedCells(event.clipboardData.getData("text/plain"), Boolean(entry), event.clipboardData.getData("text/html"));
   if (!cells.length) return;
   event.preventDefault();
   const { row, column, lines, from } = ways.range.paste(cellLine(cell), Number(cell.dataset.colIndex), cells);

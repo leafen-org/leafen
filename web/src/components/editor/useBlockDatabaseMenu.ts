@@ -29,6 +29,7 @@ import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 import { inlineDatabaseViews } from "./InlineDatabaseBlock";
 import { databaseViewBlock } from "@/lib/nativeDataSourceManagement";
 import { keepFreshDatabaseTurned } from "@/lib/freshDatabases";
+import { trashHeldDatabase } from "./heldDatabaseTrash";
 
 /** A row of an inline database's own block menu: at its top, in "추가 옵션", among the ways to open it, or before "휴지통으로 이동". */
 export type BlockMenuDatabaseRow = { id: string; label: string; en: string; place: "top" | "more" | "open" | "trash"; run(): void;
@@ -45,13 +46,19 @@ export type BlockMenuDatabaseRow = { id: string; label: string; en: string; plac
 /** What an inline database's own block menu offers beside a block's turn into a page, duplicate, move and delete. */
 export type BlockMenuDatabase = {
   /**
-   * Its "복제 ›" offers "콘텐츠 제외 복제" too, as Notion's database lines,
-   * inline, full-page and linked (seen 2026-11-05 and 2026-11-25: a linked
-   * one's copy without content is the same linked view, its source's rows shown).
+   * Its "복제 ›" offers "콘텐츠 제외 복제" too, as Notion's lines of a
+   * database with pages of its own, inline or full-page (seen 2026-11-05 and
+   * 2026-12-08). A view block's — a linked view's, a dashboard's, a link's
+   * still waiting for its source, inline or full-page — is "복제 ⌘D" alone,
+   * having no pages to leave out (Notion's, seen 2026-11-09 and 2026-12-08 in
+   * Chrome, two tabs at different times, in two workspaces; the linked
+   * view's "복제 ›" seen 2026-11-25 was gone in the same workspace).
    */
   copiesWithoutContent?: boolean;
   /** A linked database whose views are locked keeps no duplicate, move or trash in its menu (Notion's, seen 2026-10-13). */
   structureLocked?: boolean;
+  /** Its page's lock holds its block, not the database: no duplicate or move, its trash its own (heldByPageLock). */
+  heldByPage?: { trash?(): void };
   /** "데이터베이스 · 표": the kind of its shown view. */
   header: string;
   rows: BlockMenuDatabaseRow[];
@@ -113,7 +120,7 @@ export function useBlockDatabaseMenu(adapter: NativeEditorGraphAdapter, block: G
   // dashboard's (databaseViewBlock; Notion's, seen 2026-10-13, 2026-11-09 and
   // 2026-11-25) — keeps its icon, favorite, "이름 바꾸기 ⌘⇧R", its lock, the
   // ways to open it and its link; it has no simple table, CSV merge or
-  // archive. Its lock locks the block's views, and is named so, "보기 잠금",
+  // archive, and its "복제 ⌘D" opens no rows beside it. Its lock locks the block's views, and is named so, "보기 잠금",
   // after its rename (Notion's linked view, seen 2026-11-28 in Chrome in two
   // tabs at two times, made from a source's views and from the slash menu; on
   // 2026-11-25 it was "데이터베이스 잠금" before the rename). A linked
@@ -129,6 +136,12 @@ export function useBlockDatabaseMenu(adapter: NativeEditorGraphAdapter, block: G
   const locked = block.content.locked === true;
   const archived = block.content.archived === true;
   const editable = !adapter.readOnly && !adapter.database.structureLocked;
+  // On a page locked for someone who may edit it, its menu is its own still, the page's lock holding its block alone:
+  // its favorite, its lock, the ways to open it, its link, "휴지통으로 이동" and "여기에서 발표" — no turn, icon,
+  // rename, duplicate or move; locked itself, no lock or trash (Notion's, seen 2026-12-08 in Chrome, two tabs at two
+  // times: the switch locked it, the menu staying open as a locked database's, and the trash took it off the page).
+  const heldByPageLock = adapter.readOnly && adapter.database.lockableUnderPageLock === true;
+  const lockable = editable || heldByPageLock;
   const href = adapter.session && view ? inlineDatabaseFullPageHref(adapter.pageId, block.id, view.id) : undefined;
   const ask = (request: "icon" | "rename") => () => { onDone(); requestInlineDatabase(block.id, request); };
   const openImport = productPages?.openImport;
@@ -171,13 +184,17 @@ export function useBlockDatabaseMenu(adapter: NativeEditorGraphAdapter, block: G
           .catch((error: unknown) => notify(heldRefusalReason(error) || t("rowMenu:toast.couldntUpdateFavorites"), "error"));
       } },
     // Switched on, it stays open, now as a locked database's (Notion's, seen 2026-11-05).
-    editable && !locked && !viewBlock && lockRow("lockDatabase", "lock database"),
+    lockable && !locked && !viewBlock && lockRow("lockDatabase", "lock database"),
     editable && !locked && (viewBlock || !!titleSource) && { id: "rename", label: t("blockHandle:media.rename"), en: "rename", place: "more",
       run: ask("rename"), shortcut: "renamePage" },
-    editable && !locked && viewBlock && lockRow("lockViews", "lock views"),
+    lockable && !locked && viewBlock && lockRow("lockViews", "lock views"),
     editable && !viewBlock && !locked && !!openImport && !!view && { id: "merge-csv", label: t("blockHandle:database.mergeCSV"), en: "merge with csv", place: "more", run: () => {
       onDone();
-      openImport!({ pageId: adapter.pageId, title: titleSource?.title ?? "", format: "csv", mergeIntoPage: true, mergeDataSourceId: view!.dataSourceId });
+      // Named by the name it goes by (inlineDatabaseShownName), one of several by its own, not its first source's.
+      const opened = inlineDatabaseFullPage(adapter.graph, block.id);
+      openImport!({ pageId: adapter.pageId, title: opened ? inlineDatabaseShownName(opened).title : titleSource?.title ?? "", format: "csv", mergeIntoPage: true,
+        mergeDataSourceId: view!.dataSourceId, mergeDataSourceIds: memberIds,
+        mergeSourceName: adapter.graph.dataSources.find((source) => source.id === view!.dataSourceId)?.title });
     } },
     !!href && { id: "open-page", label: t("blockHandle:database.openAsPage"), en: "open as page", place: "open", run: () => { onDone(); router.push(href!); } },
     !!href && { id: "open-tab", label: t("blockHandle:database.openInNewTab"), en: "open in new tab", place: "open",
@@ -199,10 +216,15 @@ export function useBlockDatabaseMenu(adapter: NativeEditorGraphAdapter, block: G
   ];
   return {
     header: view ? t("blockHandle:database.header", { view: t(`databaseView:viewTypes.${view.type}`) }) : t("blockHandle:database.title"),
-    copiesWithoutContent: true,
+    // A view block's copy is one press (copiesWithoutContent).
+    copiesWithoutContent: !viewBlock,
     // A calendar's or timeline's "날짜 지우기" isn't here; what stands around it stands as in Notion.
     rows: overflowingToMore(rows.filter((row): row is BlockMenuDatabaseRow => row !== false), view?.type === "calendar" || view?.type === "timeline" ? 1 : 0),
     ...(locked ? { structureLocked: true } : {}),
+    ...(heldByPageLock ? { heldByPage: { trash: viewAdapter.trashHeldDatabase && (() => {
+      onDone();
+      void trashHeldDatabase(adapter, block, viewAdapter.trashHeldDatabase!, toast);
+    }) } } : {}),
     ...(href ? { onCopyLink: () => {
       onDone();
       // The view the address names rides on it, else the one shown (addressToCopy).

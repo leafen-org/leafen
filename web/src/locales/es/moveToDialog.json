@@ -37,6 +37,10 @@
     "movedCountTo_many": "Se movieron {{count}} páginas a {{place}}",
     "movedCountTo_other": "Se movieron {{count}} páginas a {{place}}",
     "movedTo": "Se movió {{title}} a {{place}}",
+    "movedOne": "Se movió {{title}}",
+    "movedCount_one": "Se movió {{count}} página",
+    "movedCount_many": "Se movieron {{count}} páginas",
+    "movedCount_other": "Se movieron {{count}} páginas",
     "go": "Visitar",
     "undo": "Deshacer"
   },

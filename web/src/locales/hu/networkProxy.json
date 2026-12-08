@@ -24,7 +24,7 @@
   "unchanged": "Változatlan",
   "clearPassword": "Jelszó elfelejtése",
   "help": "A közvetlenül elért hosztokat vessző választja el: nevek (.corp.example a hozzá tartozó aldomainekkel együtt), címek és tartományok, például 10.0.0.0/8. Ennek a számítógépnek a saját címei mindig közvetlenül érhetők el. A jelszó titkosítva tárolódik, és soha többé nem jelenik meg.",
-  "invalid": "Adjon meg egy http:// vagy https:// címet a portjával együtt.",
+  "invalid": "Adj meg egy http:// vagy https:// címet a portjával együtt.",
   "save": "Proxy mentése",
   "saved": "A proxy elmentve, és mostantól használatban van",
   "loading": "Hálózati proxy betöltése…",

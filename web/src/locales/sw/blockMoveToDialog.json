@@ -1,5 +1,5 @@
 {
-  "title": "Hamisha kizuizi kwenda",
+  "title": "Hamisha bloku kwenda",
   "search": {
     "label": "Tafuta mahali pa kuhamishia",
     "placeholder": "Hamisha ukurasa kwenda…"
@@ -16,6 +16,6 @@
   },
   "toast": {
     "locked": "Ukurasa umefungwa",
-    "moveFailed": "Imeshindwa kuhamisha kizuizi"
+    "moveFailed": "Imeshindwa kuhamisha bloku"
   }
 }

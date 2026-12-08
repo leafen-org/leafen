@@ -202,7 +202,7 @@ export function WorkspaceCreateDialog({
               <ul className={styles.joinList} data-joinable-workspaces>
                 {joinable.map((item) => (
                   <li key={item.id} className={styles.joinRow} data-joinable-workspace={item.id}>
-                    <WorkspaceIconGlyph icon={item.icon} size={22} fallback={workspaceIconLetter(item.name)} />
+                    <WorkspaceIconGlyph icon={item.icon} size={22} emojiBox={22} fallback={workspaceIconLetter(item.name)} />
                     <span className={styles.joinText}>
                       <strong>{item.name}</strong>
                       <span>{t("workspaceCreateDialog:join.members", { count: item.members })}</span>

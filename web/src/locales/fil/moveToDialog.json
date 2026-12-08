@@ -36,6 +36,9 @@
     "movedCountTo_one": "Inilipat ang {{count}} pahina sa {{place}}",
     "movedCountTo_other": "Inilipat ang {{count}} pahina sa {{place}}",
     "movedTo": "Inilipat ang {{title}} sa {{place}}",
+    "movedOne": "Inilipat ang {{title}}",
+    "movedCount_one": "Inilipat ang {{count}} page",
+    "movedCount_other": "Inilipat ang {{count}} page",
     "go": "Puntahan",
     "undo": "I-undo"
   },

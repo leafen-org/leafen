@@ -1,18 +1,22 @@
 {
   "partial": "یہاں کچھ دستاویزات کا صرف ایک حصہ تلاش کیا جاتا ہے",
   "searchPlaceholder": "{{workspace}} میں تلاش کریں…",
+  "scope": {
+    "label": "تمام ورک اسپیسز",
+    "tip": "آپ جن تمام ورک اسپیسز کا حصہ ہیں، ان سب میں تلاش کریں",
+    "narrowed": "ایک فلٹر اس تلاش کو اسی ورک اسپیس تک محدود رکھتا ہے",
+    "placeholder": "تمام ورک اسپیسز میں تلاش کریں…"
+  },
   "quickFind": "Leafen میں تلاش کریں",
   "closeSearch": "تلاش بند کریں",
   "phoneCancel": "منسوخ کریں",
   "sections": {
     "recentlyViewed": "حال ہی میں دیکھے گئے",
-    "recentSearches": "حالیہ تلاشیں",
     "pages": "صفحات",
     "favorites": "پسندیدہ",
     "results": "نتائج"
   },
   "searchingDetail": "تلاش جاری ہے…",
-  "searchAgain": "دوبارہ تلاش کریں",
   "searchingPageContent": "صفحے کے مواد میں تلاش جاری ہے…",
   "indexBacklog": "کچھ حالیہ تبدیلیاں ابھی انڈیکس ہو رہی ہیں اور شاید ابھی نظر نہ آئیں۔",
   "noPagesFound": "کوئی صفحہ نہیں ملا",

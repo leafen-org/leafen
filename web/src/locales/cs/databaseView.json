@@ -1390,6 +1390,7 @@
     "year": "Rok"
   },
   "scheduleNeverRuns": "Tato automatizace se nikdy nespustí",
+  "scheduleMissingField": "Chybí povinná pole",
   "scheduleChipTitle": "Každý {{chip}}",
   "scheduleChip": {
     "pending": "frekvence",
@@ -1536,6 +1537,7 @@
   "newProject": "Nový projekt",
   "newMeeting": "Nová schůzka",
   "newDoc": "Nový dokument",
+  "newGoal": "Nový cíl",
   "untitledMeeting": "Nová schůzka",
   "dependencyShifted_one": "Byl posunut termín {{count}} závislého úkolu",
   "dependencyShifted_few": "Byly posunuty termíny {{count}} závislých úkolů",
@@ -1590,6 +1592,10 @@
       "title": "Přidat nový úkol",
       "body": "Kliknutím na tlačítko Nové přidáte do tohoto zobrazení položku."
     },
+    "newGoal": {
+      "title": "Přidat nový cíl",
+      "body": "Klikněte na Nový a přidejte do tohoto zobrazení položku."
+    },
     "views": {
       "title": "Prozkoumejte a vytvářejte zobrazení",
       "body": "Stejné stránky zobrazíte v rozvržení, které se hodí pro vaši práci."
@@ -1618,5 +1624,6 @@
   "multiSourceRemoveSource": "Odebrat zdroj",
   "multiSourceChangeIcon": "Změnit ikonu",
   "multiSourceName": "Název filtru",
-  "multiSourceEmptyPill": "Filtr"
+  "multiSourceEmptyPill": "Filtr",
+  "pasteLinesStayOut": "Několik řádků nelze vložit do jedné buňky tohoto typu, proto se nic nevložilo. Sloupec zkopírovaný z tabulkového procesoru vyplní buňky níže, jeden řádek na buňku."
 }

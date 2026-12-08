@@ -1,7 +1,7 @@
 {
   "openTargetForAction": "{{number}}. művelet megnyitási célja",
   "chooseOpenTarget": "Oldal, űrlap vagy URL kiválasztása",
-  "searchOrPasteLink": "Kereséshez írjon, vagy illesszen be egy linket…",
+  "searchOrPasteLink": "Kereséshez írj, vagy illessz be egy linket…",
   "searchOpenTarget": "Írj a kereséshez…",
   "openTargetFromAutomation": "Ebből az automatizálásból",
   "addedPageInto": "{{database}} adatbázisban",
@@ -81,7 +81,7 @@
   "automationFindCondition": "Eseményindítók keresése…",
   "automationPageAddedDone": "Oldal hozzáadva",
   "automationEvery": "Minden…",
-  "automationLeaveUnsaved": "Elhagyja az automatizálást a módosítások mentése nélkül?",
+  "automationLeaveUnsaved": "Elhagyod az automatizálást a módosítások mentése nélkül?",
   "automationLeave": "Elvetés",
   "automationNewAction": "Új művelet",
   "findActionPhone": "Műveletek keresése…",
@@ -93,8 +93,8 @@
   "automationGoneProperty": "Tulajdonság törölve",
   "automationGonePropertyNamed": "{{name}} tulajdonság törölve",
   "automationGonePropertyTip": "Az automatizálás engedélyezéséhez állítsa vissza vagy törölje a tulajdonságot",
-  "automationInvalidActiveCaption": "Hárítsa el a hibákat vagy törölje a hibás lépéseket, különben hiba esetén az automatizálás szünetel.",
-  "automationInvalidPausedCaption": "Hárítsa el a hibákat vagy törölje a hibás lépéseket az újra bekapcsolásához.",
+  "automationInvalidActiveCaption": "Hárítsd el a hibákat vagy töröld a hibás lépéseket, különben hiba esetén az automatizálás szünetel.",
+  "automationInvalidPausedCaption": "Hárítsd el a hibákat vagy töröld a hibás lépéseket az újra bekapcsolásához.",
   "automationRestoreProperty": "Tulajdonság visszaállítása",
   "automationRestorePropertyFailed": "Nem sikerült visszaállítani a tulajdonságot",
   "automationDeleteCondition": "Feltétel törlése",
@@ -156,15 +156,15 @@
     "setPageIcon": "az oldalikon szerkesztése"
   },
   "automationPausedReason": {
-    "action": "Egy művelet nem futtatható – lehet, hogy törölt tulajdonságot vagy adatbázist használ. Javítsa a műveleteket, majd kapcsolja be újra.",
-    "view": "A nézet, amelyre vonatkozik, már nem létezik. Válassza ki, hol érvényesüljön, majd kapcsolja be újra.",
-    "schedule": "Az ütemezése nem olvasható. Javítsa ki az ütemezést, majd kapcsolja be újra.",
+    "action": "Egy művelet nem futtatható – lehet, hogy törölt tulajdonságot vagy adatbázist használ. Javítsd a műveleteket, majd kapcsold be újra.",
+    "view": "A nézet, amelyre vonatkozik, már nem létezik. Válaszd ki, hol érvényesüljön, majd kapcsold be újra.",
+    "schedule": "Az ütemezése nem olvasható. Javítsd ki az ütemezést, majd kapcsold be újra.",
     "permission": "Aki legutóbb mentette vagy bekapcsolta, már nem szerkesztheti ezt az adatbázist. Aki szerkesztheti, az újra bekapcsolhatja.",
-    "dlp": "A szervezete adatszabályai megakadályozták egy művelet végrehajtását. Módosítsa a műveletet, majd kapcsolja be újra.",
-    "delivery": "Egy értesítést, e-mailt vagy webhookot több próbálkozás után sem sikerült elküldeni. Ellenőrizze a célhelyet, majd kapcsolja be újra.",
-    "webhooks_off": "A munkaterület beállításaiban ki vannak kapcsolva az automatizálásokból származó webhookok. Kapcsolja be őket, majd kapcsolja be újra ezt az automatizálást.",
+    "dlp": "A szervezeted adatszabályai megakadályozták egy művelet végrehajtását. Módosítsd a műveletet, majd kapcsold be újra.",
+    "delivery": "Egy értesítést, e-mailt vagy webhookot több próbálkozás után sem sikerült elküldeni. Ellenőrizd a célhelyet, majd kapcsold be újra.",
+    "webhooks_off": "A munkaterület beállításaiban ki vannak kapcsolva az automatizálásokból származó webhookok. Kapcsold be őket, majd kapcsold be újra ezt az automatizálást.",
     "email_off": "Ez a szerver még nem küld e-mailt. A rendszergazda a Beállítások → Szerver → E-mail kézbesítés alatt állíthatja be a levelezést, vagy kiveheti az e-mail lépést; ezután kapcsolja vissza ezt.",
-    "unknown": "Hiba után leállt. Nyissa meg, ellenőrizze, majd kapcsolja be újra."
+    "unknown": "Hiba után leállt. Nyisd meg, ellenőrizd, majd kapcsold be újra."
   },
   "automationSaveFailed": "Nem sikerült menteni az automatizálást",
   "automationTrigger": "Eseményindító",
@@ -257,7 +257,7 @@
   "conditionalColorCardBackground": "Kártya háttere",
   "conditionalColorChoose": "Kiválasztás…",
   "conditionalColorDeleteRule": "Feltételes színszabály törlése",
-  "conditionalColorEmpty": "Színezze az oldalakat szabályok alapján, hogy megkülönböztesse a kategóriákat, megjelölje a lejárt elemeket, és tisztábban lássa a munkáját.",
+  "conditionalColorEmpty": "Színezd az oldalakat szabályok alapján, hogy megkülönböztesd a kategóriákat, megjelöld a lejárt elemeket, és tisztábban lásd a munkádat.",
   "conditionalColorMove": "{{index}}. színbeállítás áthelyezése",
   "conditionalColorNew": "Új színbeállítás",
   "conditionalColorSetting": "{{index}}. színbeállítás",
@@ -350,7 +350,7 @@
   "newProperty": "Új tulajdonság",
   "newPropertyIn": "Új tulajdonság: {{name}}",
   "newTemplate": "Új sablon",
-  "noDateProperty": "Először adjon hozzá egy dátumtulajdonságot",
+  "noDateProperty": "Először adj hozzá egy dátumtulajdonságot",
   "noSearchResults": "Nincs találat",
   "none": "Nincs",
   "openActions": "{{title}} műveleteinek megnyitása",
@@ -438,15 +438,15 @@
   "subitemsOnly": "Csak alelemek",
   "taskFeatureOn": "Bekapcsolva",
   "tall": "Magas",
-  "templateBodyPlaceholder": "Nyomja meg az Entert, ha üres oldallal szeretné folytatni",
+  "templateBodyPlaceholder": "Nyomd meg az Entert, ha üres oldallal szeretnéd folytatni",
   "templatePromptLead": "Kezdjen egy üres oldallal az „Enter” megnyomásával, vagy ",
-  "templatePromptAction": "hozzon létre egy sablont",
+  "templatePromptAction": "hozz létre egy sablont",
   "templatePromptEnd": "",
   "templateChooseLead": "Válasszon sablont a „↑” és „↓” billentyűkkel, vagy nyomja meg az „Enter” billentyűt, hogy üres oldalról kezdjen.",
-  "templatePromptTapLead": "Koppintson ide, hogy üres oldalról kezdjen, vagy ",
-  "templateChooseTapLead": "Válasszon sablont, vagy koppintson ide, hogy üres oldalról kezdjen.",
-  "templateChooseTapPhoneLead": "Koppintson ide a folytatáshoz…",
-  "templateBodyTapPlaceholder": "Koppintson ide, ha üres oldallal szeretné folytatni.",
+  "templatePromptTapLead": "Koppints ide, hogy üres oldalról kezdj, vagy ",
+  "templateChooseTapLead": "Válassz sablont, vagy koppints ide, hogy üres oldalról kezdj.",
+  "templateChooseTapPhoneLead": "Koppints ide a folytatáshoz…",
+  "templateBodyTapPlaceholder": "Koppints ide, ha üres oldallal szeretnéd folytatni.",
   "layoutTabRelatedTo": "Kapcsolódó: {{database}} ({{property}})",
   "templateChooseLabel": "Sablonok",
   "templateEmpty": "Üres",
@@ -461,7 +461,7 @@
   "turnOffDependencies": "Függőségek kikapcsolása",
   "turnOffSubitems": "Alelemek kikapcsolása",
   "turnOffSubitemsQuestion": "Alelemek kikapcsolása – a kapcsolódó tulajdonságokat is eltávolítja?",
-  "turnOffDependenciesQuestion": "Kikapcsolja a függőségeket?",
+  "turnOffDependenciesQuestion": "Kikapcsolod a függőségeket?",
   "removesProperties": "Törli: {{names}}",
   "type": "Típus",
   "viewName": "Nézet neve",
@@ -511,7 +511,7 @@
     "couldntUpdateTemplate": "Nem sikerült frissíteni a sablont",
     "couldntCreateRowFromTemplate": "Nem sikerült oldalt létrehozni ebből a sablonból",
     "storedFileTemplateApplyBlocked": "A feltöltött fájlokat tartalmazó sablonok egyelőre nem alkalmazhatók. Először hozza létre a sort, majd töltse fel a fájlok új példányait.",
-    "storedFileTemplateDuplicateBlocked": "A feltöltött fájlokat tartalmazó sablonok egyelőre nem duplikálhatók. Hozzon létre egy új sablont, és töltse fel a fájlok új példányait.",
+    "storedFileTemplateDuplicateBlocked": "A feltöltött fájlokat tartalmazó sablonok egyelőre nem duplikálhatók. Hozz létre egy új sablont, és töltsd fel a fájlok új példányait.",
     "duplicatedTemplate": "Sablon duplikálva",
     "setDefaultTemplate": "Alapértelmezett sablon beállítva",
     "defaultTemplateRemoved": "Alapértelmezett sablon eltávolítva",
@@ -589,7 +589,7 @@
   "feedViewAria": "{{name}} hírfolyamnézet",
   "mapViewAria": "{{name}} térképnézet",
   "mapPlotAria": "{{name}} térképpont",
-  "mapNeedsPlace": "Adjon hozzá egy Hely tulajdonságot az adatbázissorok térképen való megjelenítéséhez",
+  "mapNeedsPlace": "Adj hozzá egy Hely tulajdonságot az adatbázissorok térképen való megjelenítéséhez",
   "mapEmpty": "Még egyetlen adatbázissor sem rendelkezik hellyel",
   "mapBy": "Térképezés alapja",
   "openMapRow": "{{title}} megnyitása itt: {{place}}",
@@ -600,7 +600,7 @@
   "filterGroup": "Szűrőcsoport",
   "filterBy": "Szűrés a következő szerint…",
   "addAdvancedFilter": "Speciális szűrő hozzáadása",
-  "dragToMoveFilter": "Húzza a(z) {{name}} szűrőt az áthelyezéshez",
+  "dragToMoveFilter": "Húzd a(z) {{name}} szűrőt az áthelyezéshez",
   "addFilter": "Szűrő hozzáadása",
   "addFilterGroup": "Szűrőcsoport hozzáadása",
   "filterProperty": "Szűrő tulajdonság",
@@ -637,7 +637,7 @@
   "propertyType": "Tulajdonságtípus",
   "sortBy": "Rendezés",
   "removeSorts": "Rendezés törlése",
-  "dragToMoveSort": "Húzza el a(z) {{name}} rendezést a mozgatáshoz",
+  "dragToMoveSort": "Húzd el a(z) {{name}} rendezést a mozgatáshoz",
   "addSort": "Rendezés hozzáadása",
   "sortedDropQuestion": "Eltávolítod a rendezést?",
   "sortedDropRemove": "Eltávolítás",
@@ -698,8 +698,8 @@
   "addDashboardWidget": "Hozzáadás új sorhoz",
   "dashboardWidgetsNear_one": "Eddig {{count}} widget — egy irányítópulton legfeljebb {{max}} lehet.",
   "dashboardWidgetsNear_other": "Eddig {{count}} widget — egy irányítópulton legfeljebb {{max}} lehet.",
-  "dashboardWidgetsFull_one": "Egy irányítópulton legfeljebb {{count}} widget lehet. Ha többet szeretne hozzáadni, töröljön ki egyet, vagy hozzon létre egy másik irányítópult-nézetet.",
-  "dashboardWidgetsFull_other": "Egy irányítópulton legfeljebb {{count}} widget lehet. Ha többet szeretne hozzáadni, töröljön ki egyet, vagy hozzon létre egy másik irányítópult-nézetet.",
+  "dashboardWidgetsFull_one": "Egy irányítópulton legfeljebb {{count}} widget lehet. Ha többet szeretnél hozzáadni, törölj ki egyet, vagy hozz létre egy másik irányítópult-nézetet.",
+  "dashboardWidgetsFull_other": "Egy irányítópulton legfeljebb {{count}} widget lehet. Ha többet szeretnél hozzáadni, törölj ki egyet, vagy hozz létre egy másik irányítópult-nézetet.",
   "addDashboardWidgetBeside": "Hozzáadás a sorhoz",
   "editDashboard": "Szerkesztés",
   "doneEditingDashboard": "Kész",
@@ -821,7 +821,7 @@
       "start": "Kezdő dátum",
       "end": "Befejezés dátuma"
     },
-    "dayPlaceholder": "Válasszon vagy írjon be egy dátumot…",
+    "dayPlaceholder": "Válassz vagy írj be egy dátumot…",
     "relativeDays": {
       "today": "Ma",
       "tomorrow": "Holnap",
@@ -889,7 +889,7 @@
   "addViewDescription": "Nézetleírás hozzáadása",
   "placePropertyName": "Hely",
   "confirmationDefaults": {
-    "message": "Folytatja?",
+    "message": "Folytatod?",
     "confirm": "Folytatás",
     "cancel": "Mégse"
   },
@@ -912,9 +912,9 @@
   "advancedFilterPill_other": "{{count}} szabály",
   "actionMenu": "Művelet beállításai",
   "actionMenuFor": "A(z) {{number}}. művelet beállításai",
-  "moveAction": "Húzza a(z) {{number}}. lépés áthelyezéséhez",
+  "moveAction": "Húzd a(z) {{number}}. lépés áthelyezéséhez",
   "moveActionTip": {
-    "drag": "Húzza",
+    "drag": "Húzd",
     "step": "{{number}}. lépés áthelyezéséhez"
   },
   "moveActionUp": "Feljebb",
@@ -934,8 +934,8 @@
     "page_top": "Oldal tetején",
     "page_bottom": "Oldal alján"
   },
-  "blockDraftTooLarge": "A vázlatot nem sikerült menteni. Csökkentse a méretét, vagy válasszon támogatott blokkot.",
-  "blockDraftHint": "Kattintson ide a szerkesztéshez, vagy húzzon ide blokkokat.",
+  "blockDraftTooLarge": "A vázlatot nem sikerült menteni. Csökkentsd a méretét, vagy válassz támogatott blokkot.",
+  "blockDraftHint": "Kattints ide a szerkesztéshez, vagy húzz ide blokkokat.",
   "chooseDataSource": "Adatforrás kiválasztása",
   "slackChannelChoose": "Slack-csatorna kiválasztása",
   "dataSourcesSection": "Adatforrások",
@@ -960,8 +960,8 @@
   "recipientSource_page_creator": "Oldal létrehozója",
   "recipientSource_formula": "Egyéni képlet",
   "recipientFormulaForAction": "Címzett képlete a {{number}}. művelethez",
-  "recipientFormulaHelp": "Adjon vissza egy személyt vagy személyek listáját. Használja az executionActor, pageCreator vagy prop(\"Assignee\") kifejezést. Az üres eredmény nem küld értesítést.",
-  "recipientFormulaScheduleHelp": "Adjon vissza egy személyt vagy személyek listáját. Az ütemezett futásoknak nincs kiváltó személyük vagy oldaluk. Az üres eredmény nem küld értesítést.",
+  "recipientFormulaHelp": "Adj vissza egy személyt vagy személyek listáját. Használd az executionActor, pageCreator vagy prop(\"Assignee\") kifejezést. Az üres eredmény nem küld értesítést.",
+  "recipientFormulaScheduleHelp": "Adj vissza egy személyt vagy személyek listáját. Az ütemezett futásoknak nincs kiváltó személyük vagy oldaluk. Az üres eredmény nem küld értesítést.",
   "recipientFormulaInvalid": "A képletnek személyt, személyek listáját vagy definiálatlan értéket kell visszaadnia.",
   "noRecipients": "Hiányzó címzettek",
   "recipientsPeopleNear_one": "{{count}} személyt választott. Név szerint legfeljebb {{limit}} személyt választhat; a Személy tulajdonság mindenkinek küld, aki benne szerepel.",
@@ -971,7 +971,7 @@
   "webhooksNear_one": "{{count}} webhook-műveletet adott hozzá. Egy automatizálásba legfeljebb {{limit}} fér.",
   "webhooksNear_other": "{{count}} webhook-műveletet adott hozzá. Egy automatizálásba legfeljebb {{limit}} fér.",
   "webhooksFull_one": "Hozzáadta az automatizálásba illeszthető {{count}} webhook-műveletet. Ha másikat szeretne hozzáadni, törölje ezt.",
-  "webhooksFull_other": "Hozzáadta mind a {{count}} webhook-műveletet, amennyi egy automatizálásba belefér. Ha másikat szeretne hozzáadni, töröljön egyet.",
+  "webhooksFull_other": "Hozzáadtad mind a {{count}} webhook-műveletet, amennyi egy automatizálásba belefér. Ha másikat szeretnél hozzáadni, törölj egyet.",
   "starterNewLayoutView": "Új {{layout}} nézet",
   "starterNewTableView": "Új táblázatnézet",
   "starterNewView": "Új nézet",
@@ -993,10 +993,10 @@
   "undatedRows": {
     "heading": "Nincs dátum ({{count}})",
     "search": "Oldalak keresése…",
-    "hint": "Kattintson egy oldalra, vagy húzza a naptárba, hogy dátumot adjon neki.",
+    "hint": "Kattints egy oldalra, vagy húzd a naptárba, hogy dátumot adj neki.",
     "open": "Megnyitás",
     "openPage": "{{title}} megnyitása",
-    "timelineHint": "Kattintson, hogy hozzáadja az idővonalhoz"
+    "timelineHint": "Kattints, hogy hozzáadd az idővonalhoz"
   },
   "subGroup": "Alcsoport",
   "subGroupBy": "Alcsoportosítás alapja",
@@ -1074,7 +1074,7 @@
   "sheetTurnIntoGroup": "Átalakítás csoporttá",
   "sheetTurnIntoFilter": "Átalakítás szűrővé",
   "sheetWrapInGroup": "Csoportba foglalás",
-  "sheetWrapInGroupHint": "Hozzon létre egy szűrőcsoportot ehhez.",
+  "sheetWrapInGroupHint": "Hozz létre egy szűrőcsoportot ehhez.",
   "sheetAnd": "És",
   "sheetOr": "Vagy",
   "sheetConjunction": "Operátor",
@@ -1099,7 +1099,7 @@
   "messageFormulaButton": "Képlet",
   "messageMention": "Említés",
   "messageToText": "Szerkesztés szövegként",
-  "messageToTextConfirm": "Átalakítja ennek a változónak a képletét egyszerű szöveggé?",
+  "messageToTextConfirm": "Átalakítod ennek a változónak a képletét egyszerű szöveggé?",
   "messageToTextDetail": "A meglévő képlet tartalma elvész",
   "messageToTextAction": "Átalakítás",
   "triggerPageProperties": "Kiváltó oldal tulajdonságai",
@@ -1209,7 +1209,7 @@
     "formulaType": "A képletben típushiba van",
     "formulaParse": "A képlet nem olvasható",
     "formula": "A képlet hibás",
-    "openTarget": "Válassza ki, hogy az „Oldal, űrlap vagy URL megnyitása” művelet mit nyisson meg",
+    "openTarget": "Válaszd ki, hogy az „Oldal, űrlap vagy URL megnyitása” művelet mit nyisson meg",
     "slackChannel": "Nincs Slack-csatorna."
   },
   "pageIconAction": {
@@ -1217,8 +1217,8 @@
     "add": "Ikon hozzáadása"
   },
   "actionChipProblems": {
-    "destination": "Az automatizálás bekapcsolásához válassza ki, hová vezessen ez a lépés, vagy törölje a lépést",
-    "general": "Oldja meg a lépés hibáit, vagy törölje a lépést, hogy bekapcsolja az automatizálást."
+    "destination": "Az automatizálás bekapcsolásához válaszd ki, hová vezessen ez a lépés, vagy töröld a lépést",
+    "general": "Oldd meg a lépés hibáit, vagy töröld a lépést, hogy bekapcsold az automatizálást."
   },
   "notifyPickedPeople": "Értesítés küldése adott személyeknek",
   "recipientKindChoose": "Címzettek kiválasztása",
@@ -1228,7 +1228,7 @@
   "recipientPropertyLabel": "Tulajdonság",
   "recipientPropertyPlaceholder": "Válasszon tulajdonságot",
   "actionMessageLabel": "Üzenet",
-  "notifyMessageMissing": "Írjon üzenetet, vagy törölje ezt a lépést, hogy bekapcsolja az automatizálást.",
+  "notifyMessageMissing": "Írj üzenetet, vagy töröld ezt a lépést, hogy bekapcsold az automatizálást.",
   "editPropertyCount_one": "{{count}} kiválasztva",
   "editPropertyCount_other": "{{count}} kiválasztva",
   "actionCollapse": "{{number}}. művelet összecsukása",
@@ -1276,7 +1276,7 @@
   "automationTriggerLacks": "{{name}} nem tartalmazza: {{values}}",
   "automationTriggerLacksAll": "{{name}} a következők egyikét sem tartalmazza: {{values}}",
   "automationTriggerAnd": " és ",
-  "automationTriggerSearchPages": "Keressen egy vagy több oldalt…",
+  "automationTriggerSearchPages": "Keress egy vagy több oldalt…",
   "automationTriggerAllOptions": "Bármelyik opció",
   "automationTriggerStatusHead": "{{name}} beállítva:",
   "automationTriggerCheckbox": {
@@ -1318,6 +1318,7 @@
     "year": "Év"
   },
   "scheduleNeverRuns": "Ez az automatizálás soha nem fog lefutni",
+  "scheduleMissingField": "Hiányzó kötelező mezők",
   "scheduleChipTitle": "Minden {{chip}}",
   "scheduleChip": {
     "pending": "gyakoriság",
@@ -1396,7 +1397,7 @@
     "title": "Sablonok:",
     "empty": "Üres",
     "default": "Alap",
-    "defaultAsk": "Szeretné, hogy minden új oldal a(z) „{{name}}” sablonból induljon?",
+    "defaultAsk": "Szeretnéd, hogy minden új oldal a(z) „{{name}}” sablonból induljon?",
     "defaultAllViews": "„{{database}}” összes nézetére",
     "defaultThisView": "Csak a(z) „{{view}}” nézetben",
     "setDefault": "Beállítás alapértelmezettként",
@@ -1448,6 +1449,7 @@
   "newProject": "Új projekt",
   "newMeeting": "Új megbeszélés",
   "newDoc": "Új dokumentum",
+  "newGoal": "Új cél",
   "untitledMeeting": "Új megbeszélés",
   "dependencyShifted_one": "{{count}} függő feladat dátumát eltoltuk",
   "dependencyShifted_other": "{{count}} függő feladat dátumát eltoltuk",
@@ -1492,7 +1494,11 @@
     "progress": "{{current}}/{{count}}. lépés",
     "newItem": {
       "title": "Új feladat hozzáadása",
-      "body": "Kattintson az Új gombra, hogy elemet adjon ehhez a nézethez."
+      "body": "Kattints az Új gombra, hogy elemet adj ehhez a nézethez."
+    },
+    "newGoal": {
+      "title": "Új cél hozzáadása",
+      "body": "Kattints az Új gombra, hogy elemet adj hozzá ehhez a nézethez."
     },
     "views": {
       "title": "Nézetek megismerése és létrehozása",
@@ -1500,18 +1506,18 @@
     },
     "customize": {
       "title": "További testreszabás",
-      "body": "Módosíthatja az elrendezést, a tulajdonságokat, a szűrőket és egyéb beállításokat."
+      "body": "Módosíthatod az elrendezést, a tulajdonságokat, a szűrőket és egyéb beállításokat."
     }
   },
   "cardPreviewProperties": "Oldaltulajdonságok",
-  "cardPreviewContentNote": "Használja az oldal első blokkját",
+  "cardPreviewContentNote": "Használd az oldal első blokkját",
   "newFilesProperty": "Új fájlok és média tulajdonság",
   "slackChannelSearch": "Csatornák keresése",
   "slackChannelNone": "Nincs találat",
   "slackChannelsUnreadable": "Nem sikerült betölteni a Slack-csatornákat.",
-  "slackChannelsIncomplete": "Nem sikerült az összes Slack-csatornát betölteni. Nyissa meg újra egy pillanat múlva.",
+  "slackChannelsIncomplete": "Nem sikerült az összes Slack-csatornát betölteni. Nyisd meg újra egy pillanat múlva.",
   "slackConnectTitle": "Csatlakozás a Slackhez",
-  "slackConnectNotConfigured": "Ezen a kiszolgálón nincs beállítva Slack-alkalmazás az automatizáláshoz. Kérdezze meg a kiszolgáló rendszergazdáját.",
+  "slackConnectNotConfigured": "Ezen a kiszolgálón nincs beállítva Slack-alkalmazás az automatizáláshoz. Kérdezd meg a kiszolgáló rendszergazdáját.",
   "multiSourceFiltering": "Többforrású szűrés",
   "multiSourceIntro": "Ez a szűrő több forrás tulajdonságait is vizsgálhatja.",
   "multiSourceAdd": "Hozzáadás a szűrőhöz",
@@ -1522,5 +1528,6 @@
   "multiSourceRemoveSource": "Forrás eltávolítása",
   "multiSourceChangeIcon": "Ikon módosítása",
   "multiSourceName": "Szűrő neve",
-  "multiSourceEmptyPill": "Szűrő"
+  "multiSourceEmptyPill": "Szűrő",
+  "pasteLinesStayOut": "Ebbe a cellatípusba nem kerülhet több sor, ezért semmi sem lett beillesztve. A táblázatkezelőből másolt oszlop soronként tölti ki az alatta lévő cellákat."
 }

@@ -48,7 +48,7 @@
     "samlLoginUrlNotHttps": "Přihlašovací URL poskytovatele identity musí začínat na https://.",
     "samlCertificateInvalid": "Certifikát musí být jeden certifikát X.509 ve formátu PEM, začínající řetězcem -----BEGIN CERTIFICATE-----.",
     "samlEnforcementNeedsSso": "Nejprve zapněte SAML SSO, teprve potom ho můžete vyžadovat.",
-    "legalHoldKeeps": "Tuto položku chrání právní zadržení, takže ji nelze smazat. Po zrušení zadržení ji budete moci smazat.",
+    "legalHoldKeeps": "Tuto položku chrání právní blokace, takže ji nelze smazat. Po zrušení blokace ji budete moci smazat.",
     "memberDeactivated": "Tato osoba je v organizaci deaktivovaná, takže ji nelze přidat. Správce organizace ji musí nejprve znovu aktivovat.",
     "samlLinkedWorkspaceInvalid": "Propojený pracovní prostor musí být jedním z pracovních prostorů organizace.",
     "samlRequiredPerson": "Organizace této osoby povoluje pouze jednotné přihlášení (SSO). Řekněte jí, aby se přihlásila svým firemním účtem.",

@@ -126,6 +126,7 @@
     "loading": "Verbindungsanfrage wird geladen …",
     "loadFailed": "Die Verbindungsanfrage konnte nicht gelesen werden. Starte erneut aus der App, die du verbinden möchtest.",
     "notAllowed": "Apps können nicht mit diesem Workspace oder den ausgewählten Seiten verbunden werden.",
+    "keysOff": "Die Organisation dieses Workspace erlaubt keine Schlüssel, daher können keine Apps damit verbunden werden. Wende dich an die Administration der Organisation.",
     "approveFailed": "Die Verbindung konnte nicht erlaubt werden. Versuche es erneut."
   },
   "consentOrigin": {

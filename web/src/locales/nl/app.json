@@ -7,8 +7,6 @@
     "ready": "Leafen {{version}} staat klaar. Het wordt toegepast wanneer je de app opnieuw start.",
     "securityReady": "Een beveiligingsupdate, Leafen {{version}}, staat klaar. Start de app opnieuw om deze toe te passen.",
     "restart": "Nu opnieuw starten",
-    "available": "Leafen {{version}} is beschikbaar. Werk het bij via de Microsoft Store of download de nieuwe zip.",
-    "securityAvailable": "Er is een beveiligingsupdate beschikbaar: Leafen {{version}}. Werk deze bij via de Microsoft Store of download de nieuwe zip.",
     "openDownload": "Downloadpagina openen",
     "securityOut": "Er is een beveiligingsupdate beschikbaar, Leafen {{version}}. Download deze en start de app opnieuw op om de update toe te passen.",
     "fetch": "Nu downloaden",
@@ -19,6 +17,7 @@
     "openStore": "{{store}} openen",
     "rolledBack": "Leafen {{version}} is niet gestart, dus de app is teruggezet naar de vorige versie en de gegevens van vóór de update.",
     "moveToApplications": "Leafen {{version}} is beschikbaar. Leafen dat je opent vanuit de schijfkopie of vanaf de downloadlocatie kan zichzelf niet bijwerken: verplaats het naar de map Programma's en open het opnieuw.",
+    "insideZip": "Leafen {{version}} is beschikbaar. Leafen dat je vanuit de zip hebt geopend, kan zichzelf niet bijwerken: pak de zip uit en open Leafen daarna vanuit de uitgepakte map.",
     "folderLocked": "Leafen {{version}} is beschikbaar. Deze gebruiker kan de map waarin Leafen staat niet wijzigen. Download de nieuwe versie en vervang Leafen daarmee.",
     "dismiss": "Negeren"
   },

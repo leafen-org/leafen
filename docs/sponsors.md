@@ -44,8 +44,8 @@ own, so sponsorship is a direct way to keep its development going.
 - Inside Leafen, a sponsor list shows up to a hundred sponsors of every tier,
   largest monthly amount first: company logos, names and each sponsor's
   one-line message. The top ten companies also appear in a quiet row at the
-  very bottom of Home, with a way to see them all. Both arrive in an early
-  update after the first release, and a server's administrator can turn them
+  very bottom of Home, with a way to see them all. Both come in a later
+  update, and a server's administrator can turn them
   off (Settings → Server → Updates → Sponsor credit, or
   `LEAFEN_SPONSOR_CREDIT=off` for the whole deployment), for a company's own
   workspace that names no one else.

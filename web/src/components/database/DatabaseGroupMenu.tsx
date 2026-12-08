@@ -25,6 +25,7 @@ import {
 } from "./tableGrouping";
 import { GroupNumberRangeScreen } from "./GroupNumberRangeFields";
 import { groupsByComputedDates } from "./computedDateValue";
+import { boardSubgroupOrderType, boardSubgroupsByValueAlone } from "./boardSubgroupModel";
 import { tableGroupPages, tableGroupValueReader } from "./tableGroupValues";
 import {
   groupOrderByHand, listedViewGroups, tableConfigAfterAllGroupsShown, tableConfigAfterGroupMoved, tableConfigAfterGroupShown,
@@ -57,8 +58,8 @@ const TABLE_LIKE = new Set(["table", "list", "gallery", "timeline"]);
  * 숨기기", "열 배경색" for options and its columns as its groups. Options,
  * statuses and dates sort their groups as Notion's (seen 2026-10-24): an
  * option's by hand or by name either way, a status's in its order, the
- * reverse or by hand, a date's oldest or newest first, its groups without
- * handles; a new property's groups start in their own order. A status's
+ * reverse or by hand, a date's oldest or newest first, its groups — as a
+ * number's — without handles; a new property's groups start in their own order. A status's
  * shows its options until "상태 표시 기준" shows its groups (seen 2026-10-24).
  */
 export function DatabaseGroupMenu({ activeView, properties, rows = [], pagesById, propsByDatabaseId, currentUserId, heading = true, sheet, onUpdateView }: {
@@ -116,6 +117,13 @@ export function DatabaseGroupMenu({ activeView, properties, rows = [], pagesById
   const dateGrouping = tableDateGrouping(activeView.config);
   // A formula's or rollup's dates group by a unit too, as a date's (Notion's, seen 2026-11-12).
   const dated = !!groupProperty && (isDateGroupProperty(groupProperty) || groupsByComputedDates(groupProperty, properties, propsByDatabaseId));
+  // Groups by value alone — dates, numbers each or in ranges, a formula's numbers too — list without handles, as the
+  // sub-groups' do (Notion's, seen 2026-12-08 in Chrome at 1440: a table's and a board's by numbers up or down and by a
+  // formula's numbers had none; by options, words, people, boxes or who made a row, by hand or by name, had them).
+  const orderType = boardSubgroupOrderType(groupProperty, properties, propsByDatabaseId);
+  const handles = !boardSubgroupsByValueAlone(orderType);
+  // Numbers — a number's, a formula's or a rollup's — each or in ranges, up or down (boardSubgroupOrderType).
+  const numeric = orderType === "number";
   const update = (patch: Record<string, unknown>) => onUpdateView({ ...activeView, config: { ...activeView.config, ...patch } });
   const replace = (config: Record<string, unknown> | null) => { if (config) onUpdateView({ ...activeView, config }); };
   const weekday = new Intl.DateTimeFormat(activeDateLocale(), { weekday: "long" });
@@ -175,7 +183,7 @@ export function DatabaseGroupMenu({ activeView, properties, rows = [], pagesById
       </>
     );
   }
-  if (ranging && named && groupProperty.type === "number" && tableNumberGrouping(activeView.config).range) {
+  if (ranging && named && numeric && tableNumberGrouping(activeView.config).range) {
     return (
       <>
         {heading ? <div className={styles.toolbarMenuLabel}>{labels.groupNumberBy}</div> : null}
@@ -226,11 +234,12 @@ export function DatabaseGroupMenu({ activeView, properties, rows = [], pagesById
         {named && isTextGroupProperty(groupProperty) && choice(labels.groupTextBy, tableTextGrouping(activeView.config),
           [{ value: "exact", label: labels.groupTextExact }, { value: "letter", label: labels.groupTextLetter }],
           (value) => update({ textGroupBy: value === "letter" ? "letter" : undefined }))}
-        {/* Numbers each or in ranges — "범위", chosen again too, opening their screen — then up or down, as Notion's (seen 2026-10-11, 2026-11-21). */}
-        {named && groupProperty.type === "number" && choice(labels.groupNumberBy, tableNumberGrouping(activeView.config).range ? "range" : "unique",
+        {/* Numbers each or in ranges — "범위", chosen again too, opening their screen — then up or down, as Notion's (seen 2026-10-11, 2026-11-21;
+            a formula's and a rollup's numbers alike, 2026-12-08). */}
+        {named && numeric && choice(labels.groupNumberBy, tableNumberGrouping(activeView.config).range ? "range" : "unique",
           [{ value: "unique", label: labels.groupNumberUnique }, { value: "range", label: labels.groupNumberRange }],
           (value) => { update({ numberGroupBy: value === "range" ? "range" : undefined }); setRanging(value === "range"); })}
-        {named && groupProperty.type === "number" && choice(labels.groupSort, tableGroupsDescending(activeView.config) ? "descending" : "ascending",
+        {named && numeric && choice(labels.groupSort, tableGroupsDescending(activeView.config) ? "descending" : "ascending",
           [{ value: "ascending", label: labels.ascending }, { value: "descending", label: labels.descending }],
           (value) => update({ groupSort: value === "descending" ? "descending" : undefined, groupOrder: undefined }))}
         {named && (isTextGroupProperty(groupProperty) || groupProperty.type === "relation") && choice(labels.groupSort,
@@ -282,11 +291,10 @@ export function DatabaseGroupMenu({ activeView, properties, rows = [], pagesById
         )}
       </div>
       {board && boardGroups && boardGroups.groups.length > 0 && (
-        <BoardGroupList surface={boardGroups} reorder={boardReorder} handles={!dated} people={groupProperty.type === "person"} />
+        <BoardGroupList surface={boardGroups} reorder={boardReorder} handles={handles} people={groupProperty.type === "person"} />
       )}
       {(table || chart) && listed.length > 0 && (() => {
         const anyShown = listed.some(isShown);
-        const handles = !dated;
         // A chart's groups pin as a board's do, though it draws none of them (Notion's, seen 2026-11-18: the pin
         // brightens and names itself "그룹 고정 해제하기", the bars as they were).
         const pinned = chart ? boardPinnedGroupKeys(activeView.config) : null;

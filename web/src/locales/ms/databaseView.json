@@ -1282,6 +1282,7 @@
     "year": "Tahun"
   },
   "scheduleNeverRuns": "Automasi ini tidak akan pernah dijalankan",
+  "scheduleMissingField": "Medan wajib belum diisi",
   "scheduleChipTitle": "Setiap {{chip}}",
   "scheduleChip": {
     "pending": "kekerapan",
@@ -1404,6 +1405,7 @@
   "newProject": "Projek baharu",
   "newMeeting": "Mesyuarat baharu",
   "newDoc": "Dokumen baharu",
+  "newGoal": "Matlamat baharu",
   "untitledMeeting": "Mesyuarat baharu",
   "dependencyShifted_other": "Tarikh {{count}} tugas bergantung telah dialihkan",
   "dependencyShiftedItems_other": "Tarikh {{count}} item bergantung telah dialihkan",
@@ -1446,6 +1448,10 @@
       "title": "Tambah tugas baharu",
       "body": "Klik Baharu untuk menambah item pada paparan ini."
     },
+    "newGoal": {
+      "title": "Tambah matlamat baharu",
+      "body": "Klik Baharu untuk menambah item pada paparan ini."
+    },
     "views": {
       "title": "Terokai dan cipta paparan",
       "body": "Tunjukkan halaman yang sama dalam susun atur yang sesuai dengan kerja."
@@ -1474,5 +1480,6 @@
   "multiSourceRemoveSource": "Buang sumber",
   "multiSourceChangeIcon": "Tukar ikon",
   "multiSourceName": "Nama penapis",
-  "multiSourceEmptyPill": "Penapis"
+  "multiSourceEmptyPill": "Penapis",
+  "pasteLinesStayOut": "Beberapa baris tidak boleh dimasukkan ke dalam satu sel jenis ini, jadi tiada apa yang ditampal. Lajur yang disalin daripada hamparan akan mengisi sel di bawah, satu baris setiap sel."
 }

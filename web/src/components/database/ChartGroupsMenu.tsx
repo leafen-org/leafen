@@ -1,10 +1,12 @@
-import { useId } from "react";
+import { useContext, useId } from "react";
 import { useTranslation } from "react-i18next";
 import { useDragReorder } from "@/lib/useDragReorder";
 import { DragHandleIcon, EyeIcon, EyeSlashIcon } from "@/icons/leafen";
 import { ChartChoiceList, type ChartChoice } from "./ChartPanelMenus";
 import { chipStyle } from "./colors";
 import type { ChartGroup } from "./chartViewSeries";
+import { listedViewGroups } from "./tableGroupSettingsModel";
+import { PhoneSettingsListContext } from "./PropertySettingRow";
 import styles from "./ChartGroupsMenu.module.css";
 import menuStyles from "./ChartPanelMenus.module.css";
 
@@ -14,12 +16,19 @@ import menuStyles from "./ChartPanelMenus.module.css";
  * 없음" — with an eye to hide or show it and, when sorted by hand, a handle
  * to drag it to another place, the groups making way as in Notion's menu
  * lists (useDragReorder's live list; a mouse's drag follows the pointer's
- * own events, as the browser's drop was lost at times in WebKit).
+ * own events, as the browser's drop was lost at times in WebKit). A group's
+ * name is 500 and its eye the icons' dark. A hidden group waits at the
+ * list's end in the chart's order, its name or chip at 0.4, and goes back to
+ * its place once shown — the X axis's and the stacked groups' lists alike;
+ * its eye stays a shown one's, but in a phone's sheet is struck through in
+ * the icons' grey (Notion's, seen 2026-12-08 in Chrome at 1440 dpr 1, two
+ * tabs — a date's "날짜 없음" and "2026년 12월", a select's A by hand, a
+ * stacked "단계 없음" and A — and on a Galaxy A90 at 411, two tabs).
  */
 export function ChartGroupsMenu({ label, sorts, sort, groups, manual, onSort, onHidden, onOrder, marker }: {
   label: string;
   sorts: readonly ChartChoice[];
-  sort: string;
+  sort?: string;
   groups: readonly ChartGroup[];
   manual: boolean;
   onSort(sort: string): void;
@@ -28,6 +37,7 @@ export function ChartGroupsMenu({ label, sorts, sort, groups, manual, onSort, on
   marker: string;
 }) {
   const { t } = useTranslation("chartView");
+  const sheet = useContext(PhoneSettingsListContext);
   const hidden = groups.filter((group) => group.hidden).map((group) => group.key);
   const allHidden = groups.length > 0 && hidden.length === groups.length;
   const reorder = useDragReorder(`chart-groups:${useId()}`, (dragged, target, side) => {
@@ -47,7 +57,7 @@ export function ChartGroupsMenu({ label, sorts, sort, groups, manual, onSort, on
         </button>
       </div>
       <ul className={styles.groups} aria-label={t("groups")}>
-        {groups.map((group) => (
+        {listedViewGroups(groups, (group) => !group.hidden).map((group) => (
           // Sorted by hand, a group drags by its whole row.
           <li key={group.key} className={styles.group} data-chart-group={group.key} data-hidden={group.hidden ? "true" : undefined}
             {...reorder.row(group.key, () => true, manual)}>
@@ -60,7 +70,7 @@ export function ChartGroupsMenu({ label, sorts, sort, groups, manual, onSort, on
             <button type="button" className={styles.eye} aria-pressed={!group.hidden}
               aria-label={group.hidden ? t("showGroup", { name: group.label }) : t("hideGroup", { name: group.label })}
               onClick={() => onHidden(group.hidden ? hidden.filter((key) => key !== group.key) : [...hidden, group.key])}>
-              {group.hidden ? <EyeSlashIcon size="regular" /> : <EyeIcon size="regular" />}
+              {sheet && group.hidden ? <EyeSlashIcon size="regular" /> : <EyeIcon size="regular" />}
             </button>
           </li>
         ))}

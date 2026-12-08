@@ -15,8 +15,8 @@
     "unsplash": "Unsplash"
   },
   "link": {
-    "placeholder": "Lipiți un link către o imagine…",
-    "hint": "Lipiți adresa oricărei imagini de pe internet.",
+    "placeholder": "Lipește un link către o imagine…",
+    "hint": "Lipește adresa oricărei imagini de pe internet.",
     "unavailable": "Nu pare a fi un link de imagine.",
     "checking": "Se verifică imaginea…",
     "acknowledge": "OK"
@@ -24,11 +24,11 @@
   "upload": {
     "error": "Imaginea nu a putut fi încărcată",
     "defaultFileName": "Imagine de copertă",
-    "idealSize": "Pentru o copertă clară, folosiți o imagine de cel puțin 1500 de pixeli lățime.",
-    "invalid": "Alegeți un fișier imagine"
+    "idealSize": "Pentru o copertă clară, folosește o imagine de cel puțin 1500 de pixeli lățime.",
+    "invalid": "Alege un fișier imagine"
   },
   "reposition": {
-    "hint": "Trageți imaginea pentru a o repoziționa"
+    "hint": "Trage imaginea pentru a o repoziționa"
   },
   "progress": {
     "preparing": "Se pregătește…",
@@ -44,15 +44,15 @@
     "coverVerticalPosition": "Poziția verticală a copertei",
     "positionFromTop": "{{position}}% de sus",
     "closeCoverMenu": "Închide meniul copertei",
-    "changePageCover": "Actualizați imaginea de copertă a paginii",
-    "repositionPageCover": "Repoziționați imaginea de copertă",
-    "removePageCover": "Eliminați coperta paginii",
-    "changeCoverDialog": "Schimbați coperta",
+    "changePageCover": "Actualizează imaginea de copertă a paginii",
+    "repositionPageCover": "Repoziționează imaginea de copertă",
+    "removePageCover": "Elimină coperta paginii",
+    "changeCoverDialog": "Schimbă coperta",
     "coverSource": "Sursa copertei",
-    "uploadFromDevice": "Încărcați imaginea de copertă de pe acest dispozitiv",
+    "uploadFromDevice": "Încarcă imaginea de copertă de pe acest dispozitiv",
     "uploadingFile": "Se încarcă {{fileName}}",
     "coverImageLink": "Linkul imaginii de copertă",
-    "downloadCoverImage": "Descărcați imaginea de copertă"
+    "downloadCoverImage": "Descarcă imaginea de copertă"
   },
   "credit": {
     "photoBy": "Foto de"
@@ -92,13 +92,13 @@
     "space4": "Orbită roz"
   },
   "unsplash": {
-    "search": "Căutați o imagine…",
-    "select": "Selectați fotografia realizată de {{author}}: {{description}}",
+    "search": "Caută o imagine…",
+    "select": "Selectează fotografia realizată de {{author}}: {{description}}",
     "loading": "Se încarcă fotografiile…",
     "applying": "Se aplică coperta…",
-    "empty": "Nu s-au găsit imagini. Încercați o altă căutare.",
-    "error": "Nu s-au putut încărca fotografiile. Încercați din nou.",
-    "rateLimited": "Căutarea de imagini a atins limita de solicitări. Încercați din nou mai târziu.",
+    "empty": "Nu s-au găsit imagini. Încearcă o altă căutare.",
+    "error": "Nu s-au putut încărca fotografiile. Încearcă din nou.",
+    "rateLimited": "Căutarea de imagini a atins limita de solicitări. Încearcă din nou mai târziu.",
     "retry": "Reîncearcă",
     "more": "Mai multe",
     "previous": "Fotografiile anterioare"

@@ -75,7 +75,8 @@ func databaseRowPageHolderLockedFor(app core.App, principalID string, authority 
 // there unlocks it for everyone, and the page stays locked, as Notion's
 // (seen 2026-11-16 in Chrome, two tabs: a locked page's locked inline
 // database's "잠금" offered "잠금 해제" and "모든 사용자에 대해 잠금 해제",
-// both of which worked). A full-page database's or a wiki's lock is its
+// both of which worked) — and an open inline database moved to the trash
+// (page_lock_database_trash.go). A full-page database's or a wiki's lock is its
 // database's: a change of its properties, views or sources it refuses as
 // the database's lock (lock_refusal.go), one of its blocks as the page's.
 func refusePageLockedContent(app core.App, ownerID string, page *core.Record, principalID string, operations []graphOperation) error {
@@ -95,6 +96,9 @@ func refusePageLockedContent(app core.App, ownerID string, page *core.Record, pr
 	rest := make([]graphOperation, 0, len(operations))
 	for _, operation := range operations {
 		alone, err := inlineDatabaseLockTurnedAlone(app, ownerID, page.Id, operation)
+		if err == nil && !alone {
+			alone, err = inlineDatabaseTrashedFromLockedPage(app, ownerID, page.Id, operation)
+		}
 		if err != nil {
 			return err
 		}

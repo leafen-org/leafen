@@ -31,7 +31,7 @@ type PageCreationTransport = (
 ) => Promise<PageCreateResponse>;
 
 export type PageCreationRequest = {
-  /** Last among the private pages or the teamspace's rather than at their top (newPagePositionHere). */
+  /** Last among the private pages or the teamspace's rather than at their top, as the add window asks (newPagePositionHere). */
   atEnd?: boolean;
   parentId?: string;
   signal?: AbortSignal;
@@ -215,9 +215,10 @@ export function createNativePage(
  * Where the server puts a new page among its siblings (newPageSiblingPosition
  * on the server), as this device shows it until the server has it: last under
  * a parent page, as its block goes at the end of the parent's body; at the top
- * of the private pages or a teamspace's, as Notion's section "+" and "새로 ›
- * 페이지" put one (seen 2026-11-30 in Chrome, two tabs at two times), unless
- * asked to go last, as its sidebar's "새 페이지" shortcut puts one.
+ * of the private pages or a teamspace's, as Notion's private pages' "+" and
+ * "새로 › 페이지" put one (seen 2026-11-30 in Chrome, two tabs at two times), unless
+ * asked to go last, as its sidebar's "새 페이지" shortcut and its add window
+ * put theirs (seen 2026-12-08, the add window however opened).
  */
 function newPagePositionHere(siblings: readonly Page[], workspaceId: string, parentId: string, atEnd: boolean) {
   let first: number | undefined, last: number | undefined;

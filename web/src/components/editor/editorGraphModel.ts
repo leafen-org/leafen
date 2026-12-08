@@ -431,7 +431,8 @@ export function editorSelectionOwnsDatabase(graph: ContentGraph, blockIds: reado
 // editorSelectionCopiesDatabase reports whether blocks, or blocks under them,
 // include a database a duplicate copies with its pages or without them
 // ("복제 ›", ⌘⇧D): one that isn't a view block, whose duplicate is "복제 ⌘D"
-// alone (databaseViewBlock; Notion's, seen 2026-11-09).
+// alone (databaseViewBlock; Notion's, seen 2026-11-09 and 2026-12-08), as its
+// own block menu's (BlockMenuDatabase.copiesWithoutContent).
 export function editorSelectionCopiesDatabase(graph: ContentGraph, blockIds: readonly string[]) {
   const ids = editorDescendantIds(graph, blockIds);
   return graph.blocks.some((block) => ids.has(block.id) && block.type === "inline_database"

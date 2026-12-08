@@ -38,23 +38,26 @@ func (*Background) showUpdateResult(title, detail string) {
 	})
 }
 
-// updateFound says a newer version is out, which the zip doesn't install by
-// itself (updater_windows.go), and offers its download page: Windows'
-// message box answers with its own Yes and No, in the system's language.
-// Wails' question with buttons of its own is a task dialog that shows the
-// buttons' words as given — an English Yes and No on a Korean screen.
-func (*Background) updateFound(words shellWords, current string, release *app.DesktopRelease) {
-	message := words.say("update.available") + "\n\n" + current + " → " + release.Version + "\n\n" + words.say("update.openDownloadPage")
-	caption := appCaption()
-	application.InvokeAsync(func() {
-		if frontMessage(caption, message, windows.MB_YESNO) == messageBoxYes {
-			_ = runningUpdater.OpenDownload()
-		}
-	})
+// updateFound says what the menu's "업데이트 확인" found: a newer version
+// fetching in the background, which the app menu's update line counts and
+// then offers to restart into, as the Mac's does (updater_switch.go). Where
+// the program can't be switched — run from inside its zip, or in a folder
+// this user can't change (update_system_windows.go) — it fetches nothing and
+// says why, as the band does.
+func (background *Background) updateFound(words shellWords, current string, release *app.DesktopRelease) {
+	said := "update.downloading"
+	switch runningPlace() {
+	case placeInsideZip:
+		said = "update.insideZip"
+	case placeLocked:
+		said = "update.folderLockedWindows"
+	}
+	background.showUpdateResult(words.say(said), current+" → "+release.Version)
 }
 
-// The message box's answer when the person chooses Yes.
-const messageBoxYes = 6
+// redrawUpdateLine: the app menu is built each time it opens, with the
+// update line as it is then.
+func redrawUpdateLine() {}
 
 // frontMessage shows a message box over the app's window in front, as that
 // window's own, and gives the person's answer. One with no window of its
@@ -273,11 +276,18 @@ func appMenuEntries(frame *tabFrame, words shellWords) []menuEntry {
 		{label: say("menu.file.print"), do: emit(exportPageEvent)},
 		{separator: true},
 	}
-	// The zip only says a newer version is out, so its line is always
-	// "업데이트 확인" (updater_windows.go); the store's app has none.
-	if update, _ := updateLine(); update == "check" {
+	// The update line as the Mac's (updateLine): "업데이트 확인", the
+	// download's percent while a newer version downloads, then "업데이트
+	// 적용을 위해 다시 시작"; the store's app has none.
+	switch update, percent := updateLine(); update {
+	case "check":
 		file = append(file, menuEntry{label: say("menu.app.checkForUpdates"),
 			do: func() { go desktopBackground.checkForUpdates(words) }}, menuEntry{separator: true})
+	case "downloading":
+		file = append(file, menuEntry{label: downloadingLabel(words, percent), off: true}, menuEntry{separator: true})
+	case "restart":
+		file = append(file, menuEntry{label: say("menu.app.restartToUpdate"),
+			do: func() { go func() { _ = runningUpdater.RestartNow() }() }}, menuEntry{separator: true})
 	}
 	file = append(file,
 		menuEntry{label: say("menu.app.exitWithoutSavingTabs"), keys: "Ctrl+Shift+Q", do: tabsQuitWithoutSaving},

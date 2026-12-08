@@ -60,7 +60,7 @@ func pageMetadataPlaceRefusal(
 		}
 	}
 	if input.ParentID != "" {
-		parent, err := subject.authorizePage(app, input.ParentID, permissionWorkspaceRead)
+		parent, err := pageParentAsSent(app, subject, authorization, input.ParentID)
 		if err == nil && parent.Workspace.WorkspaceID != authorization.Workspace.WorkspaceID {
 			return pagePlace{}, pageParentCrossing(app, page.Id, authorization.Workspace.WorkspaceID, input.ParentID, parent.Workspace.WorkspaceID), nil
 		}
@@ -130,6 +130,29 @@ func refusedPlace(holds bool, reason string, busy, denied bool) *pageParentRefus
 		return nil
 	}
 	return &pageParentRefusal{reason: reason, busy: busy, denied: denied}
+}
+
+// pageParentAsSent is the parent a page change sends, as its place reads it.
+// A new parent is one its writer reads in the workspace. The page's own,
+// sent back as it stands — as the screen, an agent or a connection sends it
+// with an icon, a cover, a title or a style — keeps the page where it is, no
+// move: it is that parent whether or not its writer may open it, as a guest
+// or a member given a page under a page closed to them (2026-12-07: their
+// every change of the page's details was refused as a move to a parent they
+// can't read). A move elsewhere asks as before.
+func pageParentAsSent(app core.App, subject pageAccessSubject, authorization pageAuthorization, parentID string) (pageAuthorization, error) {
+	parent, err := subject.authorizePage(app, parentID, permissionWorkspaceRead)
+	if !isPermissionDenied(err) || parentID != authorization.Page.GetString("parent_id") {
+		return parent, err
+	}
+	stands, readErr := app.FindRecordById(pagesCollection, parentID)
+	if readErr != nil {
+		return parent, refusedUnlessStorage(err, readErr)
+	}
+	if stands.GetString("workspace") != authorization.Workspace.WorkspaceID {
+		return parent, err
+	}
+	return pageAuthorization{Workspace: authorization.Workspace, Page: stands}, nil
 }
 
 // pageParentConflictReason says why a page change was refused its place,

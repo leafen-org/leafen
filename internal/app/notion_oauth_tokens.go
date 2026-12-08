@@ -146,7 +146,7 @@ func exchangeNotionOAuthAuthorizationCode(event *core.RequestEvent, client notio
 	now := time.Now().UnixMilli()
 	grant := storedNotionOAuthGrant{}
 	refresh := storedNotionOAuthRefreshToken{}
-	invalid := false
+	invalid, keyRefusal := false, ""
 	err = event.App.RunInTransaction(func(txApp core.App) error {
 		stored, found, err := findNotionOAuthAuthorizationCode(txApp, notionOAuthTokenHash(code))
 		if err != nil {
@@ -173,6 +173,13 @@ func exchangeNotionOAuthAuthorizationCode(event *core.RequestEvent, client notio
 			return err
 		}
 		grant = loadedGrant
+		// Its organization's key policy holds the refresh token it gets
+		// (organization_key_policy_tokens.go).
+		refreshEnds, refusal, err := notionOAuthRefreshTaken(txApp, grant.WorkspaceID, now, now+notionOAuthRefreshLifetime.Milliseconds())
+		if err != nil || refusal != "" {
+			keyRefusal = refusal
+			return err
+		}
 		if stored.Status == "completed" {
 			loadedRefresh, found, err := findNotionOAuthRefreshByID(txApp, stored.RefreshTokenID)
 			if err != nil {
@@ -192,7 +199,7 @@ func exchangeNotionOAuthAuthorizationCode(event *core.RequestEvent, client notio
 		refresh = storedNotionOAuthRefreshToken{
 			ID: newRefreshID, GrantID: grant.ID, ClientID: client.ID, Generation: 0,
 			TokenHash: notionOAuthTokenHash(newRefresh), Status: "active", CreatedAt: now,
-			ExpiresAt: now + notionOAuthRefreshLifetime.Milliseconds(),
+			ExpiresAt: refreshEnds,
 		}
 		if _, err := txApp.DB().Insert(notionOAuthRefreshTokensTable, dbx.Params{
 			"id": refresh.ID, "token_hash": notionOAuthTokenHash(newRefresh),
@@ -226,6 +233,9 @@ func exchangeNotionOAuthAuthorizationCode(event *core.RequestEvent, client notio
 	if invalid {
 		return writeNotionOAuthError(event, notionOAuthFailure(http.StatusBadRequest, "invalid_grant", "Authorization code is invalid."))
 	}
+	if keyRefusal != "" && err == nil {
+		return writeNotionOAuthError(event, notionOAuthKeyPolicyFailure(keyRefusal))
+	}
 	if err != nil {
 		return writeNotionOAuthError(event, failedBecause(errNotionOAuthNotCompleted, err))
 	}
@@ -245,7 +255,7 @@ func refreshNotionOAuthToken(event *core.RequestEvent, client notionOAuthClient,
 	now := time.Now().UnixMilli()
 	grant := storedNotionOAuthGrant{}
 	successor := storedNotionOAuthRefreshToken{}
-	invalid := false
+	invalid, keyRefusal := false, ""
 	err = event.App.RunInTransaction(func(txApp core.App) error {
 		current, found, err := findNotionOAuthRefreshByHash(txApp, notionOAuthTokenHash(presented))
 		if err != nil {
@@ -271,6 +281,15 @@ func refreshNotionOAuthToken(event *core.RequestEvent, client notionOAuthClient,
 			return err
 		}
 		grant = loadedGrant
+		// Its organization's key policy holds the refresh token it sent and
+		// the one it gets (organization_key_policy_tokens.go).
+		if _, keyRefusal, err = notionOAuthRefreshTaken(txApp, grant.WorkspaceID, current.CreatedAt, current.ExpiresAt); err != nil || keyRefusal != "" {
+			return err
+		}
+		successorEnds, _, err := notionOAuthRefreshTaken(txApp, grant.WorkspaceID, now, now+notionOAuthRefreshLifetime.Milliseconds())
+		if err != nil {
+			return err
+		}
 		if current.Status == "rotated" {
 			loaded, found, err := findNotionOAuthRefreshByID(txApp, current.SuccessorID)
 			if err != nil {
@@ -290,7 +309,7 @@ func refreshNotionOAuthToken(event *core.RequestEvent, client notionOAuthClient,
 		successor = storedNotionOAuthRefreshToken{
 			ID: newID, GrantID: grant.ID, ClientID: client.ID, Generation: current.Generation + 1,
 			TokenHash: notionOAuthTokenHash(newToken), Status: "active", CreatedAt: now,
-			ExpiresAt: now + notionOAuthRefreshLifetime.Milliseconds(),
+			ExpiresAt: successorEnds,
 		}
 		if _, err := txApp.DB().Insert(notionOAuthRefreshTokensTable, dbx.Params{
 			"id": successor.ID, "token_hash": notionOAuthTokenHash(newToken),
@@ -327,6 +346,9 @@ func refreshNotionOAuthToken(event *core.RequestEvent, client notionOAuthClient,
 	}
 	if invalid {
 		return writeNotionOAuthError(event, notionOAuthFailure(http.StatusBadRequest, "invalid_grant", "Refresh token is invalid."))
+	}
+	if keyRefusal != "" && err == nil {
+		return writeNotionOAuthError(event, notionOAuthKeyPolicyFailure(keyRefusal))
 	}
 	if err != nil {
 		return writeNotionOAuthError(event, failedBecause(errNotionOAuthNotCompleted, err))

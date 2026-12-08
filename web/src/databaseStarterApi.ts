@@ -1,9 +1,12 @@
 import { request } from "@/apiTransport";
 import { databaseStarterOperations, type DatabaseStarterApplyInput, type DatabaseStarterSourceViewsResponse, type DatabaseStarterApplyResponse, type DatabaseStarterUsedResponse } from "@/databaseStarterWire.generated";
 import type { Session } from "@/types";
+import { noteStarterBandMade } from "@/lib/databaseStarterBand";
 import { viewsRead } from "@/lib/viewConfigRead";
 
 export function applyDatabaseStarter(session: Session, pageId: string, input: DatabaseStarterApplyInput, signal?: AbortSignal) {
+  // The band a template's database comes with shows on this visit to it (databaseStarterBand.ts).
+  noteStarterBandMade(pageId);
   return request<DatabaseStarterApplyResponse>(databaseStarterOperations.apply.path.replace("{pageId}", encodeURIComponent(pageId)),
     { method: databaseStarterOperations.apply.method, body: JSON.stringify(input), signal }, session);
 }

@@ -104,10 +104,13 @@ type publicViewNames struct {
 	authorization publicVisibilityAuthorization
 	pages         map[string]bool
 	databases     map[string]bool
+	links         *pageLinkReads
 }
 
 func readPublicViewNames(app core.App, authorization publicVisibilityAuthorization) (publicViewNames, error) {
-	names := publicViewNames{app: app, authorization: authorization, pages: map[string]bool{}, databases: map[string]bool{}}
+	names := publicViewNames{
+		app: app, authorization: authorization, pages: map[string]bool{}, databases: map[string]bool{}, links: newPageLinkReads(app),
+	}
 	owner, rootID := authorization.Workspace.GetString("owner"), authorization.RootPageID
 	cursor := ""
 	for {
@@ -121,6 +124,9 @@ func readPublicViewNames(app core.App, authorization publicVisibilityAuthorizati
 		}
 		for _, item := range items {
 			names.collect(item)
+		}
+		if names.links.err != nil {
+			return names, names.links.err
 		}
 		if !window.HasMore || window.NextCursor == nil {
 			return names, nil
@@ -138,7 +144,7 @@ func (names publicViewNames) collect(item graphReadItem) {
 		return
 	}
 	mapPublicItemSpans(item, func(span map[string]any) (map[string]any, bool) {
-		page, database := publicSpanTarget(span)
+		page, database := publicSpanTarget(names.links, span)
 		names.pages[page], names.databases[database] = true, true
 		return nil, false
 	})

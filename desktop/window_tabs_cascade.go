@@ -48,15 +48,25 @@ const placeBurst = 2 * time.Second
 
 // cascadeSource is the window a new one asked for opens beside: the newest
 // one asked for that has yet to show — being made too — else the newest to
-// take its place a moment ago, else the newest window open by when each
-// last came in front or was asked for. Windows asked for one after another
-// go on from the last whatever the focus says meanwhile: a window being
-// made on Windows takes the focus a moment, hidden, before it shows; the
-// system's word stays a moment on the window the last was asked from; and
-// a shown window's focus can come late, after the next was asked for — each
-// way the next lay over the last (the Windows VM).
+// take its place a moment ago, else the app's window in front, if one of
+// its windows is. Windows asked for one after another go on from the last
+// whatever the focus says meanwhile: a window being made on Windows takes
+// the focus a moment, hidden, before it shows; the system's word stays a
+// moment on the window the last was asked from; and a shown window's focus
+// can come late, after the next was asked for — each way the next lay over
+// the last (the Windows VM).
+//
+// With none of its windows in front — the app behind another app's window
+// and asked from its icon's menu in the menu bar or the tray, or its
+// command search in front — a new window opens beside none, where the
+// window last in front is (placeAtLastFront), as Notion's app opens one
+// beside its focused window only and else at its last focused window's
+// place and size (7.46.1 getDesiredWindowDisplayState:
+// getFocusedBrowserWindow, Electron's focused window, none while another
+// app is in front). Beside the window last in front whatever the focus, it
+// opened 20 points off it.
 func (t *windowTabs) cascadeSource() *tabFrame {
-	var asked, placed, open *tabFrame
+	var asked, placed, front *tabFrame
 	for _, frame := range slices.Concat(t.frames, t.making) {
 		switch {
 		case frame.yetToShow():
@@ -67,12 +77,12 @@ func (t *windowTabs) cascadeSource() *tabFrame {
 			if !frame.atStart && time.Since(frame.placedAt) < placeBurst && (placed == nil || frame.placedAt.After(placed.placedAt)) {
 				placed = frame
 			}
-			if open == nil || frame.focused > open.focused {
-				open = frame
+			if frame.window.IsFocused() {
+				front = frame
 			}
 		}
 	}
-	return cmp.Or(asked, placed, open)
+	return cmp.Or(asked, placed, front)
 }
 
 // made takes a window out of those being made (openFrame).
@@ -106,9 +116,56 @@ func (t *windowTabs) waitsBeside(frame *tabFrame) bool {
 	return true
 }
 
-// cascadeFrame places a new window beside from, the window in front.
+// A new window asked for with no window of the app's in front — the last
+// one closed, hidden in the background (closeAsked), or behind another
+// app's (cascadeSource) — opens where the window last in front is or was,
+// its size, and zoomed or maximized if that one is, as
+// Notion's app opens one at its last focused window's place with no window
+// focused (7.46.1 getDesiredWindowDisplayState: lastFocusedWindowDisplayState,
+// the normal bounds and isMaximized of the window in front, kept as it moves
+// and is sized). It opened at the first window's size in the middle of the
+// screen.
+
+// lastLeft is the place of the window last in front among those closed
+// (leaveFrame), and its turn in front (tabFrame.focused).
+var lastLeft struct {
+	place   *savedFrame
+	focused int64
+}
+
+// noteLeaving keeps a closing window's place if it came in front after
+// every window closed before it.
+func (t *windowTabs) noteLeaving(frame *tabFrame) {
+	if frame.focused >= lastLeft.focused {
+		lastLeft.place, lastLeft.focused = t.savedFrameOf(frame), frame.focused
+	}
+}
+
+// placeAtLastFront gives kept the place of the window last in front, open,
+// hidden or closed.
+func (t *windowTabs) placeAtLastFront(kept *savedFrame) {
+	place, focused := lastLeft.place, lastLeft.focused
+	for _, frame := range t.frames {
+		if frame.focused > focused {
+			place, focused = t.savedFrameOf(frame), frame.focused
+		}
+	}
+	if place != nil && place.Frame != nil {
+		box := *place.Frame
+		kept.Frame, kept.Maximized = &box, place.Maximized
+	}
+}
+
+// cascadeFrame places a new window beside from, the window in front, and
+// has it take that window's state as it shows (takeFrontState) once
+// placed: a Mac window zoomed so unzooms to that place.
 func cascadeFrame(window, from *application.WebviewWindow) {
+	placeBeside(window, from)
 	takeFrontState(window, from)
+}
+
+// placeBeside places a new window beside from.
+func placeBeside(window, from *application.WebviewWindow) {
 	screen, err := from.GetScreen()
 	if err != nil || screen == nil || screen.WorkArea.Width <= 0 || screen.WorkArea.Height <= 0 ||
 		window.IsMaximised() || window.IsFullscreen() {
@@ -134,7 +191,7 @@ func cascadeFrame(window, from *application.WebviewWindow) {
 
 // takeFrontState has a new window enter, as it first shows, the full screen
 // or the maximized state of from, the window it opens from: beside it
-// (cascadeFrame), or where a tab dragged out of it was let go (placeFrame) —
+// (cascadeFrame), or where a tab dragged out of it was let go (adopt) —
 // Notion's app copies the focused window's isFullScreen and isMaximized for
 // every new window, one at the pointer a tab dragged out of its tab bar
 // opens too, and enters them before the window shows (7.44.1 newWindow,

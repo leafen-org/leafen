@@ -3,6 +3,8 @@
 import { createContext, useContext } from "react";
 import { DotsHorizontal, Plus } from "@/icons/leafen";
 import styles from "./databaseSheet";
+import { useDatabaseOwnPage } from "./databaseFullPageLink";
+import { useDatabaseLock } from "./databaseStructureLock";
 import own from "./DatabaseTitleTools.module.css";
 
 /**
@@ -47,4 +49,28 @@ export function DatabaseTitleTools({ addLabel, actionsLabel, addOpen, actionsOpe
       </button>
     </div>
   );
+}
+
+// An inline database whose views a lock alone holds — its own, its page's or
+// both — for one who may edit it still shows "⋯" after its title while the
+// pointer is on the title's row, with no "+": its view's link, a copy of its
+// view (which opens the copy's settings, as an unlocked one's does) and the
+// database opened alone, as Notion's (seen 2026-12-08 in Chrome, two tabs at
+// two times: "보기 링크 복사", "보기 복제", a line, "데이터베이스 보기" for
+// each of the three locks, "데이터베이스 보기" alone with several tabs as
+// unlocked (DatabaseViewTabs titleActions); a copy made under either lock
+// showed with its settings open). One who may only read it, its own page's
+// lock and a view block's lock leave its title as before.
+const LOCK_HELD_ACTIONS = new Set(["link", "duplicate", "database"]);
+
+/** Whether a lock alone holds the inline database's views, for one who may edit it. */
+export function useViewsHeldByLockAlone(viewsReadOnly: boolean) {
+  const lock = useDatabaseLock();
+  const ownPage = useDatabaseOwnPage();
+  return viewsReadOnly && !ownPage && Boolean(lock && !lock.page && !lock.views && lock.unlockForEveryone);
+}
+
+/** The title's actions, those such a lock leaves where it holds. */
+export function lockHeldTitleActions<T extends { id: string }>(actions: T[], held: boolean) {
+  return held ? actions.filter(({ id }) => LOCK_HELD_ACTIONS.has(id)) : actions;
 }

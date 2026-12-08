@@ -579,7 +579,7 @@
     "title": "Timski kviz",
     "lead": "Igrajte se s pitanjima koja vaš tim dodaje u “Kvizna pitanja” u radnom prostoru aplikacije.",
     "example": "Primjer",
-    "table": "Tablica {{n}}",
+    "table": "Stol {{n}}",
     "name": "Ime",
     "sit": "Sjednite",
     "start": "Započnite",
@@ -604,11 +604,11 @@
     "blockSure": "Ukloniti ovog gosta i onemogućiti mu povratak preko ovog linka?",
     "blockYes": "Ukloni",
     "blockNo": "Odustani",
-    "blockReason": "Uklonjeno iz kviz tablice",
-    "full": "Ova je tablica puna (200 osoba, od toga do 100 gostiju). Sjednite za drugu tablicu ili ponovno kad se oslobodi mjesto.",
-    "nearlyFull_one": "Tablica je gotovo puna: {{count}} od 200",
-    "nearlyFull_few": "Tablica je gotovo puna: {{count}} od 200",
-    "nearlyFull_other": "Tablica je gotovo puna: {{count}} od 200"
+    "blockReason": "Uklonjeno s kviz stola",
+    "full": "Ovaj je stol pun (200 osoba, od toga do 100 gostiju). Sjednite za drugi stol ili ponovno kad se oslobodi mjesto.",
+    "nearlyFull_one": "Stol je gotovo pun: {{count}} od 200",
+    "nearlyFull_few": "Stol je gotovo pun: {{count}} od 200",
+    "nearlyFull_other": "Stol je gotovo pun: {{count}} od 200"
   },
   "office-editor": {
     "loading": "Otvaranje dokumenta…",

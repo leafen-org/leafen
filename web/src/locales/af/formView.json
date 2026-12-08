@@ -24,7 +24,7 @@
   "noSelectionLimit": "Onbeperk",
   "selectionHint_one": "(Respondente kan tot {{count}} opsie kies)",
   "selectionHint_other": "(Respondente kan tot {{count}} opsies kies)",
-  "selectionHintAny": "(Enige aantal keuses toegelaat)",
+  "selectionHintAny": "(Respondente kan enige aantal kies)",
   "desktopOnlyEditing": "Vormredigering werk net op die rekenaar.",
   "moveDown": "Skuif af",
   "moveUp": "Skuif op",

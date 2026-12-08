@@ -19,7 +19,7 @@ export function PageButtonIcon({ adapter, block, picker = false }: {
   adapter: NativeEditorGraphAdapter; block: GraphBlock; picker?: boolean;
 }) {
   const icon = storedBlockIcon(block);
-  if (!picker) return icon ? <PageIconGlyph page={{ ...icon, workspaceId: adapter.workspaceId }} size={16} fallback="" /> : null;
+  if (!picker) return icon ? <PageIconGlyph page={{ ...icon, workspaceId: adapter.workspaceId }} size={16} emojiBox={18} fallback="" /> : null;
   const pick = (change: Record<string, unknown>) => pickButtonIcon(adapter, block, change);
   // Its head's icon is Notion's "아이콘 추가" button, as a "페이지 아이콘 설정" step's (IconChoiceButton): an emoji or a
   // built-in icon, no upload (seen 2026-11-21); a picture or workspace emoji kept from before still shows.

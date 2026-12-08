@@ -15,11 +15,13 @@ const relationDatabaseQueryCharacters = 128;
 // With `addsRows` only those a person may add rows to — a move's places, an
 // action's that adds or edits pages — which leave People out, as Notion's
 // do while its linked views and relations offer it (database_added_rows.go).
+// A relation's targets, unsearched, lead with those held in the pages the
+// reader visited (databaseContainersApi); a move's and an action's places don't.
 export function createRelationDatabaseSearch(session: Session, workspaceId: string, { addsRows = false } = {}) {
   return async (query: string, signal: AbortSignal, upTo?: number): Promise<RelationDatabaseOption[]> => {
     const searched = Array.from(query).slice(0, relationDatabaseQueryCharacters).join("");
     const { items } = await readSourcePages((cursor, limit) => api.databaseContainerSources(
-      session, workspaceId, searched, { cursor, limit: limit ?? relationDatabaseSearchLimit, signal, addsRows }), { upTo });
+      session, workspaceId, searched, { cursor, limit: limit ?? relationDatabaseSearchLimit, signal, addsRows, leadsHeld: !addsRows }), { upTo });
     const seen = new Set<string>();
     return items.flatMap((item, index) => {
       if (seen.has(item.dataSourceId)) return [];

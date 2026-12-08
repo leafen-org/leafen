@@ -24,7 +24,7 @@
   "noSelectionLimit": "असीमित",
   "selectionHint_one": "(उत्तरदाताहरूले बढीमा {{count}} विकल्प चुन्न सक्छन्)",
   "selectionHint_other": "(उत्तरदाताहरूले बढीमा {{count}} विकल्प चुन्न सक्छन्)",
-  "selectionHintAny": "(जति पनि विकल्प छान्न सकिन्छ)",
+  "selectionHintAny": "(उत्तरदाताले जति पनि विकल्प छान्न सक्छन्)",
   "desktopOnlyEditing": "फारम सम्पादन डेस्कटपमा मात्र काम गर्छ।",
   "moveDown": "तल सार्नुहोस्",
   "moveUp": "माथि सार्नुहोस्",

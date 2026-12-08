@@ -286,10 +286,10 @@
     "description": "En quiz ved et bord for teamet og dets gæster, ud fra spørgsmål som teamet tilføjer.",
     "guests": {
       "names": {
-        "table-1": "Tabel 1",
-        "table-2": "Tabel 2",
-        "table-3": "Tabel 3",
-        "table-4": "Tabel 4"
+        "table-1": "Bord 1",
+        "table-2": "Bord 2",
+        "table-3": "Bord 3",
+        "table-4": "Bord 4"
       }
     }
   },

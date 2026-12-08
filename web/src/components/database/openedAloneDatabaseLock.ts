@@ -1,10 +1,17 @@
-import { useSyncExternalStore } from "react";
+import { createContext, useSyncExternalStore } from "react";
 import type { DatabaseLockControls } from "./databaseStructureLock";
 
-// An inline database opened alone shows its lock after the path in the top
-// bar, as Notion's does (seen 2026-11-11: "〈page〉 / 〈database〉 🔒 잠금",
-// none in its toolbar), as a full-page database's page lock shows. The
-// database owns the lock; the top bar reads it here.
+// An inline database drawn alone shows its lock in the bar above it, none in
+// its toolbar, as Notion's does: opened alone, after the path in the top bar
+// (seen 2026-11-11: "〈page〉 / 〈database〉 🔒 잠금"), as a full-page
+// database's page lock shows; in a side or center peek, after the peek's
+// "⤡", as a locked page's peek has it (seen 2026-12-08 in Chrome, two tabs at
+// two times: "≫ ⤡ | 🔒 잠금", its menu the toolbar's, the page under the
+// peek keeping its own toolbar's). The database owns the lock; the bar reads
+// it here, and so does its head (databaseHeadLock.ts).
+
+/** The inline database a peek shows alone (PagePeek): its lock is the peek bar's. */
+export const PeekedInlineDatabaseContext = createContext<string | null>(null);
 
 type OpenedAloneLock = { blockId: string; lock: DatabaseLockControls };
 
@@ -16,7 +23,7 @@ function subscribe(listener: () => void) {
   return () => { listeners.delete(listener); };
 }
 
-/** Says, or with null stops saying, the lock of the database opened alone. */
+/** Says, or with null stops saying, the lock of the database drawn alone. */
 export function publishOpenedAloneDatabaseLock(next: OpenedAloneLock | null) {
   if (next === null && current === null) return;
   current = next;

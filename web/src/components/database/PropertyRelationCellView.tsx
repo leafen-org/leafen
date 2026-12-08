@@ -1,5 +1,8 @@
 import { pageIconSource, usePageNames } from "@/lib/pageNames";
-import { type HTMLAttributes, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode, type RefObject, memo, useContext, useEffect, useRef, useState } from "react";
+import {
+  type HTMLAttributes, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode, type RefObject,
+  memo, useContext, useEffect, useRef, useState, useSyncExternalStore,
+} from "react";
 import { useDragReorder } from "@/lib/useDragReorder";
 import { Trans, useTranslation } from "react-i18next";
 import type { DbProperty, Page } from "@/lib/types";
@@ -23,6 +26,9 @@ import { PhoneSheet } from "../shell/PhoneSheet";
 import { PickerOpened } from "./PropertySelectPicker";
 import sheet from "./PropertyRelationSheet.module.css";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
+import { useSearchParams } from "@/lib/router";
+import { pageAddressId } from "@/lib/inlineDatabaseAddress";
+import { subscribeRowOpeners } from "./databaseRowOpeners";
 
 // The keys the search's list answers while the window holds the focus.
 const PICKER_KEYS = new Set(["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Enter"]);
@@ -68,6 +74,11 @@ export interface PropertyRelationCellViewProps {
   openMenu: () => void;
   closeMenu: (restoreFocus?: boolean) => void;
   openPage: (pageId: string, event: ReactMouseEvent<HTMLElement> | ReactKeyboardEvent<HTMLElement>) => void;
+  /** A chosen page's row pressed in the picker: opens the page, the picker closed. */
+  openChosen?: (pageId: string) => void;
+  /** The page a key opened in a peek over the picker, which stands unseen under it till it goes (`onPeekGone`). */
+  underPeek?: string | null;
+  onPeekGone?: () => void;
   /** A page section's "새 페이지 추가하기": makes a page of the related database, related here, its title typed after. */
   startPage?: () => RelationNewPage;
   /** Takes a page off the relation. */
@@ -206,15 +217,21 @@ export function PropertyRelationCellView(props: PropertyRelationCellViewProps) {
     }
     const index = pageOf(line.index), page = pageAt(index), chosenLine = index < props.chosen.length && !searching;
     const chosen = props.selectedSet.has(page.id);
+    // A chosen page's row pressed opens the page and its "−" takes it off;
+    // any other row's press, its "+" too, links it (PropertyRelationCell openChosen).
+    const opens = chosen && props.openChosen;
     const option = (
       <NativePickerOption key={page.id} itemKey={page.id} state={props.picker.state} className={styles.relationOption}
         aria-selected={chosen} data-relation-index={index} data-selected={chosen ? "true" : undefined}
-        aria-setsize={rows.windowed ? pages : undefined} aria-posinset={rows.windowed ? index + 1 : undefined}>{({ labelProps }) => <>
+        aria-setsize={rows.windowed ? pages : undefined} aria-posinset={rows.windowed ? index + 1 : undefined}
+        {...opens ? { onClick: () => props.openChosen?.(page.id) } : {}}>{({ labelProps }) => <>
         {chosen && pickMoves ? handle(page.id) : null}
         <span className={styles.relationPageIcon} aria-hidden="true"><PageIconGlyph page={pageIconSource(page)} size={touch ? 22 : 18} /></span>
         <span {...labelProps} className={styles.relationOptionTitle}>{props.titleOf(page)}</span>
         {props.values(page)}
-        <span className={styles.relationRowAction} aria-hidden="true" title={t(chosen ? "propertyCell:unlinkPage" : "propertyCell:linkPage")}>
+        <span className={styles.relationRowAction} aria-hidden="true" title={t(chosen ? "propertyCell:unlinkPage" : "propertyCell:linkPage")}
+          data-relation-row-unlink={chosen ? "" : undefined}
+          onClick={chosen && props.removePage ? (event) => { event.stopPropagation(); props.removePage?.(page.id); } : undefined}>
           {chosen ? <MinusIcon size="small" /> : <Plus size="small" />}
         </span>
       </>}</NativePickerOption>
@@ -421,8 +438,8 @@ export function PropertyRelationCellView(props: PropertyRelationCellViewProps) {
           triggerRef={props.triggerRef}
           onClose={() => props.closeMenu(true)}
           ariaLabel={t("propertyCell:editRelationProperty")}
-          className={styles.relationMenu}
-          backdropClassName={styles.menuBackdrop}
+          className={props.underPeek ? `${styles.relationMenu} ${sheet.underPeek}` : styles.relationMenu}
+          backdropClassName={props.underPeek ? `${styles.menuBackdrop} ${sheet.underPeek}` : styles.menuBackdrop}
           width={560}
           scroll={false}
           cover
@@ -432,10 +449,26 @@ export function PropertyRelationCellView(props: PropertyRelationCellViewProps) {
           tabLeavesCell
         >
           {panel}
+          {props.underPeek ? <PeekOverPicker pageId={props.underPeek} onGone={props.onPeekGone} /> : null}
         </CellMenuPortal>
       ) : null}
     </div>
   );
+}
+
+/**
+ * Tells when the peek a picked page opened over the picker goes from the
+ * address (`?p=`): moved by the router, or by the view on the page that draws
+ * its own rows' peeks, which moves it quietly and tells only its row openers
+ * (useDatabaseViewController) — a row closed there by Escape left the picker
+ * hidden under a peek no longer drawn.
+ */
+function PeekOverPicker({ pageId, onGone }: { pageId: string; onGone?: () => void }) {
+  useSearchParams();
+  const peeked = useSyncExternalStore(subscribeRowOpeners, () => new URLSearchParams(window.location.search).get("p"), () => null);
+  const shown = peeked === pageAddressId(pageId);
+  useEffect(() => { if (!shown) onGone?.(); }, [shown, onGone]);
+  return null;
 }
 
 /**

@@ -36,6 +36,9 @@
     "movedCountTo_one": "{{count}} ಪುಟವನ್ನು {{place}}ಗೆ ಸರಿಸಲಾಗಿದೆ",
     "movedCountTo_other": "{{count}} ಪುಟಗಳನ್ನು {{place}}ಗೆ ಸರಿಸಲಾಗಿದೆ",
     "movedTo": "{{title}} ಅನ್ನು {{place}}ಗೆ ಸರಿಸಲಾಗಿದೆ",
+    "movedOne": "{{title}} ಸರಿಸಲಾಗಿದೆ",
+    "movedCount_one": "{{count}} ಪುಟ ಸರಿಸಲಾಗಿದೆ",
+    "movedCount_other": "{{count}} ಪುಟಗಳನ್ನು ಸರಿಸಲಾಗಿದೆ",
     "go": "ಭೇಟಿ ನೀಡಿ",
     "undo": "ರದ್ದುಮಾಡಿ"
   },

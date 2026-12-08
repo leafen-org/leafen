@@ -1,7 +1,7 @@
 {
   "web-clip": {
     "name": "Clipuri web",
-    "description": "Păstrează paginile web pe care le trimite clipperul dvs. — MarkSnip sau orice instrument care trimite la un webhook — ca pagini în propria bază de date Clipuri web.",
+    "description": "Păstrează paginile web pe care le trimite clipperul tău — MarkSnip sau orice instrument care trimite la un webhook — ca pagini în propria bază de date Clipuri web.",
     "endpoints": {
       "clip": {
         "name": "Unde trimit clipperii clipuri"
@@ -9,7 +9,7 @@
     },
     "actions": {
       "find": {
-        "name": "Căutați clipuri web",
+        "name": "Caută clipuri web",
         "description": "Clipurile persoanei, cele mai noi primele, după cuvintele din titlu, adresă sau rezumat.",
         "inputLabels": {
           "query": "Cuvinte",
@@ -89,7 +89,7 @@
   },
   "approvals": {
     "name": "Aprobări",
-    "description": "Cereți aprobări, decideți asupra celor care așteaptă răspunsul dumneavoastră și vedeți în ce stadiu se află fiecare solicitare.",
+    "description": "Cere aprobări, decide asupra celor care așteaptă răspunsul tău și vezi în ce stadiu se află fiecare solicitare.",
     "surfaces": {
       "blocks": {
         "summary": {
@@ -104,7 +104,7 @@
     },
     "actions": {
       "submit": {
-        "name": "Cereți aprobare",
+        "name": "Cere aprobare",
         "description": "Trimite o solicitare persoanei care o aprobă.",
         "inputLabels": {
           "requestId": "Solicitare",
@@ -116,7 +116,7 @@
         }
       },
       "draft": {
-        "name": "Începeți o solicitare de aici"
+        "name": "Începe o solicitare de aici"
       },
       "discard": {
         "name": "Șterge ciorna",
@@ -141,7 +141,7 @@
       },
       "pending": {
         "name": "Ce așteaptă decizia mea",
-        "description": "Solicitări care așteaptă decizia dumneavoastră."
+        "description": "Solicitări care așteaptă decizia ta."
       },
       "overview": {
         "name": "Sumar"
@@ -160,7 +160,7 @@
   },
   "briefing": {
     "name": "Briefing zilnic",
-    "description": "Sarcinile deschise restante, cele cu scadență azi și săptămâna aceasta, plus mențiunile necitite — cu o notificare dimineața, la ora pe care o alegeți.",
+    "description": "Sarcinile deschise restante, cele cu scadență azi și săptămâna aceasta, plus mențiunile necitite — cu o notificare dimineața, la ora pe care o alegi.",
     "surfaces": {
       "blocks": {
         "today": {
@@ -182,7 +182,7 @@
   },
   "mail": {
     "name": "E-mail",
-    "description": "Căsuța poștală de pe serverul de e-mail al organizației sau din Gmail: mesajele primite, fiecare mesaj în parte și e-mailurile pe care le trimiteți după ce le aprobați — cu o notificare la fiecare e-mail nou.",
+    "description": "Căsuța poștală de pe serverul de e-mail al organizației sau din Gmail: mesajele primite, fiecare mesaj în parte și e-mailurile pe care le trimiți după ce le aprobi — cu o notificare la fiecare e-mail nou.",
     "settings": {
       "imap": {
         "name": "Server de e-mail pentru mesaje primite (IMAP)",
@@ -196,7 +196,7 @@
     "credentials": {
       "mail": {
         "name": "Cont de e-mail",
-        "help": "Contul dumneavoastră pe serverul de e-mail al organizației. Numele de utilizator este de obicei adresa dumneavoastră de e-mail.",
+        "help": "Contul tău pe serverul de e-mail al organizației. Numele de utilizator este de obicei adresa ta de e-mail.",
         "fields": {
           "address": {
             "name": "Adresă de e-mail"
@@ -211,7 +211,7 @@
       },
       "gmail": {
         "name": "Gmail cu o parolă de aplicație",
-        "help": "Adresa dumneavoastră Gmail și o parolă de aplicație creată în contul Google (Securitate → Verificare în doi pași → Parole de aplicație, la myaccount.google.com/apppasswords) — nu parola Google.",
+        "help": "Adresa ta Gmail și o parolă de aplicație creată în contul Google (Securitate → Verificare în doi pași → Parole de aplicație, la myaccount.google.com/apppasswords) — nu parola Google.",
         "fields": {
           "address": {
             "name": "Adresă Gmail"
@@ -349,7 +349,7 @@
   },
   "webdav": {
     "name": "Drive",
-    "description": "Deschide paginile și fișierele Leafen ca dosare în Finder, Windows Explorer și Office prin WebDAV, cu un loc pentru fișierele dvs. și cele partajate.",
+    "description": "Deschide paginile și fișierele Leafen ca dosare în Finder, Windows Explorer și Office prin WebDAV, cu un loc pentru fișierele tale și cele partajate.",
     "surfaces": {
       "importSources": {
         "obsidian": {
@@ -369,7 +369,7 @@
         "description": "Seifurile Obsidian ale persoanei, sincronizate în dosarele drive-ului."
       },
       "notes": {
-        "name": "Căutați note",
+        "name": "Caută note",
         "description": "Notele dintr-un seif după cuvintele din numele lor sau din text.",
         "inputLabels": {
           "vault": "Seif",
@@ -379,7 +379,7 @@
         }
       },
       "note": {
-        "name": "Citiți o notă",
+        "name": "Citește o notă",
         "description": "O notă așa cum a fost scrisă, cu metadatele din antet, linkurile și etichetele ei.",
         "inputLabels": {
           "path": "Cale"

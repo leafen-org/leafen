@@ -35,6 +35,8 @@
     "copyBlockedByOrganization": "Cài đặt bảo mật của không gian làm việc này ngăn không cho di chuyển hoặc sao chép trang sang không gian làm việc khác.",
     "movedCountTo_other": "Đã di chuyển {{count}} trang đến {{place}}",
     "movedTo": "Đã chuyển {{title}} vào {{place}}",
+    "movedOne": "Đã chuyển {{title}}",
+    "movedCount_other": "Đã chuyển {{count}} trang",
     "go": "Truy cập",
     "undo": "Hoàn tác"
   },

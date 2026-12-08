@@ -1,13 +1,16 @@
 package main
 
-import (
-	"context"
+import "github.com/wailsapp/wails/v3/pkg/application"
 
-	"github.com/wailsapp/wails/v3/pkg/application"
-)
-
-// The window opens at this size, or smaller on a screen that can't hold it.
-const windowWidth, windowHeight = 1280, 820
+// A window with no place of its own to open at — the first one the app
+// ever opens, one asked for with no window to open beside nor one in front
+// before it (placeAtLastFront) — opens at this size in the middle of the
+// screen's work area, as Notion's app opens one
+// (7.46.1 getDesiredWindowDisplayState with no stored state: 1320×860, its
+// place left to the system, which centres it), or as large as the work area
+// where that is smaller, its top left inside it (keepFrameOnScreen, before
+// it shows), as the system fits Notion's.
+const windowWidth, windowHeight = 1320, 860
 
 // The window shrinks no further than this, as Notion's app's (640×480, the
 // least size it gives its windows on the Mac and Windows alike): the strip,
@@ -15,26 +18,6 @@ const windowWidth, windowHeight = 1280, 820
 // 87×33, its three lights alone (seen 2026-12-06), and hard to take hold of
 // again at a screen's edge.
 const windowMinWidth, windowMinHeight = 640, 480
-
-// windowFit keeps the window inside the work area of the screen it opens on.
-// Windows opens a window taller than the work area with its title bar above
-// the screen, where it can't be moved or closed (a 1280×800 screen,
-// 2026-10-02). The app knows its screens when its services start, just before
-// it makes the window.
-type windowFit struct{ window *application.WebviewWindow }
-
-func (fit *windowFit) ServiceStartup(context.Context, application.ServiceOptions) error {
-	screen := application.Get().Screen.GetPrimary()
-	if fit.window == nil || screen == nil || screen.WorkArea.Width <= 0 || screen.WorkArea.Height <= 0 {
-		return nil
-	}
-	area := screen.WorkArea
-	fitMinSize(fit.window, area)
-	if area.Width < windowWidth || area.Height < windowHeight {
-		fit.window.SetSize(min(windowWidth, area.Width), min(windowHeight, area.Height))
-	}
-	return nil
-}
 
 // fitMinSize lowers a window's least size to a work area smaller than it, so
 // the window still fits the screen it opens on, as its size does: a
@@ -46,14 +29,17 @@ func fitMinSize(window *application.WebviewWindow, area application.Rect) {
 }
 
 // keepFrameOnScreen keeps a window of the app's tabs inside the work area of
-// the screen it opens on, as the first window is (windowFit): no wider or
-// taller than it, its top left inside it — a new window with no window in
-// front to open beside (cascadeFrame keeps its own in the work area too)
-// and one brought back alike. Opened
-// at the app's size and centred, a new window on a 1280×800 Windows screen
-// stood 34 px above the screen at 100% and its tab strip and window buttons
-// with it, out of reach (seen 2026-12-06). A window opened where a tab was
-// let go stays there, as Notion's does.
+// the screen it opens on: no wider or taller than it, its top left inside
+// it — the first window, a new window with no window in front to open
+// beside (cascadeFrame keeps its own in the work area too) and one brought
+// back alike. Opened at the app's size and centred, a new window on a
+// 1280×800 Windows screen stood 34 px above the screen at 100% and its tab
+// strip and window buttons with it, out of reach (seen 2026-12-06). It is
+// fitted once made, as its strip comes (adopt): fitted as the app's services
+// started, before the window was made, Wails read its size as 0×0 and gave
+// it its least size, and the first window of a new install opened at
+// 640×480 on a 1280×800 Windows screen (the Windows VM, 2026-12-08). A
+// window opened where a tab was let go stays there, as Notion's does.
 func keepFrameOnScreen(window *application.WebviewWindow) {
 	screen, err := window.GetScreen()
 	if err != nil || screen == nil || screen.WorkArea.Width <= 0 || screen.WorkArea.Height <= 0 ||

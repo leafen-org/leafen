@@ -36,6 +36,9 @@
     "movedCountTo_one": "{{count}} бет {{place}} ішіне жылжытылды",
     "movedCountTo_other": "{{count}} бет {{place}} ішіне жылжытылды",
     "movedTo": "{{title}} {{place}} ішіне жылжытылды",
+    "movedOne": "{{title}} жылжытылды",
+    "movedCount_one": "{{count}} бет жылжытылды",
+    "movedCount_other": "{{count}} бет жылжытылды",
     "go": "Ашу",
     "undo": "Болдырмау"
   },

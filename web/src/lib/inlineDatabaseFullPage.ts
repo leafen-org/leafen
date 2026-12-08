@@ -4,8 +4,9 @@ import type { GraphDataSourceIconType } from "@/contentGraphWire.generated";
 import type { DataSourceIcon, NativeDatabaseViewProductAdapter } from "@/lib/nativeDatabaseViewProductAdapter";
 import { inlineDatabaseAtAddress, rememberInlineDatabaseAddress } from "@/lib/inlineDatabaseAddress";
 import { pageHref } from "@/lib/navigation";
-import { linkedDatabaseName, untitledDatabaseSourcesName, type DatabaseSourceTitle } from "@/components/editor/databaseTitles";
+import { inlineDatabasePlaceholderTitle, linkedDatabaseName, untitledDatabaseSourcesName, type DatabaseSourceTitle } from "@/components/editor/databaseTitles";
 import { databaseBlockMembers, databaseNamingSourceIds, databaseViewBlock } from "@/lib/nativeDataSourceManagement";
+import { sourceNameNow, useSourceNamesFollowed } from "@/lib/pageNames";
 import { untitledPageDisplayTitle } from "@/lib/pageTitle";
 import type { TextSpan } from "@/lib/types";
 import { cellSpans, cellValueFromSpans } from "@/components/database/richTextCellModel";
@@ -22,6 +23,19 @@ const INLINE_DATABASE_PAGE_PARAM = "db";
 export function inlineDatabaseOpenedAlone() {
   return new URLSearchParams(window.location.search).get(INLINE_DATABASE_PAGE_PARAM)
     ?? inlineDatabaseAtAddress(window.location.pathname);
+}
+
+/**
+ * The ID of the row the sidebar marks as the one open: the open page's, or
+ * the database of its body the address opens alone — every row of that
+ * database (under its page, among favorites and the recent pages) and not
+ * its page's, as Notion's (seen 2026-12-08 in Chrome, two tabs at different
+ * times: "w3922 dbqzx" opened by its "전체 페이지로 열기", its rows lit,
+ * "w3922 holder qzx" not).
+ */
+export function sidebarOpenRowId(page: { id: string; kind?: string } | null | undefined) {
+  if (!page) return null;
+  return (page.kind !== "database" && inlineDatabaseOpenedAlone()) || page.id;
 }
 
 export function inlineDatabaseFullPageHref(pageId: string, blockId: string, viewId?: string) {
@@ -154,12 +168,11 @@ export function inlineDatabaseDrawable(graph: ContentGraph, blockId: string) {
  * several sources by the name it keeps, its sources' names listed while it
  * has none (inlineDatabaseName); any other by its source's, "" while that has
  * none, which its reader calls "새 데이터베이스". With the formatting that
- * spells it, when it has any.
+ * spells it, when it has any. Its sources are named as the screen names them
+ * now (sourceNameNow) — a name typed for one anywhere, before it is saved.
  */
-export function inlineDatabaseShownName(
-  opened: { block: GraphBlock; titleSource: GraphDataSource; sources?: readonly GraphDataSource[]; viewBlock?: boolean },
-): { title: string; titleSpans?: GraphDataSource["titleSpans"] } {
-  const { block, titleSource: source } = opened;
+export function inlineDatabaseShownName(opened: OpenedInlineDatabase): { title: string; titleSpans?: GraphDataSource["titleSpans"] } {
+  const block = opened.block, source = sourceNamedNow(opened.titleSource);
   if (block.content.linkedDatabaseSource === true) {
     const own = linkedDatabasePresentation(block);
     return { title: linkedDatabaseName(own.title, source.title), titleSpans: own.title ? own.titleSpans as GraphDataSource["titleSpans"] : undefined };
@@ -167,9 +180,37 @@ export function inlineDatabaseShownName(
   if (opened.viewBlock === true) {
     return source.title.trim() ? { title: source.title.trim(), titleSpans: source.titleSpans } : { title: untitledPageDisplayTitle({ kind: "database", viewBlock: true }) };
   }
-  const sources = opened.sources ?? [];
+  const sources = (opened.sources ?? []).map(sourceNamedNow);
   const name = inlineDatabaseName(block, sources.length > 1 ? sources : [source]);
   return name.title.trim() ? { title: name.title.trim(), titleSpans: name.titleSpans } : { title: name.placeholder ?? "" };
+}
+
+/** An inline database opened alone, by its block and the sources naming it (inlineDatabaseFullPage). */
+type OpenedInlineDatabase = { block: GraphBlock; titleSource: GraphDataSource; sources?: readonly GraphDataSource[]; viewBlock?: boolean };
+
+/** A source as the screen names it now (sourceNameNow), its formatting kept while it spells that name. */
+function sourceNamedNow(source: GraphDataSource): GraphDataSource {
+  const title = sourceNameNow(source);
+  return title === source.title ? source : { ...source, title, titleSpans: undefined };
+}
+
+/**
+ * The name an inline database opened alone goes by (inlineDatabaseShownName),
+ * drawn again as a source naming it is renamed or typed anywhere on the
+ * screen: a linked one's "〈원본〉 보기" in its window, path and bar follows
+ * each key typed in its source's name — its sidebar row's rename box, its
+ * large title — as Notion's does in the key's own frame, its head with it
+ * (seen 2026-12-07 in Chrome, two tabs at two times).
+ */
+export function useInlineDatabaseShownName(opened: OpenedInlineDatabase | null | undefined) {
+  useSourceNamesFollowed(opened ? [opened.titleSource.id, ...(opened.sources ?? []).map(({ id }) => id)] : []);
+  return opened ? inlineDatabaseShownName(opened) : null;
+}
+
+/** What the window of an inline database opened alone as a page is called, drawn again as its sources are named (useInlineDatabaseShownName). */
+export function useInlineDatabaseWindowTitle(page: InlineDatabasePage | undefined): string | undefined {
+  const shown = useInlineDatabaseShownName(page?.namedFrom);
+  return page ? (shown?.title ?? page.windowTitle) || inlineDatabasePlaceholderTitle() : undefined;
 }
 
 /** What a page shows of one of its inline databases opened alone: its name, icon and cover, and how they change. */
@@ -195,6 +236,8 @@ export type InlineDatabasePage = {
   locked?: boolean;
   /** What the window is called. */
   windowTitle: string;
+  /** The inline database it is named from, which names it anew as its sources are named (useInlineDatabaseWindowTitle). */
+  namedFrom?: OpenedInlineDatabase;
   /** What its title shows while it has none: an untitled database with several sources is named by them. */
   placeholder?: string;
   icon: { icon: string; iconType: GraphDataSourceIconType; workspaceId: string };
@@ -203,6 +246,12 @@ export type InlineDatabasePage = {
   href: string;
   /** The name typed, with its formatting when the field gives it. */
   onTitleChange: (title: string, spans?: GraphDataSource["titleSpans"]) => void;
+  /**
+   * A full page's head — the page is named by its name: the words each key
+   * of its rename box leaves, shown wherever the page is named before they
+   * are saved, as a page's title typed (InlineDatabasePageTitle).
+   */
+  onTitleShown?: (title: string) => void;
   onIconChange?: (icon: DataSourceIcon) => void;
   onCoverChange?: (change: Pick<GraphDataSource, "cover" | "coverPosition">) => void;
   /** Its block alone is in the trash: the banner over it, the page reading as it was (TrashedDatabaseBanner). */
@@ -228,6 +277,7 @@ export function inlineDatabasePageView(
       titleSpans: own.titleSpans as GraphDataSource["titleSpans"],
       linked: true,
       windowTitle: inlineDatabaseShownName(opened).title,
+      namedFrom: opened,
       icon: { icon: own.icon, iconType: own.iconType, workspaceId: page.workspaceId },
       cover: "",
       coverPosition: 50,
@@ -255,6 +305,7 @@ export function inlineDatabasePageView(
     titleSpans: name.titleSpans,
     ...(viewBlock ? { viewBlock } : block.content.locked === true ? { locked: true } : {}),
     windowTitle: inlineDatabaseShownName(opened).title,
+    namedFrom: opened,
     placeholder,
     icon: { ...(name.own ? databaseOwnIcon(block) : null) ?? { icon: source.icon ?? "", iconType: source.iconType ?? "none" }, workspaceId: page.workspaceId },
     cover: source.cover ?? "",

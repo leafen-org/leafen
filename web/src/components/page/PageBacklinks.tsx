@@ -406,7 +406,7 @@ export function PageBacklinks({
                 <ArrowDownLeftIcon size="small" aria-hidden="true" />
                 <span className={styles.backlinkIcon} aria-hidden="true">
                   <PageIconGlyph page={{ icon: hit.page.icon ?? "", iconType: hit.page.iconType ?? "none",
-                    kind: hit.page.kind, hasContent: hit.page.hasContent }} size={18} />
+                    kind: hit.page.kind, hasContent: hit.page.hasContent }} size={18} emojiBox={18} />
                 </span>
                 <span className={styles.backlinkTitle}>{pageNames.title(hit.page)}</span>
                 {hit.path.length > 0 ? <BacklinkPath titles={hit.path} /> : null}

@@ -1,6 +1,7 @@
 import type { TFunction } from "i18next";
 import { activeDateLocale } from "@/lib/i18n";
-import { SCHEDULE_MIDNIGHT, defaultScheduleTriggerDraft, type ScheduleFrequency, type ScheduleTriggerDraft } from "./databaseAutomationPanelModel";
+import { SCHEDULE_MIDNIGHT, defaultScheduleTriggerDraft, scheduleEnding, scheduleIntervalCount, type ScheduleFrequency,
+  type ScheduleTriggerDraft } from "./databaseAutomationPanelModel";
 import { formatTime12, relativeDayLabel } from "./dateUtils";
 
 /**
@@ -89,11 +90,60 @@ export function withScheduleUnit(draft: ScheduleTriggerDraft, frequency: Schedul
   };
 }
 
+/**
+ * A preset starts its unit afresh: a month — "월", "3개월", "6개월" — on its start's day, as Notion's (seen 2026-12-08 in
+ * Chrome at 1440, two tabs: "9일" for a start of the 9th), where a unit picked in its details starts on the 1st.
+ */
 export function withSchedulePreset(draft: ScheduleTriggerDraft, preset: SchedulePreset): ScheduleTriggerDraft {
   const { frequency, interval, weekdays } = PRESETS[preset];
-  // A preset starts its unit afresh: a month on its 1st.
   const next = withScheduleUnit({ ...draft, frequency: "daily", weekdays: [] }, frequency);
-  return { ...next, interval: String(interval), ...(weekdays ? { weekdays } : {}) };
+  const startDay = parseCivil(draft.startsOn)?.day;
+  return { ...next, interval: String(interval), ...(weekdays ? { weekdays } : {}),
+    ...(frequency === "monthly" && startDay ? { monthDay: String(startDay) } : {}) };
+}
+
+/**
+ * A month's second chip picked: "일" or a weekday. One number carries over, as Notion's (seen 2026-12-08 in Chrome at
+ * 1440, two tabs): a day of 1 to 4 becomes that week ("2일" → "2번째"), a later one the last week ("9일" → "마지막"),
+ * and a week back again its day ("4번째" → "4일"), the last week the 1st. Another weekday keeps its week.
+ */
+export function withMonthlyChoice(draft: ScheduleTriggerDraft, choice: "day" | string): Partial<ScheduleTriggerDraft> {
+  const byWeekday = draft.monthlyBy === "weekday";
+  if (choice === "day") {
+    const week = Number(draft.monthWeek);
+    return { monthlyBy: "day", monthDay: !byWeekday ? draft.monthDay || "1" : week >= 1 && week <= 4 ? String(week) : "1" };
+  }
+  if (byWeekday) return { monthWeekday: choice, monthWeek: draft.monthWeek || "1" };
+  const day = Number(draft.monthDay) || 1;
+  return { monthlyBy: "weekday", monthWeekday: choice, monthWeek: day <= 4 ? String(day) : "5" };
+}
+
+/**
+ * A schedule with its "주기" still to pick: a new "매..." (pending), or one whose "매" holds no count its unit takes
+ * ("ab", "0", nothing). Its chip says "주기" and opens the presets, as Notion's (seen 2026-12-08 on the A90 and at
+ * 1440, in two tabs each).
+ */
+export function scheduleUnfinished(draft: ScheduleTriggerDraft) {
+  return Boolean(draft.pending) || scheduleIntervalCount(draft) === null;
+}
+
+/** "매" left holding no count: Notion's red "필수 필드 누락" stands where "다음 주기" was (the same day). */
+export function scheduleMissingField(draft: ScheduleTriggerDraft) {
+  return !draft.pending && scheduleIntervalCount(draft) === null;
+}
+
+/**
+ * A trigger's schedule with no run ahead: unfinished, or set so it will never run (an end before its next run). Its chip
+ * says "주기" and opens the presets, and the automation can't be turned on, as Notion's (seen 2026-12-08 in Chrome at
+ * 1440, dpr 1, two tabs: "주기 ⌄" over the red note, "활성화" dimmed with a whole step under it).
+ */
+export function scheduleAsksFrequency(draft: ScheduleTriggerDraft) {
+  return nextScheduleRun(draft) === null;
+}
+
+/** A preset picked from the chip: a schedule with no run ahead starts over from "매...", its time, start and end too, as Notion's (the same days). */
+export function scheduleFromPreset(draft: ScheduleTriggerDraft, preset: SchedulePreset): ScheduleTriggerDraft {
+  return withSchedulePreset(scheduleAsksFrequency(draft) ? newScheduleTriggerDraft() : draft, preset);
 }
 
 /**
@@ -108,11 +158,12 @@ export function scheduleChipAround(t: TFunction) {
 /**
  * The chip's words, lower case after "Every" (scheduleChipAround) in English: "주기"/"frequency" before one is
  * picked, "평일"/"weekday", a unit — "일"/"day" — or "3 일"/"3 days", as Notion's (seen 2026-11-19 in Chrome
- * 1440, ko and en: "Every frequency ⌄", "Every 2 weeks ⌄").
+ * 1440, ko and en: "Every frequency ⌄", "Every 2 weeks ⌄"). A trigger's chip (`trigger`) says "주기" too while its
+ * schedule has no run ahead (scheduleAsksFrequency); a template's repeat names its unit.
  */
-export function scheduleChipLabel(t: TFunction, draft: ScheduleTriggerDraft) {
-  if (draft.pending) return t("databaseView:scheduleChip.pending");
-  const count = Number(draft.interval) || 1;
+export function scheduleChipLabel(t: TFunction, draft: ScheduleTriggerDraft, trigger = false) {
+  const count = scheduleIntervalCount(draft);
+  if (draft.pending || count === null || (trigger && scheduleAsksFrequency(draft))) return t("databaseView:scheduleChip.pending");
   const weekdays = [...draft.weekdays].sort((left, right) => left - right).join();
   if (draft.frequency === "weekly" && count === 1 && weekdays === WEEKDAYS.join()) return t("databaseView:scheduleChip.weekdays");
   return count === 1 ? t(`databaseView:scheduleChip.${draft.frequency}`) : t(`databaseView:scheduleUnitMany.${draft.frequency}`, { count });
@@ -158,7 +209,7 @@ function occursOn(draft: ScheduleTriggerDraft, start: Civil, ordinal: number) {
   const startOrdinal = ordinalOf(start);
   if (ordinal < startOrdinal) return false;
   const date = civilOf(ordinal);
-  const interval = Number(draft.interval) || 1;
+  const interval = scheduleIntervalCount(draft) ?? 1;
   switch (draft.frequency) {
   case "daily": return (ordinal - startOrdinal) % interval === 0;
   case "weekly": {
@@ -185,16 +236,20 @@ function clockIn(timeZone: string, now: Date): { today: Civil; time: string } {
   }
 }
 
+const SEARCH_UNIT_DAYS: Record<ScheduleFrequency, number> = { daily: 1, weekly: 7, monthly: 31, yearly: 366 };
+
 /** When it runs next, on its own clock, as the server finds it; null when it has ended or is unfinished. */
 export function nextScheduleRun(draft: ScheduleTriggerDraft, now = new Date()): { day: Civil; today: Civil; time: string } | null {
   const start = parseCivil(draft.startsOn);
   const clock = draft.time === SCHEDULE_MIDNIGHT ? "00:00" : draft.time;
-  if (draft.pending || !start || !/^\d{2}:\d{2}$/.test(clock)) return null;
+  if (scheduleUnfinished(draft) || !start || !/^\d{2}:\d{2}$/.test(clock)) return null;
   if (draft.frequency === "weekly" && !draft.weekdays.length) return null;
-  const end = draft.endsOn ? parseCivil(draft.endsOn) : null;
+  const end = scheduleEnding(draft) === "date" ? parseCivil(draft.endsOn) : null;
   const { today, time } = clockIn(draft.timeZone, now);
   const first = Math.max(ordinalOf(start), ordinalOf(today));
-  for (let ordinal = first; ordinal <= first + 11 * 366; ordinal += 1) {
+  // Its next run is at most one interval and one unit away, as the server searches (databaseAutomationScheduleSearchDays).
+  const span = SEARCH_UNIT_DAYS[draft.frequency] * ((scheduleIntervalCount(draft) ?? 1) + 1);
+  for (let ordinal = first; ordinal <= first + span; ordinal += 1) {
     if (end && ordinal > ordinalOf(end)) return null;
     if (!occursOn(draft, start, ordinal)) continue;
     if (ordinal === ordinalOf(today) && clock <= time) continue;

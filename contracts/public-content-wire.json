@@ -97,6 +97,7 @@
         { "goName": "IconType", "jsonName": "iconType", "goType": "string", "tsType": "string" },
         { "goName": "TitleSpans", "jsonName": "titleSpans", "goType": "[]graphTextSpan", "tsType": "import(\"./lib/modelTypes/content\").TextSpan[]", "optional": true },
         { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"database\"", "optional": true },
+        { "goName": "ViewBlock", "jsonName": "viewBlock", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "SourceTitles", "jsonName": "sourceTitles", "goType": "[]databaseSourceTitle", "tsType": "Array<string | { title: string; linked: true }>", "optional": true },
         { "goName": "Opening", "jsonName": "opening", "goType": "string", "tsType": "string", "optional": true }
       ]

@@ -31,13 +31,16 @@ const (
 	// page lists its own (web/src/lib/desktopTabPage.ts).
 	pageKeepsHistory = true
 	// focusGivesStripKeys: Wails focuses a window by giving its own web
-	// view — a frame's is the strip — the keys (focusFrame).
+	// view — a frame's is the strip — the keys, so a frame brought forward
+	// has them from the app (focusFrame, window_tabs_windows_activate.go).
 	focusGivesStripKeys = true
 )
 
 // Places in the COM method tables of WebView2.h.
 const (
+	controllerGetIsVisible        = 3
 	controllerPutIsVisible        = 4
+	controllerGetBounds           = 5
 	controllerPutBounds           = 6
 	controllerMoveFocus           = 12
 	controllerGetParentWindow     = 21
@@ -233,19 +236,42 @@ func attachTabView(frame *tabFrame, tab *appTab) bool {
 		controller.call(controllerPutIsVisible, 0)
 		controller.call(controllerPutParentWindow, uintptr(host))
 	}
-	putBounds(controller, tabViewPlace(host, tab))
+	if place := tabViewPlace(host, tab); viewBounds(controller) != place {
+		putBounds(controller, place)
+	}
 	tab.host = frame
 	return true
 }
 
+// A WebView2's controller is told to show, hide or move only when that
+// changes something: each such call waits on its browser, which holds the
+// window's thread — and the keys typed meanwhile — while it is busy with
+// pages starting or going (the Windows VM, 2026-12-07: a Ctrl+W's showing
+// of the next tab held it 1.75 s, much of it in pages behind, shown and in
+// place already, told so again). What a controller says of itself it
+// answers at once (under 8 ms each, the same VM).
+
+// showTabWebView shows or hides a tab's WebView2.
 func showTabWebView(tab *appTab, shown bool) {
 	if controller := controllerOf(tab.window); controller != nil {
+		var now int32
+		controller.call(controllerGetIsVisible, uintptr(unsafe.Pointer(&now)))
+		if (now != 0) == shown {
+			return
+		}
 		on := uintptr(0)
 		if shown {
 			on = 1
 		}
 		controller.call(controllerPutIsVisible, on)
 	}
+}
+
+// viewBounds is where a WebView2 is in its window.
+func viewBounds(controller *comObject) w32.RECT {
+	var rect w32.RECT
+	controller.call(controllerGetBounds, uintptr(unsafe.Pointer(&rect)))
+	return rect
 }
 
 // placeFrame puts a frame where it was kept, maximized if it was, or where
@@ -280,7 +306,7 @@ func placeFrame(frame *application.WebviewWindow, kept *savedFrame) {
 		// CSS pixels; the window's left edge lies the resizing border
 		// before what shows. Dragged out of a maximized or full-screen
 		// window, whose size is the screen's, it keeps its own size there
-		// and enters that window's state as it shows (takeFrontState).
+		// and enters that window's state as it shows (adopt, takeFrontState).
 		scale := dpiScale(hwnd)
 		x, y := int(float64(at[0])*scale)-int(resizeBorder(hwnd)), int(float64(at[1])*scale)
 		flags := uint(w32.SWP_NOZORDER | w32.SWP_NOACTIVATE)
@@ -292,9 +318,6 @@ func placeFrame(frame *application.WebviewWindow, kept *savedFrame) {
 			flags |= w32.SWP_NOSIZE
 		}
 		w32.SetWindowPos(hwnd, 0, x, y, width, height, flags)
-		if kept.From != nil {
-			takeFrontState(frame, kept.From)
-		}
 	}
 }
 
@@ -350,7 +373,11 @@ func addTabView(frame *tabFrame, tab *appTab) {
 // behind it — hidden, or under it those in view as they start
 // (window_tabs_windows_behind.go) — with the keyboard when focus says. A
 // page hidden till now goes over the page over the frame, which stays shown
-// under it till the new one has drawn (riseShown).
+// under it till the new one has drawn (riseShown). The keyboard goes to it
+// as soon as it shows, before the rest is put away: what is typed after the
+// press then waits for it, where before it went into the page left — a page
+// closed with Ctrl+W lost the first keys typed after it (the Windows VM,
+// 2026-12-07). The pages in view behind stay where they are, under it.
 func showTabView(frame *tabFrame, tab *appTab, focus bool) {
 	if !attachTabView(frame, tab) {
 		return
@@ -366,17 +393,13 @@ func showTabView(frame *tabFrame, tab *appTab, focus bool) {
 		showTabWebView(tab, true)
 		raiseTabView(frame, tab)
 	}
-	for _, other := range desktopTabs.pageTabs() {
-		if other != tab && other != over && other.host == frame && other.window != nil {
-			if inViewBehind(other) {
-				keepBehind(other)
-			} else {
-				showTabWebView(other, false)
-			}
-		}
-	}
 	if focus {
 		focusTabView(frame, tab)
+	}
+	for _, other := range desktopTabs.pageTabs() {
+		if other != tab && other != over && other.host == frame && other.window != nil {
+			showTabWebView(other, inViewBehind(other))
+		}
 	}
 }
 
@@ -415,9 +438,9 @@ func releaseTabView(window *application.WebviewWindow) {
 // load puts the tab's page back in its frame, shown if it is the shown tab,
 // or in view under it while it starts — the first in its room under the
 // strip (tabViewPlace). The app's keys pressed in its page are the app's
-// alone (answerAppKeys).
+// alone, but for its Ctrl+W, which the page hears as well (answerAppKeys).
 func keepTabWindowHidden(window *application.WebviewWindow) {
-	answerAppKeys(window, tabKeyBindings())
+	answerAppKeys(window, tabKeyBindings(), closeTabKey)
 	window.OnWindowEvent(events.Windows.WebViewNavigationCompleted, func(*application.WindowEvent) {
 		onMain(func() {
 			tabViewsLoaded[window.ID()] = true

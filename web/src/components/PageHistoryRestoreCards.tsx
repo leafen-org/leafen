@@ -40,7 +40,7 @@ function RestoreCard({ card, tag, place, style }: { card: Card; tag: string; pla
     <div className={styles.historyRestoreCard} data-place={place} style={style}>
       <span className={styles.historyRestoreCardTag}>{tag}</span>
       <span className={styles.historyRestoreCardIcon}>
-        {card.page.icon ? <PageIconGlyph page={card.page} size={20} fallback="" /> : null}
+        {card.page.icon ? <PageIconGlyph page={card.page} size={20} emojiBox={28} fallback="" /> : null}
       </span>
       <span className={styles.historyRestoreCardHead}>
         <span className={styles.historyRestoreCardTime}>{card.time}</span>

@@ -132,7 +132,8 @@
     "joined": "Telah menyertai",
     "rename": "Namakan semula",
     "changeIcon": "Tukar ikon",
-    "closedTip": "Menyertai ruang pasukan peribadi memerlukan kelulusan."
+    "closedTip": "Menyertai ruang pasukan peribadi memerlukan kelulusan.",
+    "privateTip": "Hanya orang yang dijemput boleh melihat atau menyertai ruang kerja pasukan peribadi."
   },
   "general": {
     "descriptionEmpty": "Tiada penerangan"

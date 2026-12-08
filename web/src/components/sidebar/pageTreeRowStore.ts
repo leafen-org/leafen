@@ -13,6 +13,7 @@ import { childTreePages } from "./pageTreeModel";
 export type PageTreeState = {
   pages: Page[];
   pagesById: Record<string, Page>;
+  /** The row open: the open page's, or a database opened alone (sidebarOpenRowId). */
   selectedPageId: string | null;
   expandedPageIds: ReadonlySet<string>;
   favoritePageIds: ReadonlySet<string>;
@@ -141,19 +142,22 @@ export function usePageTreeRow(store: PageTreeStore, input: {
   pageId: string;
   expansionKey: string;
   menuOpen: boolean;
+  /** A page's copy among the recent pages, under which an archived database stays (SidebarFavoriteDatabaseRow). */
+  archivedToo?: boolean;
 }): PageTreeRowView {
-  const { pageId, expansionKey, menuOpen } = input;
+  const { pageId, expansionKey, menuOpen, archivedToo = false } = input;
   return usePageTreeSelection(store, (state) => {
     const page = state.pagesById[pageId];
     const children = page ? childTreePages(state.pages, pageId) : [];
     const childIds = children.length === 0 ? NO_IDS : children.map(({ id }) => id);
-    const held = heldOnPage(state.inlineDatabases, pageId);
+    // An archived one leaves its page's tree, as Notion's (SidebarFavoriteDatabaseRow).
+    const held = heldOnPage(state.inlineDatabases, pageId)?.filter((database) => archivedToo || !database.archived);
     // A link to a page the list doesn't hold, one the reader can't open, draws no row; a database's carries what it shows.
     const links = heldOnPage(state.pageLinks, pageId)?.flatMap((link) => {
       const target = state.pagesById[link.targetPageId];
       return target || link.row || link.databaseId ? [{ ...link, target }] : [];
     }) ?? NO_LINKS;
-    const databases = held ? held.map((database) => ({
+    const databases = held?.length ? held.map((database) => ({
       ...database,
       favorite: state.databaseFavorites.some((item) => item.containerId === database.containerId && item.favorite),
       revision: state.databaseFavorites.find((item) => item.containerId === database.containerId)?.revision ?? 0,

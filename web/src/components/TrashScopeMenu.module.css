@@ -2,7 +2,7 @@
    the same picker as its search window's): up to 40vh tall (289.2 in a
    723px window), its rows 1px apart, 28px or 45px with the page's place
    under its title, the icon's 20px box 8px in and the title 36px in, an
-   emoji 18px in its box. */
+   emoji its share of its box (typography.css; 18px then). */
 .menu[data-trash-filter-menu="in"] {
   --filter-menu-row-gap: 1px;
   max-height: 40vh;
@@ -33,12 +33,14 @@
   font-size: 12px;
 }
 
+/* The glyph stands in a 20px box of its own, its em square in the middle as Notion's (typography.css --emoji-room). */
 .menu[data-trash-filter-menu="in"] [data-emoji-glyph] {
+  --emoji-room: 20px;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  width: 20px;
-  height: 20px;
-  font-size: 18px;
+  justify-content: flex-start;
+  inline-size: calc((1 + var(--emoji-lead, 0) + var(--emoji-tail, 0)) * 1em);
+  block-size: 20px;
+  font-size: calc(20px * var(--emoji-share));
   line-height: 1;
 }

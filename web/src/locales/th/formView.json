@@ -23,7 +23,7 @@
   "maxSelections": "ตัวเลือกสูงสุด",
   "noSelectionLimit": "ไม่จำกัด",
   "selectionHint_other": "(ผู้ตอบเลือกได้สูงสุด {{count}} รายการ)",
-  "selectionHintAny": "(เลือกได้ไม่จำกัดจำนวน)",
+  "selectionHintAny": "(ผู้ตอบแบบฟอร์มสามารถเลือกจำนวนเท่าใดก็ได้)",
   "desktopOnlyEditing": "การแก้ไขแบบฟอร์มทำได้บนเดสก์ท็อปเท่านั้น",
   "moveDown": "เลื่อนลง",
   "moveUp": "เลื่อนขึ้น",

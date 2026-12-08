@@ -354,8 +354,8 @@ func (matcher *notionMigrationFormatsMatcher) apply(pageID string, operations []
 		pageID, matcher.job.Owner, operations, references)
 }
 
-// view gives a view Notion's groups and their counts, wrap and rows' order,
-// and a form its questions.
+// view gives a view Notion's groups and their counts, wrap, a table's foot
+// calculations and rows' order, and a form its questions.
 func (matcher *notionMigrationFormatsMatcher) view(notionID string, format *notionMigrationViewFormat) error {
 	format.Left, format.Matched, format.Unsaved = nil, false, false
 	viewID, err := matcher.mapped(notionImportViewSourceID(format.Database, notionID), "view")
@@ -395,7 +395,8 @@ func (matcher *notionMigrationFormatsMatcher) view(notionID string, format *noti
 	if format.Wrap != nil {
 		config["wrap"] = *format.Wrap
 	}
-	notionMigrationApplyGroupCounts(view.Type, format.Counts, config)
+	format.Left = append(format.Left, matcher.groupCounts(view, *format, config)...)
+	format.Left = append(format.Left, matcher.footCalculations(view, *format, config)...)
 	opened := len(matcher.forms)
 	if format.Form != nil && view.Type == graphViewTypeForm {
 		format.Left = append(format.Left, matcher.form(format.Database, pageID, viewID, view, *format.Form, config)...)

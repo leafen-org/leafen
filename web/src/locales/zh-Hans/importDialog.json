@@ -522,7 +522,7 @@
       "svg_file_cleaned_other": "{{count}} 个 SVG 文件 — 导入时不含其脚本和外部链接",
       "table_row_blocks_omitted_other": "{{count}} 个页面中的表格行含有 Notion 不显示的区块 — 这些区块不会被移动",
       "property_setting_omitted_other": "{{count}} 个属性带有 Leafen 无法保留的设置，例如按钮的操作、汇总的计算或货币格式",
-      "formats_not_read_other": "暂时还无法读取 Notion 的外观 — 页面、行和模板的全宽、小字号和字体，页面布局，看板列的顺序、隐藏与颜色，换行，手动排定的行顺序，以及表单的标题、描述和问题，都会采用 Leafen 的默认值；只为一个视图设置的默认模板会作为数据库的默认模板，表单导入后也不接收任何回答。同样无法判断视图的条件是否指向了在 Notion 中已删除的属性",
+      "formats_not_read_other": "Notion 的外观尚未被读取——页面、行和模板的完整宽度、小号文字和字体，页面布局，看板列的顺序、隐藏和颜色及其列头的计数或计算，换行，表格和时间轴的底部计算，手动排列的行顺序，以及表单的标题、描述和问题，都会以 Leafen 的默认值导入；仅为单个视图设置的默认模板会作为数据库的默认模板导入；表单导入后不会接收任何回答。视图的条件是否指向了在 Notion 中已删除的属性，也无法判断",
       "person_not_member_other": "{{count}} 个没有对应成员的 Notion 人员 — 其人员值保留 Notion 名称，由其创建或修改的行会显示为导入者",
       "sharing_not_moved_other": "共享和权限不会随迁移一同转移 — 在 Leafen 中，与 Notion 一样，团队协作区和共享决定谁能看到什么",
       "history_not_moved_other": "版本历史不会移动 — 内容按移动时的状态导入",
@@ -769,11 +769,14 @@
       "database_other": "{{count}} 个数据库 — 页面布局",
       "board_other": "{{count}} 个看板视图 — 分组顺序 · 隐藏的分组 · 列颜色 · 计数",
       "groups_other": "{{count}} 个分组视图 — 分组顺序 · 隐藏的分组",
+      "group_calculation_other": "{{count}} 个看板视图——分组标题的计算",
       "wrap_other": "{{count}} 个表格视图 — 换行",
+      "calculations_other": "{{count}} 个表格与时间轴视图——底部计算",
       "form_other": "{{count}} 个表单 — 问题 · 谁可以回答",
       "view_template_other": "{{count}} 个视图 — 仅为此视图设置的默认模板",
       "row_order_other": "{{count}} 个视图 — 行顺序"
     },
+    "otherKind_other": "{{count}} 个视图——{{name}}",
     "body": "你的代理会从已登录的 Notion 中读取这些格式并交给 Leafen，由 Leafen 进行匹配。它不会读取页面内容。",
     "copied": "已拷贝。请粘贴到你的代理中。"
   },

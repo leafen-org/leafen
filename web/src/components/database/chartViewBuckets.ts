@@ -104,6 +104,18 @@ function appendEmptyBucket(buckets: ChartBucket[], rows: Page[], prop: DbPropert
   return [...buckets, { key: EMPTY_BUCKET_KEY, label: noValueLabel(prop), color: "default", rows, empty: true }];
 }
 
+/**
+ * The group for no date a date property's X axis lists in its settings where its groups leave it out (by day, week,
+ * month or year, unless it stacks or sorts by value): "날짜 없음", with or without a row in it, though no bar or point
+ * is drawn for it (Notion's, seen 2026-12-08 in Chrome at 1440 dpr 1: by month, day and year, with a row without a date
+ * and with every row dated); a created or edited time, which every row has, lists none.
+ */
+export function chartListedNoDateGroup(rows: readonly Page[], prop: DbProperty, grouping: ChartAxisGrouping): ChartBucket | undefined {
+  if (prop.type !== "date" || grouping.axisGivenAs) return undefined;
+  const empty = rows.filter((row) => !shownDateKey(cellValue(row, prop)).slice(0, 7));
+  return { key: EMPTY_BUCKET_KEY, label: noValueLabel(prop), color: "default", rows: empty, empty: true };
+}
+
 // A week's key: the day it starts on, a Sunday or a Monday as the chart says (Notion's, seen 2026-11-12).
 function weekStartKey(dayKey: string, weekStart: 0 | 1) {
   const [year, month, day] = dayKey.split("-").map(Number);

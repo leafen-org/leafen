@@ -474,8 +474,8 @@
   "removesProperties": "Exclui {{names}}",
   "type": "Tipo",
   "viewName": "Nome da visualização",
-  "viewSettings": "Ver configurações",
-  "viewSettingsLabel": "Ver configurações",
+  "viewSettings": "Configurações da visualização",
+  "viewSettingsLabel": "Configurações da visualização",
   "viewTypes": {
     "table": "Tabela",
     "board": "Quadro",
@@ -1354,6 +1354,7 @@
     "year": "Ano"
   },
   "scheduleNeverRuns": "Esta automação nunca será executada",
+  "scheduleMissingField": "Faltam campos obrigatórios",
   "scheduleChipTitle": "A cada {{chip}}",
   "scheduleChip": {
     "pending": "frequência",
@@ -1492,6 +1493,7 @@
   "newProject": "Novo projeto",
   "newMeeting": "Nova reunião",
   "newDoc": "Novo documento",
+  "newGoal": "Nova meta",
   "untitledMeeting": "Nova reunião",
   "dependencyShifted_one": "As datas de {{count}} tarefa dependente foram alteradas",
   "dependencyShifted_many": "As datas de {{count}} tarefas dependentes foram alteradas",
@@ -1542,6 +1544,10 @@
       "title": "Adicionar uma nova tarefa",
       "body": "Clique em Novo para adicionar um item a esta visualização."
     },
+    "newGoal": {
+      "title": "Adicionar uma nova meta",
+      "body": "Clique em Novo para adicionar um item a esta visualização."
+    },
     "views": {
       "title": "Explore e crie visualizações",
       "body": "Exiba as mesmas páginas no layout que melhor combina com o trabalho."
@@ -1570,5 +1576,6 @@
   "multiSourceRemoveSource": "Remover fonte",
   "multiSourceChangeIcon": "Alterar ícone",
   "multiSourceName": "Nome do filtro",
-  "multiSourceEmptyPill": "Filtrar"
+  "multiSourceEmptyPill": "Filtrar",
+  "pasteLinesStayOut": "Várias linhas não cabem em uma única célula deste tipo, então nada foi colado. Uma coluna copiada de uma planilha preenche as células abaixo, uma linha em cada."
 }

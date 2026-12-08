@@ -18,6 +18,7 @@
   "commandSearchHelp": "En genvej åbner søgningen i Leafen, selv når appen er lukket.",
   "commandSearchShortcut": "Genvej til Kommandosøgning",
   "commandSearchShortcutHelp": "Angiv den genvej, der åbner Kommandosøgning.",
+  "commandSearchShortcutShared": "Hvis en anden app (f.eks. Notion) bruger den samme genvej, får den app den – støder de sammen, skal du vælge en anden genvej.",
   "menuBarIcon": "Vis Leafen i menulinjen",
   "menuBarIconHelp": "Et ikon øverst til højre på skærmen giver dig hurtig adgang til Leafen.",
   "shortcutModifierMac": "Genvejen skal indeholde Option, Control eller Command",

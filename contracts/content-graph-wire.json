@@ -1663,6 +1663,13 @@
           "optional": true
         },
         {
+          "goName": "GoalDatabase",
+          "jsonName": "goalDatabase",
+          "goType": "bool",
+          "tsType": "boolean",
+          "optional": true
+        },
+        {
           "goName": "TaskDatabase",
           "jsonName": "taskDatabase",
           "goType": "bool",

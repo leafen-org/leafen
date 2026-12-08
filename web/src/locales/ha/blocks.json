@@ -92,7 +92,7 @@
       "description": "Rubuta guntun lamba"
     },
     "equation": {
-      "label": "Daidaiton toshi",
+      "label": "Daidaiton tubali",
       "description": "Nuna daidaiton lissafi mai zaman kansa"
     },
     "table_of_contents": {
@@ -100,7 +100,7 @@
       "description": "Nuna tsarin shafinka"
     },
     "synced_block": {
-      "label": "Toshen da aka daidaita",
+      "label": "Tubalin da aka daidaita",
       "description": "Daidaita abun ciki tsakanin shafuka"
     },
     "button": {
@@ -117,7 +117,7 @@
       "description": "Nuna inda shafin yake a yanzu"
     },
     "action_copy_link": {
-      "label": "Kwafi hanyar haɗi zuwa toshe",
+      "label": "Kwafi hanyar haɗi zuwa tubali",
       "description": ""
     },
     "action_duplicate": {

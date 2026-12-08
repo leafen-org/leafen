@@ -18,6 +18,7 @@
   "commandSearchHelp": "অ্যাপ বন্ধ থাকলেও একটি শর্টকাট দিয়ে Leafen-এর সার্চ খোলা যায়।",
   "commandSearchShortcut": "কমান্ড সার্চের শর্টকাট",
   "commandSearchShortcutHelp": "কমান্ড সার্চ খোলার শর্টকাট নির্ধারণ করুন।",
+  "commandSearchShortcutShared": "যদি অন্য কোনো অ্যাপ (যেমন Notion) একই শর্টকাট ব্যবহার করে, তাহলে শর্টকাটটি সেই অ্যাপ পায় — সেগুলোর সংঘর্ষ হলে অন্য একটি শর্টকাট বেছে নিন।",
   "menuBarIcon": "মেনু বারে Leafen দেখান",
   "menuBarIconHelp": "স্ক্রিনের উপরে ডান দিকের আইকন দিয়ে দ্রুত Leafen-এ যাওয়া যায়।",
   "shortcutModifierMac": "শর্টকাটে অবশ্যই Option, Control বা Command থাকতে হবে।",

@@ -102,6 +102,11 @@ const spareInputRest = 1500 * time.Millisecond
 var (
 	procGetLastInputInfo = windows.NewLazySystemDLL("user32.dll").NewProc("GetLastInputInfo")
 	procGetTickCount     = windows.NewLazySystemDLL("kernel32.dll").NewProc("GetTickCount")
+	procGetQueueStatus   = windows.NewLazySystemDLL("user32.dll").NewProc("GetQueueStatus")
+	// inputWaitedAt is when keys or a press were last seen waiting for the
+	// window that has them (inputRested), and keysWaitedAt keys alone
+	// (keysComing).
+	inputWaitedAt, keysWaitedAt time.Time
 	// windowLoops counts a frame's menu, or its move or resize by the
 	// pointer, open now: Windows' own loop runs the window's thread till it
 	// ends (windowLoop).
@@ -122,14 +127,78 @@ func windowLoop(begins bool) {
 // the window's thread, and with it Windows' loop, till it starts — the app's
 // menu stood open, its presses unheard, while the page started ahead was
 // made (the Windows VM, 2026-12-06).
+//
+// Nor has any key or press waited for a while to reach the window that has
+// it: a page's WebView2 windows are children of a frame of the window's
+// thread, so Windows queues their input with the thread's own, and keys
+// typed fast on a busy computer reach the page seconds after they were
+// typed. Rested by the time they were typed, the window's thread made or
+// let go a page as they came, and held them again (the Windows VM,
+// 2026-12-07: 52 keys typed at once after a Ctrl+W still came in 1.5 s
+// after the app took them to rest, and the tab closed was let go then).
+// Past Windows' queue, keys wait in the page's browser on their way to it:
+// the page tells when it takes them (pageKeysRested). Given to a new page's
+// tab as they still came in, the keyboard lost those on their way between
+// the two pages (4 and 9 of 52, the same VM: 3 tries of 20 with three quick
+// Ctrl+N "새 페이지").
 func inputRested(rest time.Duration) bool {
-	if windowLoops > 0 {
+	if windowLoops > 0 || keysComing(rest) {
 		return false
 	}
+	if waiting, _, _ := procGetQueueStatus.Call(queuedPress); waiting>>16 != 0 {
+		inputWaitedAt = time.Now()
+		return false
+	}
+	if time.Since(inputWaitedAt) < rest {
+		return false
+	}
+	return time.Since(lastInputAt()) >= rest
+}
+
+// lastInputAt is when Windows last took a key or pointer input; now if it
+// can't say.
+func lastInputAt() time.Time {
 	info := struct{ size, time uint32 }{size: 8}
 	if ok, _, _ := procGetLastInputInfo.Call(uintptr(unsafe.Pointer(&info))); ok == 0 {
-		return true
+		return time.Now()
 	}
 	now, _, _ := procGetTickCount.Call()
-	return time.Duration(uint32(now)-info.time)*time.Millisecond >= rest
+	return time.Now().Add(-time.Duration(uint32(now)-info.time) * time.Millisecond)
+}
+
+const (
+	queuedKey   = 0x0001 // QS_KEY
+	queuedPress = 0x0004 // QS_MOUSEBUTTON
+	// keysBacklogLag is how long after the last input a page's key comes
+	// for the keys to be a backlog, and keysBacklogRest how long they are
+	// waited for then (keysComing).
+	keysBacklogLag  = 300 * time.Millisecond
+	keysBacklogRest = 2 * time.Second
+)
+
+// keysComing says whether keys typed still reach the pages: a page took one
+// within rest (pageKeysRested), or keys waited in Windows' queue for the
+// window that has them. Those the app waits for before it gives the
+// keyboard to another page, however long they take to come (keysWait).
+//
+// Keys a page takes well after the last was typed are a backlog draining,
+// whose keys stop on their way for up to seconds at a time: those count as
+// coming till none has come for keysBacklogRest. Given to the next tab in
+// such a pause, the keyboard left two keys on their way behind (the Windows
+// VM, 2026-12-07: 52 keys typed at once 0.1 s after a Ctrl+W, a pause of
+// 1.7 s among them; of 77 such tries the longest pause in each passed 0.3 s
+// in 40, 0.8 s in 15 and 2 s in 2). Keys taken as they are typed rest as
+// before.
+func keysComing(rest time.Duration) bool {
+	if !pageKeysRested(rest) {
+		return true
+	}
+	if took := time.Unix(0, pageKeyAt.Load()); took.Sub(lastInputAt()) > keysBacklogLag && !pageKeysRested(keysBacklogRest) {
+		return true
+	}
+	if waiting, _, _ := procGetQueueStatus.Call(queuedKey); waiting>>16 != 0 {
+		keysWaitedAt = time.Now()
+		inputWaitedAt = keysWaitedAt
+	}
+	return time.Since(keysWaitedAt) < rest
 }

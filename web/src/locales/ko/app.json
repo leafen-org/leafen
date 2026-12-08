@@ -7,8 +7,6 @@
     "ready": "리펜 {{version}} 버전이 준비되었습니다. 앱을 다시 시작하면 적용됩니다.",
     "securityReady": "보안 업데이트(리펜 {{version}} 버전)가 준비되었습니다. 앱을 다시 시작해 적용하세요.",
     "restart": "지금 다시 시작",
-    "available": "리펜 {{version}} 버전이 나왔습니다. Microsoft Store에서 업데이트하거나 새 zip을 다운로드하세요.",
-    "securityAvailable": "보안 업데이트(리펜 {{version}} 버전)가 나왔습니다. Microsoft Store에서 업데이트하거나 새 zip을 다운로드하세요.",
     "openDownload": "다운로드 페이지 열기",
     "securityOut": "보안 업데이트(리펜 {{version}} 버전)가 나왔습니다. 다운로드한 뒤 앱을 다시 시작하면 적용됩니다.",
     "fetch": "지금 다운로드",
@@ -19,6 +17,7 @@
     "openStore": "{{store}} 열기",
     "rolledBack": "리펜 {{version}} 버전이 켜지지 않아 이전 버전과 업데이트 전 데이터로 되돌렸습니다.",
     "moveToApplications": "리펜 {{version}} 버전이 나왔습니다. 디스크 이미지나 다운로드한 자리에서 연 리펜은 스스로 업데이트하지 못하니, 응용 프로그램 폴더로 옮긴 뒤 다시 여세요.",
+    "insideZip": "리펜 {{version}} 버전이 나왔습니다. zip 안에서 연 리펜은 스스로 업데이트하지 못하니, zip을 푼 뒤 푼 폴더의 리펜을 여세요.",
     "folderLocked": "리펜 {{version}} 버전이 나왔습니다. 이 사용자는 리펜이 있는 폴더를 바꿀 수 없으니, 새 버전을 다운로드해 바꿔 넣으세요.",
     "dismiss": "닫기"
   },

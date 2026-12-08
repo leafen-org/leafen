@@ -18,6 +18,7 @@
   "commandSearchHelp": "Пречица отвара претрагу апликације Leafen чак и када је апликација затворена.",
   "commandSearchShortcut": "Пречица за претрагу команди",
   "commandSearchShortcutHelp": "Подесите пречицу која отвара претрагу команди.",
+  "commandSearchShortcutShared": "Ако друга апликација (као што је Notion) користи исту пречицу, она ће је добити — ако се сукобе, изаберите другу пречицу.",
   "menuBarIcon": "Прикажи Leafen у траци менија",
   "menuBarIconHelp": "Икона у горњем десном углу екрана брзо отвара Leafen.",
   "shortcutModifierMac": "Пречица мора да садржи Option, Control или Command",

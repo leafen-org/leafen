@@ -146,6 +146,17 @@
   flex: 0 0 auto;
   font-size: 15px;
 }
+/* An emoji is Notion's record icon in a 20px box, its share of it, the name
+   6px past the box (seen 2026-12-08 in Chrome at 1440 on a 2x screen: 18 in
+   20, the name 26 on; typography.css). */
+.tabIcon:has(> [data-emoji-glyph]) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  font-size: calc(20px * var(--emoji-share));
+}
 /* An empty tab says so, in the page's text size, as Notion's: 19px under
    the tabs and 3px over the frame's padding (seen 2026-11-01 and
    2026-11-14); its top margin meets the tabs' 14px, the larger standing. */

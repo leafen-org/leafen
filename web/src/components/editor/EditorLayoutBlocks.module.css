@@ -290,7 +290,7 @@
   width: 18px;
   height: 18px;
   margin-inline-end: 5px;
-  font-size: 12.6px;
+  font-size: calc(18px * var(--emoji-share));
 }
 .breadcrumbSeparator {
   display: inline-block;

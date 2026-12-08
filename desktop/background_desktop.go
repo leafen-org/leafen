@@ -29,6 +29,12 @@ import (
 // and on battery only when they say so, as the systems' own "prevent
 // sleeping" settings hold on a power adapter only.
 type Background struct {
+	// mu guards the fields. The main thread takes it too, for the words it
+	// draws (shell_words.go currentWords) and as a window closes, so no
+	// system service is asked while it is held: macOS took 0.5–0.75 s to
+	// say the login item's state, asked under it once, and the main thread
+	// stood waiting that long as the command search window's page started
+	// (2026-12-07).
 	mu      sync.Mutex
 	app     *application.App
 	window  *application.WebviewWindow
@@ -40,14 +46,22 @@ type Background struct {
 	// The app menu's update line while a download goes on (app_menu_bar_darwin.go).
 	updateItem *application.MenuItem
 	// The app runs its main thread, where the menu is drawn.
-	started  bool
+	started bool
+	// awake is the computer kept from sleeping; awakeMu holds one change of
+	// it at a time, asked of the system outside mu (holdAwake).
 	awake    keepAwake
+	awakeMu  sync.Mutex
 	settings backgroundSettings
 	language string
 	serving  bool
 	battery  bool
 	asserted bool
 	wake     chan struct{}
+	// The command search's key: keyMu holds one taking of it at a time;
+	// keyRefused says the system gave it to another app
+	// (command_search_desktop.go holdKey).
+	keyMu      sync.Mutex
+	keyRefused bool
 }
 
 // The menu bar's and tray's icon (2026-10-27: the mark's picture on a white
@@ -96,6 +110,10 @@ type BackgroundState struct {
 	Awake     bool   `json:"awake"`
 	OnBattery bool   `json:"onBattery"`
 	LoginItem string `json:"loginItem"`
+	// The system gave the command search's key to another app: command
+	// search is still on, its icon and tray open it, and the key is asked
+	// for again as the app goes on.
+	KeyRefused bool `json:"commandSearchKeyRefused"`
 }
 
 func backgroundFile() (string, error) {
@@ -178,12 +196,13 @@ func (background *Background) start(desktop *application.App, window *applicatio
 		background.started = true
 		settings := background.settings
 		background.mu.Unlock()
+		opensHidden := hidden()
 		go func() {
-			_ = takeCommandSearchKey(settings.CommandSearch, commandSearchKeyText(settings))
-			followCommandSearch(settings.CommandSearch)
+			_ = background.holdKey(settings, false)
+			followCommandSearchOnceStarted(background.commandSearchOn, !opensHidden)
 			background.poke()
 		}()
-		go background.watch(hidden())
+		go background.watch(opensHidden)
 	})
 }
 
@@ -286,7 +305,11 @@ func (background *Background) step() {
 	background.serving, background.battery = serving, battery
 	settings, active, language := background.settings, background.serving, background.language
 	label := background.statusLabel()
+	retake := settings.CommandSearch && background.keyRefused
 	background.mu.Unlock()
+	if retake {
+		background.retakeKey()
+	}
 	application.InvokeSync(func() {
 		background.showTray(trayWanted{serving: active && settings.KeepRunning, label: label, language: language,
 			commandSearch: settings.CommandSearch, menuBarIcon: settings.MenuBarIcon || runtime.GOOS != "darwin",
@@ -296,17 +319,29 @@ func (background *Background) step() {
 	if settings.OpenAtLogin && known {
 		background.followServing(active)
 	}
-	assert := active && settings.KeepAwake && (settings.AwakeOnBattery || !battery)
+	background.holdAwake(active && settings.KeepAwake && (settings.AwakeOnBattery || !battery))
+}
+
+// holdAwake keeps the computer from sleeping, or lets it sleep again, asking
+// the system outside mu.
+func (background *Background) holdAwake(assert bool) {
+	background.awakeMu.Lock()
+	defer background.awakeMu.Unlock()
 	background.mu.Lock()
-	defer background.mu.Unlock()
-	if assert != background.asserted {
-		if assert {
-			background.asserted = background.awake.hold("Leafen serves this workspace") == nil
-		} else {
-			background.awake.release()
-			background.asserted = false
-		}
+	asserted := background.asserted
+	background.mu.Unlock()
+	if assert == asserted {
+		return
 	}
+	held := false
+	if assert {
+		held = background.awake.hold("Leafen serves this workspace") == nil
+	} else {
+		background.awake.release()
+	}
+	background.mu.Lock()
+	background.asserted = held
+	background.mu.Unlock()
 }
 
 // followServing keeps opening at login as its switch says — "while this
@@ -333,9 +368,10 @@ func (background *Background) statusLabel() string {
 	return wordsFor(background.language).say("tray.serving")
 }
 
-// Open brings the window back: on a Mac the one last in front, with its tabs.
+// Open brings the window back: on a Mac the one last in front, with its
+// tabs; asked as the app ends, the app once it has started again.
 func (background *Background) Open() {
-	if showFront() || background.window == nil {
+	if startAgainOnceEnded(nil) || showFront() || background.window == nil {
 		return
 	}
 	background.window.Show()
@@ -353,10 +389,14 @@ func (background *Background) SetLanguage(language string) {
 // State says what the settings are and what the app does now.
 func (background *Background) State() BackgroundState {
 	serving := background.servesNow()
+	// Asked of the system before the lock, as mu says: every search the app
+	// opens asks for the state, its foot showing the command search's key.
+	loginItem := loginItemState()
 	background.mu.Lock()
 	defer background.mu.Unlock()
 	return BackgroundState{backgroundSettings: background.settings, Serving: serving,
-		Awake: background.asserted, OnBattery: background.battery, LoginItem: loginItemState()}
+		Awake: background.asserted, OnBattery: background.battery, LoginItem: loginItem,
+		KeyRefused: background.settings.CommandSearch && background.keyRefused}
 }
 
 // Set changes the settings; opening at login follows at once.
@@ -372,9 +412,10 @@ func (background *Background) Set(settings backgroundSettings) (BackgroundState,
 	if before.OpenAtLogin && !settings.OpenAtLogin {
 		_ = setLoginItem(false)
 	}
-	if before.CommandSearch != settings.CommandSearch || commandSearchKeyText(before) != commandSearchKeyText(settings) {
-		if err := takeCommandSearchKey(settings.CommandSearch, commandSearchKeyText(settings)); err != nil {
-			// The key the system refused is not kept; the one before stays.
+	chosen := commandSearchKeyText(before) != commandSearchKeyText(settings)
+	if before.CommandSearch != settings.CommandSearch || chosen {
+		if err := background.holdKey(settings, chosen); err != nil {
+			// A key chosen that the system refused is not kept; the one before stays.
 			background.mu.Lock()
 			background.settings.CommandSearchShortcut = before.CommandSearchShortcut
 			background.settings.CommandSearch = before.CommandSearch
@@ -392,9 +433,6 @@ func (background *Background) Set(settings backgroundSettings) (BackgroundState,
 
 // ServiceShutdown lets the computer sleep again as the app ends.
 func (background *Background) ServiceShutdown() error {
-	background.mu.Lock()
-	defer background.mu.Unlock()
-	background.awake.release()
-	background.asserted = false
+	background.holdAwake(false)
 	return nil
 }

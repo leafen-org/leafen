@@ -151,7 +151,7 @@
     "padStart": "Addig fűzi a padStringet a szöveg elejéhez, amíg az el nem éri a targetLength hosszúságot.",
     "padEnd": "Addig fűzi a padStringet a szöveg végéhez, amíg az el nem éri a targetLength hosszúságot.",
     "link": "Egy hivatkozás, amely megjeleníti a szöveget, és megnyitja az url-t.",
-    "style": "Formázza a szöveget. Stílusok: „b” félkövér, „i” dőlt, „u” aláhúzott, „s” áthúzott, „c” kód. Színek: „gray”, „brown”, „orange”, „yellow”, „green”, „blue”, „purple”, „pink”, „red”; ha egy színhez hozzáfűzi a „_background” utótagot, az háttérszínként jelenik meg.",
+    "style": "Formázza a szöveget. Stílusok: „b” félkövér, „i” dőlt, „u” aláhúzott, „s” áthúzott, „c” kód. Színek: „gray”, „brown”, „orange”, „yellow”, „green”, „blue”, „purple”, „pink”, „red”; ha egy színhez hozzáfűzöd a „_background” utótagot, az háttérszínként jelenik meg.",
     "unstyle": "Eltávolítja a szöveg formázását: a megnevezett stílusokat, vagy ha egy sincs megnevezve, az összeset.",
     "split": "A szöveget minden elválasztónál elvágja, és a darabokat listaként adja.",
     "join": "A lista elemeit egyetlen szöveggé fűzi össze úgy, hogy közéjük a joinert teszi.",

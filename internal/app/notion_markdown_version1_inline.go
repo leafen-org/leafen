@@ -137,7 +137,7 @@ func (parser *workspaceImportInlineParser) version1Link(address string) string {
 		}
 		// The app's own address of a page here (leafen://page/ID) is its
 		// path in the app, as "v2" reads it (notionMarkdownPageLinkTarget).
-		if target := notionMarkdownPageLinkTarget(trimmed, false); target != "" {
+		if target := parser.sitePages.pageLinkTarget(trimmed, false); target != "" {
 			return target
 		}
 	}
@@ -152,7 +152,7 @@ func (parser *workspaceImportInlineParser) version1Link(address string) string {
 	// written).
 	if trimmed := strings.TrimRightFunc(address, unicode.IsSpace); trimmed != address &&
 		!strings.ContainsFunc(trimmed, unicode.IsSpace) {
-		if target := notionMarkdownPageLinkTarget(trimmed, false); target != "" {
+		if target := parser.sitePages.pageLinkTarget(trimmed, false); target != "" {
 			return target
 		}
 	}
@@ -160,7 +160,7 @@ func (parser *workspaceImportInlineParser) version1Link(address string) string {
 		if target := workspaceImportLinkTarget(address); target != "" {
 			return target
 		}
-		if target := notionMarkdownPageLinkTarget(address, false); target != "" {
+		if target := parser.sitePages.pageLinkTarget(address, false); target != "" {
 			return target
 		}
 		if strings.HasPrefix(address, "//") {

@@ -134,7 +134,8 @@
     "joined": "Umejiunga",
     "rename": "Badilisha jina",
     "changeIcon": "Badilisha aikoni",
-    "closedTip": "Kujiunga na nafasi ya timu ya faragha kunahitaji idhini."
+    "closedTip": "Kujiunga na nafasi ya timu ya faragha kunahitaji idhini.",
+    "privateTip": "Ni watu walioalikwa pekee wanaoweza kuona au kujiunga na nafasi ya kazi ya timu ya faragha."
   },
   "general": {
     "descriptionEmpty": "Hakuna maelezo"

@@ -41,6 +41,9 @@ type databaseContainerPickerItem struct {
 	// while it has none (inline_database_own_name.go).
 	DatabaseTitle     string          `json:"databaseTitle,omitempty"`
 	PreviewProperties []graphProperty `json:"previewProperties,omitempty"`
+	// The three properties its card's sketch shows
+	// (databaseContainerPickerSketchProperties).
+	SketchProperties []graphProperty `json:"sketchProperties,omitempty"`
 	// Its page's kind, for the app to name it while it has no title as it
 	// names a page everywhere (page_name_kind.go): a full-page database
 	// "새 데이터베이스", a view block's "제목 없음".
@@ -95,10 +98,13 @@ func readDatabaseContainerPicker(event *core.RequestEvent) error {
 	// an action's that adds or edits pages, and the lists of sources to
 	// build on — not those to link or relate to (database_added_rows.go).
 	adds := strings.TrimSpace(event.Request.URL.Query().Get("adds"))
+	// "lead=held": a list that, without a search, leads with the databases
+	// held in the bodies of the pages the reader visited (databaseContainerPickerScope.held).
+	lead := strings.TrimSpace(event.Request.URL.Query().Get("lead"))
 	if workspaceID == "" || len(workspaceID) > maxWorkspacePermissionIdentifierLength ||
 		utf8.RuneCountInString(query) > databaseContainerPickerMaximumQuery ||
 		len(first) > databaseContainerPickerMaximumFirst ||
-		limit < 1 || limit > databaseContainerPickerMaximumLimit || (adds != "" && adds != "rows") {
+		limit < 1 || limit > databaseContainerPickerMaximumLimit || (adds != "" && adds != "rows") || (lead != "" && lead != "held") {
 		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the database search scope.")
 	}
 	workspace, err := authorizeWorkspace(event.App, user.Id, workspaceID, permissionWorkspaceRead)
@@ -113,7 +119,7 @@ func readDatabaseContainerPicker(event *core.RequestEvent) error {
 	// every list of sources to link, search or relate to reads them here, in
 	// one order (database_container_picker_order.go), one more than a page
 	// goes through.
-	scope := newDatabaseContainerPickerScope(event.App, workspace.OwnerID, workspaceID, user.Id, first)
+	scope := newDatabaseContainerPickerScope(event.App, workspace.OwnerID, workspaceID, user.Id, first, lead == "held")
 	keywords := readWorkspaceSearchKeywords(foldSearchText(query))
 	rowless := map[string]bool{}
 	if adds == "rows" {

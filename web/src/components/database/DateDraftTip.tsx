@@ -47,7 +47,8 @@ export function useRefusedText(text: string) {
  * dark, dpr 2): its dark tip (12px words, 5px by 8px, as wide as its words up
  * to 300px), centred on the box beside it, 4px off a date window's box — the
  * pair's box with a time (data-date-pair), a mention's row (data-date-box),
- * else the field's own — and flush with a date filter's field (gap 0).
+ * a box drawn as the field around its words (data-field-box, a quick filter's
+ * range field), else the field's own — and flush with a date filter's field (gap 0).
  */
 export function DateDraftTip({ id, field, time = false, gap = 4 }: {
   id: string;
@@ -60,7 +61,7 @@ export function DateDraftTip({ id, field, time = false, gap = 4 }: {
   const [anchor, setAnchor] = useState<PopoverRect | null>(null);
   useLayoutEffect(() => {
     const input = field.current;
-    setAnchor(popoverRectOf(input?.closest("[data-date-pair], [data-date-box]") ?? input));
+    setAnchor(popoverRectOf(input?.closest("[data-date-pair], [data-date-box], [data-field-box]") ?? input));
   }, [field]);
   const place = usePopoverPlacement(tipRef, anchor ? () => tipRequest(anchor, time ? "right" : "left", gap) : null,
     [anchor, time, gap], undefined, false);

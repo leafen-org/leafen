@@ -528,8 +528,8 @@ button.subitemToggle:focus-visible {
 .summaryMenu {
   position: fixed;
   z-index: 53;
-  width: 220px;
-  padding: 8px;
+  width: 200px; /* Notion's calculation menu: 200 wide, its 28px rows 4px in (seen 2026-12-07) */
+  padding: 4px;
   border-radius: var(--radius-menu);
   background: var(--bg-elevated);
   box-shadow: var(--shadow-menu);

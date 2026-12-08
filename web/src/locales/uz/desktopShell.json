@@ -81,9 +81,9 @@
     "latest": "Leafenning bu nusxasi eng yangi versiyadir.",
     "downloading": "Leafenning yangiroq versiyasi fonda yuklanmoqda. U tayyor bo‘lgach, ilova menyusida yangi versiyaga qayta ishga tushirish taklif qilinadi.",
     "moveToApplications": "Disk tasviridan yoki yuklab olingan joyidan ochilgan Leafen o‘zini yangilay olmaydi. Uni Ilovalar jildiga ko‘chirib, qayta oching.",
+    "insideZip": "zip ichidan ochilgan Leafen o‘zini yangilay olmaydi. zipni ochib, Leafenni ochilgan papkadan ishga tushiring.",
     "folderLocked": "Bu foydalanuvchi Leafen joylashgan jildni o‘zgartira olmaydi, shuning uchun ilova o‘zini yangilay olmaydi. Yangi versiyani yuklab oling va Ilovalar papkasidagi Leafenni u bilan almashtiring.",
-    "available": "Leafenning yangi versiyasi mavjud. Uni Microsoft Store orqali yangilang yoki yangi zip faylini yuklab oling.",
-    "openDownloadPage": "Yuklab olish sahifasini ochasizmi?"
+    "folderLockedWindows": "Bu foydalanuvchi Leafen joylashgan papkani o‘zgartira olmaydi, shuning uchun ilova o‘zini yangilay olmaydi. Yangi zipni yuklab oling va uning papkasini Leafen papkasi o‘rniga qo‘ying."
   },
   "tray": {
     "serving": "Bu ish maydoni server rejimida ishlamoqda",

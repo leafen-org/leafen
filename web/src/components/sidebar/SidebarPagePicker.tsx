@@ -177,7 +177,7 @@ export function SidebarPagePicker({ anchor, underRow = false, highlightFirst = t
             data-sidebar-page-choice={row.id || "root"} data-described={row.place?.length ? "true" : undefined}>
             {({ labelProps, placeProps }) => <>
             <span className={styles.pagePickerIcon}>
-              {row.page ? <PageIconGlyph page={row.page} size={18} database={query.trim() ? foundDatabase : "table"} />
+              {row.page ? <PageIconGlyph emojiBox={20} page={row.page} size={18} database={query.trim() ? foundDatabase : "table"} />
                 : rootIcon ?? <LockIcon size="small" aria-hidden="true" />}
             </span>
             <span className={styles.viewPickerText}>

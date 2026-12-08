@@ -460,7 +460,7 @@ func databaseRowPageMoveTargetPage(
 // by the public API's, either as collection://, as an agent's tools give it
 // (2026-11-26: an ID from notion-fetch was answered as the row changed).
 func databaseRowPageMoveSource(app core.App, named string) string {
-	id := strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(named), mcpDataSourceURLPrefix))
+	id := strings.TrimSpace(strings.TrimPrefix(mcpAddressUnwrapped(named), mcpDataSourceURLPrefix))
 	if identity, err := resolveNotionObjectIdentity(app, notionObjectIdentityDataSource, id); err == nil && identity.InternalID != "" {
 		return identity.InternalID
 	}

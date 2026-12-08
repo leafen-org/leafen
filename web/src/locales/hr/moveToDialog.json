@@ -37,6 +37,10 @@
     "movedCountTo_few": "Premještene {{count}} stranice u {{place}}",
     "movedCountTo_other": "Premješteno {{count}} stranica u {{place}}",
     "movedTo": "{{title}} premješteno u {{place}}",
+    "movedOne": "Premješteno: {{title}}",
+    "movedCount_one": "Premještena je {{count}} stranica",
+    "movedCount_few": "Premještene su {{count}} stranice",
+    "movedCount_other": "Premješteno je {{count}} stranica",
     "go": "Otvori",
     "undo": "Poništi"
   },

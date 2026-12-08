@@ -81,7 +81,7 @@ func notionMarkdownRereaderFor(app core.App, reader notionMarkdownReader, intern
 		if core == "" {
 			return written
 		}
-		items, read := notionMarkdownVersion2Items(core, reader)
+		items, read := notionMarkdownVersion2Items(app, core, reader)
 		if !read {
 			return written
 		}
@@ -112,7 +112,7 @@ func notionMarkdownRereaderFor(app core.App, reader notionMarkdownReader, intern
 			return written
 		}
 		// What it writes must read as the same blocks the text does.
-		if reread, read := notionMarkdownVersion2Items(again, reader); !read ||
+		if reread, read := notionMarkdownVersion2Items(app, again, reader); !read ||
 			!slices.Equal(notionMarkdownItemShapes(items), notionMarkdownItemShapes(reread)) {
 			return written
 		}
@@ -124,12 +124,12 @@ func notionMarkdownRereaderFor(app core.App, reader notionMarkdownReader, intern
 // notionMarkdownVersion2Items reads "v2" Markdown as a write to the reader's
 // page reads it (pageMarkdownReplacement.readWritten); false for one it
 // refuses or whose reading changed or kept anything as text.
-func notionMarkdownVersion2Items(markdown string, reader notionMarkdownReader) ([]workspaceImportStagedItem, bool) {
+func notionMarkdownVersion2Items(app core.App, markdown string, reader notionMarkdownReader) ([]workspaceImportStagedItem, bool) {
 	internal, warnings, err := notionMarkdownVersion2Input(markdown)
 	if err != nil || len(warnings) > 0 {
 		return nil, false
 	}
-	items, err := parseNotionMarkdown(internal, false, reader.sitePages())
+	items, err := parseNotionMarkdown(internal, false, reader.sitePages().knowingHere(app))
 	return items, err == nil && len(items) > 0
 }
 

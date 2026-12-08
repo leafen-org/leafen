@@ -1,3 +1,4 @@
+import { i18next } from "@/i18n";
 import type { GraphProperty } from "../../contentGraph";
 import { personValue } from "@/lib/browserStorage";
 import { activeNumberLocale, activeOwnDigitsLocale } from "@/lib/i18n";
@@ -75,18 +76,38 @@ export function numberFormatCode(format: NumberFormat): string | undefined {
 }
 
 /**
- * Whether a search matches a format as Notion's menu search does (seen
- * 2026-10-01): its letters in order, in any case, within the format's Notion
- * name — "usd" finds australian_dollar, not the names the menu shows.
+ * Whether a search matches a format. Notion's menu search finds one by its
+ * letters in order, in any case, within the format's Notion name — "usd"
+ * finds australian_dollar — and by nothing the person sees: "원", "KRW",
+ * "달러" and "₩" find nothing in its Korean menu (seen 2026-10-01, and again
+ * 2026-12-07 in Chrome, "won" finding 원 (KRW) and 노르웨이 크로네 (NOK)).
+ * Leafen keeps that and finds a format by what the person sees too
+ * (`numberFormatShownMatch`).
  */
 export function numberFormatMatches(format: NumberFormat, query: string) {
   const name = format === "comma" ? "number_with_commas" : format;
   let at = 0;
   for (const letter of query.toLowerCase()) {
     at = name.indexOf(letter, at) + 1;
-    if (!at) return false;
+    if (!at) return numberFormatShownMatch(format, query);
   }
   return true;
+}
+
+// Folded for a search: lower case, accents dropped.
+const searchFolded = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").normalize("NFC").toLowerCase();
+
+/**
+ * Whether a search stands anywhere in what a format shows the person: its
+ * name in their language as the menus list it, a currency's code ("KRW")
+ * and the sign its cells write it with ("₩", "US$", "₿"). Two people
+ * trying a CRM could not find 원 (KRW) by "원", "KRW" or "달러".
+ */
+function numberFormatShownMatch(format: NumberFormat, query: string) {
+  const search = searchFolded(query.trim());
+  if (!search) return false;
+  const shown = [i18next.t(`propertyTypeConfig:numberFormats.${format}`), numberFormatCode(format), currencySign(format)];
+  return shown.some((words) => Boolean(words) && searchFolded(String(words)).includes(search));
 }
 
 /**
@@ -99,7 +120,7 @@ export function numberFormatMatches(format: NumberFormat, query: string) {
  */
 export function numberFormatMatchRank(format: NumberFormat, query: string): 0 | 1 | undefined {
   if (!numberFormatMatches(format, query)) return undefined;
-  return (format === "comma" ? "number_with_commas" : format).includes(query.toLowerCase()) ? 0 : 1;
+  return (format === "comma" ? "number_with_commas" : format).includes(query.toLowerCase()) || numberFormatShownMatch(format, query) ? 0 : 1;
 }
 
 export function normalizeNumberFormat(value: unknown): NumberFormat | undefined {
@@ -327,15 +348,21 @@ export function parseNumberInput(text: string, prop: Pick<GraphProperty, "config
 // emptied the cell (seen 2026-11-30 in two tabs).
 const currencySigns = new Map<string, string | undefined>();
 function withoutCurrencySign(text: string, format: NumberFormat) {
-  const code = format === "bitcoin" ? undefined : numberFormatCode(format);
-  if (!code) return text;
+  const sign = format === "bitcoin" ? undefined : currencySign(format);
+  return sign ? text.split(sign).join("") : text;
+}
+
+/** The sign a currency's cells write it with in the reader's language ("₩", "US$", bitcoin's "₿"); none for the others. */
+function currencySign(format: NumberFormat) {
+  if (format === "bitcoin") return "₿";
+  const code = numberFormatCode(format);
+  if (!code) return undefined;
   const locale = ownDigitsNumberLocale(), key = `${locale} ${code}`;
   if (!currencySigns.has(key)) {
     const parts = new Intl.NumberFormat(locale, { style: "currency", currency: code }).formatToParts(1);
     currencySigns.set(key, parts.find((part) => part.type === "currency")?.value);
   }
-  const sign = currencySigns.get(key);
-  return sign ? text.split(sign).join("") : text;
+  return currencySigns.get(key);
 }
 
 // The decimal mark a person's numbers are written with (writtenSeparators):

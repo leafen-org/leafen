@@ -4,7 +4,7 @@
   "searchTrash": "Oldalak keresése a kukában",
   "deletedPages": "Törölt oldalak",
   "noSearchMatches": "Nincs találat",
-  "noSearchMatchesHint": "Ellenőrizze az elgépeléseket.",
+  "noSearchMatchesHint": "Ellenőrizd az elgépeléseket.",
   "clearSearch": "Bemenet törlése",
   "actions": {
     "restore": "Visszaállítás",
@@ -19,7 +19,7 @@
     "legalHoldError": "Egy aktív jogi zárolás védi ezt az oldalt, ezért nem törölhető. A zárolás feloldása után törölhető.",
     "legalHoldErrorDatabase": "Aktív jogi visszatartás védi ezt az adatbázist, ezért nem törölhető. A visszatartás feloldása után törölhető.",
     "deletePage": "Véglegesen törli ezt az oldalt?",
-    "restoreToPrivate": "Visszaállítja ezt az oldalt?",
+    "restoreToPrivate": "Visszaállítod ezt az oldalt?",
     "restoreToPrivateDetail": "A szülőoldala törölve lett, ezért az oldal a személyes oldalai közé kerül, és a korábbi jogosultságai megszűnnek."
   },
   "toast": {

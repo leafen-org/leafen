@@ -81,9 +81,9 @@
     "latest": "Kullandığınız Leafen en yeni sürüm.",
     "downloading": "Arka planda daha yeni bir Leafen sürümü indiriliyor. Hazır olduğunda uygulama menüsü yeni sürümle yeniden başlatmayı önerir.",
     "moveToApplications": "Disk görüntüsünden veya indirildiği yerden açılan Leafen kendini güncelleyemez. Uygulamayı Uygulamalar klasörüne taşıyıp yeniden açın.",
+    "insideZip": "Zip dosyasının içinden açılan Leafen kendini güncelleyemez. Zip dosyasını çıkarın, ardından Leafen'i çıkarılan klasörden açın.",
     "folderLocked": "Bu kullanıcı Leafen'in bulunduğu klasörü değiştiremediği için uygulama kendini güncelleyemiyor. Yeni sürümü indirin ve Uygulamalar klasöründeki Leafen'i onunla değiştirin.",
-    "available": "Yeni bir Leafen sürümü kullanılabilir. Microsoft Store'dan güncelleyin veya yeni zip dosyasını indirin.",
-    "openDownloadPage": "İndirme sayfası açılsın mı?"
+    "folderLockedWindows": "Bu kullanıcı Leafen'in bulunduğu klasörü değiştiremediği için uygulama kendini güncelleyemiyor. Yeni zip dosyasını indirin ve klasörünü Leafen'in klasörünün yerine koyun."
   },
   "tray": {
     "serving": "Bu çalışma alanı sunuluyor",

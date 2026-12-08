@@ -19,14 +19,17 @@ export function NotionMigrationFormatsLeft({ migration, session, workspaceId }: 
   session: Session;
   workspaceId: string;
 }) {
-  const { t } = useTranslation("importDialog");
+  const { t, i18n } = useTranslation("importDialog");
   const kinds = migration.formatsLeft ?? [];
+  // A kind with no words of its own here still shows, by its name.
+  const said = (kind: string, count: number) => i18n.exists(`importDialog:finish.kinds.${kind}`, { count })
+    ? t(`finish.kinds.${kind}`, { count }) : t("finish.otherKind", { count, name: kind });
   if (!kinds.length) return null;
   return (
     <div className={styles.omissionNotice} data-notion-formats-left>
       <strong>{t("finish.title")}</strong>
       <ul>
-        {kinds.map(({ kind, count }) => <li key={kind} data-notion-format-left={kind}>{t(`finish.kinds.${kind}`, { count })}</li>)}
+        {kinds.map(({ kind, count }) => <li key={kind} data-notion-format-left={kind}>{said(kind, count)}</li>)}
       </ul>
       <NotionAgentHandoff session={session} workspaceId={workspaceId} step="finish" body={t("finish.body")}
         move={(origin) => t("handoff.finish", { origin, id: workspaceId, migration: migration.id, interpolation: { escapeValue: false } })}

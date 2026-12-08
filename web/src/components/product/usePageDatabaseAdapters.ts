@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, type Dispatch, type SetStateAction } from "
 import type { ContentGraph, GraphProperty } from "@/contentGraph";
 import { createNativeBoardProductAdapter, type NativeBoardProductAdapter } from "@/lib/nativeBoardProductAdapter";
 import { createNativeDatabaseViewProductAdapter } from "@/lib/nativeDatabaseViewProductAdapter";
+import { heldDatabaseTrashWriter } from "@/lib/heldDatabaseTrashWriter";
 import { createNativeFormProductAdapter } from "@/lib/nativeFormProductAdapter";
 import { createNativeTableProductAdapter, type NativeTableProductAdapter, type ValueChange } from "@/lib/nativeTableProductAdapter";
 import { createNativeTimelineProductAdapter } from "@/lib/nativeTimelineProductAdapter";
@@ -80,11 +81,11 @@ export function usePageDatabaseAdapters(input: {
       })) return;
       return () => commands().dropCommand(step.key);
     };
-    const databaseViewAdapter = madeAtEachCall(() => createNativeDatabaseViewProductAdapter({
+    const databaseViewAdapter = madeAtEachCall(() => ({ ...createNativeDatabaseViewProductAdapter({
       graph: readGraph(), pageId, persistGraphOperations: graphWrites.commit, queueGraphOperations: graphWrites.queue, rereadGraph: graphWrites.reread, session,
       persistViewStep: graphWrites.commitViewStep,
       workspaceId, setGraph, setMessage,
-    }));
+    }), ...heldDatabaseTrashWriter({ pageId, persistGraphOperations: graphWrites.commit, rereadGraph: graphWrites.reread, setGraph }) }));
     const tableAdapter = madeAtEachCall(() => createNativeTableProductAdapter({
       graph: readGraph(), pageId, persistGraphOperations: graphWrites.commit, persistViewStep: graphWrites.commitViewStep, rereadGraph: graphWrites.reread,
       collectGraphOperations: graphWrites.collect, readAfterWrites: graphWrites.readSettled, session, organizationId, workspaceId, setGraph, setMessage, graphStore,

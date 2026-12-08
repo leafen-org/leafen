@@ -181,6 +181,7 @@
     "blankPage": "ទំព័រទទេ",
     "blankDatabase": "មូលដ្ឋានទិន្នន័យទទេ",
     "moreOptions": "ជម្រើសបន្ថែម",
+    "topResults": "លទ្ធផលកំពូល",
     "newPage": "ទំព័រថ្មី “{{title}}”",
     "newDatabase": "មូលដ្ឋានទិន្នន័យថ្មី “{{title}}”",
     "searchPlaces": "រក្សាទុកទៅទំព័រ...",

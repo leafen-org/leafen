@@ -262,7 +262,7 @@ export function WorkspaceAnalyticsContentTable({
                 <td>
                   <a className={analyticsStyles.pageLink} href={pageLink(page)}>
                     {/* Drawn as the sidebar draws it: a database or wiki its table, an empty page its empty document. */}
-                    <PageIconGlyph size={15} page={{
+                    <PageIconGlyph size={15} emojiBox={17} page={{
                       icon: page.icon, iconType: pageIconType(page.iconType), kind: page.kind,
                       isWiki: page.isWiki, wikiDataSourceId: page.wikiDataSourceId, hasContent: page.hasContent,
                     }} />

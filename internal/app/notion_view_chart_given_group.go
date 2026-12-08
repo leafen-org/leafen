@@ -10,8 +10,8 @@ import (
 // property's (seen 2026-11-12 in Notion's views API: a number rollup's axis
 // as a select, a number formula's as a date or words, a text's as a number,
 // a status or a formula's, a date's as a select, a text's stacked groups as
-// a select) are taken and read back as given — a number's with its ranges,
-// 0, 0 and 1 until given, a formula's with its group_by read as a formula
+// a select) are taken and read back as given — a number's with how it
+// splits and its ranges (notion_view_number_grouping.go), a formula's with its group_by read as a formula
 // axis's — while the chart draws the property as its own with no unit of
 // its own: a date's, or a formula's dates, by how near today; a rollup's
 // and a formula's values each. The record keeps the property it was given
@@ -36,11 +36,7 @@ func notionViewChartGivenGroup(group map[string]any) (map[string]any, error) {
 	}
 	switch typeName {
 	case "number":
-		for index, field := range notionViewNumberRangeFields {
-			if _, set := given[field]; !set {
-				given[field] = []float64{0, 0, 1}[index]
-			}
-		}
+		withNotionViewNumberGrouping(given, given)
 	case "formula":
 		// Its group_by sorts within itself, as the form says (notionViewGroupForm).
 		if nested, _ := given["group_by"].(map[string]any); nested["sort"] == nil {
@@ -66,6 +62,12 @@ func (scope notionViewFilterScope) officialViewChartGivenGroup(property notionVi
 	}
 	given := maps.Clone(group)
 	given["property_id"], given["property_name"] = scope.viewID(property.ID), property.Name
+	// Its sort reads as the type it was given reads one (notionViewAxisSort).
+	if sorting, _ := given["sort"].(map[string]any); sorting != nil {
+		typeName, _ := given["type"].(string)
+		order, _ := sorting["type"].(string)
+		given["sort"] = map[string]any{"type": notionViewAxisSort(typeName, order)}
+	}
 	return given
 }
 
@@ -98,15 +100,15 @@ func (scope notionViewFilterScope) applyOfficialChartGivenGroup(key, id string, 
 }
 
 // A chart's number axis or stacked groups, and a formula's or rollup's of
-// numbers, take ranges as a table's number groups do (seen 2026-11-12 in
-// Notion's views API): whole numbers, the size at least 1, read back as
-// given, 0, 0 and 1 until given, while the chart draws each value apart
-// whatever its ranges say. Ranges given to a group of words or dates are
-// passed over.
+// numbers, take how they split and ranges as a table's number groups do
+// (seen 2026-11-12 and 2026-12-08 in Notion's views API): whole numbers, the
+// size at least 1, read back as given (notion_view_number_grouping.go),
+// while the chart draws each value apart whatever they say. Ranges given to
+// a group of words or dates are passed over.
 
-// notionViewChartRangeRefusal is Notion's refusal of a chart group's ranges
-// (key chartGroupBy or chartStackBy), at x_axis or stack_by, or their
-// group_by of a formula's numbers; nil for ranges it takes.
+// notionViewChartRangeRefusal is Notion's refusal of a chart number group's
+// ranges or group_by (key chartGroupBy or chartStackBy), at x_axis or
+// stack_by, or their group_by of a formula's numbers; nil for those it takes.
 func notionViewChartRangeRefusal(key string, group map[string]any) error {
 	at := "body.configuration." + map[string]string{"chartGroupBy": "x_axis", "chartStackBy": "stack_by"}[key] + "."
 	fields := group
@@ -117,7 +119,7 @@ func notionViewChartRangeRefusal(key string, group map[string]any) error {
 		return nil
 	}
 	raw := map[string]json.RawMessage{}
-	for _, field := range notionViewNumberRangeFields {
+	for _, field := range append([]string{"group_by"}, notionViewNumberRangeFields...) {
 		if value, given := fields[field]; given {
 			raw[field], _ = json.Marshal(value)
 		}
@@ -125,38 +127,8 @@ func notionViewChartRangeRefusal(key string, group map[string]any) error {
 	if refusal := notionViewNumberRangeRefusal(at, raw); refusal != "" {
 		return notionViewFilterInvalid("%s", refusal)
 	}
+	if refusal := notionViewNumberGroupingRefusal(at, raw); refusal != "" {
+		return notionViewFilterInvalid("%s", refusal)
+	}
 	return nil
-}
-
-// notionViewChartRangesKey is where a chart's number axis (key
-// chartGroupBy) or stacked groups (chartStackBy) keep the ranges given.
-func notionViewChartRangesKey(key string) string {
-	return map[string]string{"chartGroupBy": "chartAxisRanges", "chartStackBy": "chartStackRanges"}[key]
-}
-
-// applyOfficialChartNumberRanges keeps the ranges a chart's number group
-// by the property was given, forgetting any given before.
-func applyOfficialChartNumberRanges(key, id string, group, config map[string]any) {
-	delete(config, notionViewChartRangesKey(key))
-	ranges := map[string]any{"property": id}
-	for _, field := range notionViewNumberRangeFields {
-		if value, ok := group[field].(float64); ok && group["type"] == "number" {
-			ranges[field] = value
-		}
-	}
-	if len(ranges) > 1 {
-		config[notionViewChartRangesKey(key)] = ranges
-	}
-}
-
-// withChartNumberRanges is a chart's number group by the property read back
-// with its ranges: as given, 0, 0 and 1 until given.
-func withChartNumberRanges(group map[string]any, config map[string]any, key, propertyID string) {
-	record, _ := config[notionViewChartRangesKey(key)].(map[string]any)
-	for index, field := range notionViewNumberRangeFields {
-		group[field] = []float64{0, 0, 1}[index]
-		if value, ok := record[field].(float64); ok && record["property"] == propertyID {
-			group[field] = value
-		}
-	}
 }

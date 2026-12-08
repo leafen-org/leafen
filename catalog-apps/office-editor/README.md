@@ -76,20 +76,22 @@ connects where frames have no origin, as an app's frame in Leafen has none.
 
 ## Engines
 
-`ui/vendor` holds the published builds, put there by
-`node catalog-apps/office-editor/build-craft.mjs <work folder>`, which checks
-each release file against its SHA-256 and against its release's
-`SHA256SUMS.txt`, whose signature must be the Craft release key's (primary
-key `2B76741B414AAD6CD33E631213A005C0B9D7C3ED`):
+`ui/vendor` holds the engines built from their releases' tags, put there by
+`node catalog-apps/office-editor/build-craft.mjs <work folder>`, which builds
+each as its release did (`trunk build --release` with the release's version,
+date and commit, and the craft-i18n and craft-fonts commits it took) but with
+serde_json 1.0.157 in place of the 1.0.154 their lockfiles pin, which has
+known vulnerabilities; the About window's credits are the tag's, as the
+release's refreshed list isn't kept:
 
-| Folder | From (SHA-256) | Kept |
+| Folder | From | Kept |
 | --- | --- | --- |
-| `wordcraft-web-0.19.1` | `wordcraft-web-0.19.1.zip` of WordCraft's release `v0.19.1` (`4124c4979e85619f00c12129b87164c841befeffafd752ab07cfe6ddc02a051a`) | the glue module and its snippet as published, the WebAssembly gzip-compressed, `LICENSE-APACHE`, `LICENSE-MIT`, `NOTICE`, `ATTRIBUTION.md` and the licenses of the fonts it carries (`licenses/`) |
-| `gridcraft-web-0.20.0` | `gridcraft-web-0.20.0.zip` of GridCraft's release `v0.20.0` (`0ae1cc078775c692fcdb1f034367024d56f41cd143d9e47086f1b63796f07e4e`) | the same |
-| `deckcraft-web-0.20.0` | `deckcraft-web-0.20.0.zip` of DeckCraft's release `v0.20.0` (`43df09982a8472b7abf3519b9018c049f3b5024e77f7983ed7fd9644860e0551`) | the same |
+| `wordcraft-web-0.19.1` | WordCraft's tag `v0.19.1` (commit `5d658dc033f3139926839bffd6ae0eef558c210c`), with craft-i18n `e56d26244bbac099bfd42e23fb12f78a4be418a7` and craft-fonts `b076417b5880bd4154bd22f00695b1d28c6bea83` | the glue module and its snippet as built, the WebAssembly gzip-compressed, `LICENSE-APACHE`, `LICENSE-MIT`, `NOTICE`, `ATTRIBUTION.md` and the licenses of the fonts it carries (`licenses/`) |
+| `gridcraft-web-0.20.0` | GridCraft's tag `v0.20.0` (commit `fc9fd456b70041e7beced6d295085b83349c3ea3`) | the same |
+| `deckcraft-web-0.20.0` | DeckCraft's tag `v0.20.0` (commit `99f845c691382f9d6e38d224cd19b617ac49096d`) | the same |
 | `noto-sans-kr-2.004` | Noto Sans KR Regular and Bold from `notofonts/noto-cjk` at `Sans2.004` (SIL OFL 1.1) | the two OpenType files gzip-compressed, with the license, for the presentations' Hangul: their engine takes no WOFF2 (the word processor gets the Hangul app's WOFF2 copy, smaller) |
 
 The WebAssembly and the fonts are kept gzip-compressed — about a third of
 their size in the package and on the wire — and the app unpacks them in
-the browser (`DecompressionStream`). Each build's page, icon, hosting notes and sample
-server headers stay out: the app has its own page.
+the browser (`DecompressionStream`). Each build's page and icon stay out:
+the app has its own page.

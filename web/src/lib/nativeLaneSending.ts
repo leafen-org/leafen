@@ -4,6 +4,7 @@
 import { isDeviceStoreLockWaitExceeded } from "./deviceStoreLock";
 import type { NativeGraphLaneEvent, NativeGraphMutationDelivery } from "./nativePageLaneEntries";
 import { heardLaneAnswer, watchKeep, type NativeLaneAnswers } from "./nativeLaneKeeping";
+import { laneLateAnswer, tellLaneEntryWent, type LaneEntryNamed, type LateAnswer, type LateLane } from "./nativeLaneLateAnswers";
 
 // How often a change asks for the lane again after other tabs took it over.
 const MAX_LANE_TAKEOVERS = 8;
@@ -25,11 +26,13 @@ interface LaneStep {
 
 export function createNativeLaneSending<Receipt extends LaneReceipt>(owner: {
   answers: NativeLaneAnswers;
-  /** Sends a change just made under the wait the server is given (and its caller's signal). */
-  answeredInTime: <T>(send: (signal: AbortSignal) => Promise<T>, signal?: AbortSignal) => Promise<T>;
+  /** Sends a change just made under the wait the server is given (and its caller's signal); one given up goes on for its answer (`late`). */
+  answeredInTime: <T>(send: (signal: AbortSignal) => Promise<T>, signal?: AbortSignal, late?: LateAnswer) => Promise<T>;
   graphLane: (event: NativeGraphLaneEvent) => void;
   /** The changes kept here on their way to the store, and how one answered leaves it, by each keep once (createKeepsOnTheirWay). */
   keepsOnTheirWay: { aheadOnTheirWay(entryKey: string): boolean; drop(receipt: Receipt): Promise<boolean> };
+  /** What a change hears once its sender gave up waiting, as a turn of the lane hears it (laneLateAnswer). */
+  lateLane: LateLane;
   outbox: {
     listReplayStep(input: { afterSeq: number | null; limit: number }): Promise<{ items: { entry: { entryKey: string } }[] }>;
     runReplayExclusive<T>(work: (taken: AbortSignal) => Promise<T>): Promise<T>;
@@ -43,42 +46,47 @@ export function createNativeLaneSending<Receipt extends LaneReceipt>(owner: {
   // its database, so what it keeps can't be read: the change goes out by
   // itself meanwhile. It stays kept until the server took it, so one refused
   // now, perhaps for an older change yet to go, or not answered, goes in turn
-  // when the lane moves.
+  // when the lane moves; given up at the wait, its request goes on for the
+  // answer, as sendWhileKept's.
   const sendPastHeldLane = async (
     send: (signal: AbortSignal) => Promise<unknown>,
+    signal: AbortSignal | undefined,
     receipt: Receipt,
+    entry: LaneEntryNamed,
     kept: () => void,
   ): Promise<NativeGraphMutationDelivery> => {
+    const leaves = () => void owner.keepsOnTheirWay.drop(receipt).catch(() => undefined);
     let result: unknown;
     try {
-      result = await owner.answeredInTime(send);
+      result = await owner.answeredInTime(send, signal, laneLateAnswer(owner.lateLane, receipt.entryKey, entry, leaves));
     } catch {
       kept();
       return { state: "kept" };
     }
     owner.answers.remember(receipt.entryKey, result);
-    void owner.keepsOnTheirWay.drop(receipt).catch(() => undefined);
+    leaves();
     return { result, state: "committed" };
   };
 
   /**
-   * Keeps a lane entry and sends it after every older change the outbox
-   * keeps; kept() tells that it waits for the server, told() that the server
-   * took or refused it. Throws when the server refuses it, which drops it.
+   * Keeps a lane entry (`entry`, as the lane's events name it) and sends it
+   * after every older change the outbox keeps, telling the lane that it waits
+   * for the server, or that the server took or refused it. Throws when the
+   * server refuses it, which drops it.
    * It goes while it is being kept, from here (2026-11-19: a 100 x 300
    * table's change left 33 s after the paste, behind its megabyte's keep and
    * the read of it back, on a thread busy drawing the table): with nothing
    * in the lane ahead of it, as read before its keep is written — a read the
    * store is asked for first goes before a write asked for later — it isn't
    * read back; with older changes there, they go first and it follows, kept
-   * or not yet. It waits for the server only once it is kept.
+   * or not yet. It waits for the server only once it is kept; given up at
+   * the wait, its request goes on for the answer (laneLateAnswer).
    */
   const sendInTurn = async (
     entryKey: string,
+    entry: LaneEntryNamed,
     keep: () => Promise<Receipt>,
     send: (signal?: AbortSignal) => Promise<unknown>,
-    kept: () => void,
-    told: (refused: boolean) => void,
     signal?: AbortSignal,
   ): Promise<NativeGraphMutationDelivery> => {
     // Another writer's turn sent it already, taken or refused: its writer hears that answer, and it goes no more.
@@ -86,6 +94,10 @@ export function createNativeLaneSending<Receipt extends LaneReceipt>(owner: {
     if (answered) return heardLaneAnswer(answered);
     const keeping = keep();
     const keepState = watchKeep(keeping);
+    // Kept, it waits for the server: a settings change says so only by its writer.
+    const kept = () => { if (entry.kind !== "metadata") owner.graphLane({ kind: "kept", pageId: entry.pageId }); };
+    // Answered, it leaves the store by its keep once that lands.
+    const leaves = () => void keeping.then((receipt) => owner.keepsOnTheirWay.drop(receipt)).catch(() => undefined);
     // Without room to keep it, the change goes out as it is or fails, as
     // it did before the outbox kept such changes.
     const sendUnkept = async (): Promise<NativeGraphMutationDelivery> => {
@@ -111,19 +123,24 @@ export function createNativeLaneSending<Receipt extends LaneReceipt>(owner: {
     const sendWhileKept = async (drained: boolean): Promise<NativeGraphMutationDelivery | Waits> => {
       let result: unknown;
       try {
-        result = await owner.answeredInTime((bounded) => send(bounded), signal);
+        // Given up at the wait, the turn set off as it is told it waits hears this request rather than sending the
+        // change again beside it (leavingSendsOnce.ts), and its answer is heard as a turn's of the lane.
+        result = await owner.answeredInTime((bounded) => send(bounded), signal, laneLateAnswer(owner.lateLane, entryKey, entry, leaves));
       } catch (error) {
         if (signal?.aborted || owner.waitsForServer(error)) return { waits: { error } };
         owner.answers.refuse(entryKey, error);
-        told(true);
+        if (entry.kind === "graph" && entry.mutationId) {
+          owner.graphLane({ kind: "answered", mutationId: entry.mutationId, pageId: entry.pageId, refused: true });
+        }
         // Refused for good, it is dropped once kept, before the lane moves on.
         await keeping.then((receipt) => owner.keepsOnTheirWay.drop(receipt)).catch(() => false);
         throw error;
       }
       owner.answers.remember(entryKey, result);
-      told(false);
+      // Its writer reads its answer: what it merged is that writer's to read again.
+      tellLaneEntryWent(owner.graphLane, entry, result, false);
       if (drained) owner.graphLane({ kind: "drained" });
-      void keeping.then((receipt) => owner.keepsOnTheirWay.drop(receipt)).catch(() => undefined);
+      leaves();
       return { result, state: "committed" };
     };
     // A change a step of the lane answered — taken, or refused for good — while
@@ -177,7 +194,7 @@ export function createNativeLaneSending<Receipt extends LaneReceipt>(owner: {
       if (!isDeviceStoreLockWaitExceeded(error)) throw error;
       const receipt = await keeping.catch(() => null);
       if (!receipt) return sendUnkept();
-      return sendPastHeldLane((bounded) => send(signal ? AbortSignal.any([signal, bounded]) : bounded), receipt, kept);
+      return sendPastHeldLane((bounded) => send(bounded), signal, receipt, entry, kept);
     }
   };
   // What the lane answers for it is this writer's to hear till it is done (NativeLaneAnswers expect).

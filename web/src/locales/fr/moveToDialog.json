@@ -37,6 +37,10 @@
     "movedCountTo_many": "{{count}} pages déplacées vers {{place}}",
     "movedCountTo_other": "{{count}} pages déplacées vers {{place}}",
     "movedTo": "{{title}} déplacée(s) vers {{place}}",
+    "movedOne": "{{title}} déplacé·e",
+    "movedCount_one": "{{count}} page déplacée",
+    "movedCount_many": "{{count}} pages déplacées",
+    "movedCount_other": "{{count}} pages déplacées",
     "go": "Consulter",
     "undo": "Annuler"
   },

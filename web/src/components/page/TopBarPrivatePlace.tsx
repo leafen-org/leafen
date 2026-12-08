@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { ChevronDown, LockIcon } from "@/icons/leafen";
+import { FillChevronDown, LockIcon } from "@/icons/leafen";
 import { styles } from "./topBarStyles";
 
 /**
@@ -7,6 +7,8 @@ import { styles } from "./topBarStyles";
  * top page only its reader can open reads "🔒 개인 페이지 ⌄", is tipped
  * "본인만 액세스 가능 / 클릭하여 옮기기" beside it, and opens the move
  * popover under it. A page under another, or one others share, has none.
+ * Its ⌄ is Notion's filled chevron at 11px in the third icon colour, 5 after
+ * the words (seen 2026-12-08 at 1440 in dark, dpr 1, in two tabs).
  */
 export function TopBarPrivatePlace({ onMove }: { onMove: (from: HTMLElement) => void }) {
   const { t } = useTranslation(["topBar", "sidebar"]);
@@ -16,7 +18,7 @@ export function TopBarPrivatePlace({ onMove }: { onMove: (from: HTMLElement) => 
       onClick={(event) => onMove(event.currentTarget)}>
       <LockIcon size="small" weight="fill" aria-hidden="true" />
       <span>{t("sidebar:privatePages")}</span>
-      <ChevronDown size="micro" aria-hidden="true" />
+      <FillChevronDown size="micro" aria-hidden="true" />
     </button>
   );
 }

@@ -170,7 +170,7 @@ export function BoardGroupPreview({ group, properties, groupPropertyId, context,
               <td key={property.id} data-title="true">
                 <span className={styles.title}>
                   <span className={styles.titleIcon} aria-hidden="true"><PageIconGlyph page={{ icon: row.icon ?? "", iconType: row.iconType, workspaceId: row.workspaceId,
-                    kind: row.kind, notionIcon: row.notionIcon, hasContent: row.hasContent }} size={16} /></span>
+                    kind: row.kind, notionIcon: row.notionIcon, hasContent: row.hasContent }} size={16} emojiBox={18} /></span>
                   <span className={styles.titleText}>{rowTitle(row)}</span>
                 </span>
                 <button type="button" className={styles.openRow} aria-label={t("databaseView:peekModes.center")} onClick={() => openRow(row.id)}

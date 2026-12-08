@@ -3,6 +3,7 @@ import { Trans, useTranslation } from "react-i18next";
 
 import { api } from "../../api";
 import { LeafenApiError } from "../../apiTransport";
+import { errorField } from "@/lib/errorField";
 import { newId } from "../../lib/ids";
 import { usePageNames } from "@/lib/pageNames";
 import { outOfTrashIn } from "@/lib/pageIndex";
@@ -100,6 +101,9 @@ export function NotionAuthorizationPage({ authorizationRequest, session }: { aut
     for (let parent = parentOf.get(id); parent; parent = parentOf.get(parent)) if (chosen.includes(parent)) return true;
     return false;
   };
+  // The workspace's organization turned keys off: no app connects there
+  // (internal/app/organization_key_policy_tokens.go).
+  const keysOff = Boolean(workspaceId && request?.keysOffWorkspaces?.includes(workspaceId));
   const query = search.trim().toLowerCase();
   const found = query ? inWorkspace.filter((page) => pageNames.title(page).toLowerCase().includes(query)) : null;
 
@@ -133,7 +137,7 @@ export function NotionAuthorizationPage({ authorizationRequest, session }: { aut
   }
 
   async function allow() {
-    if (!request || !requested || !workspaceId || busy) return;
+    if (!request || !requested || !workspaceId || busy || keysOff) return;
     setBusy(true);
     setError("");
     try {
@@ -143,7 +147,8 @@ export function NotionAuthorizationPage({ authorizationRequest, session }: { aut
       });
       window.location.assign(approved.redirectUrl);
     } catch (cause) {
-      setError(t(cause instanceof LeafenApiError && cause.status === 404 ? "notionConsent.notAllowed" : "notionConsent.approveFailed"));
+      setError(t(errorField(cause, "causeKey") === "organizationKeysOff" ? "notionConsent.keysOff"
+        : cause instanceof LeafenApiError && cause.status === 404 ? "notionConsent.notAllowed" : "notionConsent.approveFailed"));
       setBusy(false);
     }
   }
@@ -174,24 +179,31 @@ export function NotionAuthorizationPage({ authorizationRequest, session }: { aut
                 </AppSelect>
               </label>
             ) : null}
-            <fieldset className={styles.workspaceSet} disabled={busy || !workspaceId}>
-              <legend>{t("notionConsent.pages")}</legend>
-              <input className={tree.search} type="search" value={search} placeholder={t("notionConsent.search")}
-                aria-label={t("notionConsent.search")} onChange={(event) => setSearch(event.target.value)} />
-              <ul className={tree.list} data-notion-consent-pages>
-                {(found ?? children.get("") ?? []).map((page) => row(page, 0))}
-              </ul>
-              {(found ?? children.get("") ?? []).length === 0 ? <p className={styles.permissionNote}>{t("notionConsent.noPages")}</p> : null}
-            </fieldset>
-            <p className={styles.permissionNote} data-notion-consent-chosen={chosen.length}>
-              {chosen.length ? t("notionConsent.chosen", { count: chosen.length }) : t("notionConsent.noneChosen")}
-            </p>
-            <ConsentReturnPlace host={request.returnHost} here={request.returnsHere} name="server" />
+            {/* Where it can't connect the screen says why in place of the pages and an "액세스 허용" lying pressed down. */}
+            {keysOff ? <p className={styles.error} role="alert" data-notion-consent-keys-off>{t("notionConsent.keysOff")}</p> : (
+              <>
+                <fieldset className={styles.workspaceSet} disabled={busy || !workspaceId}>
+                  <legend>{t("notionConsent.pages")}</legend>
+                  <input className={tree.search} type="search" value={search} placeholder={t("notionConsent.search")}
+                    aria-label={t("notionConsent.search")} onChange={(event) => setSearch(event.target.value)} />
+                  <ul className={tree.list} data-notion-consent-pages>
+                    {(found ?? children.get("") ?? []).map((page) => row(page, 0))}
+                  </ul>
+                  {(found ?? children.get("") ?? []).length === 0 ? <p className={styles.permissionNote}>{t("notionConsent.noPages")}</p> : null}
+                </fieldset>
+                <p className={styles.permissionNote} data-notion-consent-chosen={chosen.length}>
+                  {chosen.length ? t("notionConsent.chosen", { count: chosen.length }) : t("notionConsent.noneChosen")}
+                </p>
+                <ConsentReturnPlace host={request.returnHost} here={request.returnsHere} name="server" />
+              </>
+            )}
             <div className={styles.actions}>
               <button className={styles.deny} type="button" onClick={cancel} disabled={busy}>{t("notionConsent.cancel")}</button>
-              <button className={styles.allow} type="button" onClick={() => void allow()} disabled={busy || !workspaceId}>
-                {busy ? t("notionConsent.processing") : t("notionConsent.allow")}
-              </button>
+              {keysOff ? null : (
+                <button className={styles.allow} type="button" onClick={() => void allow()} disabled={busy || !workspaceId}>
+                  {busy ? t("notionConsent.processing") : t("notionConsent.allow")}
+                </button>
+              )}
             </div>
           </>
         ) : !error ? <p className={styles.status} role="status">{t("notionConsent.loading")}</p> : null}

@@ -81,7 +81,7 @@ func (scope notionViewFilterScope) officialViewGroupBy(propertyID string, config
 	}
 	group := map[string]any{
 		"type": groupType, "property_id": scope.viewID(property.ID), "property_name": property.Name,
-		"sort": map[string]any{"type": officialViewGroupSort(groupType, sorting)},
+		"sort": map[string]any{"type": officialViewGroupSort(groupType, officialViewGivenSorting(settings, property.ID, asGiven, sorting))},
 	}
 	for key, value := range extra {
 		group[key] = value
@@ -90,7 +90,7 @@ func (scope notionViewFilterScope) officialViewGroupBy(propertyID string, config
 		group["group_by"] = "alphabet_prefix"
 	}
 	if asGiven && groupType == "number" {
-		withNumberRanges(group, settings)
+		withNumberRanges(group, officialViewNumberSettings(settings, property.ID))
 	} else if groupType == "number" {
 		withChartNumberRanges(group, config, key, property.ID)
 	}

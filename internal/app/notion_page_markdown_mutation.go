@@ -242,7 +242,7 @@ type pageMarkdownReplacement struct {
 // (notionMarkdownVersion1OwnInput), "v2"'s with the indents its text blocks'
 // tags hold and its inline code over lines on one (notionMarkdownVersion2Before),
 // so that the lines it writes read back as the blocks they came from.
-func (request pageMarkdownReplacement) readBefore(before notionPageMarkdownProjection) notionPageMarkdownProjection {
+func (request pageMarkdownReplacement) readBefore(app core.App, before notionPageMarkdownProjection) notionPageMarkdownProjection {
 	if markdown, lines := before.Markdown, before.Lines; request.Version2 {
 		// A body's "v2" lines are most often its Markdown, then read once.
 		if before.Markdown = notionMarkdownVersion2Before(markdown); lines == markdown {
@@ -257,9 +257,9 @@ func (request pageMarkdownReplacement) readBefore(before notionPageMarkdownProje
 			before.Lines = notionMarkdownVersion1OwnInput(before.Lines)
 		}
 	}
-	// The addresses of this server's pages the writer writes alone are the
-	// pages' mentions, named as its reader names them.
-	before.SitePages, before.Version1 = request.Reader.sitePages(), !request.Version2 && request.Reader.APIForm
+	// The addresses of this server's pages the writer writes alone are their
+	// mentions, named as its reader names them; its paths read by what is here.
+	before.SitePages, before.Version1 = request.Reader.sitePages().knowingHere(app), !request.Version2 && request.Reader.APIForm
 	before.readings = newNotionMarkdownReadings()
 	return before
 }
@@ -322,7 +322,7 @@ func (p *pocketBaseYgoPersistence) replacePageMarkdownAsRead(
 		return result, err
 	}
 	result.Warnings = warnings
-	before := request.readBefore(result.Before)
+	before := request.readBefore(app, result.Before)
 	if request.SkipUnchanged && sameMarkdownBlocksUntouched(markdown, before) {
 		changed, err := p.writeNotionMarkdownSyncedOriginals(ctx, app, request, synced, allowDeleting, &result)
 		result.After = result.Before
@@ -358,7 +358,7 @@ func (p *pocketBaseYgoPersistence) replacePageMarkdownAsRead(
 		if markdown, err = p.makeNotionMarkdownDatabases(ctx, app, request, markdown, plan.FullPageDatabases, &result.Before); err != nil {
 			return result, err
 		}
-		before = request.readBefore(result.Before)
+		before = request.readBefore(app, result.Before)
 		if plan, err = notionMarkdownReplacementPlan(markdown, &before, allowDeleting); errors.Is(err, errPageMarkdownUnsafe) {
 			return result, err
 		} else if err != nil {

@@ -10,38 +10,40 @@ import (
 )
 
 // bootstrapInlineDatabases lists the databases the pages this bootstrap
-// batch carries hold in their bodies — not a full-page database's own, nor a
-// linked view of another's, nor one deleted with its block, nor a wiki's own,
-// which the wiki is (Notion's sidebar lists a wiki's pages under it, seen
-// 2026-11-11) — in their order on the page, each named and
+// batch carries hold in their bodies — not a full-page database's own, nor
+// one deleted with its block, nor a wiki's own, which the wiki is (Notion's
+// sidebar lists a wiki's pages under it, seen 2026-11-11), but a linked view
+// of another's among them (sidebar_inline_linked_views.go) — in their order
+// on the page, each named and
 // drawn by its first data source and carrying every source's title, as
 // Notion's sidebar lists them under their page (seen 2026-11-02), one of
 // several sources named by its own name, none while it has none
 // (inline_database_own_name.go), a
 // dashboard and a link waiting for its source among them, each said to be a
 // view block, "제목 없음" while unnamed (database_view_block.go). Each name
-// reads as its reader reads it (page_name_mentions.go).
+// reads as its reader reads it (page_name_mentions.go). One whose block is
+// archived is said to be: Notion's sidebar takes it from under its page and
+// from the favorites, and its recent pages and library draw it faded with the
+// archive mark (seen 2026-12-08 in Chrome, two tabs at different times).
 func bootstrapInlineDatabases(app core.App, readerID string, pageIDs map[string]bool) ([]inlineDatabaseProjection, error) {
 	ids := make([]any, 0, len(pageIDs))
 	for id := range pageIDs {
 		ids = append(ids, id)
 	}
-	type containerRow struct {
-		ID          string `db:"id"`
-		PageID      string `db:"page_id"`
-		BlockID     string `db:"block_id"`
-		WorkspaceID string `db:"workspace_id"`
-		ViewBlock   bool   `db:"view_block"`
-	}
-	containers := []containerRow{}
+	containers := []inlineDatabaseContainer{}
 	for start := 0; start < len(ids); start += 500 {
-		batch := []containerRow{}
+		batch := []inlineDatabaseContainer{}
 		if err := app.DB().NewQuery(`
 			SELECT [[container]].[[id]], [[container]].[[page_id]], [[container]].[[block_id]], [[container]].[[workspace_id]],
-				` + databaseViewBlockSQL("[[container]]") + ` AS [[view_block]]
+				[[container]].[[kind]], [[container]].[[source_container_id]], COALESCE([[source_container]].[[page_id]], '') AS [[source_page_id]],
+				CASE WHEN [[container]].[[kind]]='` + databaseContainerKindLinked + `' AND json_valid([[block]].[[content]]) THEN [[block]].[[content]] ELSE '' END AS [[linked_content]],
+				` + databaseViewBlockSQL("[[container]]") + ` AS [[view_block]],
+				COALESCE(json_extract(CASE WHEN json_valid([[block]].[[content]]) THEN [[block]].[[content]] ELSE '{}' END, '$.archived'), 0) = 1 AS [[archived]]
 			FROM {{leafen_database_containers}} [[container]]
 			JOIN {{leafen_pages}} [[page]] ON [[page]].[[id]]=[[container]].[[page_id]]
-			WHERE [[container]].[[kind]]='source' AND [[page]].[[kind]]!='database'
+			LEFT JOIN {{leafen_blocks}} [[block]] ON [[block]].[[id]]=[[container]].[[block_id]]
+			LEFT JOIN {{leafen_database_containers}} [[source_container]] ON [[source_container]].[[id]]=[[container]].[[source_container_id]]
+			WHERE [[container]].[[kind]] IN ('` + databaseContainerKindSource + `', '` + databaseContainerKindLinked + `') AND [[page]].[[kind]]!='database'
 				AND NOT EXISTS (SELECT 1 FROM {{leafen_database_container_trash}} [[trash]] WHERE [[trash]].[[container_id]]=[[container]].[[id]])
 				AND NOT EXISTS (SELECT 1 FROM {{leafen_database_container_sources}} [[wiki_place]]
 					JOIN {{leafen_data_sources}} [[wiki_source]] ON [[wiki_source]].[[id]]=[[wiki_place]].[[data_source_id]]
@@ -53,8 +55,9 @@ func bootstrapInlineDatabases(app core.App, readerID string, pageIDs map[string]
 		}
 		containers = append(containers, batch...)
 	}
-	if len(containers) == 0 {
-		return nil, nil
+	containers, err := sidebarLinkedViewsReadable(app, readerID, containers)
+	if err != nil || len(containers) == 0 {
+		return nil, err
 	}
 	containerIDs := make([]any, 0, len(containers))
 	for _, container := range containers {
@@ -113,9 +116,9 @@ func bootstrapInlineDatabases(app core.App, readerID string, pageIDs map[string]
 		sources[containerID] = databaseNamingSources(own, func(source sourceRow) bool { return source.Gone }, func(source sourceRow) bool { return source.Linked })
 	}
 	several := []string{}
-	for containerID, own := range sources {
-		if len(own) > 1 {
-			several = append(several, containerID)
+	for _, container := range containers {
+		if len(sources[container.ID]) > 1 && container.Kind != databaseContainerKindLinked {
+			several = append(several, container.ID)
 		}
 	}
 	ownNames, err := inlineDatabaseNamesOfSeveral(app, closer, several)
@@ -131,15 +134,18 @@ func bootstrapInlineDatabases(app core.App, readerID string, pageIDs map[string]
 		row := inlineDatabaseProjection{
 			ContainerID: container.ID, PageID: container.PageID, WorkspaceID: container.WorkspaceID,
 			Title: own[0].Title, TitleSpans: own[0].read, Icon: own[0].Icon, IconType: own[0].IconType, ViewBlock: container.ViewBlock,
-			AfterPageID: places[container.BlockID].afterPage,
+			AfterPageID: places[container.BlockID].afterPage, Archived: container.Archived,
 		}
-		if len(own) > 1 {
+		if len(own) > 1 || container.Kind == databaseContainerKindLinked {
 			for _, source := range own {
 				row.SourceTitles = append(row.SourceTitles, databaseSourceTitle{Title: source.Title, Linked: source.Linked})
 			}
 			if name, named := ownNames[container.ID]; named {
 				row.Title, row.TitleSpans = name.Title, name.Spans
 			}
+		}
+		if container.Kind == databaseContainerKindLinked {
+			sidebarLinkedViewNamed(&row, container, closer)
 		}
 		rows = append(rows, row)
 	}

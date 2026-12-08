@@ -6,9 +6,23 @@ import { foundDatabaseSourcePlace } from "@/lib/pagePath";
 import { useProductPages } from "@/components/product/productPagesContext";
 import { DatabaseStarterPreview, StarterSketch } from "./DatabaseStarterPreview";
 import { PlaceLine } from "../PlaceLine";
+import { SketchSourceMark } from "./DataSourceMark";
 import { dataSourceDisplayTitle } from "../editor/databaseTitles";
 import styles from "./DatabaseStarterGallery.module.css";
 import { pagesByIdOf } from "@/lib/pageIndex";
+import { builtInIcon } from "@/components/page/nativeIcons";
+import { ArrowUpRightIcon, TemplatesIcon } from "@/icons/leafen";
+
+/**
+ * An existing source's card colour, as Notion's (read 2026-12-08 in Chrome,
+ * two tabs: its sources' cards take their built-in icon's colour — a green
+ * checkmark's card green — and any other, an emoji's, a picture's or none's,
+ * grey): its built-in icon's colour, light grey as grey.
+ */
+export function starterSourceTone(source: DatabaseContainerSource) {
+  const color = builtInIcon(source)?.color;
+  return color && color !== "lightgray" ? color : "gray";
+}
 
 export type DatabaseStarterSourceLoader = (query: string, cursor: string | undefined, signal: AbortSignal) => Promise<DatabaseContainerPickerResponse>;
 
@@ -48,24 +62,25 @@ export function DatabaseStarterGallery({ query, busy, loadSources, onSource, onT
   const visibleTemplates = databaseStarterTemplates.filter(template => !query.trim() || label(template.name).toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
   return <div className={styles.gallery} data-database-starter-gallery>
     {(sources.length || loading || failed || cursor) ? <section>
-      <h2>↗ {t("editor:starter.sources")}</h2>
-      <div className={styles.grid}>{sources.map(source => <button key={source.id + ":" + source.dataSourceId} type="button" className={styles.card}
-        disabled={busy || loading} data-starter-source={source.dataSourceId} onClick={() => onSource(source)}>
+      <h2><ArrowUpRightIcon size="small" aria-hidden="true" />{t("editor:starter.sources")}</h2>
+      <div className={styles.grid}>{sources.map((source, place) => <button key={source.id + ":" + source.dataSourceId} type="button" className={styles.card}
+        data-tone={starterSourceTone(source)} disabled={busy || loading} data-starter-source={source.dataSourceId} onClick={() => onSource(source)}>
         <div className={styles.cardText}>
           <strong>{dataSourceDisplayTitle(source.title, source.sourceTitles?.length ?? 1)}</strong>
           <small><PlaceLine place={foundDatabaseSourcePlace(source, pagesById)} /></small>
         </div>
-        <DatabaseStarterPreview title={source.title} properties={source.previewProperties ?? []} thumbnail localize={false} />
+        <DatabaseStarterPreview title={dataSourceDisplayTitle(source.title, source.sourceTitles?.length ?? 1)} mark={<SketchSourceMark source={source} />}
+          properties={source.sketchProperties ?? source.previewProperties ?? []} thumbnail titled localize={false} firstSample={place} />
       </button>)}</div>
       {loading ? <p role="status">{t("editor:starter.loading")}</p> : null}
       {failed ? <p role="alert">{t("editor:starter.loadFailed")} <button type="button" disabled={busy || loading} onClick={() => void load(failedCursor.current)}>{t("editor:starter.retry")}</button></p> : null}
       {cursor && !failed ? <button type="button" className={styles.more} disabled={busy || loading} onClick={() => void load(cursor)}>{t("formView:loadMore")}</button> : null}
     </section> : null}
-    {visibleTemplates.length ? <section><h2>{t("sidebar:addWindow.templates")}</h2>
-      <div className={styles.grid}>{visibleTemplates.map(template => <button key={template.key} type="button" className={styles.card} data-tone={template.tone}
+    {visibleTemplates.length ? <section><h2><TemplatesIcon size="small" aria-hidden="true" />{t("sidebar:addWindow.templates")}</h2>
+      <div className={styles.grid}>{visibleTemplates.map((template, place) => <button key={template.key} type="button" className={styles.card} data-tone={template.tone}
         data-starter-template={template.key} disabled={busy} onClick={() => onTemplate(template)}>
         <div className={styles.cardText}><strong>{label(template.name)}</strong><small>{label(template.description)}</small></div>
-        <StarterSketch template={template} />
+        <StarterSketch template={template} firstSample={place} />
       </button>)}</div>
     </section> : null}
   </div>;

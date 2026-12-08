@@ -61,12 +61,14 @@ export interface ChartSettings {
   /** How its groups are drawn (chartSort). */
   sort: ChartSort;
   /**
-   * The chart's own sort as kept (unset reading by hand), with its type's
-   * defaults, which "누적" goes by (chartShownSort).
+   * The chart's own sort as kept, unset reading by hand whatever its X axis,
+   * which "누적" goes by (chartShownSort).
    */
   ownSort: ChartSort;
   /** The sort its settings show and ✓ (chartShownSort). */
   shownSort: ChartSort;
+  /** Whether that is its own sort as kept, which its settings show only where their menu lists it (chartShownAxisSort). */
+  sortGiven: boolean;
   /** Its X axis's own order, by hand until the views API sorts it (chartSort), which groups of a value keep when the chart sorts by value. */
   axisSort: ChartSeriesSort;
   groupOrder: string[];
@@ -230,19 +232,23 @@ function typedChartSort(sort: ChartSort, groupType?: string): ChartSort {
  * The sort a chart's settings show and ✓, and the one "누적" goes by: the
  * views API keeps the chart's own sort apart from its X axis's, which it
  * draws by (chartSort). Notion's settings show the chart's own wherever the
- * API gave one, "수동" too, and the axis's where it gave none; "누적" goes
- * by the chart's own alone, unset reading by hand (seen 2026-11-18 in Chrome
- * at 1440, a select axis given each way through the API: axis by hand and
- * chart descending showed 단계 내림차순 over bars drawn by hand; axis
- * descending and chart ascending showed 단계 오름차순 and offered 누적, which
- * added up the bars in their descending order; axis ascending and no chart
- * sort showed 단계 오름차순 without 누적, and given 누적 drew none; axis
- * descending and chart "manual" showed 수동 over descending bars).
+ * API gave one, "수동" too, as given — none where their menu doesn't list it
+ * (chartShownAxisSort) — and the axis's where it gave none; "누적" goes
+ * by the chart's own alone, as given, unset or "manual" reading by hand
+ * along every axis (seen 2026-11-18 in Chrome at 1440, a select axis given
+ * each way through the API: axis by hand and chart descending showed 단계
+ * 내림차순 over bars drawn by hand; axis descending and chart ascending
+ * showed 단계 오름차순 and offered 누적, which added up the bars in their
+ * descending order; axis ascending and no chart sort showed 단계 오름차순
+ * without 누적, and given 누적 drew none; axis descending and chart "manual"
+ * showed 수동 over descending bars; seen 2026-12-08 in two tabs, months and
+ * a number given only an axis sort, ascending or descending, or a chart sort
+ * "manual" offered no 누적 though drawn by when or going up, where a screen's
+ * pick of either axis writes x_ascending and offers it).
  */
-function chartShownSort(config: Config, drawn: ChartSort, groupType?: string) {
+function chartShownSort(config: Config, drawn: ChartSort) {
   const given = CHART_SORTS.find((sort) => sort === config.chartSort);
-  const own = typedChartSort(given ?? "manual", groupType);
-  return { ownSort: own, shownSort: given ? own : drawn };
+  return { ownSort: given ?? "manual", shownSort: given ?? drawn, sortGiven: given !== undefined };
 }
 
 /** A chart view's settings, each as set or as Notion's default. */
@@ -251,7 +257,7 @@ export function chartSettings(config: Config, groupType?: string): ChartSettings
   const sort = typedChartSort(chartSort(config, groupType), groupType);
   return {
     sort,
-    ...chartShownSort(config, sort, groupType),
+    ...chartShownSort(config, sort),
     axisSort: chartAxisOwnSort(config, groupType) ?? "manual",
     groupOrder: strings(config.chartGroupOrder),
     hiddenGroups: new Set(strings(config.chartHiddenGroups)),

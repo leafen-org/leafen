@@ -3,6 +3,7 @@ import type { GraphDataSource } from "@/contentGraph";
 import { ArrowUpRightIcon } from "@/icons/leafen";
 import { inlineDatabaseFullPageHref } from "@/lib/inlineDatabaseFullPage";
 import { pageHref } from "@/lib/navigation";
+import { useSourceName } from "@/lib/pageNames";
 import { pushRoute } from "@/lib/router";
 import { useProductPages } from "@/components/product/productPagesContext";
 import { useProductPagesSelect } from "@/components/product/productPagesStore";
@@ -25,7 +26,10 @@ import styles from "./InlineDatabaseLinkedTitle.module.css";
  * name field, its words chosen), the "↗" staying before it 4px on, as
  * Notion's (seen 2026-11-28 in Chrome in two tabs at two times); its own
  * name, which "이름 바꾸기" gives it, shows in that box alone, the head
- * keeping the source's (seen the same days).
+ * keeping the source's (seen the same days). The source is named as the
+ * screen names it now (useSourceName): a full-page database's renamed from its
+ * sidebar row or its title, at each key, as Notion's follows in the frame its
+ * sidebar row does (seen 2026-12-07 in Chrome, two tabs at two times).
  */
 export function InlineDatabaseLinkedTitle({ source, containerId, className, workspaceId, field }: {
   source: GraphDataSource;
@@ -42,6 +46,7 @@ export function InlineDatabaseLinkedTitle({ source, containerId, className, work
   const icon = sourcePage?.kind === "database" && hasExplicitPageIcon(sourcePage) ? sourcePage
     : { icon: source.icon ?? "", iconType: source.iconType ?? "none", workspaceId };
   const href = useLinkedSourceHref()(source, containerId);
+  const name = useSourceName(source);
   const open = (event: ReactMouseEvent<HTMLAnchorElement>) => {
     if (!href || event.metaKey || event.ctrlKey || event.shiftKey) return;
     event.preventDefault();
@@ -58,7 +63,7 @@ export function InlineDatabaseLinkedTitle({ source, containerId, className, work
     <a className={`${className} ${styles.linked}`} href={href} onClick={open}
       data-inline-database-title data-linked-source={source.id}>
       {mark}
-      <span className={styles.name}>{source.title.trim() || inlineDatabasePlaceholderTitle()}</span>
+      <span className={styles.name}>{name.trim() || inlineDatabasePlaceholderTitle()}</span>
     </a>
   );
 }

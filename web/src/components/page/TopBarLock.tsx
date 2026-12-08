@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { LockIcon, Pencil, UnlockIcon } from "@/icons/leafen";
+import { LockIcon, Pencil, UnlockIcon, type LeafenIconSize } from "@/icons/leafen";
 import { placeAround, popoverBackdropStyle, popoverPlacementStyle, popoverRectOf, usePopoverPlacement } from "@/lib/popoverPlacement";
 import { NativeActionMenu, NativeActionMenuItem } from "@/lib/nativeActionMenu";
 import { useOpenedFromKeyboard } from "@/lib/nativeMenu";
@@ -20,6 +20,10 @@ export type TopBarLockProps = {
   place?: string;
   /** The page it is the lock of: on a phone its band under the bar draws it (PhoneLockBand). */
   pageId?: string;
+  /** Its lock's size: the page bar's 16, a database toolbar's 20 (Notion's, seen 2026-12-08). */
+  markSize?: LeafenIconSize;
+  /** Its lock alone, its word its name: a database toolbar narrowed to its few tools. */
+  wordless?: boolean;
   /** Who locked the page, by ID. */
   lockedBy?: string;
   onLockAgain?: () => void;
@@ -33,12 +37,18 @@ export type TopBarLockProps = {
  * 2026-09-29/30): it opens "Unlock", for the reader alone, and "Unlock for
  * everyone"; unlocked for the reader, it reads "Re-lock" and locks it again
  * for them. A reader who can change neither sees it as the page's state.
+ * Its filled lock is 16 in a page's bar and 20 in a database's toolbar, the
+ * word 4 after it either way (Notion's, seen 2026-12-08: 56.23 and 60.23
+ * wide, "다시 잠금" 85.23 and 89.23).
  * Pointed at, its tip names who locked it, over "click to unlock" in gray
  * for one who can (seen 2026-10-31). On a phone it is drawn in its band
- * under the bar instead (PhoneLockBand).
+ * under the bar instead (PhoneLockBand). A database toolbar narrowed to its
+ * few tools keeps its lock alone, named by its word: 32 by 24, "다시 잠금"
+ * 33 on its blue line (Notion's, seen 2026-12-08 in Chrome, two tabs at two
+ * times, folding with the other tools).
  */
 
-export function TopBarLock({ className, place: placing, pageId, ...lock }: TopBarLockProps) {
+export function TopBarLock({ className, place: placing, pageId, markSize = "small", wordless = false, ...lock }: TopBarLockProps) {
   const { lockedBy, onLockAgain, onUnlockForEveryone, onUnlockForMe, unlockedForMe } = lock;
   const banded = usePhoneLockBand(pageId, lock);
   const { t } = useTranslation("topBar");
@@ -60,9 +70,9 @@ export function TopBarLock({ className, place: placing, pageId, ...lock }: TopBa
   if (unlockedForMe) {
     return (
       <button type="button" className={chip} data-page-lock-again disabled={!onLockAgain}
-        onClick={onLockAgain}>
-        <UnlockIcon size="small" weight="fill" aria-hidden="true" />
-        <span>{t("lockAgain")}</span>
+        aria-label={wordless ? t("lockAgain") : undefined} onClick={onLockAgain}>
+        <UnlockIcon size={markSize} weight="fill" aria-hidden="true" />
+        {wordless ? null : <span>{t("lockAgain")}</span>}
       </button>
     );
   }
@@ -77,11 +87,11 @@ export function TopBarLock({ className, place: placing, pageId, ...lock }: TopBa
   return (
     <>
       <button ref={triggerRef} type="button" className={chip} data-page-lock-status
-        aria-haspopup="menu" aria-expanded={open} disabled={!unlockable}
+        aria-haspopup="menu" aria-expanded={open} disabled={!unlockable} aria-label={wordless ? t("lockStatus") : undefined}
         data-icon-tip={open ? undefined : tip} data-tip-keys={locker && unlockable && !open ? t("lockedTipUnlock") : undefined}
         onClick={() => setOpen((value) => !value)}>
-        <LockIcon size="small" weight="fill" aria-hidden="true" />
-        <span>{t("lockStatus")}</span>
+        <LockIcon size={markSize} weight="fill" aria-hidden="true" />
+        {wordless ? null : <span>{t("lockStatus")}</span>}
       </button>
       {open && typeof document !== "undefined" ? createPortal((
         <>

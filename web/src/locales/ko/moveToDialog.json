@@ -35,6 +35,8 @@
     "copyBlockedByOrganization": "이 워크스페이스의 보안 설정이 다른 워크스페이스로 페이지를 옮기거나 복제하지 못하게 막습니다",
     "movedCountTo_other": "페이지 {{count}}개를 {{place}}에 옮겼습니다.",
     "movedTo": "{{title}}을(를) {{place}}에 옮겼습니다.",
+    "movedOne": "{{title}}을(를) 옮겼습니다.",
+    "movedCount_other": "페이지 {{count}}개를 옮겼습니다.",
     "go": "이동",
     "undo": "실행 취소"
   },

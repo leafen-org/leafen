@@ -44,6 +44,8 @@ export interface OutboxSettlementCoordinatorOptions {
   pending: OutboxPendingSignals;
   runExclusive: <T>(work: () => Promise<T>) => Promise<T>;
   storage: OutboxStorageModel;
+  /** Whether a batch failed only because another tab kept the store past the wait, its lock or its database (deviceStoreLock.ts). */
+  storeKeptElsewhere?: (error: unknown) => boolean;
   tabId: string;
   userId: string;
 }
@@ -153,7 +155,15 @@ export function createOutboxSettlementCoordinator(
             throw new Error("Outbox storage returned an incomplete mutation batch result.");
           }
         } catch (cause) {
-          const error = durabilityError(cause);
+          // Given up only because another tab kept the store past the wait, the
+          // batch lost nothing: each change fails as that step does, which its
+          // caller takes for a store kept elsewhere — a change goes straight to
+          // the server, a turn goes again soon — and nothing is logged. Logged
+          // as a durability failure, it filled the error log and bug reports
+          // while each change went in (2026-12-08: a tab beside holding the
+          // store's lock or its database a few seconds). A write the store
+          // itself failed (no room, an error) is one.
+          const error = options.storeKeptElsewhere?.(cause) === true ? cause : durabilityError(cause);
           for (const item of batch) {
             try {
               item.onFailure?.();

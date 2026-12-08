@@ -36,6 +36,9 @@
     "movedCountTo_one": "{{count}} sayfa {{place}} konumuna taşındı",
     "movedCountTo_other": "{{count}} sayfa {{place}} konumuna taşındı",
     "movedTo": "{{title}}, {{place}} konumuna taşındı",
+    "movedOne": "{{title}} taşındı",
+    "movedCount_one": "{{count}} sayfa taşındı",
+    "movedCount_other": "{{count}} sayfa taşındı",
     "go": "Git",
     "undo": "Geri al"
   },

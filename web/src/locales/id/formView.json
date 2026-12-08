@@ -23,7 +23,7 @@
   "maxSelections": "Pilihan maks",
   "noSelectionLimit": "Tanpa batas",
   "selectionHint_other": "(Responden dapat memilih hingga {{count}})",
-  "selectionHintAny": "(Jumlah pilihan tidak dibatasi)",
+  "selectionHintAny": "(Responden dapat memilih sebanyak yang diinginkan)",
   "desktopOnlyEditing": "Pengeditan formulir hanya berfungsi di desktop.",
   "moveDown": "Turunkan",
   "moveUp": "Naikkan",

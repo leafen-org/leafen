@@ -12,3 +12,12 @@ export function newNativeTiptapAttrs(kind: string, props: Record<string, unknown
   const id = newId();
   return { id: instance + id, sourceId: instance ? id : null, kind, props };
 }
+
+/**
+ * Says a transaction's new blocks each carry an id of their own already (a
+ * paste's, made by newNativeTiptapAttrs, with no line split): the editor's id
+ * keeper (UniqueID, nativeTiptapSchema.ts) leaves it alone. It looks every new
+ * block up again from the document's start, and 30,000 lines pasted took 3.4 s
+ * there at half speed (2026-12-07).
+ */
+export const blocksWithOwnIdsMeta = "leafen-native-blocks-with-own-ids";

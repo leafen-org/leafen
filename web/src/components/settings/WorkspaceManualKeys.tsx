@@ -3,8 +3,8 @@ import { useTranslation } from "react-i18next";
 import { AppSelect } from "@/components/AppSelect";
 import { EyeIcon, EyeSlashIcon } from "@/icons/leafen";
 import { connectionKey } from "@/lib/agentConnection";
-import { heldKeyDays, keyLifetimeOffered, keyLifetimesWithin } from "@/lib/heldKeyDays";
-import type { PersonalAccessTokenLifetime } from "@/lib/personalAccessTokens";
+import { type AgentKeyLifetime, keyLifetimeOffered, keyLifetimesWithin, useHeldKeyDays } from "@/lib/heldKeyDays";
+import type { Session } from "@/types";
 import { KEY_LIFETIME_KEYS, keyLifetimeEnd } from "./KeyLifetimeRow";
 import type { useWorkspaceAIConnections } from "./useWorkspaceAIConnections";
 import { styles } from "./workspaceSettingsOverviewStyles";
@@ -19,7 +19,8 @@ const KEY_HIDDEN = "•".repeat(32);
  * chosen — the page the refusals of what only its person chooses send them to
  * (internal/app/user_key_person_only_screens.go).
  */
-export function WorkspaceManualKeys({ connections, workspaceId, capacityFull, copy, onOpenPage, onChooseApps }: {
+export function WorkspaceManualKeys({ session, connections, workspaceId, capacityFull, copy, onOpenPage, onChooseApps }: {
+  session: Session;
   connections: ReturnType<typeof useWorkspaceAIConnections>;
   workspaceId: string;
   capacityFull: boolean;
@@ -34,11 +35,12 @@ export function WorkspaceManualKeys({ connections, workspaceId, capacityFull, co
   const [name, setName] = useState("");
   // Closing the key's choices hands focus back to the button that opened them.
   const openRef = useRef<HTMLButtonElement>(null);
-  // How long the key lives: a year unless chosen, as Notion's personal access tokens, within the days
-  // this workspace's organization holds keys to (lib/heldKeyDays).
-  const [chosenLifetime, setLifetime] = useState<PersonalAccessTokenLifetime>("1y");
-  const heldDays = heldKeyDays(connections.keyDays, workspaceId);
-  const lifetime = keyLifetimeOffered(chosenLifetime, heldDays);
+  // How long the key lives: a year unless chosen, as Notion's personal access tokens, or with no
+  // expiry, within the days this workspace's organization holds keys to (lib/heldKeyDays).
+  const [chosenLifetime, setLifetime] = useState<AgentKeyLifetime>("1y");
+  const heldDays = useHeldKeyDays(session, workspaceId);
+  const lifetime = keyLifetimeOffered(chosenLifetime, heldDays, true);
+  const ends = keyLifetimeEnd(lifetime, heldDays);
   const createdUri = connections.createdConnectionUri;
   const createdKey = connectionKey(createdUri);
   // The key just made shows in a line of its own, hidden with an eye that
@@ -82,10 +84,10 @@ export function WorkspaceManualKeys({ connections, workspaceId, capacityFull, co
         <div className={styles.securityRow}>
           <label className={styles.securityInstruction}>
             <strong>{t("personalAccessTokenExpiryLabel")}</strong>
-            <span>{t("personalAccessTokenExpiryNote", { date: keyLifetimeEnd(lifetime, heldDays) })}</span>
+            <span>{ends ? t("personalAccessTokenExpiryNote", { date: ends }) : t("keyNoExpiryNote")}</span>
             <AppSelect aria-label={t("personalAccessTokenExpiryLabel")} value={lifetime} data-key-lifetime
-              onChange={(event) => setLifetime(event.target.value as PersonalAccessTokenLifetime)}>
-              {keyLifetimesWithin(heldDays).map((each) => <option key={each} value={each}>{t(KEY_LIFETIME_KEYS[each])}</option>)}
+              onChange={(event) => setLifetime(event.target.value as AgentKeyLifetime)}>
+              {keyLifetimesWithin(heldDays, true).map((each) => <option key={each} value={each}>{t(KEY_LIFETIME_KEYS[each])}</option>)}
             </AppSelect>
           </label>
         </div>

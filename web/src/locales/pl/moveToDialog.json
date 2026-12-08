@@ -38,6 +38,11 @@
     "movedCountTo_many": "Przeniesiono {{count}} stron do {{place}}",
     "movedCountTo_other": "Przeniesiono {{count}} strony do {{place}}",
     "movedTo": "Przeniesiono {{title}} do {{place}}",
+    "movedOne": "Przeniesiono {{title}}",
+    "movedCount_one": "Przeniesiono {{count}} stronę",
+    "movedCount_few": "Przeniesiono {{count}} strony",
+    "movedCount_many": "Przeniesiono {{count}} stron",
+    "movedCount_other": "Przeniesiono {{count}} strony",
     "go": "Przejdź",
     "undo": "Cofnij"
   },

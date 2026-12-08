@@ -126,6 +126,7 @@
     "loading": "Indlæser anmodningen om forbindelse …",
     "loadFailed": "Kunne ikke læse anmodningen om forbindelse. Start igen fra den app, du forbinder.",
     "notAllowed": "Apps kan ikke forbindes til dette arbejdsområde eller de valgte sider.",
+    "keysOff": "Organisationen for dette arbejdsområde tillader ikke nøgler, så der kan ikke tilsluttes apps til det. Spørg organisationens administrator.",
     "approveFailed": "Kunne ikke tillade forbindelsen. Prøv igen."
   },
   "consentOrigin": {

@@ -18,6 +18,7 @@
   "commandSearchHelp": "යෙදුම වසා ඇති විට පවා කෙටිමං යතුරක් මගින් Leafen සෙවුම විවෘත වේ.",
   "commandSearchShortcut": "විධාන සෙවුම් කෙටිමඟ",
   "commandSearchShortcutHelp": "විධාන සෙවුම විවෘත කරන කෙටිමං යතුර සකසන්න.",
+  "commandSearchShortcutShared": "වෙනත් යෙදුමක් (උදා: Notion) එකම කෙටිමඟ භාවිතා කරන්නේ නම්, එය එම යෙදුමට ලැබේ — ගැටුමක් ඇත්නම්, වෙනත් කෙටිමඟක් තෝරන්න.",
   "menuBarIcon": "මෙනු තීරුවේ Leafen පෙන්වන්න",
   "menuBarIconHelp": "තිරයේ ඉහළ දකුණේ ඇති නිරූපකයෙන් Leafen වෙත ඉක්මනින් යා හැක.",
   "shortcutModifierMac": "කෙටිමඟට Option, Control හෝ Command ඇතුළත් විය යුතුය.",

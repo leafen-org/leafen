@@ -38,6 +38,11 @@
     "movedCountTo_many": "Перемещено {{count}} страниц в {{place}}",
     "movedCountTo_other": "Перемещено {{count}} страницы в {{place}}",
     "movedTo": "{{title}} перемещена в {{place}}",
+    "movedOne": "{{title}} перемещено",
+    "movedCount_one": "{{count}} страница перемещена",
+    "movedCount_few": "{{count}} страницы перемещены",
+    "movedCount_many": "{{count}} страниц перемещено",
+    "movedCount_other": "{{count}} страницы перемещено",
     "go": "Открыть",
     "undo": "Отменить"
   },

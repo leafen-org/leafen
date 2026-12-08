@@ -389,11 +389,9 @@
   vertical-align: -4px;
 }
 
-.itemMetaIcon {
-  display: inline-flex;
-  margin-inline-end: 6px;
-  vertical-align: -4px;
-}
+.itemMetaIcon { display: inline-flex; margin-inline-end: 6px; vertical-align: -4px; }
+/* A source's emoji in a record icon's 20px box 4px from the name, its middle the name's, not the x-height's a pixel lower (Notion's, seen 2026-12-08 at dpr 1 and 2). */
+.itemMetaIcon:has(> [data-emoji-glyph]) { align-items: center; justify-content: center; inline-size: 20px; block-size: 20px; margin-block-start: -2px; margin-inline-end: 4px; vertical-align: middle; }
 
 /* The line between groups, as Notion's view settings (seen 2026-10-27):
    10px under the rows above, 8px over the next row (16px over a group's

@@ -8,6 +8,7 @@ import { errorField } from './errorField';
 const PRODUCT_LOG_OPERATIONS = [
   'api.request',
   'auth.request',
+  'collaboration.heard-update',
   'collaboration.recovery',
   'error-boundary.chunk-recovery',
   'error-boundary.render',

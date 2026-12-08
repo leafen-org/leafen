@@ -18,6 +18,7 @@
   "commandSearchHelp": "يتيح اختصار واحد فتح بحث Leafen حتى عندما يكون التطبيق مغلقاً.",
   "commandSearchShortcut": "اختصار بحث الأوامر",
   "commandSearchShortcutHelp": "حدّد الاختصار الذي يفتح بحث الأوامر.",
+  "commandSearchShortcutShared": "إذا كان تطبيق آخر (مثل Notion) يستخدم الاختصار نفسه، فسيحصل عليه ذلك التطبيق — وإذا تعارضا، فاختر اختصاراً مختلفاً.",
   "menuBarIcon": "إظهار Leafen في شريط القوائم",
   "menuBarIconHelp": "توصلك أيقونة في أعلى يمين الشاشة إلى Leafen بسرعة.",
   "shortcutModifierMac": "يجب أن يتضمن الاختصار Option أو Control أو Command",

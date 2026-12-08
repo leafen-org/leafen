@@ -560,7 +560,7 @@
     "title": "Team-Quiz",
     "lead": "Spiele mit den Fragen, die dein Team im Workspace der App unter „Quizfragen“ hinzufügt.",
     "example": "Beispiel",
-    "table": "Tabelle {{n}}",
+    "table": "Tisch {{n}}",
     "name": "Name",
     "sit": "Hinsetzen",
     "start": "Starten",
@@ -583,10 +583,10 @@
     "blockSure": "Möchtest du diesen Gast entfernen und verhindern, dass diese Person über diesen Link zurückkommt?",
     "blockYes": "Entfernen",
     "blockNo": "Abbrechen",
-    "blockReason": "Aus einer Quiz-Tabelle entfernt",
-    "full": "Diese Tabelle ist voll (200 Personen, davon bis zu 100 Gäste). Setze dich an eine andere Tabelle oder erneut, wenn ein Platz frei wird.",
-    "nearlyFull_one": "Die Tabelle ist fast voll: {{count}} von 200",
-    "nearlyFull_other": "Die Tabelle ist fast voll: {{count}} von 200"
+    "blockReason": "Von einem Quiz-Tisch entfernt",
+    "full": "Dieser Tisch ist voll (200 Personen, davon bis zu 100 Gäste). Setze dich an einen anderen Tisch oder erneut, wenn ein Platz frei wird.",
+    "nearlyFull_one": "Der Tisch ist fast voll: {{count}} von 200",
+    "nearlyFull_other": "Der Tisch ist fast voll: {{count}} von 200"
   },
   "office-editor": {
     "loading": "Dokument wird geöffnet …",

@@ -11,7 +11,24 @@ import (
 // Every MCP argument that names a page, a database, a data source or a view
 // reads it here, one way for all of them: its ID, with its dashes or
 // without them, the public API's ID of it, its address here, or one of
-// Notion's addresses of it (mcpReferenceID, mcpLocalID).
+// Notion's addresses of it (mcpReferenceID, mcpLocalID) — written as fetch
+// writes it too, inside {{ }} (mcpAddressUnwrapped).
+
+// mcpAddressUnwrapped is an address without the {{ }} fetch writes around
+// one in its text — <database url="{{…}}">, <data-source url=
+// "{{collection://…}}">, <view url="{{view://…}}">, a dashboard widget's
+// viewUrl — which every reader takes as the address inside, as an agent
+// hands back what fetch wrote (2026-12-07: fetch, the data source queries
+// and notion-create-view refused all three as written).
+func mcpAddressUnwrapped(raw string) string {
+	raw = strings.TrimSpace(raw)
+	if inner, opened := strings.CutPrefix(raw, "{{"); opened {
+		if inner, closed := strings.CutSuffix(inner, "}}"); closed {
+			return strings.TrimSpace(inner)
+		}
+	}
+	return raw
+}
 
 // mcpReferenceID reads the ID a reference names, as written: an ID; a
 // /pages/ link as fetch and Markdown write one; a page's web address here,
@@ -34,7 +51,7 @@ func mcpReferenceID(raw string) string {
 // address's title off, and whether it may (mcpSlugAddressID): an ID alone
 // or after /p/ or /pages/ may be Title-ID.
 func mcpReferencePart(raw string) (string, bool) {
-	raw = strings.TrimSpace(raw)
+	raw = mcpAddressUnwrapped(raw)
 	if strings.Contains(raw, "://") && !strings.HasPrefix(raw, "http://") && !strings.HasPrefix(raw, "https://") {
 		return raw, false
 	}
@@ -102,13 +119,9 @@ func mcpLocalID(app core.App, raw string) string {
 		}
 		return id
 	}
-	if viewID, viewed := strings.CutPrefix(id, mcpViewURLPrefix); viewed {
-		if dashed, ok := normalizeNotionUUIDRequest(viewID); ok && dashed != viewID {
-			if _, err := loadMCPViewLocationToRead(app, dashed); err == nil {
-				return mcpViewURLPrefix + dashed
-			}
-		}
-		return id
+	// A view's address, as fetch writes it too, by its own ID (mcp_view_reference.go).
+	if viewID, viewed := mcpViewAddress(id); viewed {
+		return mcpViewURLPrefix + mcpLocalViewID(app, viewID)
 	}
 	dashed, ok := normalizeNotionUUIDRequest(id)
 	if !ok {

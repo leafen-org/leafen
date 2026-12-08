@@ -75,7 +75,8 @@ import { chosenOptionColor } from "./colors";
 import type { PropertyCellEnvironment } from "./propertyCellTypes";
 import { tableConfigAfterGroupKept, tableConfigAfterGroupMoved, tableConfigAfterGroupShown, tableHiddenGroupKeys } from "./tableGroupSettingsModel";
 import { boardGroupPropertyId } from "./viewLayoutDefaults";
-import { arrangeBoardColumns, boardConfigAfterGroupPinned, boardConfigWithGroupCounts, boardGroupCountHidden, BoardGroupsPublisher, boardGroupsSurface, boardPinnedGroupKeys,
+import { useBoardGroupCounts } from "./boardGroupCalculation";
+import { arrangeBoardColumns, boardConfigAfterGroupPinned, BoardGroupsPublisher, boardGroupsSurface, boardPinnedGroupKeys,
   boardStatusKeepsViewOrder } from "./boardGroupSettings";
 import { BoardSideGroups } from "./BoardSideGroups";
 import { boardGroupPreviewFilters } from "./boardGroupPreviewModel";
@@ -343,11 +344,10 @@ function GroupedBoardView({ snapshot, operations, readOnly = false }: { snapshot
   function setGroupHidden(key: string, hidden: boolean) {
     void writeView(tableConfigAfterGroupShown(snapshot.view.config ?? {}, key, !hidden));
   }
-  const countHidden = (key: string) => boardGroupCountHidden(view.config ?? {}, key);
-  function toggleGroupCount(key: string) {
-    if (readOnly || structureLocked) return;
-    void writeView(boardConfigWithGroupCounts(snapshot.view.config ?? {}, countHidden(key)));
-  }
+  // Its heads' count, or the calculation picked in its place, and "집계 숨기기·표시" (boardGroupCalculation.tsx).
+  const groupCounts = useBoardGroupCounts({ config: snapshot.view.config ?? {}, properties: snapshot.properties, columns, workspaceId: snapshot.workspaceId,
+    pagesById: snapshot.propertyValueContext.pagesById, propertiesByDatabaseId: snapshot.propertyValueContext.propsByDatabaseId,
+    fixed: readOnly || structureLocked, write: (config) => void writeView(config) }), countHidden = groupCounts.hidden;
   const groupEditable = !structureLocked && !valueGroups && hasEditableBoardGroupOptions(activeGroupProperty, snapshot.groupingBounds, groupMode);
   // "+ 신규 그룹" adds what its grouping takes (viewGroupAddKind): an option asks its name first, as Notion's board does (seen
   // 2026-10-30); a status's groups are fixed and have none (2026-11-04); a person, text or related page is kept as a column.
@@ -618,7 +618,7 @@ function GroupedBoardView({ snapshot, operations, readOnly = false }: { snapshot
           title) => titleProperty ?
             runMutation(`row-title:${rowId}`, context => operations.setRowProperty(rowId, titleProperty.id, title, context)) :
             Promise.resolve(false)}
-        countHidden={countHidden(column.key)} cardLimit={currentCardWindow.count} madeRowIds={currentCardWindow.made}
+        countHidden={countHidden(column.key)} groupCount={groupCounts.shown} cardLimit={currentCardWindow.count} madeRowIds={currentCardWindow.made}
         loadMore={loadMore} onNearEnd={nearEnd} nearEndDistance={nearEndDistance} cardColor={cardColor} cardProps={cardProps}
         cardSize={cardSize} context={propertyValueContext} dragScope={dragScope} draggingId={draggingId}
         fitImage={!!view.config?.fitImage} groupEditable={groupEditable} pagesById={pagesById} presentation={presentation}
@@ -692,7 +692,7 @@ function GroupedBoardView({ snapshot, operations, readOnly = false }: { snapshot
           taken={allGroupOptions.map((option) => option.name)} has={(value: string) => allGroupOptions.some((option) => option.id === addedKey(value))} onAdd={addBoardGroup} />}
         onUnpin={readOnly || structureLocked ? undefined : (key) => void writeView(boardConfigAfterGroupPinned(snapshot.view.config ?? {}, key, false))} />
       {operations.rowContextMenu}
-      {laneMenuElement}
+      {laneMenuElement}{groupCounts.menu}
       {menu?.naming && groupGraphProperty &&
         <BoardGroupChipWindow property={groupGraphProperty} optionId={menu.option.id} name={menu.option.name}
           returnTo={menu.returnTo} environment={snapshot.propertyCellEnvironment}
@@ -709,7 +709,7 @@ function GroupedBoardView({ snapshot, operations, readOnly = false }: { snapshot
         onColor={groupEditable && activeGroupProperty.type !== "status" && allGroupOptions.some((option) => option.id === menu.option.id)
           ? (color) => { void writeOptions(fullOptionsWithPatch(menu.option, { color, colorFromGroup: undefined }), `group-option:${menu.option.id}`); closeMenu(); } : undefined}
         onClose={closeMenu} onEdit={() => { if (operations.openGroupSettings) { const trigger = menu.returnTo; closeMenu(); operations.openGroupSettings(trigger); }
-          else if (groupEditable) setEditGroupMenu(true); }} onToggleCount={() => { toggleGroupCount(menu.option.id); closeMenu(); }}
+          else if (groupEditable) setEditGroupMenu(true); }} onToggleCount={() => { groupCounts.toggle(menu.option.id); closeMenu(); }}
         onHide={() => { if (!structureLocked) setGroupHidden(menu.option.id, true); closeMenu(); }}
         onTrash={operations.trashRows ? () => { const ids = columns.find(column => column.key === menu.option.id)?.rows.map(row => row.id) ?? []; closeMenu();
           if (ids.length) void runMutation(`group-trash:${menu.option.id}`, context => operations.trashRows!(ids, context)); } : undefined} />}

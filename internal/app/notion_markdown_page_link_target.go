@@ -24,13 +24,8 @@ import (
 // of a page (seen 2026-11-23, "v2": "[a](notion://www.notion.so/ID#block)"
 // links https://app.notion.com/p/ID#block).
 func notionMarkdownPageLinkTarget(raw string, mcp bool) string {
-	address := strings.TrimSpace(raw)
-	if rest, own := leafenPageSchemeRest(address); own {
-		address = "/p/" + rest
-	}
-	parsed, err := url.Parse(address)
-	if err != nil || !strings.HasPrefix(address, "/") || strings.HasPrefix(address, "//") ||
-		!mcp && strings.HasPrefix(address, mcpPageURLPrefix) {
+	address, parsed, inApp := notionMarkdownAppPath(raw, mcp)
+	if !inApp {
 		return ""
 	}
 	if kept, named := notionMarkdownAppAddress(address); named {
@@ -44,13 +39,99 @@ func notionMarkdownPageLinkTarget(raw string, mcp bool) string {
 	if pageID, _, named := notionAddressPageIDs("/"+own, "", false); named {
 		page = notionAppPageLink(pageID, "")
 	}
-	if notionAddressBlockPattern.MatchString(parsed.Fragment) && !sameAddressID(parsed.Fragment, own) {
-		return page + "#block-" + notionLinkedID(parsed.Fragment)
+	return page + notionMarkdownOwnAnchor(parsed.Fragment, own)
+}
+
+// notionMarkdownAppPath is a relative address as a path in the app, the
+// app's own address of a page (leafen://page/ID) its path (/p/ID), and the
+// path parsed; false for any other, and for /pages/ID but in the MCP's
+// Markdown.
+func notionMarkdownAppPath(raw string, mcp bool) (string, *url.URL, bool) {
+	address := strings.TrimSpace(raw)
+	if rest, own := leafenPageSchemeRest(address); own {
+		address = "/p/" + rest
 	}
-	if block := appAnchorBlockID(parsed.Fragment, own); block != "" {
-		return page + "#block-" + block
+	parsed, err := url.Parse(address)
+	if err != nil || !strings.HasPrefix(address, "/") || strings.HasPrefix(address, "//") ||
+		!mcp && strings.HasPrefix(address, mcpPageURLPrefix) {
+		return "", nil, false
 	}
-	return page
+	return address, parsed, true
+}
+
+// notionMarkdownOwnAnchor is the app's anchor, #block- and the block's ID,
+// for the block a path's fragment names by Notion's ID (#ID) or the app's
+// (#block-ID); "" for none, or for the page itself.
+func notionMarkdownOwnAnchor(fragment, pageID string) string {
+	if notionAddressBlockPattern.MatchString(fragment) && !sameAddressID(fragment, pageID) {
+		return "#block-" + notionLinkedID(fragment)
+	}
+	if block := appAnchorBlockID(fragment, pageID); block != "" {
+		return "#block-" + block
+	}
+	return ""
+}
+
+// wholePageLink is the app's link, /p/ and the ID with the block its anchor
+// names (notionMarkdownOwnAnchor), that a path in the app names by its last
+// part (/ID, /p/ID, the MCP's /pages/ID) where the part ends in a UUID's 32
+// hexadecimal digits after more and a page or a database here has it whole
+// (pageLinkPartWhole), as every page link here is read: one of this
+// server's own IDs ends so (starter-<32 hex>, a template's database and
+// rows). false for any other path, for a site that knows nothing (Known)
+// and where the look fails, read as Notion's Markdown reads it — by its
+// digits, a title's slug before them left off (notionMarkdownAppAddress).
+func (site *notionMarkdownSitePages) wholePageLink(raw string, mcp bool) (string, bool) {
+	if site == nil || site.Known == nil {
+		return "", false
+	}
+	_, parsed, inApp := notionMarkdownAppPath(raw, mcp)
+	if !inApp {
+		return "", false
+	}
+	parts := strings.Split(strings.TrimPrefix(strings.TrimRight(parsed.Path, "/"), "/"), "/")
+	if len(parts) == 2 && (parts[0] == "p" || mcp && parts[0] == "pages") {
+		parts = parts[1:]
+	}
+	if len(parts) != 1 || !workspaceImportReferenceIDPattern.MatchString(parts[0]) {
+		return "", false
+	}
+	if whole, err := pageLinkPartWhole(parts[0], site.Known); err != nil || !whole {
+		return "", false
+	}
+	return "/p/" + parts[0] + notionMarkdownOwnAnchor(parsed.Fragment, parts[0]), true
+}
+
+// pageLinkTarget is a path's link as notionMarkdownPageLinkTarget reads it,
+// one naming a page or a database here whole its link (wholePageLink).
+func (site *notionMarkdownSitePages) pageLinkTarget(raw string, mcp bool) string {
+	if whole, named := site.wholePageLink(raw, mcp); named {
+		return whole
+	}
+	return notionMarkdownPageLinkTarget(raw, mcp)
+}
+
+// notionMarkdownReadLinkTarget is an address as Notion's Markdown links it, a
+// [text](address) link's or a link preview's source, the site its writer's
+// (nil for none): a path naming a page or a database here whole as its link
+// (wholePageLink); one of Notion's naming a page by its ID as a write keeps
+// it (notionMarkdownWrittenAddress); for the MCP (InternalIDs), one of the
+// forms it names a page by too (notionMarkdownPageLinkTarget).
+func notionMarkdownReadLinkTarget(raw string, site *notionMarkdownSitePages) string {
+	mcp := site != nil && site.InternalIDs
+	if whole, named := site.wholePageLink(raw, mcp); named {
+		return whole
+	}
+	if kept, named := notionMarkdownWrittenAddress(raw); named {
+		return kept
+	}
+	if target := workspaceImportLinkTarget(raw); target != "" {
+		return target
+	}
+	if target := notionMarkdownPageLinkTarget(raw, mcp); target != "" {
+		return target
+	}
+	return notionMarkdownSchemelessLinkTarget(raw)
 }
 
 // leafenPageSchemeRest is what follows leafen://page/, in any case, in the

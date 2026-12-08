@@ -136,7 +136,8 @@
     "joined": "Iscritto",
     "rename": "Rinomina",
     "changeIcon": "Modifica icona",
-    "closedTip": "Per unirti a un teamspace privato serve l'approvazione."
+    "closedTip": "Per unirti a un teamspace privato serve l'approvazione.",
+    "privateTip": "Solo le persone invitate possono vedere un teamspace privato o entrarvi."
   },
   "general": {
     "descriptionEmpty": "Nessuna descrizione"

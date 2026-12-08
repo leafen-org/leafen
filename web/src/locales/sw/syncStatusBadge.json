@@ -78,7 +78,7 @@
   "dlpHeldEditsNotCopied": "Imeshindwa kunakili ukurasa kama ulivyo hapa",
   "pageBusy": {
     "copying": "Ukurasa huu unanakiliwa, kwa hivyo hauwezi kuhaririwa kwa muda mfupi. Utaweza kuuhariri tena baada ya kunakili kukamilika.",
-    "moving": "Vizuizi vya ukurasa huu vinahamishwa, kwa hivyo hauwezi kuhaririwa kwa muda mfupi. Utaweza kuuhariri tena baada ya uhamishaji kukamilika.",
+    "moving": "Bloku za ukurasa huu zinahamishwa, kwa hivyo hauwezi kuhaririwa kwa muda mfupi. Utaweza kuuhariri tena baada ya uhamishaji kukamilika.",
     "wiki": "Ukurasa huu unabadilishwa kuwa wiki au kuondolewa kwenye wiki, kwa hivyo hauwezi kuhaririwa kwa muda mfupi. Utaweza kuuhariri tena baada ya zoezi hilo kukamilika.",
     "deleting": "Ukurasa huu unafutwa kabisa",
     "other": "Ukurasa huu una mabadiliko mengine yanayoendelea, kwa hivyo hauwezi kuhaririwa kwa muda. Utaweza kuuhariri tena hayo yanapokamilika.",

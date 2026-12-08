@@ -1318,6 +1318,7 @@
     "year": "Yil"
   },
   "scheduleNeverRuns": "Bu avtomatlashtirish hech qachon ishga tushmaydi",
+  "scheduleMissingField": "Majburiy maydonlar yo‘q",
   "scheduleChipTitle": "Har {{chip}}",
   "scheduleChip": {
     "pending": "davriylik",
@@ -1448,6 +1449,7 @@
   "newProject": "Yangi loyiha",
   "newMeeting": "Yangi uchrashuv",
   "newDoc": "Yangi hujjat",
+  "newGoal": "Yangi maqsad",
   "untitledMeeting": "Yangi uchrashuv",
   "dependencyShifted_one": "{{count}} ta bog‘liq vazifaning sanasi o‘zgartirildi.",
   "dependencyShifted_other": "{{count}} ta bog‘liq vazifaning sanalari o‘zgartirildi.",
@@ -1494,6 +1496,10 @@
       "title": "Yangi vazifa qo‘shish",
       "body": "Bu ko‘rinishga element qo‘shish uchun “Yangi”ni bosing."
     },
+    "newGoal": {
+      "title": "Yangi maqsad qo‘shish",
+      "body": "Bu ko‘rinishga element qo‘shish uchun „Yangi“ tugmasini bosing."
+    },
     "views": {
       "title": "Ko‘rinishlarni o‘rganish va yaratish",
       "body": "Bir xil sahifalarni ishga mos joylashuvda ko‘rsatadi."
@@ -1522,5 +1528,6 @@
   "multiSourceRemoveSource": "Manbani olib tashlash",
   "multiSourceChangeIcon": "Belgini o‘zgartirish",
   "multiSourceName": "Filtr nomi",
-  "multiSourceEmptyPill": "Filtr"
+  "multiSourceEmptyPill": "Filtr",
+  "pasteLinesStayOut": "Bir nechta qatorni bu turdagi bitta katakka joylab bo‘lmaydi, shuning uchun hech narsa qo‘yilmadi. Elektron jadvaldan nusxalangan ustun pastdagi kataklarga har qatordan bittasini yozadi."
 }

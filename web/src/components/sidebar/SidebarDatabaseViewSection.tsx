@@ -340,7 +340,7 @@ export function SidebarDatabaseViewSection({ view, limit, session, workspaceId, 
             const title = titles.get(row.id) ?? pageNames.title(page);
             const icon = view.showIcons ? (
               <span className={styles.viewRowIcon}>
-                <PageIconGlyph page={{ ...page, icon: page.icon ?? "", iconType: page.iconType ?? "none" }} size={18} />
+                <PageIconGlyph emojiBox={20} page={{ ...page, icon: page.icon ?? "", iconType: page.iconType ?? "none" }} size={18} />
               </span>
             ) : null;
             return (

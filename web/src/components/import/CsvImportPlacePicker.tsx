@@ -6,6 +6,7 @@ import { PlaceLine } from "@/components/PlaceLine";
 import { teamspaceGlyph } from "@/components/teamspace/KeptIconGlyph";
 import glyphStyles from "@/components/teamspace/TeamspaceGlyph.module.css";
 import { untitledPageDisplayTitle } from "@/lib/pageTitle";
+import { dataSourceDisplayTitle } from "@/components/editor/databaseTitles";
 import { usePageNames } from "@/lib/pageNames";
 import { PageTitleText } from "@/components/page/TitleWithCustomEmoji";
 import { type ReactNode, type RefObject, useMemo, useRef } from "react";
@@ -47,10 +48,12 @@ const GROUP_LIMIT = 5;
  * What a database is called in an import window's lists: its name, or while
  * it has none what an untitled database is called, "새 데이터베이스", as
  * Notion's "위치 가져오기" and "데이터베이스 선택" name one (seen 2026-11-19 in
- * two Chrome tabs, its table icon beside it; its sidebar and path too).
+ * two Chrome tabs, its table icon beside it; its sidebar and path too). A
+ * source of a database of several without a name is "새 데이터 소스", in its
+ * field and its list, as Notion's names it there (seen 2026-12-07 in Chrome).
  */
-export function importDatabaseLabel(title: string) {
-  return title.trim() || untitledPageDisplayTitle("database");
+export function importDatabaseLabel(title: string, ofSeveral = false) {
+  return ofSeveral ? dataSourceDisplayTitle(title, 2) : title.trim() || untitledPageDisplayTitle("database");
 }
 
 /** The key of the row that makes a new teamspace. */
@@ -239,7 +242,7 @@ export function CsvLocationPicker({ pages, reader, teamspaces = [], databases: d
           return (
             <NativePickerOption key={page.id} state={picker.state} itemKey={`page:${page.id}`} className={styles.popoverItem}
               data-csv-location={page.id} data-placed={location.length ? "true" : undefined}>{({ labelProps, placeProps }) => <>
-              <span className={styles.glyph} aria-hidden="true"><PageIconGlyph page={page} size={18} /></span>
+              <span className={styles.glyph} aria-hidden="true"><PageIconGlyph emojiBox={20} page={page} size={18} /></span>
               <span>
                 <span {...labelProps}><PageTitleText page={page} /></span>
                 {location.length ? <small {...placeProps}><PlaceLine place={location} /></small> : null}
@@ -300,10 +303,16 @@ export function CsvLocationPicker({ pages, reader, teamspaces = [], databases: d
 /**
  * The database rows join, as Notion's "데이터베이스 선택" lists them (seen
  * 2026-11-08): the field's width, 4px from it, its list of databases, each
- * with where it sits, as long as its rows up to 300px.
+ * with where it sits, as long as its rows up to 300px. A database's own
+ * sources, listed for its "CSV와 병합", mark the one chosen at its end, as
+ * Notion's (seen 2026-12-07).
  */
-export function CsvDatabasePicker({ sources, query, field, onQuery, onChoose, onClose }: {
+export function CsvDatabasePicker({ sources, chosen, ofSeveral = false, query, field, onQuery, onChoose, onClose }: {
   sources: readonly WorkspaceCSVMergeTargetSummary[] | null;
+  /** The source chosen now, checked. */
+  chosen?: string;
+  /** The sources listed are one database's several, an unnamed one "새 데이터 소스". */
+  ofSeveral?: boolean;
   query: string;
   /** The field that opened it. */
   field: HTMLElement;
@@ -314,7 +323,7 @@ export function CsvDatabasePicker({ sources, query, field, onQuery, onChoose, on
   const { t } = useTranslation(["importDialog", "common"]);
   const ref = useRef<HTMLDivElement>(null), inputRef = useRef<HTMLInputElement>(null), listRef = useRef<HTMLDivElement>(null);
   const picker = useNativeAutocomplete({ items: [...(sources ?? [])], query, onQuery, inputRef, listRef, popoverRef: ref,
-    keyOf: source => source.dataSourceId, textOf: source => importDatabaseLabel(source.title), onPick: onChoose,
+    keyOf: source => source.dataSourceId, textOf: source => importDatabaseLabel(source.title, ofSeveral), onPick: onChoose,
     onClose, label: t("importDialog:csvMerge.searchDatabase"), commitTab: false });
   return (
     <FieldPicker popoverRef={ref} field={field} gap={4} label={t("importDialog:csvMerge.target")}
@@ -329,9 +338,10 @@ export function CsvDatabasePicker({ sources, query, field, onQuery, onChoose, on
             {({ labelProps, descriptionProps }) => <>
             <DatabaseCylinderIcon size="regular" aria-hidden="true" />
             <span>
-              <span {...labelProps}>{importDatabaseLabel(source.title)}</span>
+              <span {...labelProps}>{importDatabaseLabel(source.title, ofSeveral)}</span>
               {source.pageTitle && source.pageTitle !== source.title ? <small {...descriptionProps}>{source.pageTitle}</small> : null}
             </span>
+            {source.dataSourceId === chosen ? <CheckIcon size="small" aria-hidden="true" className={styles.chosen} /> : null}
             </>}
           </NativePickerOption>
         ))}

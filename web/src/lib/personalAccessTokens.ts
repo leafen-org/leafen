@@ -1,4 +1,5 @@
 import { request } from "@/apiTransport";
+import type { KeyRefusal } from "@/lib/keyRefusal";
 import type { Session } from "@/types";
 
 /** How long a new token lasts: the lifetimes Notion offers. */
@@ -16,6 +17,8 @@ export type PersonalAccessToken = {
   expiresAt: number;
   lastUsedAt?: number;
   revokedAt?: number;
+  /** In the lists, where its organization's key policy refuses an active token now (internal/app/key_list_policy.go). */
+  keyRefusal?: KeyRefusal;
 };
 
 function tokensPath(workspaceId: string) {

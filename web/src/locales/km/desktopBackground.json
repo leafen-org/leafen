@@ -18,6 +18,7 @@
   "commandSearchHelp": "ផ្លូវកាត់មួយបើកការស្វែងរករបស់ Leafen បាន ទោះបីជាកម្មវិធីបានបិទក៏ដោយ។",
   "commandSearchShortcut": "ផ្លូវកាត់ស្វែងរកពាក្យបញ្ជា",
   "commandSearchShortcutHelp": "កំណត់ផ្លូវកាត់ដែលបើកការស្វែងរកពាក្យបញ្ជា។",
+  "commandSearchShortcutShared": "ប្រសិនបើកម្មវិធីផ្សេង (ដូចជា Notion) ប្រើផ្លូវកាត់ដូចគ្នា កម្មវិធីនោះនឹងទទួលបានវា — ប្រសិនបើជាន់គ្នា សូមជ្រើសផ្លូវកាត់ផ្សេង។",
   "menuBarIcon": "បង្ហាញ Leafen នៅក្នុងរបារម៉ឺនុយ",
   "menuBarIconHelp": "រូបតំណាងនៅជ្រុងខាងស្តាំខាងលើនៃអេក្រង់ ជួយឱ្យអ្នកចូលទៅ Leafen បានរហ័ស។",
   "shortcutModifierMac": "ផ្លូវកាត់ត្រូវតែមាន Option, Control ឬ Command នៅក្នុងវា",

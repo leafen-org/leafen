@@ -36,6 +36,9 @@
     "movedCountTo_one": "{{count}} səhifə {{place}} yerinə köçürüldü",
     "movedCountTo_other": "{{count}} səhifə {{place}} yerinə köçürüldü",
     "movedTo": "{{title}} {{place}} yerinə köçürüldü",
+    "movedOne": "{{title}} köçürüldü",
+    "movedCount_one": "{{count}} səhifə köçürüldü",
+    "movedCount_other": "{{count}} səhifə köçürüldü",
     "go": "Keç",
     "undo": "Geri al"
   },

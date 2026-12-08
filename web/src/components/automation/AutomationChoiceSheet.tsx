@@ -6,6 +6,7 @@ import { PhoneSheetMenu, PhoneSheetRow, phoneSheetStyles as sheetStyles } from "
 import type { AutomationChoice } from "./AutomationChoicePopover";
 import styles from "./AutomationChoicePopover.module.css";
 import { PhoneSheetSearch } from "@/components/shell/PhoneSheetSearch";
+import { AutomationSearchNone } from "./AutomationSearchNone";
 
 /**
  * A property's mark in a list of properties drawn as the sheet draws its marks — 22px in the icons' colour, as
@@ -26,7 +27,7 @@ function sheetPropertyMark(icon: ReactNode): ReactNode {
  * keeps open for more (the people's).
  */
 export function AutomationChoiceSheet({ choices, label, title, searchPlaceholder, properties = false, keepOpen = false, picked, clearLabel, onClear,
-  emptyText, onPick, onClose }: {
+  emptyText, noneRow, onPick, onClose }: {
   choices: AutomationChoice[];
   label: string;
   title?: string;
@@ -37,6 +38,7 @@ export function AutomationChoiceSheet({ choices, label, title, searchPlaceholder
   clearLabel?: string;
   onClear?(): void;
   emptyText?: string;
+  noneRow?: string;
   onPick(key: string): void;
   onClose(): void;
 }) {
@@ -58,6 +60,7 @@ export function AutomationChoiceSheet({ choices, label, title, searchPlaceholder
         </div>
       ) : search}
       {emptyText && !shown.length && query.trim() ? <p className={sheetStyles.groupLabel} role="status">{emptyText}</p> : null}
+      {noneRow && !shown.length && query.trim() ? <AutomationSearchNone phone>{noneRow}</AutomationSearchNone> : null}
       {shown.map((choice, index) => (
         <Fragment key={choice.key}>
           {choice.group && choice.group !== shown[index - 1]?.group ? <h3 className={sheetStyles.groupLabel}>{choice.group}</h3> : null}

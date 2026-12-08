@@ -10,21 +10,21 @@ package main
 
 bool leafenCommandSearchKey(bool on, int code, int modifiers);
 void leafenBringAppForward(void);
-void leafenCenterOnPointerScreen(void *window);
+bool leafenPointerScreen(void *window, double *screen, double *visible, double *frame);
+void leafenPlaceWindow(void *window, double x, double y, double width, double height);
 void leafenKeepPageRunning(void *window);
 */
 import "C"
 
 import (
-	"log"
-	"unsafe"
+	"math"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
 // The Mac's command search key: a Carbon hot key the system gives the app
 // while another app is in front (command_search_darwin.m); the app's search
-// window centers on the screen under the pointer, as Notion's.
+// window comes up on the screen under the pointer (quick_search_place.go).
 
 // hotKeyCodes are the keys' virtual key codes (Carbon's kVK_ANSI_… and the
 // rest), by the names Notion's setting writes them with.
@@ -69,9 +69,6 @@ func setCommandSearchKey(key hotKey, on bool) bool {
 	application.InvokeSync(func() {
 		taken = bool(C.leafenCommandSearchKey(C.bool(on), C.int(hotKeyCodes[key.key]), C.int(modifiers)))
 	})
-	if !taken {
-		log.Printf("command search: the system refused %s", key.key)
-	}
 	return taken
 }
 
@@ -83,18 +80,35 @@ func leafenCommandSearchPressed() {
 // bringAppForward puts the app in front of the one in use.
 func bringAppForward() { C.leafenBringAppForward() }
 
-// centerOnPointerScreen puts a window in the middle of the screen under the
-// pointer.
-func centerOnPointerScreen(native unsafe.Pointer) {
-	if native != nil {
-		C.leafenCenterOnPointerScreen(native)
+// pointerScreen reads the screen the pointer is on, in points: the window
+// goes in the middle of its whole, as Notion's, within what the menu bar
+// and the Dock leave.
+func pointerScreen(window *application.WebviewWindow) (screenUnderPointer, bool) {
+	native := window.NativeWindow()
+	if native == nil {
+		return screenUnderPointer{}, false
+	}
+	var screen, visible, frame [4]C.double
+	if !C.leafenPointerScreen(native, &screen[0], &visible[0], &frame[0]) {
+		return screenUnderPointer{}, false
+	}
+	box := func(b [4]C.double) screenBox {
+		return screenBox{int(math.Round(float64(b[0]))), int(math.Round(float64(b[1]))), int(float64(b[2])), int(float64(b[3]))}
+	}
+	return screenUnderPointer{middle: box(screen), work: box(visible), scale: 1, height: int(float64(frame[3]))}, true
+}
+
+// placeWindow sets the window's frame to place.
+func placeWindow(window *application.WebviewWindow, place screenBox) {
+	if native := window.NativeWindow(); native != nil {
+		C.leafenPlaceWindow(native, C.double(place.x), C.double(place.y), C.double(place.width), C.double(place.height))
 	}
 }
 
 // keepPageRunning has a window's page go on while the window is hidden
 // (command_search_darwin.m).
-func keepPageRunning(native unsafe.Pointer) {
-	if native != nil {
+func keepPageRunning(window *application.WebviewWindow) {
+	if native := window.NativeWindow(); native != nil {
 		C.leafenKeepPageRunning(native)
 	}
 }

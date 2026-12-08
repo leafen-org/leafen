@@ -27,12 +27,21 @@ type storedMCPConnection struct {
 	Created        int64  `db:"created"`
 	TokenHash      string `db:"token_hash"`
 	TokenExpiresAt int64  `db:"token_expires_at"`
-	OAuthClientID  string `db:"oauth_client_id"`
-	OAuthResource  string `db:"oauth_resource"`
-	OAuthScope     string `db:"oauth_scope"`
-	AccessScope    string `db:"access_scope"`
-	RevokedAt      int64  `db:"revoked_at"`
-	LastUsedAt     int64  `db:"last_used_at"`
+	// When its key was made anew on its page, 0 for one never made so.
+	TokenMadeAt int64 `db:"token_made_at"`
+	// When a kept key was held to a life chosen for it (mcpKeyLifeFrom).
+	KeyLifeFrom int64 `db:"key_life_from"`
+	// The key a refresh left working: its making, its own end and until when (key_refresh_left.go).
+	PreviousTokenHash      string `db:"previous_token_hash"`
+	PreviousTokenMadeAt    int64  `db:"previous_token_made_at"`
+	PreviousTokenExpiresAt int64  `db:"previous_token_expires_at"`
+	PreviousTokenUntil     int64  `db:"previous_token_until"`
+	OAuthClientID          string `db:"oauth_client_id"`
+	OAuthResource          string `db:"oauth_resource"`
+	OAuthScope             string `db:"oauth_scope"`
+	AccessScope            string `db:"access_scope"`
+	RevokedAt              int64  `db:"revoked_at"`
+	LastUsedAt             int64  `db:"last_used_at"`
 	// The tunnel address it last came through, "" for none (agent_reach_schema.go).
 	ReachedVia string `db:"reached_via"`
 	CreatedBy  string `db:"created_by_connection"`
@@ -83,9 +92,11 @@ type mcpAuthority struct {
 	// it, and workspaceCaps what each workspace's organization lets keys
 	// do: a call held to one workspace is held to that one's alone
 	// (mcp_tool_scope_held.go).
-	keyScope           userKeyScope
-	workspaceCaps      map[string]userKeyScope
-	Created            int64
+	keyScope      userKeyScope
+	workspaceCaps map[string]userKeyScope
+	Created       int64
+	// LifeFrom is when its key's life counts from (mcpKeyLifeFrom).
+	LifeFrom           int64
 	ScopedWorkspaces   []mcpGovernanceWorkspace
 	ApprovedWorkspaces []mcpGovernanceWorkspace
 	WorkspaceIDs       []string
@@ -303,11 +314,11 @@ func authenticateMCPRequest(app core.App, request *http.Request) (mcpAuthority, 
 	}
 	connections := []storedMCPConnection{}
 	if err := app.DB().NewQuery(`
-		SELECT [[id]], [[owner_id]], [[client_name]], [[token_hash]], [[token_expires_at]],
+		SELECT [[id]], [[owner_id]], [[client_name]], [[token_hash]], [[token_expires_at]], [[token_made_at]], [[key_life_from]],
 			[[oauth_client_id]], [[oauth_resource]], [[oauth_scope]], [[access_scope]], [[revoked_at]], [[created]],
 			[[last_used_at]], [[reached_via]], [[created_by_connection]],
 			[[disabled_tools]], [[page_ids]], [[all_pages]], [[all_workspaces]], [[notion_only_tools]], [[notion_tools]],
-			[[agent_connection]]
+			[[agent_connection]], [[previous_token_hash]], [[previous_token_made_at]], [[previous_token_expires_at]], [[previous_token_until]]
 		FROM {{leafen_mcp_connections}}
 		WHERE [[token_hash]] = {:tokenHash}
 			OR ` + partialIndexKey(`[[previous_token_hash]]`, ` = {:tokenHash}`) + ` AND [[previous_token_until]] > {:now}
@@ -380,6 +391,13 @@ func authenticateMCPRequest(app core.App, request *http.Request) (mcpAuthority, 
 	if err != nil {
 		return mcpAuthority{}, false, err
 	}
+	// Its organizations' key policy holds it as it holds the key's API calls
+	// (organization_key_policy_reach.go): the key presented, one a refresh
+	// left working by its own life.
+	approvedWorkspaces, held, err := mcpKeyPolicyHolds(app, connections[0], mcpTokenHash(token), approvedWorkspaces)
+	if err != nil || !held {
+		return mcpAuthority{}, false, err
+	}
 	approvedIDs := make([]string, 0, len(approvedWorkspaces))
 	for _, workspace := range approvedWorkspaces {
 		approvedIDs = append(approvedIDs, workspace.ID)
@@ -400,6 +418,7 @@ func authenticateMCPRequest(app core.App, request *http.Request) (mcpAuthority, 
 	noteMCPConnectionReach(app, connections[0].ID, connections[0].ReachedVia, mcpReachedVia(request))
 	return mcpAuthority{
 		Scope: scope, keyScope: keyScope, workspaceCaps: caps, Created: connections[0].Created,
+		LifeFrom:     mcpKeyLifeFrom(connections[0].Created, connections[0].TokenMadeAt, connections[0].KeyLifeFrom),
 		ConnectionID: connections[0].ID, CredentialHash: connections[0].TokenHash,
 		CredentialExpiresAt: connections[0].TokenExpiresAt, Resource: resource,
 		// An agent's connection works as its person.

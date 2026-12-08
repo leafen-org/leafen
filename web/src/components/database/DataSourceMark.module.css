@@ -1,4 +1,4 @@
-/* A source's own icon in a list row: Notion's 20px box holding an 18px emoji (measured 2026-11-15). */
+/* A source's own icon in a list row: Notion's 20px box holding an emoji its share of it (typography.css; 18px, measured 2026-11-15). */
 .mark {
   display: inline-flex;
   flex: none;
@@ -6,14 +6,45 @@
   justify-content: center;
   inline-size: 20px;
   block-size: 20px;
-  font-size: 18px;
+  font-size: calc(20px * var(--emoji-share));
   line-height: 1;
 }
+.mark > [data-emoji-glyph] { inline-size: calc((1 + var(--emoji-lead, 0) + var(--emoji-tail, 0)) * 1em); }
 
 .small {
   inline-size: 16px;
   block-size: 16px;
   font-size: 14px;
+}
+
+.page {
+  inline-size: 18px;
+  block-size: 18px;
+  font-size: calc(18px * var(--emoji-share));
+}
+
+.micro {
+  inline-size: 12px;
+  block-size: 12px;
+  font-size: calc(12px * var(--emoji-share));
+}
+
+/* A sketch's source mark (SketchSourceMark): a 14px place whose end and foot
+   the name and line take 1px of, its mark at its start in the icons' grey. */
+.sketchSource {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  inline-size: 14px;
+  block-size: 14px;
+  margin-block-end: -1px;
+  margin-inline-end: -1px;
+  color: var(--icon-secondary);
+}
+
+.sketchSource > .linkedBadge {
+  inline-size: 12px;
+  block-size: 12px;
 }
 
 /* A linked source's cylinder and its ↗ (LinkedDataSourceMark), the ↗ ringed in

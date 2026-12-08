@@ -60,10 +60,11 @@ func normalizeNotionViewFormulaGroup(value any) (map[string]any, error) {
 			}
 		case "group_by":
 			unit, _ := value.(string)
-			if typeName == "text" && value == "exact" || typeName == "date" && slices.Contains(notionViewDateGroupings, unit) {
+			if typeName == "text" && value == "exact" || typeName == "date" && slices.Contains(notionViewDateGroupings, unit) ||
+				typeName == "number" && slices.Contains(notionViewNumberGroupings, unit) {
 				result[key] = value
 			} else {
-				return nil, notionViewFilterInvalid("formula chart groups use exact text or a date's relative, day, week, month or year")
+				return nil, notionViewFilterInvalid("formula chart groups use exact text, a date's relative, day, week, month or year, or a number's unique or range")
 			}
 		default:
 			return nil, notionViewFilterInvalid("the formula chart group field %q is unsupported", key)
@@ -71,15 +72,16 @@ func normalizeNotionViewFormulaGroup(value any) (map[string]any, error) {
 	}
 	// A number's and a date's go by value and a box's by hand, as Notion's API reads them back (seen 2026-11-12).
 	result["sort"] = map[string]any{"type": notionViewAxisSort(typeName, order)}
-	// Ranges not given are 0, 0 and 1, as Notion's API reads them back (seen 2026-11-12); a size of -1, which a
-	// chart's axis kept for each value before ranges were taken, reads as none given.
+	// How its numbers split and their ranges, as Notion's API reads them back (seen 2026-11-12, 2026-12-08;
+	// notion_view_number_grouping.go); a size of -1, which a chart's axis kept for each value before ranges were
+	// taken, reads as none given.
 	if typeName == "number" {
-		kept := result["range_size"] == -1.0
-		for index, key := range notionViewNumberRangeFields {
-			if _, given := result[key]; !given || kept {
-				result[key] = []float64{0, 0, 1}[index]
+		if result["range_size"] == -1.0 {
+			for _, key := range notionViewNumberRangeFields {
+				delete(result, key)
 			}
 		}
+		withNotionViewNumberGrouping(result, result)
 	}
 	if typeName == "text" {
 		result["group_by"] = "exact"
@@ -103,6 +105,13 @@ func officialNotionViewFormulaGroup(property notionViewProperty, viewID string, 
 	if sort := officialChartAxisSort(config); err == nil && key == "chartGroupBy" && property.OfficialType == "formula" && sort != "" {
 		typeName, _ := group["type"].(string)
 		group["sort"] = map[string]any{"type": notionViewAxisSort(typeName, sort)}
+	}
+	// Its numbers picked on the screen say how they split alone (notion_view_number_grouping.go).
+	if grouping := notionViewChartScreenGrouping(config, key, property.ID); err == nil && group["type"] == "number" && grouping != "" {
+		for _, field := range notionViewNumberRangeFields {
+			delete(group, field)
+		}
+		group["group_by"] = grouping
 	}
 	if err == nil {
 		return map[string]any{"type": "formula", "property_id": viewID, "property_name": property.Name, "group_by": group}

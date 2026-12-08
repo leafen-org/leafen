@@ -103,11 +103,17 @@ type notionMigrationViewFormat struct {
 	Groups   []notionMigrationGroupFormat `json:"groups"`
 	// Whether its groups with no rows hide, a board's columns are colored,
 	// and its groups show their counts (notion_migration_formats_group_counts.go).
-	HideEmpty *bool    `json:"hideEmpty"`
-	Colors    *bool    `json:"colors"`
-	Counts    *bool    `json:"counts"`
-	Wrap      *bool    `json:"wrap"`
-	Rows      []string `json:"rows"`
+	HideEmpty *bool `json:"hideEmpty"`
+	Colors    *bool `json:"colors"`
+	Counts    *bool `json:"counts"`
+	// Aggregations are a board's, the first of which its heads show
+	// (notionMigrationBoardAggregation), or a table's or timeline's, its
+	// foot's calculations (notion_migration_formats_foot_calculations.go);
+	// an earlier reader gave a board's one as Aggregation.
+	Aggregations []notionMigrationBoardAggregation `json:"aggregations"`
+	Aggregation  *notionMigrationBoardAggregation  `json:"aggregation"`
+	Wrap         *bool                             `json:"wrap"`
+	Rows         []string                          `json:"rows"`
 	// DefaultTemplate is the template the view makes its new pages from, when
 	// it has one of its own (notion_migration_formats_templates.go).
 	DefaultTemplate string `json:"defaultTemplate,omitempty"`
@@ -117,8 +123,8 @@ type notionMigrationViewFormat struct {
 	// DeletedFilters are its filter's conditions on properties people deleted,
 	// which Notion's API leaves out (notion_migration_formats_deleted_filters.go).
 	DeletedFilters []notionMigrationDeletedFilter `json:"deletedFilters,omitempty"`
-	// Left names what the run couldn't match: groups, wrap, rows, or a
-	// form's questions.
+	// Left names what the run couldn't match: groups, wrap, rows, a form's
+	// questions, a board's heads' calculation or a table's foot's calculations.
 	Left    []string `json:"left,omitempty"`
 	Matched bool     `json:"matched,omitzero"`
 	// Unsaved says the run couldn't save the view (someone changed or took
@@ -421,7 +427,7 @@ func registerMCPNotionMigrationFormatsTool(server *mcp.Server, app core.App) {
 		Name: "leafen_notion_migration_formats", Title: "Read what Notion's API doesn't give",
 		Description: "Gives the reader that reads in the person's logged-in Notion what Notion's API doesn't give a connection — " +
 			"pages', rows' and templates' full width, small text and font, pictures', videos' and PDFs' sizes, databases' page layouts, " +
-			"views' hand-set groups and their counts, wrap, row order, default template and conditions on deleted properties, " +
+			"views' hand-set groups and their counts, wrap, a table's calculations, row order, default template and conditions on deleted properties, " +
 			"and forms' words and who may answer — " +
 			"and hands it straight to Leafen, which matches it in the migration's run (at once when the run is done already, writing its report again). " +
 			"`reader_page` is Leafen's page for it: opened in a tab of your own, its button opens Notion where the person is logged in, in a new tab, or in that same tab in a browser that opens none. In that Notion tab, `reader_start` — a line of a few hundred characters, to run with your browser tool's JavaScript — " +

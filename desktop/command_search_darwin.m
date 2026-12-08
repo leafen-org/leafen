@@ -63,24 +63,34 @@ void leafenBringAppForward(void) {
 	[NSApp activateIgnoringOtherApps:YES];
 }
 
-// leafenCenterOnPointerScreen puts the window in the middle of the screen
-// the pointer is on, as Notion's command search window (centerWindowOnDisplay).
-void leafenCenterOnPointerScreen(void *window) {
+// leafenPointerScreen reads the screen the pointer is on — its whole, and
+// what the menu bar and the Dock leave of it (visibleFrame) — and the
+// window's frame, each as x, y, width, height; false with no screen.
+bool leafenPointerScreen(void *window, double *screen, double *visible, double *frame) {
 	NSWindow *nsWindow = (__bridge NSWindow *)window;
 	NSPoint pointer = [NSEvent mouseLocation];
-	NSScreen *screen = [NSScreen mainScreen];
+	NSScreen *found = [NSScreen mainScreen];
 	for (NSScreen *each in [NSScreen screens]) {
 		if (NSMouseInRect(pointer, [each frame], NO)) {
-			screen = each;
+			found = each;
 			break;
 		}
 	}
-	if (!screen) return;
-	NSRect area = [screen frame];
-	NSRect frame = [nsWindow frame];
-	frame.origin.x = round(NSMidX(area) - frame.size.width / 2);
-	frame.origin.y = round(NSMidY(area) - frame.size.height / 2);
-	[nsWindow setFrame:frame display:NO];
+	if (!found) return false;
+	NSRect boxes[3] = {[found frame], [found visibleFrame], [nsWindow frame]};
+	double *out[3] = {screen, visible, frame};
+	for (int i = 0; i < 3; i++) {
+		out[i][0] = boxes[i].origin.x;
+		out[i][1] = boxes[i].origin.y;
+		out[i][2] = boxes[i].size.width;
+		out[i][3] = boxes[i].size.height;
+	}
+	return true;
+}
+
+// leafenPlaceWindow sets the window's frame.
+void leafenPlaceWindow(void *window, double x, double y, double width, double height) {
+	[(__bridge NSWindow *)window setFrame:NSMakeRect(x, y, width, height) display:NO];
 }
 
 static WKWebView *leafenWebViewIn(NSView *view) {

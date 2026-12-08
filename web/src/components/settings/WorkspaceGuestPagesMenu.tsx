@@ -82,7 +82,7 @@ export function WorkspaceGuestPagesButton({ session, workspace, guestKey, name, 
       rows.push({
         key: page.pageId,
         label: plainTitleOf(page) || untitledPageDisplayTitle(listedPageNameKind(page)),
-        icon: <PageIconGlyph page={listedPageIcon(known, page, workspace.id)} size={20} />,
+        icon: <PageIconGlyph emojiBox={20} page={listedPageIcon(known, page, workspace.id)} size={20} />,
         description: known ? placeText(pagePlace(known, pagesById)) || undefined : undefined,
         run: () => { setOpen(false); openPageInNewTab(known ?? { id: page.pageId }, session.user.id); },
       });

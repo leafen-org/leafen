@@ -41,7 +41,10 @@ export function TabBlockMenu({ opener, label, deletable, writable, onRename, onE
     { key: "link", label: blockItemText("tabs.menu.copyLink"), icon: <LinkIcon size="regular" aria-hidden="true" />, run: onCopyLink },
     ...(deletable ? [{ key: "delete", label: blockItemText("tabs.menu.delete"), icon: <Trash size="regular" aria-hidden="true" />, run: onDelete }] : []),
   ];
-  const menu = useNativeMenu({ items: actions, open: place !== null, menuRef, label: blockItemText("tabs.menu.label", { label }),
+  // Opened by the pointer it lights no row until the pointer comes in, as
+  // Notion's (seen 2026-12-08 in Chrome: all four rows unlit at the right
+  // press); the menu key lights the first.
+  const menu = useNativeMenu({ items: actions, open: place !== null, menuRef, label: blockItemText("tabs.menu.label", { label }), quietOnPointer: true,
     keyOf: (action) => action.key, textOf: (action) => action.label,
     onAction: (action) => { onClose(); action.run(); } });
   return createPortal(

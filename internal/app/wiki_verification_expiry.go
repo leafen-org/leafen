@@ -359,12 +359,9 @@ func admitWikiVerificationRecipientEffects(
 	}
 	// A database's notice names the database on its page; a page's keeps the
 	// keys it always had. The target is the app's address for the page.
-	subject, target := claim.PageID, "/p/"+url.PathEscape(claim.PageID)
-	if claim.DataSourceID != "" {
-		subject = claim.PageID + ":" + claim.DataSourceID
-		if blockID != "" {
-			target = "/p/" + url.PathEscape(blockID)
-		}
+	subject, target := wikiVerificationSubject(claim.PageID, claim.DataSourceID), "/p/"+url.PathEscape(claim.PageID)
+	if claim.DataSourceID != "" && blockID != "" {
+		target = "/p/" + url.PathEscape(blockID)
 	}
 	activityKey := fmt.Sprintf("wiki-verification-expired:%s:%d", subject, claim.Generation)
 	projections := make([]productNotificationProjection, 0, len(recipients))
@@ -375,9 +372,7 @@ func admitWikiVerificationRecipientEffects(
 	}
 	for index, recipient := range recipients {
 		projections = append(projections, productNotificationProjection{
-			ID: wikiVerificationStableID(
-				"notification", subject, fmt.Sprint(claim.Generation), recipient.UserID,
-			),
+			ID:          wikiVerificationNoticeID(subject, claim.Generation, recipient.UserID),
 			EventID:     wikiVerificationStableID("event", subject, fmt.Sprint(claim.Generation)),
 			WorkspaceID: claim.WorkspaceID,
 			UserID:      recipient.UserID,
@@ -419,8 +414,23 @@ func admitWikiVerificationRecipientEffects(
 	return inserted, err
 }
 
-// wikiVerificationEmailDeliveryID names a reminder by its subject: the page,
-// or "page:container" for a database.
+// wikiVerificationSubject is what a verification is of: the page, or
+// "page:container" for a database.
+func wikiVerificationSubject(pageID, dataSourceID string) string {
+	if dataSourceID != "" {
+		return pageID + ":" + dataSourceID
+	}
+	return pageID
+}
+
+// wikiVerificationNoticeID names a recipient's inbox notice of an expiry,
+// which its email words.
+func wikiVerificationNoticeID(subject string, generation int, userID string) string {
+	return wikiVerificationStableID("notification", subject, fmt.Sprint(generation), userID)
+}
+
+// wikiVerificationEmailDeliveryID names a reminder by its subject
+// (wikiVerificationSubject).
 func wikiVerificationEmailDeliveryID(subject string, generation int, userID string) string {
 	return wikiVerificationStableID("email", subject, fmt.Sprint(generation), userID)
 }

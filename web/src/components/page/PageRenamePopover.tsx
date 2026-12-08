@@ -1,6 +1,7 @@
 import { useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
+import type { WorkspaceFileTarget } from "@/lib/storage";
 import type { TextSpan } from "@/lib/types";
 import type { TypedKept } from "@/lib/typedDraftSender";
 import type { Page } from "@/types";
@@ -65,9 +66,16 @@ export function renamePopoverUnder(piece: Element, rect: { left: number; right: 
  * 2026-10-20: its row and the page's title follow each key); Enter, Escape
  * or a click outside closes it, keeping what was typed.
  */
-export function PageRenamePopover({ page, iconFallback, title, titleSpans, untitled, at, kept, asTyped, onTitleChange, onTitleShown, onPresentationChange, onClose }: {
-  /** What it renames: a page, a row or a database, by its icon. */
-  page: Pick<Page, "id" | "workspaceId" | "icon" | "iconType"> & { kind?: string; hasContent?: boolean };
+export function PageRenamePopover({ page, uploadTarget, iconFallback, title, titleSpans, untitled, at, kept, asTyped, onTitleChange, onTitleShown, onPresentationChange, onClose }: {
+  /**
+   * What it renames: a page, a row or a database, by its icon — a page's as
+   * the newest known of the page by its ID (PageIconGlyph). A head that isn't
+   * its page's own — an inline database opened alone, on the page holding it —
+   * gives no ID, its own icon drawn as given.
+   */
+  page: Pick<Page, "workspaceId" | "icon" | "iconType"> & { id?: string; kind?: string; hasContent?: boolean };
+  /** Where a picture picked for its icon is kept: the page it renames, unless given. */
+  uploadTarget?: WorkspaceFileTarget;
   /** The icon shown when it has none of its own, as its sidebar row shows it. */
   iconFallback?: "file" | "database" | ReactNode;
   /** Where it opens instead: where a library's menu was, or by a sidebar row's "…" (`renamePopoverAt`). */
@@ -119,11 +127,11 @@ export function PageRenamePopover({ page, iconFallback, title, titleSpans, untit
           {onPresentationChange ? (
             <button type="button" className={styles.icon} aria-label={t("changeIcon")} aria-haspopup="dialog"
               aria-expanded={pickerOpen} data-page-rename-icon onClick={() => setPickerOpen((open) => !open)}>
-              <PageIconGlyph page={page} size={16} fallback={iconFallback} />
+              <PageIconGlyph page={page} size={16} emojiBox={18} fallback={iconFallback} />
             </button>
-          ) : <span className={styles.icon} aria-hidden="true" data-page-rename-icon><PageIconGlyph page={page} size={16} fallback={iconFallback} /></span>}
+          ) : <span className={styles.icon} aria-hidden="true" data-page-rename-icon><PageIconGlyph page={page} size={16} emojiBox={18} fallback={iconFallback} /></span>}
           {pickerOpen && onPresentationChange ? (
-            <PageIconPicker placement="inline" current={page} uploadTarget={{ workspaceId: page.workspaceId, pageId: page.id }}
+            <PageIconPicker placement="inline" current={page} uploadTarget={uploadTarget ?? { workspaceId: page.workspaceId, pageId: page.id }}
               onPick={(emoji) => pick({ icon: emoji, iconType: "emoji" })}
               onPickImage={(url) => pick({ icon: url, iconType: "image" })}
               onPickCustomEmoji={(emoji) => pick({ icon: emoji.id, iconType: "custom_emoji" })}

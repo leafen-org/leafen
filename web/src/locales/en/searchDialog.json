@@ -1,18 +1,22 @@
 {
   "partial": "Some documents here are only searched in part",
   "searchPlaceholder": "Search in {{workspace}}…",
+  "scope": {
+    "label": "All workspaces",
+    "tip": "Search every workspace you belong to",
+    "narrowed": "A filter keeps this search to this workspace",
+    "placeholder": "Search all workspaces…"
+  },
   "quickFind": "Search Leafen",
   "closeSearch": "Close search",
   "phoneCancel": "Cancel",
   "sections": {
     "recentlyViewed": "Recently viewed",
-    "recentSearches": "Recent searches",
     "pages": "Pages",
     "favorites": "Favorites",
     "results": "Results"
   },
   "searchingDetail": "Searching...",
-  "searchAgain": "Search again",
   "searchingPageContent": "Searching page content...",
   "indexBacklog": "Some recent changes are still being indexed and may not show yet.",
   "noPagesFound": "No pages found",

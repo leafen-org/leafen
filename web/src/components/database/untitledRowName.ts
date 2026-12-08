@@ -36,6 +36,9 @@ export const DatabaseMeetingRowsContext = createContext(false);
 /** Whether the database shown was made from the docs hub template (NativeDatabaseViewMount). */
 export const DatabaseDocsRowsContext = createContext(false);
 
+/** Whether the database shown was made from the goal tracker template (NativeDatabaseViewMount). */
+export const DatabaseGoalRowsContext = createContext(false);
+
 /**
  * The name the shown database keeps for its pages without a title, by itself
  * (its data source's `untitledName`, NativeDatabaseViewMount), or "".
@@ -47,7 +50,8 @@ export const DatabaseOwnUntitledNameContext = createContext("");
  * database — "+ 새 작업" (seen 2026-11-02) — "새 스프린트" in a Sprints
  * database (seen 2026-11-04), "새 프로젝트" in a database made as projects
  * (seen 2026-11-05), "새 회의" in one made as meeting notes, "새 문서" in one
- * made from the docs hub (seen 2026-11-11), else the name the database keeps
+ * made from the docs hub (seen 2026-11-11), "새 목표" in one made from the goal
+ * tracker (seen 2026-12-07, two tabs), else the name the database keeps
  * for its untitled pages — Notion's brainstorm, whose item name is its own
  * word rather than one of its kinds, reads "+ 신규 아이디어" (seen
  * 2026-11-12) — else "새 페이지". An untitled row goes by its database's
@@ -57,11 +61,12 @@ export const DatabaseOwnUntitledNameContext = createContext("");
 export function useUntitledRowName() {
   const tasks = useContext(DatabaseTaskRowsContext), sprints = useContext(DatabaseSprintRowsContext);
   const projects = useContext(DatabaseProjectRowsContext), meetings = useContext(DatabaseMeetingRowsContext);
-  const docs = useContext(DatabaseDocsRowsContext), own = useContext(DatabaseOwnUntitledNameContext);
+  const docs = useContext(DatabaseDocsRowsContext), goals = useContext(DatabaseGoalRowsContext), own = useContext(DatabaseOwnUntitledNameContext);
   if (sprints) return newSprintName();
   if (projects) return String(i18next.t("databaseView:newProject"));
   if (meetings) return String(i18next.t("databaseView:newMeeting"));
   if (docs) return String(i18next.t("databaseView:newDoc"));
+  if (goals) return String(i18next.t("databaseView:newGoal"));
   return tasks ? String(i18next.t("databaseView:newTask")) : own || untitledPageDisplayTitle("page");
 }
 

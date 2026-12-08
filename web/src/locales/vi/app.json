@@ -7,8 +7,6 @@
     "ready": "Leafen {{version}} đã sẵn sàng. Bản cập nhật sẽ được áp dụng khi bạn khởi động lại ứng dụng.",
     "securityReady": "Bản cập nhật bảo mật Leafen {{version}} đã sẵn sàng. Hãy khởi động lại ứng dụng để áp dụng.",
     "restart": "Khởi động lại ngay",
-    "available": "Leafen {{version}} đã ra mắt. Hãy cập nhật từ Microsoft Store hoặc tải xuống tệp zip mới.",
-    "securityAvailable": "Bản cập nhật bảo mật, Leafen {{version}}, đã ra mắt. Hãy cập nhật từ Microsoft Store hoặc tải xuống tệp zip mới.",
     "openDownload": "Mở trang tải xuống",
     "securityOut": "Đã có bản cập nhật bảo mật Leafen {{version}}. Hãy tải xuống rồi khởi động lại ứng dụng để áp dụng.",
     "fetch": "Tải xuống ngay",
@@ -19,6 +17,7 @@
     "openStore": "Mở {{store}}",
     "rolledBack": "Leafen {{version}} không khởi động được, nên ứng dụng đã quay lại phiên bản trước đó và dữ liệu từ trước khi cập nhật.",
     "moveToApplications": "Đã có Leafen {{version}}. Leafen mở từ ảnh đĩa hoặc từ nơi tải xuống không thể tự cập nhật: hãy chuyển ứng dụng vào thư mục Applications rồi mở lại.",
+    "insideZip": "Leafen {{version}} đã ra mắt. Leafen mở từ bên trong tệp zip không thể tự cập nhật: hãy giải nén tệp zip, rồi mở Leafen từ thư mục đã giải nén.",
     "folderLocked": "Đã có Leafen {{version}}. Người dùng này không thể thay đổi thư mục chứa Leafen, nên hãy tải phiên bản mới xuống và thay thế.",
     "dismiss": "Bỏ qua"
   },

@@ -5,8 +5,13 @@ import type { Session } from "./types";
 // the app (components/mcp/NotionAuthorizationPage.tsx).
 
 // returnHost: the host it goes back to, as its consent card shows it;
-// returnsHere: that is a program on the computer that started the connection.
-export type NotionOAuthRequest = { clientName: string; redirectUri: string; returnHost: string; returnsHere: boolean; scopes: string[] };
+// returnsHere: that is a program on the computer that started the connection;
+// keysOffWorkspaces: the person's workspaces whose organizations turned keys
+// off, where it can't connect.
+export type NotionOAuthRequest = {
+  clientName: string; redirectUri: string; returnHost: string; returnsHere: boolean; scopes: string[];
+  keysOffWorkspaces?: string[];
+};
 
 export type NotionOAuthApproval = {
   requestId: string;

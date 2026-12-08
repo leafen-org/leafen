@@ -5,9 +5,8 @@ import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Search } from "@/icons/leafen";
-import { positionBetween } from "@/lib/ids";
 import { useOpenPageGraphStore } from "@/lib/pageGraphStore";
-import { keepAndSendPageMetadata, optimisticPageMetadata, type NativePageMetadataChange } from "@/lib/nativePageMetadata";
+import { keepAndSendPageMetadata, optimisticPageMetadata } from "@/lib/nativePageMetadata";
 import { fullPageDatabaseSource } from "@/lib/relationDatabaseSearch";
 import { MOVE_LOAD_MORE_KEY, MoveLoadMoreRow, moveSearchShown } from "./moveSearchWindow";
 import { moveRefusalWords as moveFailure } from "@/lib/moveRefusalWords";
@@ -23,7 +22,7 @@ import {
   appendMovePosition,
   moveDestinations,
   moveListRows,
-  moveTreeChildren, movedOutOfPrivate, lockRefused, parentLockHolds,
+  moveTreeChildren, lockRefused, parentLockHolds,
   pageMap,
   toggledMoveRow,
   type MoveDestination,
@@ -55,6 +54,8 @@ import { plainTitleOf } from "@/lib/closedMentions";
 import { ownPresses } from "@/lib/ownPresses";
 import { focusedOpener } from "@/lib/lastPress";
 import { giveFocusBack } from "@/lib/focusGiveBack";
+import { goToAction, movedFromOpenPage, movedMessage, movedNotice, placeMovedNotice, type MovedPlace } from "./movedNotice";
+import { useMoveRest, type MovedAlong } from "./useMoveRest";
 
 /** A database's page the popover moves, by its row's own preview and move. */
 export type MoveToDialogRow = {
@@ -80,24 +81,6 @@ export type MoveToDialogRow = {
 
 const NO_PAGES: readonly string[] = [];
 
-/** Where a move went, as its notice names it: a page (its "이동" opens it) or a place's top, in its teamspace or none. */
-type MovedPlace = { label: string; pageId: string; top?: boolean; teamspaceId?: string };
-
-// The notice's "이동" opens the page moved into; moved to a place's top
-// (private pages, a teamspace) it offers none and its "실행 취소" no arrow,
-// as Notion's (seen 2026-11-13: a page and a row); a private page taken into a teamspace has no "실행 취소" (movedOutOfPrivate).
-function goToAction(t: (key: string) => string, place: MovedPlace, moved: string) {
-  return place.top ? [] : [{ label: t("moveToDialog:toast.go"), onClick: () => pushRoute(pageHref(place.pageId || moved)) }];
-}
-
-/** "〈이름〉의 변경된 위치는 …", or by count when the page has no name or more
-    went with it, as Notion's ("페이지 1개의 변경된 위치는 …", seen 2026-11-07). */
-function movedNotice(t: (key: string, options?: Record<string, unknown>) => string, page: { title: string }, place: string, count: number) {
-  return count > 1 || !page.title
-    ? t("moveToDialog:toast.movedCountTo", { count, place })
-    : t("moveToDialog:toast.movedTo", { title: page.title, place });
-}
-
 export function MoveToDialog({
   pageId,
   alsoPageIds = NO_PAGES,
@@ -111,6 +94,8 @@ export function MoveToDialog({
   onStatus,
   row: givenRow,
   addTo = false,
+  along,
+  onUndo,
 }: {
   pageId: string;
   /** The other pages chosen with it, as the library's rows, which follow it there in order. */
@@ -122,13 +107,17 @@ export function MoveToDialog({
   /** Its distance from what it opens at. */
   anchorGap?: number;
   onClose: () => void;
-  onMoved?: () => void;
+  onMoved?: (pageId?: string) => void;
   onPageChange: (page: Page) => void;
   onStatus?: ProductStatusSink;
   /** A page just made, offered a place from its peek's "추가 대상": Notion's "추가할 페이지 검색" (seen 2026-11-01). */
   addTo?: boolean;
   /** A database's page to move instead of one of the sidebar's pages. */
   row?: MoveToDialogRow;
+  /** Databases chosen with the pages, which follow them onto the page they go under. */
+  along?: MovedAlong;
+  /** What the notice's "실행 취소" does at its press besides putting them back: the library chooses their rows again. */
+  onUndo?: () => void;
 }) {
   const { t } = useTranslation(["moveToDialog", "rowMenu"]);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -256,11 +245,14 @@ export function MoveToDialog({
   const toast = useOptionalProductToast();
   // A phone's "옮기기" is a whole sheet (MoveToPhoneSheet).
   const { phone } = useSidebarLayout(true);
+  // A move's notice counts the pages chosen and the databases that follow them onto a page (MovedAlong).
+  const movedCount = useCallback((toPage: boolean) => 1 + alsoPageIds.length + (along && toPage ? along.count : 0), [alsoPageIds.length, along]);
   // As Notion's (seen 2026-10-31): "〈page〉의 변경된 위치는 〈place〉입니다." with
-  // "이동" to the place and "실행 취소", which puts one page back. Put last in
-  // the place it was already in, it says nothing (seen 2026-11-10).
+  // "이동" to the place and "실행 취소", which puts back the pages moved and
+  // the databases with them (placeMovedNotice says where it has none). Put
+  // last in the place it was already in, it says nothing (seen 2026-11-10).
   const finishMove = useCallback((operation: AbortController, movedPage: Page, place: MovedPlace,
-    answered: Promise<Page> = Promise.resolve(movedPage)) => {
+    answered: Promise<Page> = Promise.resolve(movedPage), rest?: ReturnType<ReturnType<typeof useMoveRest>>) => {
     if (operationRef.current !== operation || operation.signal.aborted) return;
     onPageChange(movedPage);
     const before = movingPage;
@@ -281,55 +273,28 @@ export function MoveToDialog({
       const after = { parentId: movedPage.parentId, teamspaceId: movedPage.teamspaceId, position: movedPage.position };
       notePageChangeStep(movedPage.id, before, after, moveTo);
     }
+    // Databases chosen with the pages follow them onto the page they went under (MovedAlong).
+    const blocks = along && !place.top ? along.move(place.pageId) : null;
+    // Named by where it went while it is the page open, else by its moving alone (placeMovedNotice).
     if (placeChanged && toast && before) {
-      toast.notify(movedNotice(t, movedPage, place.label, 1 + alsoPageIds.length),
-        "default", [
-          ...goToAction(t, place, movedPage.id),
-          ...(alsoPageIds.length === 0 && !movedOutOfPrivate(before, place) ? [{ label: t("moveToDialog:toast.undo"), icon: "none" as const, onClick: () => moveTo(before) }] : []),
-        ]);
+      const failed = (error: unknown) => onStatus?.(moveFailure(error, t("moveToDialog:toast.moveFailed")), "error");
+      const notice = placeMovedNotice(t, { title: movedPage.title, count: movedCount(!place.top), place, moved: movedPage.id, open: movedFromOpenPage(before),
+        from: [before, ...(rest?.pages ?? [])], undo: () => {
+          onUndo?.();
+          return Promise.all([moveTo(before), rest?.undo(), blocks?.then((back) => back())]).then(() => undefined, failed);
+        } });
+      toast.notify(notice.message, "default", notice.actions);
     } else if (placeChanged) onStatus?.(t("moveToDialog:toast.moved"), "default");
     operationRef.current = null;
     if (onMoved) {
       close(false);
-      onMoved();
+      onMoved(place.pageId);
     } else {
       close();
     }
-  }, [alsoPageIds.length, close, movingPage, onMoved, onPageChange, onStatus, productPages, session, t, toast]);
+  }, [alsoPageIds.length, along, close, movedCount, movingPage, onMoved, onPageChange, onStatus, onUndo, productPages, session, t, toast]);
 
-  // The other pages chosen go to the same place one after another, past the
-  // first, shown there with it at the press (a press answers on the next frame
-  // — each showed once the server had moved
-  // the one before it); one the place is inside stays where it is. Each goes
-  // to the server in turn (`send`); one refused goes back with those after
-  // it, and `back` puts them all back.
-  const showRest = useCallback((parentId: string, place: { teamspaceId?: string }, first: Pick<Page, "position">) => {
-    let previous = first.position;
-    const rest: { page: Page; change: NativePageMetadataChange }[] = [];
-    for (const id of alsoPageIds) {
-      const other = localPagesById[id];
-      let inside = false;
-      for (let at = searchablePagesById[parentId], seen = new Set<string>(); at && !inside && !seen.has(at.id); seen.add(at.id), at = searchablePagesById[at.parentId]) inside = at.id === id;
-      if (!other || inside || id === pageId) continue;
-      const change = { parentId, ...place, position: positionBetween(previous, undefined) };
-      previous = change.position;
-      rest.push({ page: other, change });
-      onPageChange(optimisticPageMetadata(other, change, session.user.id));
-    }
-    return {
-      back: () => { for (const { page } of rest) onPageChange(page); },
-      send: async (sent: (page: Page, change: NativePageMetadataChange) => Promise<Page>) => {
-        for (const [at, { page, change }] of rest.entries()) {
-          try {
-            onPageChange(await sent(page, change));
-          } catch (error) {
-            for (const { page: back } of rest.slice(at)) onPageChange(back);
-            throw error;
-          }
-        }
-      },
-    };
-  }, [alsoPageIds, localPagesById, onPageChange, pageId, searchablePagesById, session]);
+  const showRest = useMoveRest({ session, outbox: productPages?.mutationOutbox, pageId, alsoPageIds, localPagesById, searchablePagesById, onPageChange });
 
   // A database's page leaves where it is drawn at the press (`row.leave`)
   // and goes behind it (a press answers on the
@@ -514,20 +479,20 @@ export function MoveToDialog({
       destination.type === "page" ?
         { label: destination.label, pageId: destination.id, teamspaceId: destination.page.teamspaceId } :
         { label: destination.label, pageId: "", top: true, teamspaceId: destination.place.teamspaceId },
-      sending.catch(() => movingPage));
+      sending.catch(() => movingPage), rest);
     let result: Awaited<typeof sending>;
     try {
       result = await sending;
     } catch (error) {
       onPageChange(movingPage);
       rest.back();
-      toast?.dismissMessage(movedNotice(t, shown, destination.label, 1 + alsoPageIds.length));
+      toast?.dismissMessage(movedMessage(t, { title: shown.title, count: movedCount(destination.type === "page"), label: destination.label, open: movedFromOpenPage(movingPage) }));
       onStatus?.(moveFailure(error, t("moveToDialog:toast.moveFailed")), "error");
       return;
     }
     onPageChange(result);
     try {
-      await rest.send((page, next) => keepAndSendPageMetadata(session, productPages?.mutationOutbox, page, next));
+      await rest.send();
       // The pages under a page moved to another place went with it.
       if ((result.teamspaceId ?? "") !== (movingPage.teamspaceId ?? "") || alsoPageIds.length > 0) productPages?.refreshPages?.();
     } catch (error) {

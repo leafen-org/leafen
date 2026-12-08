@@ -72,7 +72,7 @@ export function existingSourcesShown<T>(read: readonly string[], listed: readonl
  * hides is of all it holds, not of the first page; without, it reads a
  * page, `more` the next.
  */
-export function useLinkableSources(load: EditorDatabaseStartActions["loadDatabaseSources"], query: string, own: string, upTo?: number, first?: readonly string[]) {
+export function useLinkableSources(load: EditorDatabaseStartActions["loadDatabaseSources"], query: string, own: string, upTo?: number, first?: readonly string[], leadsHeld = false) {
   const [sources, setSources] = useState<DatabaseContainerSource[]>([]);
   const [cursor, setCursor] = useState<string>(), [loading, setLoading] = useState(true), [failed, setFailed] = useState(false);
   // The search the sources shown were read for (none before the first read).
@@ -83,7 +83,7 @@ export function useLinkableSources(load: EditorDatabaseStartActions["loadDatabas
     setLoading(true); setFailed(false);
     const searched = query.trim(), want = after ? undefined : upTo;
     try {
-      const { items, nextCursor } = await readSourcePages((cursor, limit) => load(searched, cursor, controller.signal, limit, first),
+      const { items, nextCursor } = await readSourcePages((cursor, limit) => load(searched, cursor, controller.signal, limit, first, leadsHeld),
         { upTo: want, after, keep: (item) => item.dataSourceId !== own });
       if (controller.signal.aborted) return;
       setSources((current) => [...(after ? current : []), ...items]);

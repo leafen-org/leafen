@@ -66,6 +66,9 @@ func loadPublicContentPages(
 			return nil, nil, false, errPublicContentNotFound
 		}
 		root := storedPublicContentPageOf(rootPage, "0:"+rootPage.Id)
+		if root.ViewBlock, err = isViewBlockDatabasePage(app, rootPage.Id); err != nil {
+			return nil, nil, false, err
+		}
 		// A database published alone is listed at its root in its page's place (public_database_root.go).
 		if alone := authorization.databasesAlone(rootPage.Id); alone != nil {
 			if root, err = publicDatabaseRootStandIn(app, publicVisitorCloser(app, authorization, time.Now().UTC()), rootPage.Id, alone[0]); err != nil {
@@ -131,6 +134,7 @@ type storedPublicContentPage struct {
 	Icon      string `db:"icon"`
 	IconType  string `db:"icon_type"`
 	Kind      string `db:"kind"`
+	ViewBlock bool   `db:"view_block"`
 	FullWidth int    `db:"full_width"`
 	HasCover  int    `db:"has_cover"`
 	SmallText int    `db:"small_text"`
@@ -139,9 +143,10 @@ type storedPublicContentPage struct {
 
 // publicContentPageSummaryColumns selects a storedPublicContentPage's own
 // columns from a query's [[page]]; its sort key is the query's.
-const publicContentPageSummaryColumns = `[[page]].[[id]], [[page]].[[title]], [[page]].[[parent_id]],
+var publicContentPageSummaryColumns = `[[page]].[[id]], [[page]].[[title]], [[page]].[[parent_id]],
 			[[page]].[[icon]], [[page]].[[icon_type]], [[page]].[[kind]], [[page]].[[full_width]],
-			[[page]].[[cover]] != '' AS [[has_cover]], [[page]].[[small_text]]`
+			[[page]].[[cover]] != '' AS [[has_cover]], [[page]].[[small_text]],
+			` + viewBlockDatabasePageSQL + ` AS [[view_block]]`
 
 func storedPublicContentPageOf(page *core.Record, sortKey string) storedPublicContentPage {
 	return storedPublicContentPage{
@@ -153,9 +158,10 @@ func storedPublicContentPageOf(page *core.Record, sortKey string) storedPublicCo
 }
 
 // publicContentPageSummaries names each page a visitor may open; a database
-// says so, as an untitled one is called by its kind ("새 데이터베이스"), and
-// each says its opening, so the screen shown while a page opened from
-// another comes is drawn by its head's rules (publicOpeningWords).
+// says so, as an untitled one is called by its kind ("새 데이터베이스") — a
+// view block's page "제목 없음" (database_view_block.go) — and each says its
+// opening, so the screen shown while a page opened from another comes is
+// drawn by its head's rules (publicOpeningWords).
 func publicContentPageSummaries(rows []storedPublicContentPage) []publicContentPageSummary {
 	summaries := make([]publicContentPageSummary, 0, len(rows))
 	for _, row := range rows {
@@ -165,7 +171,7 @@ func publicContentPageSummaries(rows []storedPublicContentPage) []publicContentP
 			Opening: publicOpeningWords(row.Kind, row.FullWidth != 0, row.Icon, row.IconType, row.HasCover != 0, row.SmallText != 0),
 		}
 		if row.Kind == pageKindDatabase {
-			summary.Kind = pageKindDatabase
+			summary.Kind, summary.ViewBlock = pageKindDatabase, row.ViewBlock
 		}
 		summaries = append(summaries, summary)
 	}

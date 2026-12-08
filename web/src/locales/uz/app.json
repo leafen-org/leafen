@@ -7,8 +7,6 @@
     "ready": "Leafen {{version}} tayyor. Ilovani qayta ishga tushirganingizda qo‘llanadi.",
     "securityReady": "Xavfsizlik yangilanishi — Leafen {{version}} — tayyor. Uni qo‘llash uchun ilovani qayta ishga tushiring.",
     "restart": "Hozir qayta ishga tushirish",
-    "available": "Leafen {{version}} chiqdi. Uni Microsoft Store’dan yangilang yoki yangi zip faylini yuklab oling.",
-    "securityAvailable": "Xavfsizlik yangilanishi — Leafen {{version}} — chiqdi. Uni Microsoft Store’dan yangilang yoki yangi zip faylini yuklab oling.",
     "openDownload": "Yuklab olish sahifasini ochish",
     "securityOut": "Leafen {{version}} xavfsizlik yangilanishi chiqdi. Uni yuklab oling, so‘ng qo‘llash uchun ilovani qayta ishga tushiring.",
     "fetch": "Hozir yuklab olish",
@@ -19,6 +17,7 @@
     "openStore": "{{store}}ni ochish",
     "rolledBack": "Leafen {{version}} ishga tushmadi, shuning uchun ilova oldingi versiyaga va yangilanishdan oldingi ma’lumotlarga qaytarildi.",
     "moveToApplications": "Leafen {{version}} versiyasi chiqdi. Disk tasviridan yoki yuklab olingan joyidan ochilgan Leafen o‘zini yangilay olmaydi: uni Ilovalar jildiga ko‘chirib, qayta oching.",
+    "insideZip": "Leafen {{version}} chiqdi. Zip ichidan ochilgan Leafen o‘zini yangilay olmaydi: zipni chiqaring, so‘ng chiqqan papkadan Leafenni oching.",
     "folderLocked": "Leafen {{version}} versiyasi chiqdi. Bu foydalanuvchi Leafen joylashgan jildni o‘zgartira olmaydi, shuning uchun yangi versiyani yuklab olib, uni almashtiring.",
     "dismiss": "Yopish"
   },

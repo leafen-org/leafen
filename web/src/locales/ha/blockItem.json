@@ -1,11 +1,11 @@
 {
   "addView": "Ƙara sabon kallo",
-  "cantCopyBlockHere": "Ba za a iya kwafa block a nan ba",
-  "cantMoveBlockHere": "Ba za a iya matsar da block a nan ba",
+  "cantCopyBlockHere": "Ba za a iya kwafa tubali a nan ba",
+  "cantMoveBlockHere": "Ba za a iya matsar da tubali a nan ba",
   "copyViewLink": "Kwafi hanyar haɗi zuwa kallo",
   "deletedBlock": "An goge tubali 1",
-  "deletedBlocks_one": "An share toshe {{count}}",
-  "deletedBlocks_other": "An share toshe {{count}}",
+  "deletedBlocks_one": "An share tubali {{count}}",
+  "deletedBlocks_other": "An share tubalai {{count}}",
   "duplicateView": "Kwafi kallo",
   "editIcon": "Gyara alama",
   "editLayout": "Gyara shimfida",
@@ -63,8 +63,8 @@
     "unresolvedOnBlock_other": "sharhi {{count}} da ba a warware ba a kan tubalin {{type}}",
     "suggestionCount_one": "{{count}} shawarar gyara",
     "suggestionCount_other": "{{count}} shawarwarin gyara",
-    "unresolvedSuggestionsOnBlock_one": "{{count}} shawarar gyara da ke buɗe a kan toshin {{type}}",
-    "unresolvedSuggestionsOnBlock_other": "{{count}} shawarwarin gyara da ke buɗe a kan toshin {{type}}",
+    "unresolvedSuggestionsOnBlock_one": "{{count}} shawarar gyara da ke buɗe a kan tubalin {{type}}",
+    "unresolvedSuggestionsOnBlock_other": "{{count}} shawarwarin gyara da ke buɗe a kan tubalin {{type}}",
     "reactionThread": "martanin {{emoji}} ga rubutun, {{people}}"
   },
   "toggle": {
@@ -480,7 +480,7 @@
     "searchLanguage": "Nemo harshe…",
     "noLanguage": "Babu sakamako",
     "blockMenu": "Buɗe menu na ayyukan tubali",
-    "toolbar": "Sandar ayyukan block ɗin code",
+    "toolbar": "Sandar ayyukan tubalin code",
     "tips": {
       "format": "Nuni",
       "formatCode": "Code",
@@ -500,7 +500,7 @@
     "url": "URL"
   },
   "pastedBlocks": {
-    "options": "Zaɓuɓɓukan block ɗin da aka manna",
+    "options": "Zaɓuɓɓukan tubalin da aka manna",
     "paste": "Manna",
     "pasteAndSync": "Manna kuma daidaita",
     "pageLink": "Hanyar haɗi zuwa shafi",

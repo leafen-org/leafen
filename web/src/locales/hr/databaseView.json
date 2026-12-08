@@ -1354,6 +1354,7 @@
     "year": "Godina"
   },
   "scheduleNeverRuns": "Ova se automatizacija nikada neće pokrenuti",
+  "scheduleMissingField": "Nedostaju obvezna polja",
   "scheduleChipTitle": "Ponavljanje: {{chip}}",
   "scheduleChip": {
     "pending": "učestalost",
@@ -1492,6 +1493,7 @@
   "newProject": "Novi projekt",
   "newMeeting": "Novi sastanak",
   "newDoc": "Novi dokument",
+  "newGoal": "Novi cilj",
   "untitledMeeting": "Novi sastanak",
   "dependencyShifted_one": "Pomaknuti su datumi {{count}} ovisnog zadatka",
   "dependencyShifted_few": "Pomaknuti su datumi {{count}} ovisna zadatka",
@@ -1542,6 +1544,10 @@
       "title": "Dodaj novi zadatak",
       "body": "Kliknite „Novo” da biste dodali stavku u ovaj prikaz."
     },
+    "newGoal": {
+      "title": "Dodajte novi cilj",
+      "body": "Kliknite na Novo da biste dodali stavku u ovaj prikaz."
+    },
     "views": {
       "title": "Istražite i stvarajte prikaze",
       "body": "Prikažite iste stranice u rasporedu koji odgovara poslu."
@@ -1570,5 +1576,6 @@
   "multiSourceRemoveSource": "Ukloni izvor",
   "multiSourceChangeIcon": "Promijeni ikonu",
   "multiSourceName": "Naziv filtra",
-  "multiSourceEmptyPill": "Filtar"
+  "multiSourceEmptyPill": "Filtar",
+  "pasteLinesStayOut": "Više redaka ne može ući u jednu ćeliju ove vrste, pa ništa nije zalijepljeno. Stupac kopiran iz proračunske tablice popunjava ćelije ispod, po jedan redak u svaku."
 }

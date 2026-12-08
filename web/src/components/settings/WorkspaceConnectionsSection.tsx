@@ -34,6 +34,7 @@ import { PersonSteps } from "../admin/PersonSteps";
 import services from "./MCPServices.module.css";
 import menu from "./SidebarPresetsSection.module.css";
 import { ListNotice, RowNotice, TableRowNotice } from "./SettingsRowNotice";
+import { KeyRefusalNotice, KeyRefusalTableRow } from "./KeyRefusalNotice";
 import { nameInitial } from "@/lib/nameInitial";
 import { ownWords } from "@/lib/textDirection";
 
@@ -156,6 +157,9 @@ export function WorkspaceConnectionsSection({
   const reach = (connection: WorkspaceConnection) => connection.pages === 0
     ? t("connectionNoPages")
     : t("connectionSomePages", { count: connection.pages });
+  // Where the organization's key policy refuses its key, an API token connection's
+  // is made again on its page, an integration's by connecting it again.
+  const refusalNext = (connection: WorkspaceConnection) => connection.kind === "token" ? "page" as const : "connect" as const;
   // Each asks in the common confirmation first; focus goes back to the button.
   const actionButton = (id: string, onConfirm: () => void, label: string, named: string) => (
     <button type="button" className={table.secondary} aria-label={named} disabled={busy === id} onClick={onConfirm}>{label}</button>
@@ -230,6 +234,7 @@ export function WorkspaceConnectionsSection({
                 <span className={styles.text}>
                   <strong {...ownWords()}>{connection.name}</strong>
                   <span>{t("connectionAddedBy", { name: connection.installedBy.name || t("connectionUnknownPerson"), date: date(connection.createdAt) })} · {reach(connection)}</span>
+                  <KeyRefusalNotice refusal={connection.keyRefusal} next={refusalNext(connection)} workspaces={workspace.name} />
                 </span>
                 <span className={styles.actions}>
                   {connection.canDisconnect
@@ -302,6 +307,7 @@ export function WorkspaceConnectionsSection({
                         {actionButton(connection.id, () => void disconnect(connection), t("connectionDisconnect"), t("connectionDisconnectNamed", { name: connection.name }))}
                       </td>
                     </tr>
+                    <KeyRefusalTableRow refusal={connection.keyRefusal} next={refusalNext(connection)} workspaces={workspace.name} columns={5} />
                     <TableRowNotice text={rowNotice(rowOf(connection.id))} columns={5} />
                   </Fragment>
                 ))}
@@ -341,6 +347,7 @@ export function WorkspaceConnectionsSection({
                           : null}
                       </td>
                     </tr>
+                    <KeyRefusalTableRow refusal={token.keyRefusal} next="new" workspaces={workspace.name} columns={6} />
                     <TableRowNotice text={rowNotice(rowOf(token.id))} columns={6} />
                   </Fragment>
                 ))}

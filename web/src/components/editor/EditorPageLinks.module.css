@@ -103,6 +103,7 @@
   color: var(--text-default);
   outline: none;
 }
+/* An emoji its share (typography.css) of Notion's 22px box, which centres on this one (15.4px, seen 2026-12-08). */
 .childPageIcon {
   display: inline-flex;
   position: relative;
@@ -112,9 +113,10 @@
   width: 20px;
   height: 20px;
   color: var(--icon-secondary);
-  font-size: 18px;
+  font-size: calc(22px * var(--emoji-share));
   line-height: 1;
 }
+.childPageIcon > [data-emoji-glyph] { inline-size: calc((1 + var(--emoji-lead, 0) + var(--emoji-tail, 0)) * 1em); }
 /* The arrow a page mention's icon carries (EditorInlineMarks), 8px
    right and down on the icon, as Notion's page link (measured 2026-11-02). */
 .childPageIcon[data-link-arrow]::after {

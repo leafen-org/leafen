@@ -178,23 +178,20 @@
   width: 16px;
   height: 16px;
   flex: 0 0 16px;
-  overflow: hidden;
+  overflow: visible;
   color: var(--icon-secondary);
-  font-size: 14px;
+  font-size: calc(18px * var(--emoji-share));
   line-height: 1;
 }
-/* A piece led by its page's icon, as Notion's (seen 2026-11-08): 3px in
-   before the 18px icon, 5px to the name and 5px after it. */
+/* A piece led by its page's icon, as Notion's (seen 2026-11-08): 3px in before
+   the 18px icon (an emoji its share of it, typography.css), 5px to the name and 5px after it. */
 .crumb:has(> [data-topbar-crumb-icon]:first-child) {
   gap: 5px;
   padding-block: 0;
   padding-inline: 3px 5px;
 }
-.crumbIcon[data-topbar-crumb-icon] {
-  width: 18px;
-  height: 18px;
-  flex-basis: 18px;
-}
+.crumbIcon[data-topbar-crumb-icon] { width: 18px; height: 18px; flex-basis: 18px; }
+.crumbIcon[data-topbar-crumb-icon] > [data-emoji-glyph] { inline-size: calc((1 + var(--emoji-lead, 0) + var(--emoji-tail, 0)) * 1em); }
 .crumbLabel {
   min-width: 0;
   overflow: hidden;

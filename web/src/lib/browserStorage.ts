@@ -5,8 +5,8 @@ import { serverScopedName } from "./serverOrigin";
 //
 // A device value is how this browser shows the app to whoever uses it: the
 // sidebar's width and folded parts, a peek's width, the theme. A person value
-// is what one person chose or did on one server: their recent searches and
-// icons, the color they last used, the filters they hid, their language and
+// is what one person chose or did on one server: their recent icons, the
+// color they last used, the filters they hid, their language and
 // display settings. Every account signed in on the same browser keeps its
 // own person values, and with no one signed in there are none to read.
 //
@@ -162,7 +162,7 @@ export function forgetRetiredGenerationValues(): void {
 // the earlier address's page (internal/app/address_handoff.go, which reads the
 // names here from CARRIED_NAMES_KEY) — and the new address keeps them before
 // it draws anything (takeCarriedDeviceValues). What a person keeps here (their
-// recent searches and the like) stays: their words have no place in an address.
+// kept search filters and the like) stays: their words have no place in an address.
 const CARRIED_DEVICE_VALUES = [
   "leafen:theme", "leafen:contrast", "leafen:sidebar-width", "leafen:sidebar-collapsed",
   "leafen:row-peek-side-width:v2", "leafen:developer-bar-hidden", "leafen:formula-debug-mode", "leafen:property-access-preview",

@@ -774,7 +774,7 @@
     "noNewSignInSessionCreated": "هیچ نشست ورود جدیدی ایجاد نشد و نشست‌های موجود تغییر نکردند.",
     "notKnownWhetherRetryingSafeUntil": "تا زمانی که وضعیت فعلی بررسی نشود، مشخص نیست که تلاش دوباره ایمن است یا نه.",
     "organizationStorageAuthorityInconsistent": "رکورد مصرف فضای ذخیره‌سازی سازمان ناسازگار است.",
-    "organizationDlpBlocksOperation": "سیاست جلوگیری از اتلاف داده سازمان شما مانع این کار می‌شود.",
+    "organizationDlpBlocksOperation": "سیاست جلوگیری از نشت داده سازمان شما مانع این کار می‌شود.",
     "takeOutTermOrAskAboutDlp": "هر عبارت حساسی را حذف کنید و دوباره تلاش کنید، یا اگر مطمئن نیستید از مدیر سازمان بپرسید.",
     "organizationSettingsDoNotAllowOperation": "تنظیمات سازمان یا فضای تیمی شما اجازه این کار را نمی‌دهند.",
     "organizationStorageLimitWouldExceeded": "این کار از محدودیت فضای ذخیره‌سازی سازمان فراتر می‌رود.",

@@ -40,7 +40,8 @@
       "fields": [
         { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
         { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
-        { "goName": "Blocked", "jsonName": "blocked", "goType": "bool", "tsType": "boolean", "optional": true }
+        { "goName": "Blocked", "jsonName": "blocked", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "KeyRefusal", "jsonName": "keyRefusal", "goType": "string", "tsType": "\"keysOff\" | \"keyDays\"", "optional": true }
       ]
     },
     {

@@ -94,7 +94,7 @@ export function DatabaseTemplateRepeatChooser({ template, onSave, onClose, boxRe
         <button type="button" className={styles.save} disabled={!dirty || !stored || !nextScheduleRun(draft)}
           onClick={() => stored && onSave(stored)}>{t("templateRepeat.save")}</button>
       </div>
-      <ScheduleDetailsFields draft={draft} readOnly={false} onChange={change}>
+      <ScheduleDetailsFields draft={draft} readOnly={false} onChange={change} keepsWidth>
         <button type="button" className={styles.cancel} data-template-repeat-cancel
           onClick={() => (template.repeat ? onSave(null) : onClose())}>{t("templateRepeat.stop")}</button>
       </ScheduleDetailsFields>

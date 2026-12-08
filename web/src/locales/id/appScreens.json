@@ -541,7 +541,7 @@
     "title": "Kuis Tim",
     "lead": "Bermain dengan pertanyaan yang tim Anda tambahkan ke “Pertanyaan kuis” di ruang kerja aplikasi.",
     "example": "Contoh",
-    "table": "Tabel {{n}}",
+    "table": "Meja {{n}}",
     "name": "Nama",
     "sit": "Duduk",
     "start": "Mulai",
@@ -562,9 +562,9 @@
     "blockSure": "Hapus tamu ini dan cegah mereka masuk lagi lewat tautan ini?",
     "blockYes": "Hapus",
     "blockNo": "Batalkan",
-    "blockReason": "Dikeluarkan dari tabel kuis",
-    "full": "Tabel ini penuh (200 orang, hingga 100 di antaranya tamu). Duduk di tabel lain, atau duduk lagi saat ada kursi kosong.",
-    "nearlyFull_other": "Tabel hampir penuh: {{count}} dari 200"
+    "blockReason": "Dikeluarkan dari meja kuis",
+    "full": "Meja ini penuh (200 orang, hingga 100 di antaranya tamu). Duduk di meja lain, atau duduk lagi saat ada kursi kosong.",
+    "nearlyFull_other": "Meja hampir penuh: {{count}} dari 200"
   },
   "office-editor": {
     "loading": "Membuka dokumen…",

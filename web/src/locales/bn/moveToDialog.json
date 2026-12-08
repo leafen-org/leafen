@@ -36,6 +36,9 @@
     "movedCountTo_one": "{{count}}টি পৃষ্ঠা {{place}}-এ সরানো হয়েছে",
     "movedCountTo_other": "{{count}}টি পৃষ্ঠা {{place}}-এ সরানো হয়েছে",
     "movedTo": "{{title}} কে {{place}}-এ সরানো হয়েছে",
+    "movedOne": "{{title}} সরানো হয়েছে",
+    "movedCount_one": "{{count}}টি পৃষ্ঠা সরানো হয়েছে",
+    "movedCount_other": "{{count}}টি পৃষ্ঠা সরানো হয়েছে",
     "go": "দেখুন",
     "undo": "ফিরিয়ে আনুন"
   },

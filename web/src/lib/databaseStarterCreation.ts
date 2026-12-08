@@ -21,7 +21,8 @@ import { errorField } from "@/lib/errorField";
 export type DatabaseStarterCreationChoice = { kind: "template"; selection: DatabaseStarterSelection } | { kind: "source"; source: DatabaseContainerSource };
 export type AddRootPageDetails = { teamspaceId?: string; title?: string; databaseChoice?: DatabaseStarterCreationChoice; atEnd?: boolean };
 /** What a page the server holds starts as on the server: a template's or a source's database, or a view's (a form's). */
-export type PageDatabaseChoice = DatabaseStarterCreationChoice | { kind: "view"; view: FullPageDatabaseStart };
+/** A view's start named in the start window (`name`: the page's title at the press and the words typed there). */
+export type PageDatabaseChoice = DatabaseStarterCreationChoice | { kind: "view"; view: FullPageDatabaseStart; name?: string };
 
 /**
  * Whether a database started on a page of the person's puts the page as it was in the trash
@@ -64,7 +65,9 @@ export async function startChosenDatabase(session: Session, pageId: string, choi
     if (choice.kind === "template") return applyDatabaseStarter(session, pageId, { mutationId: newId(), ...choice.selection,
       language: i18next.resolvedLanguage ?? "en", ...fence }, signal).then(({ receipt }) => receipt);
     if (choice.kind === "source") return startLinkedFullPageDatabase(session, pageId, base.lineIds, choice.source, fence, signal);
-    return startFullPageDatabase(session, pageId, title, base.lineIds, choice.view, signal, fence);
+    // Named in the start window, its page takes that name with it.
+    const named = choice.name ? { pageTitle: choice.name } : {};
+    return startFullPageDatabase(session, pageId, choice.name ?? title, base.lineIds, choice.view, signal, { ...fence, ...named });
   };
   return withPageCursorRetry(session, pageId, signal, (cursor, title) => send(cursor ?? base.basePageCursor, title ?? base.title));
 }
@@ -102,6 +105,8 @@ export async function withPageCursorRetry<T>(session: Session, pageId: string, s
  */
 export function startRootDatabaseHere(session: Session, outbox: PageMadeHereOutbox | undefined, input: {
   siblings: readonly Page[]; teamspaceId?: string; title: string; workspaceId: string;
+  /** Last in its place rather than at its top (pageCreationHere). */
+  atEnd?: boolean;
   announce: ProductStatusSink; isCurrent: () => boolean; refresh: () => Promise<unknown>;
   /** Changes the pages listed. */
   listed: (change: (pages: Page[]) => Page[]) => void;

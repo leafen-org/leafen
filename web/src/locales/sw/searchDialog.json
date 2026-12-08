@@ -1,18 +1,22 @@
 {
   "partial": "Baadhi ya hati hapa hutafutwa kwa sehemu tu",
   "searchPlaceholder": "Tafuta katika {{workspace}}…",
+  "scope": {
+    "label": "Nafasi zote za kazi",
+    "tip": "Tafuta katika kila nafasi ya kazi uliyomo",
+    "narrowed": "Kichujio kinaifanya utafutaji huu uwe katika nafasi hii ya kazi pekee",
+    "placeholder": "Tafuta katika nafasi zote za kazi…"
+  },
   "quickFind": "Tafuta Leafen",
   "closeSearch": "Funga utafutaji",
   "phoneCancel": "Ghairi",
   "sections": {
     "recentlyViewed": "Zilizotazamwa hivi karibuni",
-    "recentSearches": "Utafutaji wa hivi karibuni",
     "pages": "Kurasa",
     "favorites": "Vipendwa",
     "results": "Matokeo"
   },
   "searchingDetail": "Inatafuta...",
-  "searchAgain": "Tafuta tena",
   "searchingPageContent": "Inatafuta maudhui ya ukurasa...",
   "indexBacklog": "Baadhi ya mabadiliko ya hivi majuzi bado yanawekwa kwenye faharasa na huenda bado hayajaonekana.",
   "noPagesFound": "Hakuna kurasa zilizopatikana",

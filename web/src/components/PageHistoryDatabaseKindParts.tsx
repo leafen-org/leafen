@@ -93,7 +93,8 @@ export function CardBody({ mark, shown, properties, workspaceId, titleClass, met
   const values = shown.filter((property) => property.type !== "title" && mark.row.values[property.id]?.value != null);
   return (
     <>
-      <span className={`${titleClass} ${titleStyles.title}`}>
+      {/* Laid out as a shown card title (DatabaseCardTitleBox.module.css): its icon a record icon's 24px place. */}
+      <span className={`${titleClass} ${titleStyles.title}`} data-row-title="">
         <CardTitleIcon row={rowPage(mark.row, workspaceId)} show={pageIcons} size={18} className={sheet.cardTitleIcon} />
         {rowTitle(mark.row, properties) || t("labels.untitled")}
       </span>

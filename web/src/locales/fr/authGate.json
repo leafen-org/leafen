@@ -128,6 +128,7 @@
     "loading": "Chargement de la demande de connexion…",
     "loadFailed": "Impossible de lire la demande de connexion. Relancez l’opération depuis l’application que vous connectez.",
     "notAllowed": "Impossible de connecter des applications à cet espace de travail ou aux pages choisies.",
+    "keysOff": "L’organisation de cet espace de travail n’autorise pas les clés : impossible d’y connecter des applications. Contactez l’administrateur de l’organisation.",
     "approveFailed": "Impossible d’autoriser la connexion. Réessayez."
   },
   "consentOrigin": {

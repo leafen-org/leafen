@@ -134,7 +134,8 @@
     "joined": "Joined",
     "rename": "Rename",
     "changeIcon": "Change icon",
-    "closedTip": "Joining a private teamspace needs approval."
+    "closedTip": "Joining a private teamspace needs approval.",
+    "privateTip": "Only people who are invited can see or join a private teamspace."
   },
   "general": {
     "descriptionEmpty": "No description"

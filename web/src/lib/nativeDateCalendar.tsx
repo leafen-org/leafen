@@ -7,8 +7,10 @@ import { i18next } from "@/i18n";
 import { activeDateLocale } from "./i18n";
 import { weekdayHeads } from "./dateWords";
 import { nativeCalendar } from "./nativeDate";
+import styles from "./nativeDateCalendar.module.css";
 
-type CalendarClasses = { root?: string; head?: string; title?: string; shift?: string; weekdays?: string; grid?: string; day?: string };
+/** `nav` puts "‹ ›" in a box of their own after the month, standing on its line as Notion's filter calendar's do. */
+type CalendarClasses = { root?: string; head?: string; title?: string; nav?: string; shift?: string; weekdays?: string; grid?: string; day?: string };
 type NativeCalendarProps = {
   value: CalendarDate | null; focusedValue?: CalendarDate | null; onFocusChange?(date: CalendarDate): void;
   onPick?(date: CalendarDate): void; label: string; previousLabel: string; nextLabel: string; weekStart: 0 | 1;
@@ -71,12 +73,12 @@ function DateCalendar({ value, focusedValue, onFocusChange, onPick, label, previ
   const language = i18next.resolvedLanguage ?? i18next.language ?? "en";
   const heads = weekdayHeads(dateLocale === "en-US" && !/^en\b/iu.test(language) ? "en" : language);
   const weekDays = weekStart ? [...heads.slice(1), heads[0]] : heads;
-  const previous = <CalendarControl props={{ ...prevButtonProps, "aria-label": previousLabel }} className={classes.shift}><ChevronLeft size="small" /></CalendarControl>;
-  const next = <CalendarControl props={{ ...nextButtonProps, "aria-label": nextLabel }} className={classes.shift}><ChevronRight size="small" /></CalendarControl>;
+  const previous = <CalendarControl props={{ ...prevButtonProps, "aria-label": previousLabel }} className={classes.shift}><ChevronLeft size="small" className={styles.mark} /></CalendarControl>;
+  const next = <CalendarControl props={{ ...nextButtonProps, "aria-label": nextLabel }} className={classes.shift}><ChevronRight size="small" className={styles.mark} /></CalendarControl>;
   return <div {...calendarProps} className={classes.root}>
     <div className={classes.head}>
       {previousFirst && previous}<span className={classes.title}>{month}</span>{headerExtra}
-      {!previousFirst && previous}{next}
+      {classes.nav ? <div className={classes.nav}>{!previousFirst && previous}{next}</div> : <>{!previousFirst && previous}{next}</>}
     </div>
     <div {...gridProps}>
       <div {...headerProps}><div role="row" className={classes.weekdays}>

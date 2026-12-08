@@ -184,6 +184,6 @@ export function PageStarter({ actions, adapter, onAddDatabase, onText, hint, vis
             title: productPages?.pages.find((page) => page.id === adapter.pageId)?.title ?? "" }) : undefined} /> : null}
       </div>
     </div> : null}
-    {pickerOpen && actions && visible ? <PageDatabaseStartPicker actions={actions} onClose={() => setPickerOpen(false)} /> : null}
+    {pickerOpen && actions && visible ? <PageDatabaseStartPicker actions={actions} pageId={adapter.pageId} onClose={() => setPickerOpen(false)} /> : null}
   </>;
 }

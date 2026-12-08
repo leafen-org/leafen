@@ -143,7 +143,7 @@ export function McpTokenAccess({ session, settings, onSettings, onError }: {
           <p className={own.note}>{t("developerTools.mcpToken.pagesNote")}</p>
           {settings.pages.map((page) => (
             <div key={page.id} className={own.pageRow} data-mcp-token-page={page.id}>
-              <PageIconGlyph page={listedPageIcon(pagesById[page.id], page)} size={18} />
+              <PageIconGlyph page={listedPageIcon(pagesById[page.id], page)} size={18} emojiBox={20} />
               <span>{page.title || untitledPageDisplayTitle(listedPageNameKind(page))}</span>
             </div>
           ))}

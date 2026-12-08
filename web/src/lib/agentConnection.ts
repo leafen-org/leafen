@@ -120,6 +120,8 @@ export function agentConnectionPrompt(input: {
   startWith?: string;
   /** The day the code's key ends, as the person reads dates; "" says nothing of it. */
   keyEnds?: string;
+  /** The code's key has no expiry: it works until its person disconnects it, which the key line says. */
+  keyNeverEnds?: boolean;
   /**
    * Whether the person may turn on the public address themselves (the server's
    * administrator); false sends them to that administrator, as the settings do.
@@ -179,7 +181,8 @@ export function agentConnectionPrompt(input: {
     `  ${line("codex.ps1", true)}`,
     `- ${t("otherAgentSteps", { command: line("other.txt", false, false), powerShell: line("other.txt", true, false) })}`,
     t("whatItDoes"),
-    ...(input.keyEnds ? [t(input.guest ? "keyLineGuest" : "keyLine", { date: input.keyEnds })] : []),
+    ...(input.keyNeverEnds ? [t(input.guest ? "keyLineGuestNoExpiry" : "keyLineNoExpiry")]
+      : input.keyEnds ? [t(input.guest ? "keyLineGuest" : "keyLine", { date: input.keyEnds })] : []),
     // A chat app connects by a connector, which Claude's doesn't at a port (lib/claudeConnector).
     ...(input.publicOrigin ? ["", t("chatApps"), ...(connectorPort ? [t("chatAppsClaudePort", { port: connectorPort })] : [])] : []),
     "",

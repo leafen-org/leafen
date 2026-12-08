@@ -18,7 +18,7 @@ import (
 // sidebar and its template menu alike (seen 2026-11-26, where a plain
 // database's reads "새 페이지" and a task tracker's "신규 작업") — a Sprints
 // database "새 스프린트", one made as projects "새 프로젝트", as meeting notes
-// "신규 회의", from the docs hub "새 문서". The web names them by the same
+// "신규 회의", from the docs hub "새 문서", from the goal tracker "새 목표". The web names them by the same
 // kinds in the same order, in its reader's language (web/src/lib/
 // untitledRowNames.ts databaseKindRowName); a list the server writes for a
 // reader, and an agent's answer, carry the word in Korean or English as the
@@ -29,6 +29,7 @@ const (
 	databaseRowKindProject = "project"
 	databaseRowKindMeeting = "meeting"
 	databaseRowKindDocs    = "docs"
+	databaseRowKindGoal    = "goal"
 	databaseRowKindTask    = "task"
 )
 
@@ -37,17 +38,17 @@ const (
 var databaseUntitledKindWords = map[string]map[string]string{
 	accountLanguageKo: {
 		databaseRowKindSprint: "새 스프린트", databaseRowKindProject: "새 프로젝트", databaseRowKindMeeting: "신규 회의",
-		databaseRowKindDocs: "새 문서", databaseRowKindTask: "새 작업",
+		databaseRowKindDocs: "새 문서", databaseRowKindGoal: "새 목표", databaseRowKindTask: "새 작업",
 	},
 	accountLanguageEn: {
 		databaseRowKindSprint: "New sprint", databaseRowKindProject: "New project", databaseRowKindMeeting: "New meeting",
-		databaseRowKindDocs: "New doc", databaseRowKindTask: "New task",
+		databaseRowKindDocs: "New doc", databaseRowKindGoal: "New goal", databaseRowKindTask: "New task",
 	},
 }
 
 // databaseUntitledRowKind is the kind a data source's untitled rows are
 // named by, or "": a Sprints database first, then one made as projects, as
-// meeting notes or from the docs hub, as the graph read marks them
+// meeting notes, from the docs hub or from the goal tracker, as the graph read marks them
 // (markSprintDatabases, markProjectDatabases), then a task database.
 func databaseUntitledRowKind(app core.App, dataSourceID string) (string, error) {
 	if dataSourceID == "" {
@@ -79,6 +80,8 @@ func databaseUntitledRowKind(app core.App, dataSourceID string) (string, error) 
 		return databaseRowKindMeeting, nil
 	case read.Origin == databaseStarterDocs:
 		return databaseRowKindDocs, nil
+	case read.Origin == databaseStarterGoals:
+		return databaseRowKindGoal, nil
 	case read.Tasks == 1:
 		return databaseRowKindTask, nil
 	}

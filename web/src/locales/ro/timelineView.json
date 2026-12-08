@@ -16,15 +16,15 @@
     "5_years": "5 ani"
   },
   "dependencies": {
-    "startFrom": "Începeți dependența de la {{title}}",
-    "makeDependOn": "Faceți ca {{title}} să depindă de {{predecessor}}"
+    "startFrom": "Începe dependența de la {{title}}",
+    "makeDependOn": "Fă ca {{title}} să depindă de {{predecessor}}"
   },
   "toolbar": {
     "today": "Astăzi",
     "previousRange": "Intervalul anterior",
     "nextRange": "Intervalul următor",
     "showTable": "Afișează tabelul",
-    "hideTable": "Ascundeți tabelul",
+    "hideTable": "Ascunde tabelul",
     "createInCanvas": "Nou"
   },
   "table": {

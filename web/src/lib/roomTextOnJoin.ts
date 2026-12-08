@@ -3,6 +3,7 @@ import type { WebsocketProvider } from "y-websocket";
 import { announcedGraphCursor } from "./graphCursorWord";
 import { applyHeardText } from "./heardTextApply";
 import { holdWordsBehindBlocks } from "./roomWordsBehindBlocks";
+import { logProductError } from "./safeErrorLog";
 
 // The longest the room's text waits, as a connection opens, for the page's blocks.
 const JOIN_WAIT_LIMIT_MS = 1500;
@@ -79,12 +80,13 @@ export function holdRoomTextOnJoin(provider: WebsocketProvider, document: Y.Doc,
     const update = readVarUint8Array(decoder);
     if (joining) held.push(update);
     // An update of the words held waits with them; any other goes in as it came (lib/heardTextApply.ts), as
-    // y-protocols' own reading would put it in, an error in it or its listeners written down and let pass.
+    // y-protocols' own reading would put it in, an error in it or its listeners let pass and written down
+    // as Leafen's errors are, its reference and place without the error's own words (lib/safeErrorLog.ts).
     else if (kind === SYNC_STEP_2 || !words.take(update)) {
       try {
         applyHeardText(document, update, room);
       } catch (error) {
-        console.error("Caught error while handling a Yjs update", error);
+        logProductError("error", "collaboration.heard-update", error);
       }
     }
     // Synced all the same: what follows the sync goes on (a return reads the page again).

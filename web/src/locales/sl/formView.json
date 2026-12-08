@@ -26,7 +26,7 @@
   "selectionHint_two": "(Anketiranci lahko izberejo največ {{count}} možnosti)",
   "selectionHint_few": "(Anketiranci lahko izberejo največ {{count}} možnosti)",
   "selectionHint_other": "(Anketiranci lahko izberejo največ {{count}} možnosti)",
-  "selectionHintAny": "(Dovoljeno je poljubno število izbir)",
+  "selectionHintAny": "(Anketiranci lahko izberejo poljubno število)",
   "desktopOnlyEditing": "Urejanje obrazcev je na voljo le na namizju.",
   "moveDown": "Premakni dol",
   "moveUp": "Premakni gor",

@@ -37,7 +37,7 @@
       "unknown": "Datele serverului s-au schimbat la {{when}}: au fost restaurate dintr-o copie de rezervă sau înlocuite cu datele altui server."
     },
     "causeUnread": "Serverul a fost restaurat dintr-o copie de rezervă sau înlocuit cu altul.",
-    "typed": "Ce ați tastat nu a ajuns în pagină. Răspundeți mai întâi aici.",
+    "typed": "Ce ai tastat nu a ajuns în pagină. Răspunde mai întâi aici.",
     "body": "Ce se află pe acest dispozitiv este dintr-o versiune anterioară, așa că nu mai corespunde serverului. Pentru a evita suprascrierea serverului, acest dispozitiv nu își trimite modificările, iar până când nu răspunzi aici, nimic din ce scrii nu ajunge într-o pagină.",
     "counting": "Se numără modificările netrimise…",
     "countFailed": "Nu s-a putut stabili dacă există modificări netrimise. Cele care există dispar când reîncarci de pe server.",

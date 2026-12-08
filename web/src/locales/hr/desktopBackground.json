@@ -18,6 +18,7 @@
   "commandSearchHelp": "Prečac otvara Leafenovo pretraživanje čak i kad je aplikacija zatvorena.",
   "commandSearchShortcut": "Prečac Pretrage naredbi",
   "commandSearchShortcutHelp": "Postavite prečac koji otvara Pretragu naredbi.",
+  "commandSearchShortcutShared": "Ako druga aplikacija (poput Notiona) koristi istu prečicu, ona je dobiva — ako se prečice sukobe, odaberite drugu prečicu.",
   "menuBarIcon": "Prikaži Leafen u traci izbornika",
   "menuBarIconHelp": "Ikona u gornjem desnom kutu zaslona brzo vas vodi u Leafen.",
   "shortcutModifierMac": "Prečac mora sadržavati Option, Control ili Command",

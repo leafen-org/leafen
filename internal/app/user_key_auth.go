@@ -61,6 +61,8 @@ type userKeyAuthority struct {
 	OpenedPageID   string
 	OpenedBlockIDs []string
 	DelegationHash string
+	// presentedHash is the carried key's hash, one a refresh left working too (key_refresh_left.go).
+	presentedHash string
 	// What its page narrowed it to: an MCP token's tools and pages, nothing
 	// for an agent connection (connection_person_rights.go).
 	connectionNarrowing
@@ -324,11 +326,8 @@ func findUserKeyBy(app core.App, column, value, resource string) (userKeyAuthori
 		All       int64  `db:"all_workspaces"`
 		Agent     bool   `db:"agent_connection"`
 	}{AllPages: 1}
-	// A key refreshed to be revoked later still works until then.
-	previous := ""
-	if column == "token_hash" {
-		previous = ` OR ` + partialIndexKey(`[[previous_token_hash]]`, ` = {:value}`) + ` AND [[previous_token_until]] > {:now}`
-	}
+	// A key refreshed to be revoked later still works until then, held by its own life (key_refresh_left.go).
+	previous, presented := refreshLeftKeyMatch(column, value)
 	err := app.DB().NewQuery(`
 		SELECT [[id]], [[owner_id]], [[client_name]], [[access_scope]], [[created]], [[token_expires_at]],
 			[[oauth_client_id]], [[oauth_resource]], [[last_used_at]], [[created_by_connection]], [[refresh_expires_at]],
@@ -421,6 +420,7 @@ func findUserKeyBy(app core.App, column, value, resource string) (userKeyAuthori
 		ConnectionID: stored.ID, Name: stored.Name, OwnerID: acting, Scope: scope,
 		WorkspaceIDs: approvedIDs, AllWorkspaces: stored.All == 1, Agent: stored.Agent, Created: stored.Created, ExpiresAt: stored.ExpiresAt,
 		LastUsedAt: stored.LastUsed, connectionNarrowing: connectionNarrowingOf(stored.Agent, stored.Disabled, stored.Pages, stored.AllPages),
+		presentedHash: presented,
 	}, true, nil
 }
 

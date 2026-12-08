@@ -32,7 +32,8 @@ import type {
   RejectedMutationRecoveryOutboxOp,
 } from "./outboxOperationTypes";
 import { logProductError } from "./safeErrorLog";
-import { requestDeviceStoreLane, requestDeviceStoreLock, type DeviceStoreLockManager } from "./deviceStoreLock";
+import { isDeviceStoreLockWaitExceeded, requestDeviceStoreLane, requestDeviceStoreLock, type DeviceStoreLockManager } from "./deviceStoreLock";
+import { tellWriting, watchKeptChanges } from "./deviceStoreLaneWatch";
 
 export type OutboxWebLockManager = DeviceStoreLockManager;
 
@@ -175,6 +176,8 @@ function createReadyRuntime(
     locks
       ? requestDeviceStoreLock(locks, name, () => {
           if (disposed) throw new Error("Browser outbox runtime is disposed.");
+          // Said before the store changes, not only after: a tab stopped between the two leaves the tabs beside looking.
+          tellWriting(`${name}:replay`);
           return work();
         })
       : work()
@@ -187,12 +190,21 @@ function createReadyRuntime(
     pending,
     runExclusive,
     storage,
+    storeKeptElsewhere: isDeviceStoreLockWaitExceeded,
     tabId: options.tabId,
     userId: options.userId,
   });
   const inFlight = new Set<Promise<unknown>>();
   const subscriptions = new Set<() => void>();
   let disposed = false;
+  // What another tab left kept as it stopped or went, with no tab at the
+  // sending lane, goes in this tab's turn (deviceStoreLaneWatch.ts).
+  if (locks) {
+    subscriptions.add(watchKeptChanges(`${name}:replay`, {
+      changedElsewhere: (listener) => invalidation.subscribeElsewhere(listener),
+      keeps: () => runtime.hasAnyEntries(),
+    }));
+  }
   let disposePromise: Promise<void> | null = null;
 
   const assertActive = () => {

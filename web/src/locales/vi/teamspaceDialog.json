@@ -132,7 +132,8 @@
     "joined": "Đã tham gia",
     "rename": "Đổi tên",
     "changeIcon": "Thay đổi biểu tượng",
-    "closedTip": "Tham gia không gian nhóm riêng tư cần được phê duyệt."
+    "closedTip": "Tham gia không gian nhóm riêng tư cần được phê duyệt.",
+    "privateTip": "Chỉ những người được mời mới có thể xem hoặc tham gia không gian nhóm riêng tư."
   },
   "general": {
     "descriptionEmpty": "Không có mô tả"

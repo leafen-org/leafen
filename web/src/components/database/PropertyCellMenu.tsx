@@ -5,6 +5,7 @@ import {
   type RefObject,
   useContext,
   useEffect,
+  useLayoutEffect,
   useRef,
 } from "react";
 import { createPortal } from "react-dom";
@@ -12,6 +13,8 @@ import { FocusScope, useDialog } from "react-aria";
 import { createFocusManager } from "@react-aria/focus";
 import { editorStepsPageHistory } from "./tableCellKeys";
 import { tabLeavesCellEditor } from "./tableCellEditorTab";
+import { revealOpenedCell } from "./tableCellReveal";
+import { whenPointersLetGo } from "@/lib/openingPress";
 import { Backdrop, layerOpenOver } from "@/lib/overlayLayer";
 import { placeAround, popoverBackdropStyle, popoverPlacementStyle, popoverRectOf, usePopoverPlacement, type PopoverRect, placeBesideRow } from "@/lib/popoverPlacement";
 
@@ -137,6 +140,7 @@ export function CellMenuPortal<T extends HTMLElement>({
   focusFirst = true,
   tabLeavesCell = false,
   containFocus = true,
+  bareTakesFocus = false,
   onKeyDown,
   popoverRef,
   children,
@@ -171,9 +175,10 @@ export function CellMenuPortal<T extends HTMLElement>({
   /**
    * Opens beside the window holding the trigger row, its top on the row's,
    * as Notion's sub-lists do (2026-10-16: the date window's "리마인더" list
-   * opens outside it at that row), not over the rows under it.
+   * opens outside it at that row), not over the rows under it; "row", beside
+   * the row's own end, over the window's edge (placeBesideRow `onRow`).
    */
-  beside?: boolean;
+  beside?: boolean | "row";
   /** Moved up to show whole where the window ends, as Notion's date window (seen 2026-11-05). */
   rise?: boolean;
   /** Hangs from the foot of the value holding the trigger, not from the trigger, as Notion's date window (FOOT_PLACEMENT). */
@@ -182,8 +187,11 @@ export function CellMenuPortal<T extends HTMLElement>({
   sideBy?: number;
   /** Its distance from the trigger it opens under or over; a board's "+ 신규 그룹" picker's is none, as Notion's (seen 2026-11-12). */
   gap?: number;
-  /** Where it lines up with its trigger: its start, or centred on it as an automation's database picker (Notion's, seen 2026-11-15). */
-  align?: "start" | "center";
+  /**
+   * Where it lines up with its trigger: its start, centred on it as an automation's database picker (Notion's, seen
+   * 2026-11-15), or its end, as a status option's group list hangs from its row (OptionGroupList).
+   */
+  align?: "start" | "end" | "center";
   /**
    * Stops at half the window's height, all of it scrolling, as Notion's
    * "+ 신규 그룹" window (seen 2026-11-12: max-height 361.5 at 723, its
@@ -198,6 +206,12 @@ export function CellMenuPortal<T extends HTMLElement>({
   tabLeavesCell?: boolean;
   /** Tab goes round it; without, a window opened from it (a thread its marked words opened) takes the focus too. */
   containFocus?: boolean;
+  /**
+   * A press on its bare part (a word, a line, its edge) takes the focus out of a field in it to the window itself,
+   * as Notion's schedule details (seen 2026-12-08 in Chrome at 1440: its "매" field lost its ring, a letter typed then
+   * went nowhere); without, the field keeps it.
+   */
+  bareTakesFocus?: boolean;
   onKeyDown?: (event: ReactKeyboardEvent<HTMLDivElement>) => void;
   popoverRef?: RefObject<HTMLDivElement | null>;
   children: ReactNode | ((placed: boolean) => ReactNode);
@@ -214,10 +228,18 @@ export function CellMenuPortal<T extends HTMLElement>({
   // cell's, flipping up from there.
   const cell = cover ? coverRef?.current ?? propertyValueCell(triggerRef.current) : null;
   const foot = under ? propertyValueCell(triggerRef.current) : null;
+  // A table's cell it opens from comes into the table's and the page's room
+  // first, as its written value's box does (tableCellReveal.ts), so it is
+  // placed by where the cell then stands: before its placing's own (once
+  // the press that opened it lets go, where it opened before that).
+  useLayoutEffect(() => {
+    const opened = propertyValueCell(triggerRef.current);
+    if (opened?.matches("[data-table-cell]")) whenPointersLetGo(() => { if (opened.isConnected) revealOpenedCell(opened); });
+  }, [triggerRef]);
   // A wider value widens it to the value's box; a picker asking for more keeps its own.
   const shownWidth = cell ? Math.max(width, Math.round(valueBox(cell).width)) : width;
   const pos = usePopoverPlacement(menuRef, (size, viewport) => {
-    if (beside) return placeBesideRow(triggerRef.current, size, viewport);
+    if (beside) return placeBesideRow(triggerRef.current, size, viewport, beside === "row");
     const row = popoverRectOf(triggerRef.current) ?? { top: 0, bottom: 0, left: 0, right: 0 };
     if (foot) return placeAround(valueCellFoot(foot), size, viewport, FOOT_PLACEMENT);
     return placeAround(cell ? valueCellTop(cell) : row, size, viewport,
@@ -247,45 +269,52 @@ export function CellMenuPortal<T extends HTMLElement>({
     if (!focusFirst) return;
     if (menuRef.current === document.activeElement || !menuRef.current?.contains(document.activeElement)) createFocusManager(menuRef).focusFirst({ tabbable: true });
   }, [Boolean(pos)]);
+  const contained = containFocus && !inTableCell;
+  const content = typeof children === "function" ? children(Boolean(pos)) : children;
+  // Where a bare press takes the focus, the window itself is inside its focus scope, which keeps the focus there
+  // rather than sending it back to the field it left.
+  const popover = (
+    <div
+      ref={menuRef}
+      className={className}
+      style={{
+        position: "fixed",
+        zIndex: 1001,
+        // The window's margins bound it (popoverPlacementStyle's maxWidth).
+        ...(fitWidth ? { width: "max-content", minWidth: shownWidth }
+          : widestLine ? { width: "min-content", minWidth: shownWidth } : { width: shownWidth }),
+        ...placed,
+        // A menu with its own scrolling list keeps it; the cut only bounds it.
+        ...(scroll ? {} : { overflowY: undefined }),
+      }}
+      {...dialogProps}
+      onKeyDown={(event) => {
+        if (editorStepsPageHistory(triggerRef.current, event.nativeEvent)) {
+          event.preventDefault();
+          event.stopPropagation();
+          return;
+        }
+        onKeyDown?.(event);
+        // A Tab the cell's window keeps (a file's name being written) goes round it, as its focus scope did.
+        if (inTableCell && event.key === "Tab" && !event.defaultPrevented && !event.altKey && !event.ctrlKey && !event.metaKey) {
+          event.preventDefault();
+          const round = createFocusManager(menuRef);
+          if (event.shiftKey) round.focusPrevious({ wrap: true, tabbable: true }); else round.focusNext({ wrap: true, tabbable: true });
+        }
+      }}
+      // Before its search or field: a picker's Tab picks nothing here, as Notion's in a table.
+      onKeyDownCapture={tabLeavesCell ? (event) => { tabLeavesCellEditor(event, triggerRef.current, onClose); } : undefined}
+    >
+      {bareTakesFocus ? content : <FocusScope contain={contained}>{content}</FocusScope>}
+    </div>
+  );
   return createPortal(
     <>
       <Backdrop under="menu"
         className={backdropClassName}
         style={popoverBackdropStyle(pos) ?? { zIndex: 1000 }}
       />
-      <div
-        ref={menuRef}
-        className={className}
-        style={{
-          position: "fixed",
-          zIndex: 1001,
-          // The window's margins bound it (popoverPlacementStyle's maxWidth).
-          ...(fitWidth ? { width: "max-content", minWidth: shownWidth }
-            : widestLine ? { width: "min-content", minWidth: shownWidth } : { width: shownWidth }),
-          ...placed,
-          // A menu with its own scrolling list keeps it; the cut only bounds it.
-          ...(scroll ? {} : { overflowY: undefined }),
-        }}
-        {...dialogProps}
-        onKeyDown={(event) => {
-          if (editorStepsPageHistory(triggerRef.current, event.nativeEvent)) {
-            event.preventDefault();
-            event.stopPropagation();
-            return;
-          }
-          onKeyDown?.(event);
-          // A Tab the cell's window keeps (a file's name being written) goes round it, as its focus scope did.
-          if (inTableCell && event.key === "Tab" && !event.defaultPrevented && !event.altKey && !event.ctrlKey && !event.metaKey) {
-            event.preventDefault();
-            const round = createFocusManager(menuRef);
-            if (event.shiftKey) round.focusPrevious({ wrap: true, tabbable: true }); else round.focusNext({ wrap: true, tabbable: true });
-          }
-        }}
-        // Before its search or field: a picker's Tab picks nothing here, as Notion's in a table.
-        onKeyDownCapture={tabLeavesCell ? (event) => { tabLeavesCellEditor(event, triggerRef.current, onClose); } : undefined}
-      >
-        <FocusScope contain={containFocus && !inTableCell}>{typeof children === "function" ? children(Boolean(pos)) : children}</FocusScope>
-      </div>
+      {bareTakesFocus ? <FocusScope contain={contained}>{popover}</FocusScope> : popover}
     </>,
     document.body,
   );

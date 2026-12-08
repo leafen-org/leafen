@@ -286,6 +286,11 @@ func searchWorkspace(event *core.RequestEvent) error {
 				refusalMessage("Check the search query.", "q is empty: give words to look for, or a filter or sort to browse by"))
 		}
 	}
+	// The person's search window asks every workspace they reach at once
+	// (workspace_search_everywhere.go).
+	if searchesEveryWorkspace(event, filter) {
+		return searchEveryWorkspace(event, user.Id, workspaceID, query, limit, filter)
+	}
 	queryFolded := foldSearchText(query)
 	queryHash := workspaceSearchQueryHash(queryFolded + filter.hashKey())
 	cursor, err := decodeWorkspaceSearchCursor(
@@ -336,177 +341,15 @@ func searchWorkspace(event *core.RequestEvent) error {
 		Indexing: step.Indexing, Revision: step.Revision, Actors: []workspaceSearchActor{},
 		Backlog: !step.Indexing && workspaceSearchBacklog(event.App, workspaceID),
 	}
-	// Results carry what the page list carries: who made a page, when, and
-	// its wiki verification.
-	pageIDs := make([]string, 0, len(step.Rows))
-	for _, row := range step.Rows {
-		if row.RowContainerPageID == "" && !row.InlineDatabase {
-			pageIDs = append(pageIDs, row.PageID)
-		}
-	}
-	wikiMetadata, err := loadWikiPageMetadataSet(event.App, pageIDs)
+	answered, err := answerWorkspaceSearchRows(event.Request.Context(), event.App, user.Id, workspaceID, step.Rows, keywords, plainQuery)
 	if err != nil {
-		return workspaceSearchInternalError(
-			event, err, persistentReadWorkspaceSearch, "wiki-metadata",
-			errorCodeWorkspaceSearchFailed, "Couldn't search.",
-		)
+		return workspaceSearchAnswerError(event, err)
 	}
-	editors := make([]string, 0, len(step.Rows))
-	found := []contentRead{}
-	// A database page's path names its inline database, as Notion's does.
-	locations := newInlineDatabaseLocations(event.App, user.Id, workspaceID).reading(event.Request.Context())
-	sourceCloser := readerCloser(event.App, user.Id)
-	for _, row := range step.Rows {
-		match := workspaceSearchMatchBody
-		preview := row.Preview
-		// A page is found by its title when its title answers the keywords
-		// as the page was found — all of them, or, among the pages matching
-		// some, its phrases and some words (workspace_search_keywords.go);
-		// it still shows the line of its body holding the most of them, one
-		// alone too, as Notion's results do (seen 2026-11-11: "vorquen
-		// plistar" shows "vorquen only line one" under the page "W383 Vorquen
-		// Plistar one", and under "W383 Vorquen two"). The line shown is
-		// always the body's own passage (workspace_search_passage.go), never
-		// the folded index.
-		if workspaceSearchFoundByTitle(keywords.Keywords, row.Title, row.found) {
-			match = workspaceSearchMatchTitle
-			if !keywords.Keywords.holdsAny(preview) {
-				preview = ""
-			}
-		}
-		if preview != "" {
-			passage := row.passage
-			if !row.readAs {
-				if passage, err = workspaceSearchOriginalPassage(event.App, row.PageID, plainQuery); err != nil {
-					return workspaceSearchInternalError(
-						event, err, persistentReadWorkspaceSearch, "preview-line",
-						errorCodeWorkspaceSearchFailed, "Couldn't search.",
-					)
-				}
-			}
-			if match == workspaceSearchMatchTitle {
-				if passage, err = searchPassageWithoutSubPages(event.App, row.PageID, row.Title, keywords.Keywords, passage); err != nil {
-					return workspaceSearchInternalError(
-						event, err, persistentReadWorkspaceSearch, "preview-sub-pages",
-						errorCodeWorkspaceSearchFailed, "Couldn't search.",
-					)
-				}
-			}
-			preview = passage.line()
-		}
-		if row.LastEditedBy != "" {
-			editors = append(editors, row.LastEditedBy)
-		} else {
-			editors = append(editors, row.CreatedBy)
-		}
-		page := pageResponse{
-			ID: row.PageID, WorkspaceID: row.WorkspaceID, Title: row.Title,
-			TeamspaceID: row.TeamspaceID,
-			Content:     row.Content, Revision: row.Revision, Cursor: row.Cursor,
-			ParentID: row.ParentID, Position: row.Position, IsLocked: row.IsLocked, LockedBy: row.LockedBy,
-			InTrash: row.InTrash, TrashedAt: optionalPageTrashTimestamp(row.TrashedAt),
-			ArchivedAt: optionalPageTrashTimestamp(row.ArchivedAt), ArchivedBy: row.ArchivedBy,
-			Icon:     row.Icon,
-			IconType: row.IconType, Cover: row.Cover,
-			CoverPosition: row.CoverPosition,
-			Font:          row.Font, SmallText: row.SmallText, FullWidth: row.FullWidth,
-			BacklinksDisplay: row.BacklinksDisplay, PageCommentsDisplay: row.PageCommentsDisplay,
-			TableOfContentsDisplay: normalizedPageTableOfContentsDisplay(&row.TableOfContentsDisplay), InlineCommentsDisplay: normalizedPageInlineCommentsDisplay(&row.InlineCommentsDisplay),
-			Kind:      readPageKind(row.Kind),
-			CreatedBy: row.CreatedBy, LastEditedBy: row.LastEditedBy,
-			CreatedAt: row.CreatedAt, UpdatedAt: row.UpdatedAt,
-			VerifiedAt: row.VerifiedAt, VerifiedBy: row.VerifiedBy, VerificationExpiresAt: row.VerificationExpiresAt,
-		}
-		if metadata, isWikiPage := wikiMetadata[row.PageID]; isWikiPage {
-			page = applyWikiMetadataToPageResponse(page, metadata)
-		}
-		// A wiki or a full-page database whose name holds every keyword shows
-		// no body line, as Notion's search row for it (seen 2026-11-11: "W374"
-		// finds the wiki "W374 wiki probe" with none, though its home reads
-		// "w374 home line"); found by its home's words alone, it shows their line.
-		if all, _ := keywords.Keywords.match(row.Title); all && match == workspaceSearchMatchTitle &&
-			(page.Kind == pageKindDatabase || page.IsWiki && page.WikiDataSourceID != "") {
-			preview = ""
-		}
-		if page.Kind == pageKindDatabase && !row.InlineDatabase {
-			if page.ViewBlock, err = isViewBlockDatabasePage(event.App, row.PageID); err != nil {
-				return workspaceSearchInternalError(
-					event, err, persistentReadWorkspaceSearch, "view-block",
-					errorCodeWorkspaceSearchFailed, "Couldn't search.",
-				)
-			}
-		}
-		rowResult := workspaceSearchRow(row)
-		if rowResult != nil {
-			location, err := locations.ofRow(rowResult)
-			if err != nil {
-				return workspaceSearchInternalError(
-					event, err, persistentReadWorkspaceSearch, "row-location",
-					errorCodeWorkspaceSearchFailed, "Couldn't search.",
-				)
-			}
-			rowResult.InlineDatabase, rowResult.DatabaseTitle = location.Inline, location.Title
-			// A row is called by its database's word for its untitled pages,
-			// and so is a template with neither a title nor a name of its own.
-			rowResult.Template = row.Template
-			page.UntitledName = location.UntitledRow
-		}
-		// A database held in a page's body opens alone, as its own page.
-		var database *workspaceSearchDatabaseResult
-		if row.InlineDatabase {
-			database = &workspaceSearchDatabaseResult{ContainerID: row.PageID, PageID: row.ParentID}
-			// One of several sources is listed once for each (workspace_search_database_sources.go).
-			if err := fillWorkspaceSearchDatabaseSources(event.App, sourceCloser, database); err != nil {
-				return workspaceSearchInternalError(
-					event, err, persistentReadWorkspaceSearch, "database-sources",
-					errorCodeWorkspaceSearchFailed, "Couldn't search.",
-				)
-			}
-		}
-		dataSourceID := ""
-		if rowResult != nil {
-			dataSourceID = rowResult.DataSourceID
-		}
-		file, err := workspaceSearchFileOf(event.App, row.PageID, dataSourceID, preview)
-		if err != nil {
-			return workspaceSearchInternalError(event, err, persistentReadWorkspaceSearch, "file", errorCodeWorkspaceSearchFailed, "Couldn't search.")
-		}
-		// A page found by its body opens at its line's block, found when the
-		// result is opened (workspace_search_block.go).
-		response.Results = append(response.Results, workspaceSearchResult{
-			Match: match, Page: page, Preview: preview, Row: rowResult, Database: database, Partial: row.Partial, File: file,
-		})
-		// A result's passage is a read of its page for the read log (read_log.go).
-		if preview != "" {
-			found = append(found, contentRead{Kind: "page", ID: row.PageID, How: contentReadList})
-		}
+	response.Results = answered.results
+	if err := finishWorkspaceSearchAnswer(event.App, user.Id, &response, answered.editors); err != nil {
+		return workspaceSearchAnswerError(event, err)
 	}
-	// Each result's title comes with its spans as its reader reads them, for
-	// its custom emoji to be drawn, as the sidebar's (page_title_spans.go),
-	// says whether its body holds anything (page_has_content.go) and, an untitled
-	// database of several sources, their titles (full_page_database_sources_name.go).
-	resultPages := make([]*pageResponse, len(response.Results))
-	for index := range response.Results {
-		resultPages[index] = &response.Results[index].Page
-	}
-	pagesTitleSpansAsRead(event.App, user.Id, resultPages)
-	if err := errors.Join(withPageContents(event.App, resultPages), nameUntitledDatabasesBySources(event.App, resultPages)); err != nil {
-		return workspaceSearchInternalError(event, err, persistentReadWorkspaceSearch, "contents", errorCodeWorkspaceSearchFailed, "Couldn't search.")
-	}
-	recordContentReads(event.App, workspaceID, contentReader{UserID: user.Id, Via: contentReadViaApp}, found)
-	// Each result names the person who last edited its page.
-	profiles, err := readCanonicalActorProfiles(event.App, editors)
-	if err != nil {
-		return workspaceSearchInternalError(
-			event, err, persistentReadWorkspaceSearch, "editors",
-			errorCodeWorkspaceSearchFailed, "Couldn't search.",
-		)
-	}
-	for _, profile := range profiles {
-		response.Actors = append(response.Actors, workspaceSearchActor{
-			UserID: profile.UserID, DisplayName: profile.DisplayName, Avatar: profile.Avatar,
-		})
-	}
+	recordContentReads(event.App, workspaceID, contentReader{UserID: user.Id, Via: contentReadViaApp}, answered.reads)
 	if step.Indexing {
 		encoded, err := encodeWorkspaceSearchIndexCursor(step.IndexCursor)
 		if err != nil {

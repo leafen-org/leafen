@@ -146,13 +146,61 @@ html:lang(zh-MO) {
    78 by 102.5 in either, its emoji fonts "Apple Color Emoji", "Segoe UI
    Emoji", "Segoe UI Symbol"): the mono face's own ☕, a small white outline,
    was drawn in its place. The UI face first keeps the line the default one
-   makes (data-emoji-glyph: PageIcon; a mention's: pageMentionIconCss). */
-/* An emoji icon fills its box as Notion's picture does, where the system's
-   emoji font draws wider than its size (lib/emojiFit.ts: an Android phone's). */
-[data-emoji-glyph] {
-  font-size: calc(var(--emoji-fit, 1) * 1em);
+   makes (a mention's: pageMentionIconCss). */
+/* An emoji icon in a box under 28px is this share of it, as Notion's record
+   icon draws it: 0.7, or 0.9 on a dense screen in a Chromium browser — not in
+   Leafen's own app on a computer, as not in Notion's (lib/emojiFit.ts) — each
+   place's rule multiplies its box. */
+:root {
+  --emoji-share: 0.7;
 }
-:is([data-font="serif"], [data-font="mono"]) [data-emoji-glyph],
+/* An emoji icon fills its box as Notion's picture does, where the system's
+   emoji font draws wider than its size (lib/emojiFit.ts: an Android phone's),
+   and takes its picture's room alone where the font steps wider than it draws
+   (Windows'). Its line is Notion's record icon's (seen 2026-12-08 at a page's head, a
+   page block, a breadcrumb, a callout, the sidebar, the "@" and "[[" menus,
+   a tab and the cards' and a table's titles, in any page font): a box the
+   emoji's size high and wide — the font's step where it steps wider than it
+   draws — a line of the interface fonts as high, and on it the emoji in the
+   emoji fonts (PageIcon's EmojiGlyph), which stands a pixel lower than on a
+   line of Leafen's own face and its line, taller than the box, runs past its
+   end instead of moving it. So a box that centres the glyph centres its em
+   square as Notion's does, and a wider step runs past the square's end
+   rather than moving it or the name after it: Apple's emoji at a small size
+   on a 1x screen steps and draws wider than its size (a 14px one 18, an
+   11.2px one 14, seen 2026-12-08 in Chrome at device scale 1), and Notion's
+   picture then starts at its em square's start (a tab's, its 14 square 13
+   in, the picture to 31). A place whose glyph stands alone in a
+   box of its own gives that box's size as --emoji-room: the glyph, its step
+   wide, then takes the room left around its em square as margins, which go
+   below zero where the step is wider than the box (Windows' at 150%: an 18
+   emoji's 24.7 step in a 20px menu row, a 12.6 one's 17.3 in the inbox's
+   14px mark), so its picture stands in the box's middle on any screen. */
+[data-emoji-glyph] {
+  font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI Variable Display", "Segoe UI", Helvetica, Arial, sans-serif;
+  font-size: calc(var(--emoji-fit, 1) * 1em);
+  line-height: 1em;
+  inline-size: calc((1 + var(--emoji-lead, 0) + var(--emoji-tail, 0)) * 1em);
+  block-size: 1em;
+  margin-inline-start: calc((var(--emoji-room, 1em) - 1em) / 2 - var(--emoji-lead, 0) * 1em);
+  margin-inline-end: calc((var(--emoji-room, 1em) - 1em) / 2 - var(--emoji-tail, 0) * 1em);
+}
+/* A row's emoji whose place names the box Notion's record icon draws it in
+   (PageIconGlyph emojiBox — a menu's or a list's 20px, seen 2026-12-08: the
+   "@" and "[[" menus' 14 in 20): its share of that box, its em square in
+   the box's middle as Notion's, the font's wider step running past its end;
+   a place's own rule still decides. */
+[data-emoji-glyph]:where([data-emoji-box]) {
+  font-size: calc(var(--emoji-fit, 1) * var(--emoji-box) * var(--emoji-share));
+}
+/* A box of 28px or more holds its emoji at its size, as a page's head (78)
+   and a workspace's settings (64) do. */
+[data-emoji-glyph]:where([data-emoji-fill]) {
+  font-size: calc(var(--emoji-fit, 1) * var(--emoji-box));
+}
+[data-emoji-face] {
+  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji", sans-serif;
+}
 :is([data-font="serif"], [data-font="mono"]) :is(a[data-mention="page"], span[data-mention="page"][href])::before {
   font-family: var(--font-ui-latin), "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji", sans-serif;
 }

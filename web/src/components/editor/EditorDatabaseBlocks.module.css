@@ -244,6 +244,21 @@
 .inlineDatabase:not(:global([data-database-page="true"]) *) .inlineDatabaseTitle[data-rich-cell-editor] {
   padding-block: 4px;
 }
+/* Not to be written in — held by its own lock, its page's or both — its name
+   is a box 4px wider each side, its words 4px into the row and on the field's
+   line, as Notion's (seen 2026-12-08 in Chrome, two tabs at two times: the
+   words 4 after the page title's start where the field's stand at it, at the
+   field's height, a name or "새 데이터베이스" alike). */
+.inlineDatabase:not(:global([data-database-page="true"]) *) .inlineDatabaseTitle[data-read-only-name] {
+  box-sizing: border-box;
+  height: 39.2px;
+  padding: 4px;
+}
+/* Held by a lock, it is a link, unmarked, under the pointer's hand (InlineDatabaseHeldName). */
+a.inlineDatabaseTitle[data-read-only-name] {
+  text-decoration: none;
+  cursor: pointer;
+}
 .inlineDatabase:not(:global(:is([data-database-page="true"], [data-phone="true"])) *) > .inlineDatabaseHeader + section {
   margin-top: 6px;
 }
@@ -302,10 +317,6 @@
    (richCellCaretKept). */
 .inlineDatabaseTitle[data-rich-cell-editor][data-empty="true"]:is(:focus, [data-caret-kept="true"])::after {
   text-overflow: clip;
-}
-.inlineDatabaseTitle[data-inline-database-placeholder="true"] {
-  color: var(--text-title-placeholder);
-  font-weight: 600;
 }
 .inlineDatabaseTitle[data-inline-database-clickable="true"] {
   cursor: pointer;

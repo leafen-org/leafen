@@ -166,7 +166,7 @@ export function TrashFilterBar(source: TrashFilterSource) {
     const refocus = (run: () => void) => () => { run(); searchRef.current?.focus(); };
     const icon = (choice: TrashFilterChoice, size: number) => choice.userId
       ? <PersonAvatar userId={choice.userId} name={nameOf(choice)} size={size} />
-      : choice.page ? <span className={styles.filterMenuIcon} aria-hidden="true"><PageIconGlyph page={choice.page} size={size} /></span>
+      : choice.page ? <span className={styles.filterMenuIcon} aria-hidden="true"><PageIconGlyph page={choice.page} size={size} emojiBox={size + 2} /></span>
         : <TeamspaceIcon pixels={size} aria-hidden="true" />;
     return <>
       <div className={styles.filterMenuField}>

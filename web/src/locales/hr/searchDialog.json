@@ -1,18 +1,22 @@
 {
   "partial": "Neki se dokumenti ovdje pretražuju samo djelomično",
   "searchPlaceholder": "Pretraži u {{workspace}}…",
+  "scope": {
+    "label": "Svi radni prostori",
+    "tip": "Pretražite sve radne prostore kojima pripadate",
+    "narrowed": "Filtar ograničava ovu pretragu na ovaj radni prostor",
+    "placeholder": "Pretražite sve radne prostore…"
+  },
   "quickFind": "Pretraži Leafen",
   "closeSearch": "Zatvori pretragu",
   "phoneCancel": "Odustani",
   "sections": {
     "recentlyViewed": "Nedavno pregledano",
-    "recentSearches": "Nedavne pretrage",
     "pages": "Stranice",
     "favorites": "Favoriti",
     "results": "Rezultati"
   },
   "searchingDetail": "Pretraživanje…",
-  "searchAgain": "Ponovno pretraži",
   "searchingPageContent": "Pretraživanje sadržaja stranice…",
   "indexBacklog": "Neke nedavne promjene još se indeksiraju i možda se još ne prikazuju.",
   "noPagesFound": "Nema pronađenih stranica",

@@ -456,8 +456,8 @@
   "removesProperties": "ลบ {{names}}",
   "type": "ประเภท",
   "viewName": "ชื่อมุมมอง",
-  "viewSettings": "ดูการตั้งค่า",
-  "viewSettingsLabel": "ดูการตั้งค่า",
+  "viewSettings": "การตั้งค่ามุมมอง",
+  "viewSettingsLabel": "การตั้งค่ามุมมอง",
   "viewTypes": {
     "table": "ตาราง",
     "board": "บอร์ด",
@@ -1282,6 +1282,7 @@
     "year": "ปี"
   },
   "scheduleNeverRuns": "ระบบอัตโนมัตินี้จะไม่ดำเนินการ",
+  "scheduleMissingField": "ไม่ได้กรอกช่องข้อมูลที่จำเป็น",
   "scheduleChipTitle": "ทุกๆ {{chip}}",
   "scheduleChip": {
     "pending": "ความถี่",
@@ -1404,6 +1405,7 @@
   "newProject": "โครงการใหม่",
   "newMeeting": "การประชุมใหม่",
   "newDoc": "เอกสารใหม่",
+  "newGoal": "เป้าหมายใหม่",
   "untitledMeeting": "การประชุมใหม่",
   "dependencyShifted_other": "เลื่อนวันที่ของงานที่ขึ้นต่อกัน {{count}} รายการแล้ว",
   "dependencyShiftedItems_other": "เลื่อนวันที่ของรายการที่ขึ้นต่อกัน {{count}} รายการแล้ว",
@@ -1446,6 +1448,10 @@
       "title": "เพิ่มงานใหม่",
       "body": "คลิกที่ปุ่มใหม่เพื่อเพิ่มรายการในมุมมองนี้"
     },
+    "newGoal": {
+      "title": "เพิ่มเป้าหมายใหม่",
+      "body": "คลิก “ใหม่” เพื่อเพิ่มรายการในมุมมองนี้"
+    },
     "views": {
       "title": "สำรวจและสร้างมุมมอง",
       "body": "แสดงหน้าเดียวกันในรูปแบบที่เหมาะกับงาน"
@@ -1474,5 +1480,6 @@
   "multiSourceRemoveSource": "ลบแหล่งข้อมูล",
   "multiSourceChangeIcon": "เปลี่ยนไอคอน",
   "multiSourceName": "ชื่อตัวกรอง",
-  "multiSourceEmptyPill": "ตัวกรอง"
+  "multiSourceEmptyPill": "ตัวกรอง",
+  "pasteLinesStayOut": "หลายบรรทัดใส่ในเซลล์แบบนี้ไม่ได้ จึงไม่ได้วางข้อมูลใดเลย คอลัมน์ที่คัดลอกจากสเปรดชีตจะเติมลงในเซลล์ด้านล่าง บรรทัดละหนึ่งเซลล์"
 }

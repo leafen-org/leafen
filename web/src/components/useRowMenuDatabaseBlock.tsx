@@ -33,7 +33,8 @@ export function InlineDatabaseMoveDialog({ alone, anchor, onClose }: {
   const store = useOpenPageGraphStore();
   const move = alone.move;
   if (!move) return null;
-  const { blockId, pageId: from, title } = alone;
+  // Named in its notice by the name it goes by (inlineDatabaseShownName).
+  const { blockId, pageId: from, name: title } = alone;
   return (
     <BlockMoveToDialog anchor={anchor} blockId={blockId} sourcePageId={from} workspaceId={alone.workspaceId}
       pages={move.pages} session={move.session} onPageChange={move.onPageChange} onStatus={move.onStatus} onClose={onClose}
@@ -116,7 +117,8 @@ export function useRowMenuDatabaseBlock({ blockId, canEdit, menuRef, onClose, no
   const onLock = () => alone.setLocked(!alone.locked);
   const onMergeCSV = imports && !alone.views ? () => {
     onClose();
-    pagesNow()?.openImport?.({ pageId: alone.pageId, title: alone.title, format: "csv", mergeIntoPage: true, mergeDataSourceId: alone.dataSourceId });
+    pagesNow()?.openImport?.({ pageId: alone.pageId, title: alone.name, format: "csv", mergeIntoPage: true, mergeDataSourceId: alone.dataSourceId,
+      mergeDataSourceIds: alone.sourceIds, mergeSourceName: alone.sourceName });
   } : undefined;
   // Shared with its reader alone to edit, it is changed in itself: no copy beside it, no archive, and its move and trash
   // dimmed, as Notion's; to edit its content alone, no lock, move, merge, layout or trash either (seen 2026-12-06, a
@@ -126,7 +128,7 @@ export function useRowMenuDatabaseBlock({ blockId, canEdit, menuRef, onClose, no
   return {
     lockedForMe: alone.locked,
     moving: moveAnchor !== undefined,
-    title: alone.title,
+    title: alone.name,
     /** What the menu's rows do to the database in place of its page. */
     groups: {
       lockKind: alone.views ? "views" as const : "database" as const, locked: alone.locked, onLock: shaped ? onLock : undefined,

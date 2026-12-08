@@ -18,6 +18,7 @@
   "commandSearchHelp": "Een snelkoppeling opent de zoekfunctie van Leafen, ook als de app gesloten is.",
   "commandSearchShortcut": "Snelkoppeling Zoekopdrachten",
   "commandSearchShortcutHelp": "Stel de snelkoppeling in die Zoekopdracht opent.",
+  "commandSearchShortcutShared": "Als een andere app (zoals Notion) dezelfde snelkoppeling gebruikt, krijgt die app hem — kies bij een conflict een andere snelkoppeling.",
   "menuBarIcon": "Toon Leafen in de menubalk",
   "menuBarIconHelp": "Met een pictogram rechtsboven open je Leafen snel.",
   "shortcutModifierMac": "De sneltoets moet Option, Control of Command bevatten",

@@ -25,7 +25,7 @@
   "selectionHint_one": "(המשיבים יכולים לבחור עד {{count}} אפשרות)",
   "selectionHint_two": "(המשיבים יכולים לבחור עד {{count}} אפשרויות)",
   "selectionHint_other": "(המשיבים יכולים לבחור עד {{count}} אפשרויות)",
-  "selectionHintAny": "(אפשר לבחור בכל מספר אפשרויות)",
+  "selectionHintAny": "(המשיבים יכולים לבחור בכל מספר)",
   "desktopOnlyEditing": "עריכת טפסים זמינה רק במחשב שולחני.",
   "moveDown": "העברה למטה",
   "moveUp": "העברה למעלה",

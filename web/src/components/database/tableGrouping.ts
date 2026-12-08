@@ -344,7 +344,8 @@ export function tableGrouper(property: GraphProperty, context: {
     // as the view groups dates — by how near today until a unit is picked —
     // a range by its start, anything else by its text alphabetically, up or
     // down as the view says (Notion's, seen 2026-11-08: numbers ascending;
-    // 2026-11-12: "가 · 나 · 다" each, dates "지난 7일 · 다음 30일").
+    // 2026-11-12: "가 · 나 · 다" each, dates "지난 7일 · 다음 30일"), its
+    // numbers in ranges once "범위" is picked, as a number's (2026-12-08).
     const text = byText();
     const date = byDate();
     return (value) => {
@@ -354,7 +355,8 @@ export function tableGrouper(property: GraphProperty, context: {
       const named = record(item)?.name;
       const shown = typeof item === "number" ? String(item) : typeof named === "string" ? named : textOfValue(item);
       if (!shown) return none;
-      return /^-?\d+(?:\.\d+)?$/u.test(shown) ? { key: `value:${shown}`, label: shown, rank: sign * Number(shown) } : text(shown);
+      if (!/^-?\d+(?:\.\d+)?$/u.test(shown)) return text(shown);
+      return numbers.range ? byNumber(Number(shown)) : { key: `value:${shown}`, label: shown, rank: sign * Number(shown) };
     };
   }
   if (isDateGroupProperty(property)) return byDate();

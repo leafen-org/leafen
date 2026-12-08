@@ -56,6 +56,8 @@ type HeldContext = {
   contentState: WorkspaceSearchContentState;
   pagesById: Readonly<Record<string, Page>>;
   archivedIds: ReadonlySet<string>;
+  /** The workspaces searched: the one open and the others (searchScope.ts); a result of another stands no more once the search keeps to the open one. */
+  workspaces?: { open: string; others: ReadonlySet<string> };
 };
 
 /**
@@ -66,7 +68,7 @@ type HeldContext = {
  * words and filters still hold.
  */
 export function heldSearchResults(results: readonly WorkspaceSearchResult[], held: HeldContext, sameSearch: boolean) {
-  const { query, filters, contentState, pagesById, archivedIds } = held;
+  const { query, filters, contentState, pagesById, archivedIds, workspaces } = held;
   const keywords = readSearchKeywords(query);
   const words = keywords.phrases.length > 0 || keywords.words.length > 0;
   const filtered = searchFiltersActive(filters);
@@ -75,6 +77,7 @@ export function heldSearchResults(results: readonly WorkspaceSearchResult[], hel
     const listed = pagesById[result.page.id];
     if (!listed && !(result.row && pagesById[result.row.containerPageId]) && !(result.database && pagesById[result.database.pageId])) return [];
     const page = listed ?? result.page;
+    if (workspaces && page.workspaceId !== workspaces.open && !workspaces.others.has(page.workspaceId)) return [];
     if (sameSearch) return [listed ? { ...result, page } : result];
     if (!searchContentStateMatches(contentState, archivedIds.has(page.id), isPageVerified(page))) return [];
     if (filtered && !searchFiltersMatchPage(page, filters, pagesById, now)) return [];

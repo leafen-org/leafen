@@ -63,7 +63,7 @@ export function MoveToPhoneSheet({ query, onQuery, placeholder, notice, destinat
               onPress={() => onChooseDatabase(destination.database)} data={{ "data-move-database": destination.database.id }} />
           ) : (
             <PhoneSheetRow key={`${destination.type}:${destination.id}`} more={false} disabled={destination.disabled}
-              icon={destination.type === "page" ? <PageIconGlyph page={destination.page} size={20} />
+              icon={destination.type === "page" ? <PageIconGlyph page={destination.page} size={20} emojiBox={22} />
                 : destination.place.teamspaceId ? <MoveTeamspaceGlyph place={destination.place} />
                   : <PersonAvatar userId={owner.id} name={owner.name} size={20} />}
               label={destination.label} description={destination.type === "page" && destination.where.length ? <PlaceLine place={destination.where} /> : undefined}

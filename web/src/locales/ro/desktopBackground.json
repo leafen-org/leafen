@@ -18,6 +18,7 @@
   "commandSearchHelp": "O scurtătură deschide căutarea Leafen chiar și când aplicația este închisă.",
   "commandSearchShortcut": "Scurtătură căutare comenzi",
   "commandSearchShortcutHelp": "Setează scurtătura care deschide căutarea de comenzi.",
+  "commandSearchShortcutShared": "Dacă o altă aplicație (cum ar fi Notion) folosește aceeași scurtătură, acea aplicație o primește — dacă se ciocnesc, alege altă scurtătură.",
   "menuBarIcon": "Afișează Leafen în bara de meniu",
   "menuBarIconHelp": "O pictogramă din dreapta sus te duce rapid la Leafen.",
   "shortcutModifierMac": "Scurtătura trebuie să conțină Option, Control sau Command",

@@ -313,10 +313,16 @@ func completeMCPOAuthAuthorizationCode(
 			if err := admitMCPConnectionInTransaction(txApp, authorization.OwnerID, now.UnixMilli()); err != nil {
 				return err
 			}
+			// Its organizations' key policy holds the grant (organization_key_policy_reach.go).
+			refreshExpiry, refused, err := oauthRefreshHeld(txApp, workspaceIDs, now.UnixMilli(), now.Add(mcpOAuthRefreshLifetime).UnixMilli())
+			if err != nil {
+				return err
+			} else if refused != "" {
+				return userKeyPolicyError{refused}
+			}
 			accessToken := deterministicMCPToken(secret, "oauth-code-access", connectionID, "lmo_")
 			refreshToken := deterministicMCPToken(secret, "oauth-code-refresh", connectionID, "lmr_")
 			accessExpiry := now.Add(mcpOAuthAccessLifetime).UnixMilli()
-			refreshExpiry := now.Add(mcpOAuthRefreshLifetime).UnixMilli()
 			if _, err := txApp.DB().Insert(mcpConnectionsTable, dbx.Params{
 				"id": connectionID, "owner_id": authorization.OwnerID, "client_name": client.ClientName,
 				"token_hash": mcpTokenHash(accessToken), "created": now.UnixMilli(), "revoked_at": 0,
@@ -348,6 +354,10 @@ func completeMCPOAuthAuthorizationCode(
 		}
 		if errors.Is(err, errMCPOAuthInvalidGrant) {
 			return mcpOAuthTokenResult{code: "invalid_grant", status: http.StatusBadRequest, err: errors.New("invalid authorization code")}
+		}
+		if policy := (userKeyPolicyError{}); errors.As(err, &policy) {
+			return mcpOAuthTokenResult{code: errorCodeUserKeyPolicy, status: http.StatusBadRequest,
+				err: errors.New(policy.reason + " " + keyPolicyRefusalNext(policy.reason))}
 		}
 		if errors.Is(err, errMCPConnectionCapacity) {
 			return mcpOAuthTokenResult{

@@ -18,6 +18,7 @@
   "commandSearchHelp": "Pikanäppäin avaa Leafen-haun, vaikka sovellus olisi suljettu.",
   "commandSearchShortcut": "Komentohaun pikanäppäin",
   "commandSearchShortcutHelp": "Aseta pikanäppäin, joka avaa komentohaun.",
+  "commandSearchShortcutShared": "Jos toinen sovellus (esimerkiksi Notion) käyttää samaa pikanäppäintä, se sovellus saa sen — jos ne törmäävät, valitse eri pikanäppäin.",
   "menuBarIcon": "Näytä Leafen valikkopalkissa",
   "menuBarIconHelp": "Kuvake näytön oikeassa yläkulmassa avaa Leafenin nopeasti.",
   "shortcutModifierMac": "Pikanäppäimessä on oltava Option, Control tai Command",

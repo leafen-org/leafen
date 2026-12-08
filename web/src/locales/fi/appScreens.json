@@ -560,7 +560,7 @@
     "title": "Tiimin tietovisa",
     "lead": "Pelaa kysymyksillä, joita tiimisi lisää sovelluksen työtilassa kohtaan ”Tietovisakysymykset”.",
     "example": "Esimerkki",
-    "table": "Taulukko {{n}}",
+    "table": "Pöytä {{n}}",
     "name": "Nimi",
     "sit": "Istu",
     "start": "Aloita",
@@ -583,10 +583,10 @@
     "blockSure": "Poistetaanko tämä vieras ja estetäänkö heitä palaamasta tällä linkillä?",
     "blockYes": "Poista",
     "blockNo": "Peruuta",
-    "blockReason": "Poistettu tietovisan taulukosta",
-    "full": "Tämä taulukko on täynnä (200 henkilöä, joista enintään 100 vierasta). Istu toiseen taulukkoon tai uudelleen, kun paikka vapautuu.",
-    "nearlyFull_one": "Taulukko on lähes täynnä: {{count}}/200",
-    "nearlyFull_other": "Taulukko on lähes täynnä: {{count}}/200"
+    "blockReason": "Poistettu tietovisan pöydästä",
+    "full": "Tämä pöytä on täynnä (200 henkilöä, joista enintään 100 vierasta). Istu toiseen pöytään tai uudelleen, kun paikka vapautuu.",
+    "nearlyFull_one": "Pöytä on lähes täynnä: {{count}}/200",
+    "nearlyFull_other": "Pöytä on lähes täynnä: {{count}}/200"
   },
   "office-editor": {
     "loading": "Avataan asiakirjaa…",

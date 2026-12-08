@@ -7,6 +7,7 @@ import (
 	"errors"
 	"os/exec"
 	"runtime"
+	"strconv"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 
@@ -73,9 +74,9 @@ func troubleshootingItems(words shellWords) []troubleshootingItem {
 // updateLine is the app menu's update line now, as Notion's app has it
 // (7.42.3's menu source): none where the app doesn't look for updates (a
 // store's app, a company's or the person's switch), as Notion's has none
-// where it doesn't; else the updater's own line (menuLine): on a Mac
-// "restart" once a newer version is ready and "downloading" with its whole
-// percent while one is on its way, else "check".
+// where it doesn't; else the updater's own line (menuLine): "restart" once a
+// newer version is ready and "downloading" with its whole percent while one
+// is on its way, else "check".
 func updateLine() (string, int) {
 	if runningUpdater == nil {
 		return "", 0
@@ -84,6 +85,12 @@ func updateLine() (string, int) {
 		return "", 0
 	}
 	return runningUpdater.menuLine()
+}
+
+// downloadingLabel is the update line while a new version downloads, with
+// its whole percent, as Notion's line has it.
+func downloadingLabel(words shellWords, percent int) string {
+	return words.say("menu.app.downloadingUpdate", "percent", strconv.Itoa(percent))
 }
 
 // checkForUpdates looks for a newer version now and says what it found, as

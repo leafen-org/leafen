@@ -457,7 +457,7 @@ function ShareWindow({
             onTeamspaceRole={(group, role) => void changeTeamspaceRole(group, role)}
             pageIcon={pageId => { const above = pages.find(candidate => candidate.id === pageId);
               return <PageIconGlyph page={{ icon: above?.icon ?? "", iconType: above?.iconType ?? "none", kind: above?.kind,
-                hasContent: above?.hasContent, workspaceId: above?.workspaceId }} size={18} />; }}
+                hasContent: above?.hasContent, workspaceId: above?.workspaceId }} size={18} emojiBox={20} />; }}
             onParentDefaults={href => { close(); pushRoute(href); }} onRelink={() => void relinkSharing()}
             loadInheritedPeople={pageAboveId => publicMutationService.inheritedPeople(session, page.id, pageAboveId)} />
           {/* Said to whoever hands the link on: a reader can't change it, and has it from someone who could open it. */}

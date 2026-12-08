@@ -1,4 +1,5 @@
 import { request } from "@/apiTransport";
+import type { KeyRefusal } from "@/lib/keyRefusal";
 import type { Session } from "@/types";
 
 /** An agent key that reaches a workspace, for its owner: never its value. */
@@ -14,6 +15,8 @@ export type WorkspaceAgentKey = {
   lastUsedAt?: number;
   expiresAt?: number;
   status: "active" | "expired";
+  /** Where the workspace's organization's key policy refuses it now (internal/app/key_list_policy.go). */
+  keyRefusal?: KeyRefusal;
 };
 
 function connectionsPath(workspaceId: string) {

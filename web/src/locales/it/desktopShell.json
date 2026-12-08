@@ -81,9 +81,9 @@
     "latest": "Questa copia di Leafen è la versione più recente.",
     "downloading": "Il download di una nuova versione di Leafen è in corso in background. Quando sarà pronta, dal menu dell'app potrai riavviare per usarla.",
     "moveToApplications": "Leafen aperto dalla sua immagine disco o da dove è stato scaricato non può aggiornarsi da solo. Spostalo nella cartella Applicazioni e aprilo di nuovo.",
+    "insideZip": "Se Leafen viene aperto dall'interno del suo file ZIP, non può aggiornarsi da solo. Estrai il file ZIP, poi apri Leafen dalla cartella estratta.",
     "folderLocked": "Questo utente non può modificare la cartella in cui si trova Leafen, quindi l'app non può aggiornarsi da sola. Scarica la nuova versione e sostituisci con essa Leafen in Applicazioni.",
-    "available": "È disponibile una nuova versione di Leafen. Aggiornala da Microsoft Store oppure scarica il nuovo file ZIP.",
-    "openDownloadPage": "Aprire la pagina di download?"
+    "folderLockedWindows": "Questo utente non può modificare la cartella in cui si trova Leafen, quindi l'app non può aggiornarsi da sola. Scarica il nuovo file ZIP e sostituisci la cartella di Leafen con la sua."
   },
   "tray": {
     "serving": "Spazio di lavoro attivo",

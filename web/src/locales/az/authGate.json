@@ -126,6 +126,7 @@
     "loading": "Bağlantı sorğusu yüklənir…",
     "loadFailed": "Bağlantı sorğusunu oxumaq mümkün olmadı. Qoşulduğunuz tətbiqdən yenidən başlayın.",
     "notAllowed": "Bu iş sahəsinə və ya seçilmiş səhifələrə tətbiq qoşmaq mümkün deyil.",
+    "keysOff": "Bu iş sahəsinin təşkilatı açarlara icazə vermir, ona görə tətbiqləri ona qoşmaq mümkün deyil. Təşkilatın administratoruna müraciət edin.",
     "approveFailed": "Bağlantıya icazə vermək mümkün olmadı. Yenidən cəhd edin."
   },
   "consentOrigin": {

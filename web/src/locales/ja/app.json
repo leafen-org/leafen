@@ -7,8 +7,6 @@
     "ready": "Leafen {{version}}の準備ができました。アプリを再起動すると適用されます。",
     "securityReady": "セキュリティアップデート（Leafen {{version}}）の準備ができました。適用するにはアプリを再起動してください。",
     "restart": "今すぐ再起動",
-    "available": "Leafen {{version}} がリリースされました。Microsoft Storeからアップデートするか、新しいZIPファイルをダウンロードしてください。",
-    "securityAvailable": "Leafen {{version}} のセキュリティアップデートがリリースされました。Microsoft Storeからアップデートするか、新しいZIPファイルをダウンロードしてください。",
     "openDownload": "ダウンロードページを開く",
     "securityOut": "Leafen {{version}}のセキュリティアップデートが公開されました。ダウンロードしてからアプリを再起動すると適用されます。",
     "fetch": "今すぐダウンロード",
@@ -19,6 +17,7 @@
     "openStore": "{{store}}を開く",
     "rolledBack": "Leafen {{version}}が起動しなかったため、アプリは前のバージョンと更新前のデータに戻りました。",
     "moveToApplications": "Leafen {{version}}が公開されました。ディスクイメージやダウンロードした場所から開いたLeafenは自己アップデートできません。アプリケーションフォルダに移動してから、もう一度開いてください。",
+    "insideZip": "Leafen {{version}}がリリースされました。ZIPの中から開いたLeafenは自分自身を更新できません。ZIPを解凍してから、解凍したフォルダ内のLeafenを開いてください。",
     "folderLocked": "Leafen {{version}}が公開されました。このユーザーはLeafenがあるフォルダを変更できないため、新しいバージョンをダウンロードして置き換えてください。",
     "dismiss": "閉じる"
   },

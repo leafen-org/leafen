@@ -206,7 +206,7 @@ func authorizeMCPFileUploadCapability(
 ) error {
 	connection := storedMCPConnection{}
 	err := app.DB().NewQuery(`
-		SELECT [[id]], [[owner_id]], [[client_name]], [[token_hash]], [[token_expires_at]],
+		SELECT [[id]], [[owner_id]], [[client_name]], [[token_hash]], [[token_expires_at]], [[created]], [[token_made_at]],
 			[[oauth_client_id]], [[oauth_resource]], [[oauth_scope]], [[revoked_at]]
 		FROM {{leafen_mcp_connections}}
 		WHERE [[id]] = {:connectionId}
@@ -254,6 +254,10 @@ func authorizeMCPFileUploadCapability(
 	}
 	approved, err := filterMCPClientApprovedWorkspaces(app, workspaces, clientID, connection.OwnerID)
 	if err != nil || len(approved) != 1 || approved[0].ID != payload.WorkspaceID {
+		return errors.Join(errMCPFileUploadCapabilityInvalid, err)
+	}
+	// Its organization's key policy holds it there as it holds the key's MCP calls.
+	if _, held, err := mcpKeyPolicyHolds(app, connection, payload.CredentialHash, approved); err != nil || !held {
 		return errors.Join(errMCPFileUploadCapabilityInvalid, err)
 	}
 	return nil

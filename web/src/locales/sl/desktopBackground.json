@@ -18,6 +18,7 @@
   "commandSearchHelp": "Bližnjica odpre iskanje v Leafenu tudi, ko je aplikacija zaprta.",
   "commandSearchShortcut": "Bližnjica za ukazno iskanje",
   "commandSearchShortcutHelp": "Nastavite bližnjico, ki odpre iskanje ukazov.",
+  "commandSearchShortcutShared": "Če isto bližnjico uporablja druga aplikacija (na primer Notion), jo dobi tista aplikacija – če se spopadeta, izberite drugo bližnjico.",
   "menuBarIcon": "Prikaži Leafen v menijski vrstici",
   "menuBarIconHelp": "Ikona zgoraj desno na zaslonu vas hitro pripelje do Leafena.",
   "shortcutModifierMac": "Bližnjica mora vsebovati tipko Option, Control ali Command.",

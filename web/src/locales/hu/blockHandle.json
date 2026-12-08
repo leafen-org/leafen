@@ -1,8 +1,8 @@
 {
   "buttons": {
-    "addBlockBelow": "Kattintson, hogy alulra blokkot adjon hozzá; {{key}} + kattintással felülre adhat hozzá egyet.",
-    "dragHint": "Húzza a mozgatáshoz, kattintson a menü megnyitásához",
-    "clickHint": "Kattintson a menü megnyitásához",
+    "addBlockBelow": "Kattints, hogy alulra blokkot adj hozzá; {{key}} + kattintással felülre adhatsz hozzá egyet.",
+    "dragHint": "Húzd a mozgatáshoz, kattints a menü megnyitásához",
+    "clickHint": "Kattints a menü megnyitásához",
     "closeBlockActions": "Blokkműveletek bezárása"
   },
   "menu": {
@@ -103,7 +103,7 @@
   },
   "altText": {
     "title": "Alternatív szöveg",
-    "badgeHint": "Kattintson az alt szöveg megtekintéséhez és szerkesztéséhez",
+    "badgeHint": "Kattints az alt szöveg megtekintéséhez és szerkesztéséhez",
     "windowHelp": "Az alternatív szöveg leírja a képet a vak vagy gyengén látó embereknek, hogy ők is használhassák az oldalt.",
     "windowPlaceholder": "Alt szöveg hozzáadása",
     "add": "Alt szöveg hozzáadása",
@@ -221,12 +221,12 @@
     "tooLargeToTurn": "Túl nagy az egyszerre történő átalakításhoz."
   },
   "tip": {
-    "click": "Kattintson",
+    "click": "Kattints",
     "below": "az alábbi hozzáadásához",
     "optionClick": "{{key}}-kattintás",
     "optionKey": "Option",
     "above": "a fenti hozzáadásához",
-    "drag": "Húzza <note>a mozgatáshoz</note>",
-    "menu": "Kattintson <note>vagy</note> nyomja meg a <kbd>{{key}}</kbd> billentyűt <note>a menü megnyitásához</note>"
+    "drag": "Húzd <note>a mozgatáshoz</note>",
+    "menu": "Kattints <note>vagy</note> nyomd meg a <kbd>{{key}}</kbd> billentyűt <note>a menü megnyitásához</note>"
   }
 }

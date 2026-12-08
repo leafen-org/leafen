@@ -18,6 +18,7 @@
   "commandSearchHelp": "Ein Tastaturkürzel öffnet die Leafen-Suche, auch wenn die App geschlossen ist.",
   "commandSearchShortcut": "Tastaturkürzel für die Direktsuche",
   "commandSearchShortcutHelp": "Lege das Tastaturkürzel fest, das die Direktsuche öffnet.",
+  "commandSearchShortcutShared": "Wenn eine andere App (zum Beispiel Notion) dasselbe Tastaturkürzel verwendet, bekommt sie es — bei einem Konflikt wähle ein anderes Tastaturkürzel.",
   "menuBarIcon": "Leafen in der Menüleiste anzeigen",
   "menuBarIconHelp": "Ein Icon oben rechts auf dem Bildschirm bringt dich schnell zu Leafen.",
   "shortcutModifierMac": "Das Tastaturkürzel muss Option, Control oder Command enthalten",

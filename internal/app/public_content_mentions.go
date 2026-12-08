@@ -18,7 +18,8 @@ import (
 // the "unavailable" mark and, for a page, the page's id alone — Notion links
 // such a mention to the page's own address, where it isn't found — never
 // its name or icon. A link to a page that does
-// not open keeps its words without the link.
+// not open keeps its words without the link, and one to a page that opens
+// names it at its own path (publicOpenPageLink).
 
 const (
 	publicMentionUnavailableKey = "unavailable"
@@ -50,6 +51,7 @@ func projectPublicMentions(
 ) ([]graphReadItem, error) {
 	pageTargets, databaseTargets, people := []string{}, []string{}, []string{}
 	seen := map[string]bool{}
+	links := newPageLinkReads(app)
 	for _, item := range items {
 		mapPublicItemSpans(item, func(span map[string]any) (map[string]any, bool) {
 			// A person mention reads with the person's name now (person_mention_names.go).
@@ -57,7 +59,7 @@ func projectPublicMentions(
 				seen["person:"+person] = true
 				people = append(people, person)
 			}
-			pageTarget, databaseTarget := publicSpanTarget(span)
+			pageTarget, databaseTarget := publicSpanTarget(links, span)
 			if pageTarget != "" && !seen["page:"+pageTarget] {
 				seen["page:"+pageTarget] = true
 				pageTargets = append(pageTargets, pageTarget)
@@ -68,6 +70,9 @@ func projectPublicMentions(
 			}
 			return nil, false
 		})
+	}
+	if links.err != nil {
+		return nil, links.err
 	}
 	if len(pageTargets) == 0 && len(databaseTargets) == 0 && len(people) == 0 {
 		return items, nil
@@ -149,7 +154,7 @@ func projectPublicMentions(
 			if span["mention"] == "person" {
 				return publicPersonSpan(span, names)
 			}
-			return projectPublicSpan(span, pages, openPages, openDatabases, databaseSources)
+			return projectPublicSpan(links, span, pages, openPages, openDatabases, databaseSources)
 		})
 		if changed {
 			projected[index].Value = value
@@ -246,7 +251,7 @@ func publicSpanList(value any) any {
 
 // publicSpanTarget names the page a span mentions or links to, or the
 // database it mentions.
-func publicSpanTarget(span map[string]any) (pageID, databaseID string) {
+func publicSpanTarget(links *pageLinkReads, span map[string]any) (pageID, databaseID string) {
 	switch span["mention"] {
 	case "page":
 		return publicSpanString(span, "pageId"), ""
@@ -257,7 +262,7 @@ func publicSpanTarget(span map[string]any) (pageID, databaseID string) {
 		return "", ""
 	}
 	link, _ := span["link"].(string)
-	return linkedPageID(link), ""
+	return links.page(link), ""
 }
 
 // publicPersonSpan is a person mention with the person's name now.
@@ -276,12 +281,13 @@ func publicPersonSpan(span map[string]any, names map[string]string) (map[string]
 }
 
 func projectPublicSpan(
+	links *pageLinkReads,
 	span map[string]any,
 	live map[string]storedPublicLinkedPage,
 	openPages map[string]storedPublicLinkedPage,
 	openDatabases map[string]storedPublicMentionedDatabase, databaseSources map[string][]databaseSourceTitle,
 ) (map[string]any, bool) {
-	pageTarget, databaseTarget := publicSpanTarget(span)
+	pageTarget, databaseTarget := publicSpanTarget(links, span)
 	switch span["mention"] {
 	case "page":
 		page, open := openPages[pageTarget]
@@ -327,7 +333,7 @@ func projectPublicSpan(
 		return nil, false
 	}
 	if _, open := openPages[pageTarget]; open {
-		return nil, false
+		return publicOpenPageLink(span, pageTarget)
 	}
 	next := make(map[string]any, len(span))
 	for key, value := range span {

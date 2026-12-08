@@ -37,9 +37,13 @@ export function databaseToolsRowWidth(row: HTMLElement): { column: HTMLElement |
   // 8 before the text (rowPageTabDatabaseBox.css), and moves as the text does.
   const tabText = column || inColumn ? null : row.closest<HTMLElement>("[data-row-layout-tab-panel]");
   const tabBox = tabText ? row.closest<HTMLElement>("[data-database-view]") : null;
+  // A page's text column folds them while it is 480 itself, all of them from
+  // 481, one past the tab row's 480 (Notion's, seen 2026-12-08 in Chrome
+  // without the sidebar: a 480 column folded, 481 and 482 had them all), so
+  // the column is read 1 less.
   return {
     column: column ?? tabText,
-    read: () => rowWidthStep(column ? Math.min(column.clientWidth, row.clientWidth + 8) + 12
+    read: () => rowWidthStep(column ? Math.min(column.clientWidth, row.clientWidth + 8) + 11
       : tabBox ? tabBox.clientWidth + 8
       : inColumn && row.clientWidth < COLUMN_CRAMPED_ROW ? Math.min(row.clientWidth, CRAMPED_DATABASE_ROW - 1) : row.clientWidth),
   };

@@ -48,7 +48,7 @@
   "closePropertyMenu": "Đóng menu thuộc tính",
   "propertyOptionsFor": "Tùy chọn thuộc tính {{name}}",
   "calculate": "Tính toán",
-  "calculateSheet": "Phép tính bảng",
+  "calculateSheet": "Phép tính bảng biểu",
   "propertyCalculation": "Phép tính {{name}}",
   "newPropertyType": "Loại thuộc tính mới",
   "dateGroup": {
@@ -90,7 +90,7 @@
   },
   "newSubitem": "Mục phụ mới",
   "loadMoreSubitems": "Tải thêm mục phụ",
-  "emptyTable": "Bảng này không có hàng nào",
+  "emptyTable": "Bảng biểu này không có hàng nào",
   "showOrHideProperties": "Hiển thị hoặc ẩn thuộc tính",
   "propertyName": "Tên thuộc tính",
   "propertyNameTaken": "Cơ sở dữ liệu này đã có thuộc tính {{name}}.",

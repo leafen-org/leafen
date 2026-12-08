@@ -76,7 +76,7 @@ function HistoryList({ database, view, rows, colorOf, workspaceId }: KindProps) 
           <div className={`${sheet.listRow} ${styles.listRow}`} {...marked(mark, colorOf)} style={{ ...share, ...marked(mark, colorOf).style }}>
             {leading.length ? <span className={sheet.listLead}>{leading.map(field(mark))}</span> : null}
             {view.display?.showPageIcons === false ? null : (
-              <span className={sheet.listIcon}><PageIconGlyph page={rowPage(mark.row, workspaceId)} size={18} fallback="file" /></span>
+              <span className={sheet.listIcon}><PageIconGlyph page={rowPage(mark.row, workspaceId)} size={18} emojiBox={20} fallback="file" /></span>
             )}
             <span className={sheet.listTitle}>{rowTitle(mark.row, properties) || t("labels.untitled")}</span>
             <span className={sheet.listMeta}>{others.map(field(mark))}</span>

@@ -1,18 +1,22 @@
 {
   "partial": "此处部分文档仅搜索了其中一部分",
   "searchPlaceholder": "在 {{workspace}} 中搜索…",
+  "scope": {
+    "label": "所有工作空间",
+    "tip": "搜索你所属的所有工作空间",
+    "narrowed": "筛选条件使此次搜索仅限于此工作空间",
+    "placeholder": "搜索所有工作空间…"
+  },
   "quickFind": "搜索 Leafen",
   "closeSearch": "关闭搜索栏",
   "phoneCancel": "取消",
   "sections": {
     "recentlyViewed": "最近浏览",
-    "recentSearches": "最近搜索",
     "pages": "页面",
     "favorites": "最爱",
     "results": "结果"
   },
   "searchingDetail": "正在搜索...",
-  "searchAgain": "再次搜索",
   "searchingPageContent": "正在搜索页面内容…",
   "indexBacklog": "部分最近的更改仍在建立索引，可能暂时不会显示。",
   "noPagesFound": "未找到页面",

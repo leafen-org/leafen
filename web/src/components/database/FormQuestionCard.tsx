@@ -2,14 +2,14 @@ import { SwitchMark } from "@/components/Switch";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
-  AlignLeftIcon, ArrowLeft, ArrowsDownUpIcon, ArrowsLeftRight, BulletedListIcon, CalendarIcon, CheckIcon, ChevronDown,
+  AlignLeftIcon, ArrowDown, ArrowLeft, ArrowLineDownIcon, ArrowLineUpIcon, ArrowsDownUpIcon, ArrowsLeftRight, ArrowUp, BulletedListIcon, CalendarIcon, CheckIcon, ChevronDown,
   ChevronRight, ChevronUpDown, ClockIcon, Copy, DatabaseCylinderIcon, DotsHorizontal, HashIcon, MoreAppsIcon, SyncIcon, Trash, X
 } from "@/icons/leafen";
 import type { GraphProperty } from "@/contentGraph";
 import { FileUploadMark, FORM_FILE_LIMIT } from "@/components/forms/FormFileField";
 import { formQuestionLabel, formQuestionMostFixed, formQuestionMostSelections, formQuestionTakesCondition } from "@/lib/formViewModel";
 import { scrollCardFootIntoView } from "@/lib/openerScroll";
-import { placeAround, placeBeside, placeBesideRow, popoverPlacementStyle, popoverRectOf, usePopoverPlacement } from "@/lib/popoverPlacement";
+import { placeAround, placeBeside, popoverPlacementStyle, popoverRectOf, usePopoverPlacement } from "@/lib/popoverPlacement";
 import { PopoverLayer } from "@/lib/popoverLayer";
 import type { DbProperty, FormViewQuestion, SelectOption } from "@/lib/types";
 import { DatabasePropertyEditPanel, type DatabasePropertyEditing } from "./DatabasePropertyEditPanel";
@@ -96,14 +96,15 @@ export function FormQuestionCard({
   const { t } = useTranslation(["formView", "common"]);
   const [menuOpen, setMenuOpen] = useState(menuOpenAtStart);
   const [describing, setDescribing] = useState(false);
-  // "다음으로 옵션 표시" opens its two ways in the menu, and "질문 옮기기" its
-  // four beside it, as Notion's (seen 2026-11-04).
+  // "다음으로 옵션 표시" opens its two ways under it, and "질문 옮기기" its
+  // four beside it, as Notion's (seen 2026-11-04; the ways 2026-12-08).
   const [displayOpen, setDisplayOpen] = useState(false);
   const [moveOpen, setMoveOpen] = useState(false);
   const [propertyOpen, setPropertyOpen] = useState(false);
   const [typesOpen, setTypesOpen] = useState(false);
   const [mostOpen, setMostOpen] = useState(false);
   const mostRow = useRef<HTMLButtonElement>(null), mostMenu = useRef<HTMLDivElement>(null);
+  const displayRow = useRef<HTMLButtonElement>(null), displayMenu = useRef<HTMLDivElement>(null);
   const typeRow = useRef<HTMLButtonElement>(null), typeMenu = useRef<HTMLDivElement>(null);
   const menuButton = useRef<HTMLButtonElement>(null), menu = useRef<HTMLDivElement>(null), title = useRef<HTMLTextAreaElement>(null);
   const moveRow = useRef<HTMLButtonElement>(null), moveMenu = useRef<HTMLDivElement>(null), card = useRef<HTMLElement>(null);
@@ -125,14 +126,30 @@ export function FormQuestionCard({
     popoverRectOf(card.current)!, size, viewport, { prefer: "right", gap: 24, offsetTop: 8 }) : null,
   [menuOpen], undefined, { kind: "picker", onEscape: () => setMenuOpen(false), onOutsidePress: () => setMenuOpen(false),
     inside: () => [menuButton.current], returnFocusRef: menuButton });
-  const movePlace = usePopoverPlacement(moveMenu, menuOpen && moveOpen ? (size, viewport) => placeBesideRow(moveRow.current, size, viewport) : null,
+  // "질문 옮기기"'s list beside its row's own end, over the window's 4px edge, its middle on the row's (slid to fit the
+  // window), as Notion's (seen 2026-12-08 in Chrome at 1440, dpr 1, two tabs: at 519.5 by a window ending 523.5; the first,
+  // a middle and the last question's lists each centred on the row).
+  const movePlace = usePopoverPlacement(moveMenu, menuOpen && moveOpen ? (size, viewport) => {
+    const row = popoverRectOf(moveRow.current)!;
+    return placeBeside(row, size, viewport, { gap: 0, offsetTop: (row.bottom - row.top - size.height) / 2 });
+  } : null,
     [menuOpen, moveOpen], undefined, { kind: "picker", restoreFocus: false, onEscape: () => setMoveOpen(false), onOutsidePress: () => setMoveOpen(false), inside: () => [moveRow.current] });
+  // "질문 유형"'s, "최대 선택 항목 수"'s and "다음으로 옵션 표시"'s lists under their row, ending at its end, over it where only
+  // there they fit, and with room on neither side moved up over it into the window, as Notion's (seen 2026-12-08 in Chrome at
+  // 1440, dpr 1, two tabs: a 458 list under a row ending at 312.4 at 309.4 in a 779 window, over one at 552.4; a 247 under one
+  // at 275.4, over one at 515.4; the two ways' 65 under their row, over the rows below it). Each opens with its first row
+  // marked, the mark then following the pointer, and closes as a row is chosen.
   const typePlace = usePopoverPlacement(typeMenu, menuOpen && typesOpen ? (size, viewport) => placeAround(
-    popoverRectOf(typeRow.current)!, size, viewport, { gap: 0, prefer: "above" }) : null,
+    popoverRectOf(typeRow.current)!, size, viewport, { gap: 0, align: "end", whole: true }) : null,
     [menuOpen, typesOpen], undefined, { kind: "picker", restoreFocus: false, onEscape: () => setTypesOpen(false), onOutsidePress: () => setTypesOpen(false), inside: () => [typeRow.current] });
   const mostPlace = usePopoverPlacement(mostMenu, menuOpen && mostOpen ? (size, viewport) => placeAround(
-    popoverRectOf(mostRow.current)!, size, viewport, { gap: 0, prefer: "above" }) : null,
+    popoverRectOf(mostRow.current)!, size, viewport, { gap: 0, align: "end", whole: true }) : null,
     [menuOpen, mostOpen], undefined, { kind: "picker", restoreFocus: false, onEscape: () => setMostOpen(false), onOutsidePress: () => setMostOpen(false), inside: () => [mostRow.current] });
+  const displayPlace = usePopoverPlacement(displayMenu, menuOpen && displayOpen ? (size, viewport) => placeAround(
+    popoverRectOf(displayRow.current)!, size, viewport, { gap: 0, align: "end", whole: true }) : null,
+    [menuOpen, displayOpen], undefined, { kind: "picker", restoreFocus: false, onEscape: () => setDisplayOpen(false), onOutsidePress: () => setDisplayOpen(false), inside: () => [displayRow.current] });
+  const [pointed, setPointed] = useState<string | null>(null);
+  const pick = (key: string, first: boolean) => ({ "data-active": (pointed ?? (first ? key : null)) === key ? "" : undefined, onMouseEnter: () => setPointed(key) });
   // What is being typed shows as typed, before its property's new name comes back.
   const [typing, setTyping] = useState<string | null>(null);
   // Whether the question kept its own name when this typing began (an API form's "Title", an import's).
@@ -203,10 +220,9 @@ export function FormQuestionCard({
           placeholder={t("formView:addDescription")} aria-label={t("formView:questionDescription")}
           onChange={(event) => onChange({ description: event.target.value })} />
       ) : null}
-      {choice && multiple && question.maxSelections !== undefined
-        ? <p className={styles.questionSelectionHint}>{t("formView:selectionHint", { count: selectionLimit })}</p> : null}
-      {/* A person's or a page's question says how many its respondent may pick (Notion's, seen 2026-11-04). */}
-      {!choice && multiple ? (
+      {/* A question of several answers — a multi-select's, a person's, a page's — says how many its respondent may
+          pick, its most or as many as they like, as Notion's (seen 2026-11-04; a multi-select's 2026-12-08 in two tabs). */}
+      {multiple ? (
         <p className={styles.questionSelectionHint}>
           {most === undefined ? t("formView:selectionHintAny") : t("formView:selectionHint", { count: selectionLimit })}
         </p>
@@ -237,11 +253,13 @@ export function FormQuestionCard({
         </div>
       ) : <div className={styles.questionAnswer} aria-hidden="true" data-kind={property.type} data-long={question.longAnswer === true || undefined}>
         {choice ? <>{t("formView:choose")}<ChevronDown size="small" /></> : <>{t("formView:answerPlaceholder")}
-          {/* A date's and a place's field ends in ⌃⌄, as Notion's builder (seen 2026-11-02). */}
-          {property.type === "date" || property.type === "place" ? <ChevronUpDown size="small" /> : null}</>}
+          {/* A field its respondent picks into — a date's, a place's, a person's, a page's — ends in ⌃⌄, as Notion's
+              builder (seen 2026-11-02; a person's and a page's 2026-12-08 in two tabs). */}
+          {property.type === "date" || property.type === "place" || property.type === "person" || property.type === "relation"
+            ? <ChevronUpDown size="small" /> : null}</>}
       </div>}
       {menuOpen ? <PopoverLayer>
-        <div ref={menu} className={styles.questionMenu} role="dialog" aria-label={t("formView:questionOptions")}
+        <div ref={menu} className={`${styles.questionMenu} ${propertyOpen && editing && graphProperty ? "" : styles.questionOptions}`} role="dialog" aria-label={t("formView:questionOptions")}
           style={popoverPlacementStyle(place)} data-form-question-menu>
           {propertyOpen && editing && graphProperty ? <>
             <div className={formStyles.addMenuHeader}>
@@ -251,7 +269,7 @@ export function FormQuestionCard({
             </div>
             <DatabasePropertyEditPanel property={graphProperty} editing={editing} layoutCard onClose={() => setPropertyOpen(false)} />
           </> : <>
-          <div className={formStyles.addMenuHeader}>
+          <div className={`${formStyles.addMenuHeader} ${styles.questionMenuHead}`}>
             <span>{t("formView:questionOptions")}</span>
             <button type="button" aria-label={t("common:actions.close")} onClick={() => setMenuOpen(false)}><X size="tiny" aria-hidden="true" /></button>
           </div>
@@ -268,8 +286,8 @@ export function FormQuestionCard({
             {toggle(<ClockIcon aria-hidden="true" />, t("formView:includeTime"), question.includeTime === true, (on) => onChange({ includeTime: on || undefined }), "time")}
           </> : null}
           {choice ? (
-            <button type="button" className={styles.questionOption} aria-expanded={displayOpen} data-form-question-option="display"
-              onClick={() => setDisplayOpen((open) => !open)}>
+            <button ref={displayRow} type="button" className={styles.questionOption} aria-haspopup="menu" aria-expanded={displayOpen} data-form-question-option="display"
+              onClick={() => { setPointed(null); setDisplayOpen((open) => !open); }}>
               <BulletedListIcon aria-hidden="true" />
               <span className={styles.questionOptionName}>{t("formView:optionsDisplay")}</span>
               <span className={styles.questionOptionValue}>
@@ -278,17 +296,22 @@ export function FormQuestionCard({
               </span>
             </button>
           ) : null}
-          {choice && displayOpen ? (["list", "dropdown"] as const).map((display) => (
-            <button key={display} type="button" role="menuitemradio" aria-checked={(question.optionsDisplay ?? "list") === display}
-              className={`${styles.questionOption} ${styles.questionSubOption}`} data-form-options-display={display}
-              onClick={() => onChange({ optionsDisplay: display })}>
-              <span>{t(display === "dropdown" ? "formView:optionsDropdown" : "formView:optionsList")}</span>
-              {(question.optionsDisplay ?? "list") === display ? <CheckIcon size="small" aria-hidden="true" /> : null}
-            </button>
-          )) : null}
+          {choice && displayOpen ? (
+            <div ref={displayMenu} className={`${styles.questionMoveMenu} ${styles.questionPickList}`} role="menu" aria-label={t("formView:optionsDisplay")}
+              style={popoverPlacementStyle(displayPlace)} data-form-question-display>
+              {(["list", "dropdown"] as const).map((display, at) => (
+                <button key={display} type="button" role="menuitemradio" aria-checked={(question.optionsDisplay ?? "list") === display}
+                  className={styles.questionOption} data-form-options-display={display}
+                  {...pick(`display-${display}`, at === 0)} onClick={() => { setDisplayOpen(false); onChange({ optionsDisplay: display }); }}>
+                  <span className={styles.questionOptionName}>{t(display === "dropdown" ? "formView:optionsDropdown" : "formView:optionsList")}</span>
+                  {(question.optionsDisplay ?? "list") === display ? <CheckIcon size="small" aria-hidden="true" /> : null}
+                </button>
+              ))}
+            </div>
+          ) : null}
           {multiple ? (
             <button ref={mostRow} type="button" className={styles.questionOption} aria-haspopup="menu" aria-expanded={mostOpen}
-              data-form-question-option="most" disabled={mostFixed} onClick={() => setMostOpen((open) => !open)}>
+              data-form-question-option="most" disabled={mostFixed} onClick={() => { setPointed(null); setMostOpen((open) => !open); }}>
               <HashIcon aria-hidden="true" />
               <span className={styles.questionOptionName}>{t("formView:maxSelections")}</span>
               <span className={styles.questionOptionValue}>{most ?? t("formView:noSelectionLimit")}
@@ -296,11 +319,11 @@ export function FormQuestionCard({
             </button>
           ) : null}
           {mostOpen ? (
-            <div ref={mostMenu} className={styles.questionMoveMenu} role="menu" aria-label={t("formView:maxSelections")}
+            <div ref={mostMenu} className={`${styles.questionMoveMenu} ${styles.questionPickList}`} role="menu" aria-label={t("formView:maxSelections")}
               style={popoverPlacementStyle(mostPlace)} data-form-question-most>
               {[undefined, 1, 2, 3, 4, 5, 10].map((most) => (
                 <button key={most ?? "any"} type="button" role="menuitemradio" aria-checked={question.maxSelections === most} className={styles.questionOption}
-                  onClick={() => { setMostOpen(false); onChange({ maxSelections: most }); }}>
+                  {...pick(`most-${most ?? "any"}`, most === undefined)} onClick={() => { setMostOpen(false); onChange({ maxSelections: most }); }}>
                   <span className={styles.questionOptionName}>{most ?? t("formView:noSelectionLimit")}</span>
                   {question.maxSelections === most ? <CheckIcon size="small" aria-hidden="true" /> : null}
                 </button>
@@ -314,12 +337,12 @@ export function FormQuestionCard({
                 }} />
             </div>
           ) : null}
-          <div className={formStyles.questionMenuDivider} />
+          <div className={`${formStyles.questionMenuDivider} ${styles.questionMenuLine}`} />
           {/* A select's question is "객관식", as Notion names it (seen 2026-11-04); the rest by their property's type.
               A title's and a relation's open too, with nothing ticked (Notion's, seen 2026-11-08). */}
           {onChangeType ? (
             <button ref={typeRow} type="button" className={styles.questionOption} aria-haspopup="menu" aria-expanded={typesOpen}
-              data-form-question-option="type" onClick={() => setTypesOpen((open) => !open)}>
+              data-form-question-option="type" onClick={() => { setPointed(null); setTypesOpen((open) => !open); }}>
               <MoreAppsIcon aria-hidden="true" /><span className={styles.questionOptionName}>{t("formView:questionType")}</span>
               <span className={styles.questionOptionValue}>{typeName}{typesOpen ? <ChevronDown size="small" aria-hidden="true" /> : <ChevronRight size="small" aria-hidden="true" />}</span>
             </button>
@@ -331,15 +354,16 @@ export function FormQuestionCard({
             </button>
           )}
           {typesOpen ? (
-            <div ref={typeMenu} className={styles.questionMoveMenu} role="menu" aria-label={t("formView:questionType")}
+            <div ref={typeMenu} className={`${styles.questionMoveMenu} ${styles.questionPickList}`} role="menu" aria-label={t("formView:questionType")}
               style={popoverPlacementStyle(typePlace)} data-form-question-types>
-              {kinds.map(([type, kind]) => {
+              {kinds.map(([type, kind], at) => {
                 const chosen = type === property.type || (kind === "choice" && (property.type === "select" || property.type === "multi_select"));
                 return (
-                  <button key={type} type="button" role="menuitemradio" aria-checked={chosen} className={styles.questionOption} data-form-question-type={type}
-                    onClick={() => { setTypesOpen(false); if (!chosen) onChangeType?.(type); }}>
-                    {/* "제목" offered back reads with the text's lines, not "Aa", as Notion's list (seen 2026-11-09). */}
-                    <PropertyTypeIcon type={type === "title" ? "rich_text" : type} /><span className={styles.questionOptionName}>{kind === "title" ? t("formView:titleKind") : t(`formView:newQuestionTypes.${kind}`)}</span>
+                  <button key={type} type="button" role="menuitemradio" aria-checked={chosen} className={`${styles.questionOption} ${styles.questionKind}`} data-form-question-type={type}
+                    {...pick(`type-${type}`, at === 0)} onClick={() => { setTypesOpen(false); if (!chosen) onChangeType?.(type); }}>
+                    {/* Its mark in the "+" list's square; "제목" offered back reads with the text's lines, not "Aa", as Notion's list (seen 2026-11-09). */}
+                    <span className={formStyles.addMenuIcon}><PropertyTypeIcon type={type === "title" ? "rich_text" : type} /></span>
+                    <span className={styles.questionOptionName}>{kind === "title" ? t("formView:titleKind") : t(`formView:newQuestionTypes.${kind}`)}</span>
                     {chosen ? <CheckIcon size="small" aria-hidden="true" /> : null}
                   </button>
                 );
@@ -357,7 +381,7 @@ export function FormQuestionCard({
           </div>}
           {toggle(<SyncIcon aria-hidden="true" />, t("formView:syncPropertyName"), question.syncWithPropertyName,
             (on) => onChange({ syncWithPropertyName: on, label: on && !question.ownLabel ? property.name : label }), "sync")}
-          <div className={formStyles.questionMenuDivider} />
+          <div className={`${formStyles.questionMenuDivider} ${styles.questionMenuLine}`} />
           {onLeaveGroup ? (
             <button type="button" className={styles.questionOption} data-form-question-option="leave-group" onClick={() => { setMenuOpen(false); onLeaveGroup(); }}>
               <ArrowsLeftRight aria-hidden="true" /><span className={styles.questionOptionName}>{t("formView:conditionLeave")}</span>
@@ -369,12 +393,15 @@ export function FormQuestionCard({
             </button>
           )}
           {moveOpen ? (
-            <div ref={moveMenu} className={styles.questionMoveMenu} role="menu" aria-label={t("formView:moveQuestion")}
+            <div ref={moveMenu} className={`${styles.questionMoveMenu} ${styles.questionMoveList}`} role="menu" aria-label={t("formView:moveQuestion")}
               style={popoverPlacementStyle(movePlace)} data-form-question-move>
-              {([[-1, "moveUp", index === 0], [1, "moveDown", index === count - 1],
-                ["first", "moveToGroupTop", index === 0], ["last", "moveToGroupBottom", index === count - 1]] as const).map(([to, key, off]) => (
-                <button key={key} type="button" role="menuitem" className={styles.questionOption} disabled={off}
-                  onClick={() => { setMoveOpen(false); onMove(to); }}>{t(`formView:${key}`)}</button>
+              {/* Only the moves this question can make, each with its arrow, as Notion's (seen 2026-12-08 in two tabs: the
+                  first question's list holds "아래로"·"그룹 하단으로", the last's "위로"·"그룹 상단으로", a middle one's all four). */}
+              {([[-1, "moveUp", ArrowUp, index > 0], [1, "moveDown", ArrowDown, index < count - 1],
+                ["first", "moveToGroupTop", ArrowLineUpIcon, index > 0], ["last", "moveToGroupBottom", ArrowLineDownIcon, index < count - 1]] as const)
+                .filter(([, , , can]) => can).map(([to, key, Mark]) => (
+                <button key={key} type="button" role="menuitem" className={styles.questionOption} data-form-question-move-to={to}
+                  onClick={() => { setMoveOpen(false); onMove(to); }}><Mark aria-hidden="true" /><span className={styles.questionOptionName}>{t(`formView:${key}`)}</span></button>
               ))}
             </div>
           ) : null}

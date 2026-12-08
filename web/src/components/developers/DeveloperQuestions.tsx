@@ -20,13 +20,19 @@ const REVOKE_LATER_MS = 7 * 24 * 3600 * 1000;
  * stops, or at once — over the filled red action; the "×" focused as it
  * opens (seen in two tabs). Resolves "later", "now", or null when cancelled.
  */
-export async function askTokenRefresh(kind: "mcpToken" | "internal"): Promise<"later" | "now" | null> {
+export async function askTokenRefresh(kind: "mcpToken" | "internal", revokeLaterBy?: number): Promise<"later" | "now" | null> {
   const words = (key: string, values?: Record<string, string>) => i18next.t(`workspaceSettingsDialog:developerTools.${kind}.${key}`, values);
+  // Where the organization's key policy holds what "later" leaves the token
+  // it replaces to less (internal/app/key_refresh_left.go), the choice says
+  // the policy's day; where it leaves none, only "now" is offered.
+  const until = Math.min(Date.now() + REVOKE_LATER_MS, revokeLaterBy ?? Infinity);
+  const held = until < Date.now() + REVOKE_LATER_MS - 60_000;
   const answer = await confirmChoice({
     large: true, icon: <RefreshInCircleIcon size="card" aria-hidden="true" />, message: words("refreshConfirm"),
     detail: words("refreshDetail"), choicesLabel: words("refreshWhen"),
     choices: [
-      { value: "later", label: words("revokeLater"), description: words("revokeLaterNote", { date: dateAndTime(Date.now() + REVOKE_LATER_MS) }) },
+      ...until > Date.now() ? [{ value: "later", label: words(held ? "revokeLaterHeld" : "revokeLater"),
+        description: words("revokeLaterNote", { date: dateAndTime(until) }) }] : [],
       { value: "now", label: words("revokeNow"), description: words("revokeNowNote") },
     ],
     confirmLabel: words("refresh"), danger: "filled", closeFirst: true,

@@ -53,6 +53,8 @@ type frameChrome struct {
 	// altAtFront is the Alt key's state if it was held as the window came in
 	// front, else zero (appMenuByKey).
 	altAtFront uint16
+	// painted is the look its buttons were last drawn in (paintFrameChrome).
+	painted captionLook
 }
 
 var (
@@ -83,14 +85,6 @@ func takeTitleBar(window *application.WebviewWindow) {
 	chrome.previous = w32.SetWindowLongPtr(hwnd, w32.GWLP_WNDPROC, frameProc)
 	w32.SetWindowPos(hwnd, 0, 0, 0, 0, 0, w32.SWP_FRAMECHANGED|w32.SWP_NOMOVE|w32.SWP_NOSIZE|w32.SWP_NOZORDER|w32.SWP_NOACTIVATE)
 	placeFrameViews(hwnd)
-}
-
-// paintFrameChrome draws the frame's buttons again, as the pages' colors
-// change.
-func paintFrameChrome(window *application.WebviewWindow) {
-	if hwnd := hwndOf(window); hwnd != 0 && frameChromes[hwnd] != nil {
-		w32.InvalidateRect(hwnd, captionRect(hwnd), false)
-	}
 }
 
 // framed says the frame has its title bar (not full screen).
@@ -301,9 +295,11 @@ func frameWindowProc(hwnd w32.HWND, message uint32, wparam uintptr, pointer unsa
 			chrome.stripKeys = isStripView(hwnd, view)
 		}
 		chrome.altAtFront = altHeldComingInFront(wparam)
-		result := next()
+		result := withoutWailsKeys(hwnd, next)
 		w32.InvalidateRect(hwnd, captionRect(hwnd), false)
 		return result
+	case w32.WM_SETFOCUS:
+		return withoutWailsKeys(hwnd, next)
 	case w32.WM_STYLECHANGING:
 		keepVisibility(wparam, pointer)
 		return next()
@@ -397,22 +393,10 @@ func paintCaption(hwnd w32.HWND, chrome *frameChrome) {
 	if area == nil {
 		return
 	}
-	look := desktopTabs.look
-	// Under the buttons is the tab bar's end: the page's color with its line.
-	page := cssColor(look.Colors["page"], rgb{0xff, 0xff, 0xff})
-	symbol := cssColor(look.Colors["icon"], rgb{0x91, 0x91, 0x8e})
-	base, hovered, pressedAlpha := rgb{}, 0x22, 0x42
-	if look.Dark {
-		page = cssColor(look.Colors["page"], rgb{0x19, 0x19, 0x19})
-		base, hovered, pressedAlpha = rgb{0xff, 0xff, 0xff}, 0x1a, 0x33
-	}
-	border := cssColorOn(look.Colors["line"], page, page.over(rgb{0x2a, 0x1c, 0x00}, 0x12))
-	bar := page
-	if !look.Dark {
-		bar, border = page.over(rgb{0xff, 0xff, 0xff}, 0x1a), border.over(rgb{0xff, 0xff, 0xff}, 0x1a)
-	}
-	bar, border = shadedCaption(hwnd, bar, border)
-	border = fadedCaptionLine(hwnd, bar, border)
+	look := captionLookOf(hwnd)
+	chrome.painted = look
+	bar, symbol, base, hovered, pressedAlpha := look.bar, look.symbol, look.base, look.hovered, look.pressed
+	border := fadedCaptionLine(hwnd, bar, look.border)
 	fillRect(hdc, *area, bar)
 	// The tab bar's bottom line runs on under the buttons, as Notion's tab
 	// bar runs under its overlay.

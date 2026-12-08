@@ -189,6 +189,7 @@
     "blankPage": "Empty page",
     "blankDatabase": "Empty database",
     "moreOptions": "More options",
+    "topResults": "Top results",
     "newPage": "New “{{title}}” page",
     "newDatabase": "New “{{title}}” database",
     "searchPlaces": "Save to page...",

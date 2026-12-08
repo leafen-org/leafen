@@ -35,6 +35,8 @@
     "copyBlockedByOrganization": "此工作空间的安全设置会阻止将其页面移动或创建副本到其他工作空间",
     "movedCountTo_other": "已将 {{count}} 个页面移动到 {{place}}",
     "movedTo": "将 {{title}} 移动到了 {{place}}",
+    "movedOne": "已移动 {{title}}",
+    "movedCount_other": "已移动 {{count}} 个页面",
     "go": "访问",
     "undo": "撤消"
   },

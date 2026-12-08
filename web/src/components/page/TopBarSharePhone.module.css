@@ -441,6 +441,7 @@
     padding-inline: calc(11px + var(--phone-safe-start, 0px)) calc(11px + var(--phone-safe-end, 0px));
     border-top: 0;
     border-bottom: 1px solid var(--border-default);
+    box-shadow: none;
     font-size: 14px;
     line-height: 20px;
   }

@@ -42,6 +42,15 @@
 .relationChips:focus-within {
   --cell-edit-trigger-shown: 1;
 }
+/* A table's cell, a timeline's table's too, brings no "+" under the pointer
+   nor once pressed: a relation's, a person's or a file's value shows its
+   "댓글" alone at its end, as Notion's cells (seen 2026-12-07 in Chrome at
+   1440, dpr 1, two tabs at different times: "💬" 24×20, 7px in from the
+   cell's end and 8 down, nothing beside it), and a press anywhere else on
+   the value opens its picker. The keys' focus on the "+" still shows it. */
+:global([data-table-cell]) [data-cell-editor] :is(.personChips, .filesChips, .relationChips) {
+  --cell-edit-trigger-shown: 0;
+}
 .propertyCellEditTrigger:focus-visible {
   opacity: 1;
 }
@@ -207,14 +216,11 @@
   font-size: 11.5px;
 }
 /* A page with its place under its title (a relation's "+ 신규 그룹"), a 45px
-   row as Notion's (seen 2026-11-12 at 1440, dark): its icon 18px (an emoji
-   14px) in a 20px box 1px under the row's padding, its title on a 16.8px
+   row as Notion's (seen 2026-11-12 at 1440, dark): its icon 18px (an emoji its
+   share, typography.css; 14px) in a 20px box 1px under the row's padding, its title on a 16.8px
    line and its place 2px under it in 12px, the two in the row's middle and
    to its end. */
-.pageOption {
-  grid-template-columns: 20px minmax(0, 1fr);
-  min-height: 45px;
-}
+.pageOption { grid-template-columns: 20px minmax(0, 1fr); min-height: 45px; }
 .pageOptionIcon {
   display: flex;
   align-items: center;
@@ -224,9 +230,10 @@
   height: 20px;
   margin-top: 1px;
   color: var(--icon-secondary);
-  font-size: 14px;
+  font-size: calc(20px * var(--emoji-share));
   line-height: 1;
 }
+.pageOptionIcon > [data-emoji-glyph] { inline-size: calc((1 + var(--emoji-lead, 0) + var(--emoji-tail, 0)) * 1em); }
 .pageOption .peopleOptionText {
   gap: 2px;
   line-height: 16.8px;
@@ -406,9 +413,9 @@
   background: var(--bg-hover);
   outline: none;
 }
-/* The month's days, as Notion's date editor shows them (seen 2026-10-05):
-   28px days in 32px cells, today in a red circle, the chosen day blue, and a
-   range's days on a band between its ends. */
+/* The month's days, as Notion's date editor shows them (seen 2026-10-05): the weekdays in the other months' grey (seen
+   2026-12-08 at 1440), 28px days in 32px cells, today in a red circle, the chosen day blue, and a range's days on a
+   band between its ends. */
 .dateWeekdays,
 .dateGrid {
   display: grid;
@@ -420,7 +427,7 @@
   align-items: center;
   justify-content: center;
   height: 32px;
-  color: var(--text-tertiary);
+  color: var(--date-outside-text);
   font-size: 12px;
 }
 .dateGrid button {
@@ -451,11 +458,10 @@
 .dateGrid button[aria-disabled="true"] {
   background: transparent;
   box-shadow: none;
-  color: var(--text-tertiary);
-  opacity: 0.5;
+  color: var(--date-disabled-text); /* Notion's disabled days, over the other months' grey */
   cursor: default;
 }
-.dateGrid button[data-outside="true"] {
+.dateGrid button[data-outside="true"]:not([aria-disabled="true"]) {
   color: var(--date-outside-text);
 }
 /* Its words white in either theme (Notion's, seen 2026-11-12 at 1440 dark). */
@@ -479,13 +485,10 @@
    round there and at the week's ends; each end its own 28px box over it,
    the one being edited the blue and the other the blue at 43%; a day under
    the pointer keeps the band, ringed (Notion's, seen 2026-11-12 at 1440
-   dark, as a filter's month). */
-.dateGrid {
-  isolation: isolate;
-}
-.dateGrid button[data-range] {
-  z-index: auto;
-}
+   dark, as a filter's month). The band past a day's box takes no pointer:
+   only the box rings and picks (Notion's, seen 2026-12-08 in two tabs). */
+.dateGrid { isolation: isolate; }
+.dateGrid button[data-range] { z-index: auto; }
 .dateGrid button[data-range]:not([data-selected="true"]),
 .dateGrid button[data-range]:not([data-selected="true"]):hover {
   background: transparent;
@@ -496,6 +499,7 @@
   inset-block: 0;
   inset-inline: -2px;
   background: rgb(35 131 226 / 21%);
+  pointer-events: none;
   content: "";
 }
 .dateGrid button[data-range="start"]::before,

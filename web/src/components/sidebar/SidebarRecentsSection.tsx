@@ -10,6 +10,32 @@ import { libraryHref, pushRoute } from "@/lib/router";
 import { useKeptTeamspaces } from "@/lib/workspaceTeamspaces";
 import { teamspaceIdAt } from "@/components/page/TopBarTeamspaceCrumb";
 import { useSidebarRecentsRead } from "./useSidebarRecentsRead";
+import { RecentPageRow, useRecentsRemoval } from "./useRecentsRemoval";
+import { SidebarFavoriteDatabaseRow } from "./SidebarFavoriteDatabaseRow";
+import { useProductPages } from "@/components/product/productPagesContext";
+import type { DatabaseFavoriteProjection, DatabaseVisit, InlineDatabaseProjection } from "@/workspaceMembershipWire.generated";
+import type { DatabaseSourceTitle } from "@/components/editor/databaseTitles";
+import type { Page } from "@/types";
+
+type RecentRow = { page: Page } | { database: DatabaseFavoriteProjection & { sourceTitles?: readonly DatabaseSourceTitle[] } };
+
+/**
+ * A database a page's body holds that the reader opened alone, as the
+ * section lists it: the row its page lists it by under it, as the workspace
+ * lists it, or by its visit where the list doesn't hold it (one shared alone);
+ * none without either.
+ */
+function openedAloneRow(containerId: string, visit: DatabaseVisit | undefined, workspaceId: string,
+  listed: readonly InlineDatabaseProjection[] | undefined, favorites: readonly DatabaseFavoriteProjection[] | undefined): RecentRow[] {
+  const held = listed?.find((database) => database.containerId === containerId);
+  const kept = favorites?.find((database) => database.containerId === containerId);
+  const known = held ?? (visit && {
+    containerId, pageId: visit.database.pageId, workspaceId, title: visit.title, icon: visit.icon, iconType: visit.iconType, viewBlock: visit.viewBlock,
+    sourceTitles: visit.database.named ? undefined
+      : visit.database.sources?.map(({ title, linked }): DatabaseSourceTitle => (linked ? { title, linked: true } : title)),
+  });
+  return known ? [{ database: { favorite: kept?.favorite ?? false, revision: kept?.revision ?? 0, ...known } }] : [];
+}
 
 /**
  * The sidebar's "최근 항목" section, which Notion's "섹션 추가" puts on it
@@ -20,6 +46,10 @@ import { useSidebarRecentsRead } from "./useSidebarRecentsRead";
  * reader still opens is listed with the archive mark, as Notion's (seen
  * 2026-11-14), though no other section lists it. It is read as the sidebar
  * comes up and each time Home shows, not as pages open (useSidebarRecentsRead).
+ * A database a page's body holds that the reader opened alone is among them
+ * by when, as the database's row under its page, as Notion's (seen
+ * 2026-12-08 in Chrome, two tabs at different times: "qzxgivo", its table
+ * glyph turning into ">" under the pointer, with "+" and "⋯").
  */
 export function SidebarRecentsSection({
   workspaceId,
@@ -33,11 +63,19 @@ export function SidebarRecentsSection({
 }) {
   const { t } = useTranslation("sidebar");
   const { pagesById, selectedPageId, session } = usePageTreeContext();
-  const { visitsRead, order } = useSidebarRecentsRead(session, workspaceId, selectedPageId);
+  const { visitsRead, order, openedAlone, visitedAt } = useSidebarRecentsRead(session, workspaceId, selectedPageId);
+  const productPages = useProductPages();
+  const removal = useRecentsRemoval(session, workspaceId);
   const [collapsed, setCollapsed] = useState(false);
-  const pages = order.flatMap((pageId) => {
+  const inTrash = (page: Page | undefined) => Boolean(page && pageTrashRoot(page, (id) => pagesById[id]));
+  // The one the app opened on alone may not be among the visits read yet (useSidebarRecentsRead).
+  const pages = order.flatMap((pageId): RecentRow[] => {
+    if (removal.hidden(pageId, visitedAt.get(pageId))) return [];
     const page = pagesById[pageId];
-    return page && !pageTrashRoot(page, (id) => pagesById[id]) ? [page] : [];
+    if (page) return inTrash(page) ? [] : [{ page }];
+    const visit = openedAlone.get(pageId);
+    const rows = openedAloneRow(pageId, visit, workspaceId, productPages?.inlineDatabases, productPages?.databaseFavorites);
+    return rows.filter((row) => "database" in row && !inTrash(pagesById[row.database.pageId]));
   });
   const shown = pages.slice(0, section.limit);
   const archivedPlaces = useKeptTeamspaces(session.user.id, workspaceId)?.archived;
@@ -54,10 +92,15 @@ export function SidebarRecentsSection({
       </div>
       {collapsed ? null : (
         <div id="sidebar-recents-section" className={styles.tree} role="tree" aria-label={t("recentPages")}>
-          {shown.map((page, index) => (
-            <PageTreeItem key={page.id} pageId={page.id} depth={0} index={index} setSize={shown.length} listCopy="recent"
-              inArchivedTeamspace={archived.size > 0 && archived.has(teamspaceIdAt(page, (id) => pagesById[id]))} />
-          ))}
+          {shown.map((row, index) => ("database" in row ? (
+            <SidebarFavoriteDatabaseRow key={row.database.containerId} session={session} database={row.database}
+              onRemoveRecent={() => removal.remove(row.database.containerId)} />
+          ) : (
+            <RecentPageRow.Provider key={row.page.id} value={{ pageId: row.page.id, remove: () => removal.remove(row.page.id) }}>
+              <PageTreeItem pageId={row.page.id} depth={0} index={index} setSize={shown.length} listCopy="recent"
+                inArchivedTeamspace={archived.size > 0 && archived.has(teamspaceIdAt(row.page, (id) => pagesById[id]))} />
+            </RecentPageRow.Provider>
+          )))}
           {/* Visits not read (before the server answers, or without it) are no empty list. */}
           {pages.length === 0 && visitsRead.state === "ready" ? <p className={styles.sectionEmpty}>{t("noRecents")}</p> : null}
           {pages.length > section.limit ? (

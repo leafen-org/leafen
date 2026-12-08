@@ -7,7 +7,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -54,7 +53,7 @@ type notionMCPBacklinksOutput struct {
 }
 
 type notionMCPPageListInput struct {
-	Cursor string `json:"cursor,omitempty" jsonschema:"The nextCursor of the previous answer"`
+	Cursor string `json:"cursor,omitempty" jsonschema:"The nextCursor of the previous answer, for the rest of the list"`
 	Limit  int    `json:"limit,omitempty" jsonschema:"Maximum results to return, 1 to 200"`
 }
 
@@ -99,14 +98,14 @@ func registerMCPPageListTools(server *mcp.Server, app core.App, readOnly *mcp.To
 	})
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "notion-list-favorite-pages", Title: "List Leafen favorites",
-		Description: "List the person's favorite pages and databases, the latest favorited first. Use it when the person names a favorite. Follow nextCursor for the whole list.",
+		Description: "List the person's favorite pages and databases, the latest favorited first. Use it when the person names a favorite.",
 		Annotations: readOnly,
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, input notionMCPPageListInput) (*mcp.CallToolResult, notionMCPPageListOutput, error) {
 		return listMCPFavoritePages(ctx, app, input)
 	})
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "notion-list-recent-pages", Title: "List recently visited Leafen pages",
-		Description: "List the pages and databases the person visited lately, the latest first, as Leafen's Recents list them. These are visits, not edits: to find pages they edited, use notion-search with a time sort. Follow nextCursor for the whole list.",
+		Description: "List the pages and databases the person visited lately, the latest first, as Leafen's Recents list them. These are visits, not edits: to find pages they edited, use notion-search with a time sort.",
 		Annotations: readOnly,
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, input notionMCPPageListInput) (*mcp.CallToolResult, notionMCPPageListOutput, error) {
 		return listMCPRecentPages(ctx, app, input)
@@ -261,29 +260,13 @@ func listMCPRecentPages(ctx context.Context, app core.App, input notionMCPPageLi
 	if err != nil {
 		return nil, notionMCPPageListOutput{}, err
 	}
-	visits := []pageVisitWire{}
-	for _, workspaceID := range authority.WorkspaceIDs {
-		result, err := mcpNativeCall(ctx, "GET", "/workspaces/"+workspaceID+"/page-visits", "", nil)
-		if err != nil {
-			return nil, notionMCPPageListOutput{}, err
-		}
-		if mcpNativeRefusal(result) != nil {
-			continue
-		}
-		listed := pageVisitsWire{}
-		if encoded, err := json.Marshal(result.Body); err != nil || json.Unmarshal(encoded, &listed) != nil {
-			return nil, notionMCPPageListOutput{}, failedBecause(errMCPToolFailed, err)
-		}
-		visits = append(visits, listed.Visits...)
+	visits, err := mcpRecentVisits(ctx, authority)
+	if err != nil {
+		return nil, notionMCPPageListOutput{}, err
 	}
-	visited := func(visit pageVisitWire) time.Time {
-		at, _ := time.Parse(time.RFC3339Nano, visit.VisitedAt)
-		return at
-	}
-	slices.SortStableFunc(visits, func(a, b pageVisitWire) int { return visited(b).Compare(visited(a)) })
 	items := []notionMCPPageListItem{}
 	for _, visit := range visits {
-		if item, _, readable := mcpListedPage(app, authority, visit.PageID); readable {
+		if item, readable := mcpRecentVisitItem(app, authority, visit); readable {
 			items = append(items, item)
 		}
 	}

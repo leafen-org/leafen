@@ -32,10 +32,11 @@
   margin-block: 1px;
   margin-inline: -1px 0;
   border-radius: 4px;
-  font-size: 19.8px;
+  font-size: calc(22px * var(--emoji-share));
   line-height: 1;
 }
-/* An emoji in the 0.9 square Notion draws it in, its glyph from that square's start. */
+/* An emoji in the square of its share (typography.css) Notion draws it in, its glyph from that
+   square's start (a font stepping wider than it draws, its step, lib/emojiFit.ts). */
 .inlineTitle > [data-emoji-glyph] {
-  inline-size: 1em;
+  inline-size: calc((1 + var(--emoji-lead, 0) + var(--emoji-tail, 0)) * 1em);
 }

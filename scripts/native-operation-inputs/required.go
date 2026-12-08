@@ -138,7 +138,7 @@ func (code source) required(body *ast.BlockStmt, variable string, fields []field
 	}
 	validators := refusedUnless(steps, flags) // required_refused_unless.go
 	refused := refusingBranches(steps, flags)
-	searched, ownCalls := map[string]bool{}, map[*ast.CallExpr]bool{}
+	searched, ownCalls, inCase := map[string]bool{}, map[*ast.CallExpr]bool{}, caseCalls(body)
 	for _, call := range stepCalls(body) {
 		ownCalls[call] = true
 	}
@@ -190,8 +190,13 @@ func (code source) required(body *ast.BlockStmt, variable string, fields []field
 				}
 				if ident, isIdent := argument.(*ast.Ident); isIdent && ident.Name == variable {
 					if parameter := parameterName(function, index); parameter != "" {
-						seen[name] = true
 						checks := strings.Contains(strings.ToLower(name), "valid") || validators[name]
+						// One a switch's case hands it to needs nothing of every request (required_branch_calls.go).
+						if inCase[node] {
+							code.requiredInCase(function.Body, parameter, fields, mapWith(seen, name), depth+1, checks)
+							continue
+						}
+						seen[name] = true
 						if within && ownCalls[node] {
 							code.required(function.Body, parameter, fields, seen, depth, checks, true)
 							continue

@@ -1,38 +1,32 @@
-import { useEffect, useMemo, useState } from "react";
-import { api } from "@/api";
+import { useMemo } from "react";
 import { useProductPagesSelect } from "@/components/product/productPagesStore";
 import type { ProductPages } from "@/components/product/productPagesContext";
+import { pageOpenPlacesHere } from "@/lib/pageOpensHere";
 import type { Page } from "@/lib/types";
 
+const NOT_OPENED: ReadonlyMap<string, number> = new Map();
+
 /**
- * The reader's page visits, newest first, read each time a list of a related
- * database's pages opens: a page's place among them, 0 the latest.
+ * The pages the reader opened on this browser, each one's place, 0 first
+ * (lib/pageOpensHere.ts), read each time a list of a related database's
+ * pages opens: Notion's lists put first what the device itself opened.
  */
-export function useRelationPageVisits(open: boolean, workspaceId: string): ReadonlyMap<string, number> {
+export function useRelationPageVisits(open: boolean): ReadonlyMap<string, number> {
   // The session alone, not the page list: each relation cell takes this, and
   // a page's settings changing drew every one again (relationSession).
-  const session = useProductPagesSelect(relationSession);
-  const [visited, setVisited] = useState<ReadonlyMap<string, number>>(() => new Map());
-  useEffect(() => {
-    if (!open || !session) return undefined;
-    const controller = new AbortController();
-    api.readPageVisits(session, workspaceId, controller.signal)
-      .then((read) => setVisited(new Map(read.visits.map((visit, index) => [visit.pageId, index]))))
-      .catch(() => undefined);
-    return () => controller.abort();
-  }, [open, session, workspaceId]);
-  return visited;
+  const userId = useProductPagesSelect(relationSession)?.user.id;
+  return useMemo(() => open && userId ? pageOpenPlacesHere(userId) : NOT_OPENED, [open, userId]);
 }
 
 /**
  * A relation filter's pages, the related database's, in the relation
- * picker's order (relationPagesInOrder), the reader's visits read once as
- * it shows while `wanted`: Notion's filter value lists are the same search
+ * picker's order (relationPagesInOrder), the reader's opened pages read once
+ * as it shows while `wanted`: Notion's filter value lists are the same search
  * of the database (seen 2026-11-17 in Chrome at 1440 and on a Galaxy A90 at
  * 411: a page just visited first, then one just edited).
  */
 export function useRelationRowsInOrder(rows: readonly Page[] | undefined, workspaceId: string | undefined, wanted = true): readonly Page[] {
-  const visited = useRelationPageVisits(wanted && Boolean(workspaceId), workspaceId ?? "");
+  const visited = useRelationPageVisits(wanted && Boolean(workspaceId));
   return useMemo(() => wanted ? relationPagesInOrder(rows ?? [], visited) : [], [rows, visited, wanted]);
 }
 
@@ -50,10 +44,13 @@ export function relationSession(pages: ProductPages | null) {
 /**
  * A related database's pages in the order Notion's lists of them give,
  * the relation picker's and a relation grouping's "+ 신규 그룹" alike (both
- * one search of the database, seen 2026-11-12): the pages the reader
- * visited first, the latest first — a page opened whole or in a peek alike —
- * then the rest by when they were last edited, the latest first; the table's
- * order where those tie. The row choosing is no first of its own: in a
+ * one search of the database, seen 2026-11-12): the pages the reader opened
+ * on this browser first (`visited`, useRelationPageVisits), the one opened
+ * in the most minutes first and the latest among as many — a page opened
+ * whole or in a peek alike — then the rest by when they were last edited,
+ * the latest first (a
+ * relation's value set counts, seen 2026-12-08); the table's order where
+ * those tie. The row choosing is no first of its own: in a
  * database relating to itself Notion's picker in a table cell keeps that
  * row in its place, and on the row's page it is first only as the page
  * just visited (seen 2026-11-12). Each page's place is read once to sort

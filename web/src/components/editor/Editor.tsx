@@ -54,7 +54,8 @@ import { useOpenPageGraphStore } from "@/lib/pageGraphStore";
 import { offerDroppedBlockMove } from "./blockMoveHistory";
 import { keepPageGraphForCutRows } from "./cutPagePaste";
 import { inlineDatabaseDrawable } from "@/lib/inlineDatabaseFullPage";
-import { keepChoicePlaces, placeChoice } from "./blockOccurrences";
+import { blocksById, keepChoicePlaces, placeChoice } from "./blockOccurrences";
+import { useDatabaseLinesTrashAhead } from "./databaseBlockRemoval";
 
 /** The same Tiptap surface serves pages, row bodies and synced originals. */
 function EditorBody({ adapter, loading, rootBlockId = null, embedded = false, onlyBlockId = null, staticReadOnlySemantics, showPageStarter, starter }: EditorProps) {
@@ -120,7 +121,7 @@ function EditorBody({ adapter, loading, rootBlockId = null, embedded = false, on
         selectBlocks: (id, at) => {
           const current = latest.current;
           const chosen = id ? placeChoice(new Set([id]), at ? [[id, at]] : undefined) : allBlockSelection(current.graph, rootBlockId);
-          setSelection(current.fixedBody ? new Set([...chosen].filter(id => current.graph.blocks.find(block => block.id === id)?.parentId)) : chosen);
+          setSelection(current.fixedBody ? new Set([...chosen].filter(id => blocksById(current.graph.blocks).get(id)?.parentId)) : chosen);
         },
         chosenBlocks: () => ui.get().selection,
         chooseBlocks: (ids, places) => {
@@ -212,11 +213,12 @@ function EditorBody({ adapter, loading, rootBlockId = null, embedded = false, on
       && latest.current.graph.blocks.some((block) => block.id === blockId && !block.parentId),
     (blockId) => linkedBlockShown(latest.current.graph.blocks, blockId));
   useBlockSelectionKeys({ adapter, rootRef, nested, rootBlockId, selectionRef, setSelection, engine: controller ?? undefined });
+  useDatabaseLinesTrashAhead(adapter, selection);
   // A choice kept unseen (searchDismissFocus.ts) shows again as it changes.
   useEffect(() => showChosenWash(rootRef.current), [selection]);
   useSuggestedRemovalKeys({ adapter, rootRef, nested, rootBlockId, selectionRef, setSelection, engine: controller ?? undefined, suggesting: suggesting.active });
   const chosenNow = useCallback(() => ui.get().selection, [ui]);
-  usePeekSetsChoiceAside(rootRef, chosenNow, setSelection, id => latest.current.graph.blocks.some(block => block.id === id));
+  usePeekSetsChoiceAside(rootRef, chosenNow, setSelection, id => blocksById(latest.current.graph.blocks).has(id));
   // Blocks chosen while the text has no focus leave no text range behind, as
   // Notion's: a syllable typed then went into the line the caret had left
   // (2026-11-05). A press that chooses a block drops it once it lands (BlockFrame).
@@ -240,12 +242,20 @@ function EditorBody({ adapter, loading, rootBlockId = null, embedded = false, on
     });
     return () => { stop(); waiting?.(); };
   }, [ui]);
+  // Chosen blocks the page no longer has leave the choice. With none gone it
+  // stays the same choice: a new one, made at each change of the page, drew
+  // every chosen block's wash again and kept the whole choice again for the
+  // tab (2026-12-07: 30,000 lines chosen, each change made elsewhere).
   useEffect(() => {
-    setSelection(current => keepChoicePlaces(current, new Set([...current].filter(id => adapter.graph.blocks.some(block => block.id === id)))));
+    setSelection(current => {
+      const byId = blocksById(adapter.graph.blocks);
+      for (const id of current) if (!byId.has(id)) return keepChoicePlaces(current, new Set([...current].filter(each => byId.has(each))));
+      return current;
+    });
   }, [adapter.graph.blocks]);
   // A page's chosen blocks come back when the tab reloads, and with the way back or forward, as Notion's (selectionMemory.ts).
   useKeptChoice(!nested && !onlyBlockId ? `blocks:${adapter.pageId}` : null, selection, setSelection,
-    id => latest.current.graph.blocks.some(block => block.id === id), () => !loadingRef.current && latest.current.graph.blocks.length > 0, true);
+    id => blocksById(latest.current.graph.blocks).has(id), () => !loadingRef.current && latest.current.graph.blocks.length > 0, true);
   // A block made without text is selected, as Escape selects one.
   // A block made in a synced copy on its original's page is chosen there (requestEditorBlockSelection's `at`).
   useEffect(() => listenForBlockSelection((blockId, owner, keepChosen, at) => {

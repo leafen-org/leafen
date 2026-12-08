@@ -294,26 +294,35 @@ func mutateDatabaseShare(event *core.RequestEvent, containerID string) error {
 
 var errDatabaseShareNotFound = errors.New("database share not found")
 
-// applyDatabaseShare makes one change of a database's own shares.
+// errDatabaseShareRole refuses a role a database's share can't give.
+var errDatabaseShareRole = publicMutationRefused("role is view, comment, content_edit, edit or full_access")
+
+// applyDatabaseShare makes one change of a database's own shares. Whom a
+// share is given to is checked in the grant's own branch: no other change
+// names anyone, and the operation list reads a check where it sits, so one
+// made for every change would tell an agent a site's publish needs a person.
 func applyDatabaseShare(app core.App, authorization pageAuthorization, containerID string, input publicMutationInput, now time.Time) error {
 	role := input.Role
-	switch input.Action {
-	case publicMutationActionPublishSite, publicMutationActionUnpublishSite:
-		return applyDatabasePublish(app, authorization, containerID, input, now)
-	case publicMutationActionGrantPermission, publicMutationActionUpdatePermission:
-		if shareRoleRank(role) == 0 {
-			return publicMutationRefused("role is view, comment, content_edit, edit or full_access")
-		}
-	case publicMutationActionRemovePermission:
-	default:
-		return publicMutationRefused("a database's own sharing gives, changes or takes away a share, or publishes it")
-	}
 	params := dbx.Params{
 		"id": input.PermissionID, "containerId": containerID, "pageId": authorization.Page.Id,
 		"workspaceId": authorization.Workspace.WorkspaceID, "role": role, "now": now.UnixMilli(),
 	}
 	switch input.Action {
+	case publicMutationActionPublishSite, publicMutationActionUnpublishSite:
+		return applyDatabasePublish(app, authorization, containerID, input, now)
+	case publicMutationActionGrantPermission:
+		switch {
+		case shareRoleRank(role) == 0:
+			return errDatabaseShareRole
+		case !databaseSharePrincipal(input.PrincipalType):
+			return publicMutationFieldRefused(publicMutationFieldPrincipalType,
+				"principalType is user, email or group: a database is shared with a person, a group or an email, not %q", input.PrincipalType)
+		}
+		return grantDatabaseShare(app, authorization, containerID, input, now)
 	case publicMutationActionUpdatePermission:
+		if shareRoleRank(role) == 0 {
+			return errDatabaseShareRole
+		}
 		result, err := app.DB().NewQuery(`UPDATE {{leafen_database_shares}} SET [[role]]={:role},[[updated_at]]=MAX([[created_at]],{:now})
 			WHERE [[id]]={:id} AND [[container_id]]={:containerId} AND [[page_id]]={:pageId}`).Bind(params).Execute()
 		return databaseShareChanged(result, err)
@@ -321,8 +330,16 @@ func applyDatabaseShare(app core.App, authorization pageAuthorization, container
 		result, err := app.DB().NewQuery(`DELETE FROM {{leafen_database_shares}}
 			WHERE [[id]]={:id} AND [[container_id]]={:containerId} AND [[page_id]]={:pageId}`).Bind(params).Execute()
 		return databaseShareChanged(result, err)
+	default:
+		return publicMutationRefused("a database's own sharing gives, changes or takes away a share, or publishes it")
 	}
-	return grantDatabaseShare(app, authorization, containerID, input, now)
+}
+
+// databaseSharePrincipal tells whom a database's own share names: a person,
+// a group or an email.
+func databaseSharePrincipal(principalType string) bool {
+	return principalType == publicMutationPrincipalUser || principalType == publicMutationPrincipalEmail ||
+		principalType == publicMutationPrincipalGroup
 }
 
 func databaseShareChanged(result interface{ RowsAffected() (int64, error) }, err error) error {
@@ -337,7 +354,9 @@ func databaseShareChanged(result interface{ RowsAffected() (int64, error) }, err
 
 // grantDatabaseShare shares a database with a person, a group or an email,
 // taking someone from outside in as a guest as a page's share does; sharing
-// again changes the share it has.
+// again changes the share it has. Whom it names its callers have checked: a
+// change's input says someone of those three kinds (validatePublicMutationInput,
+// databaseSharePrincipal), and an access request's grant names its requester.
 func grantDatabaseShare(app core.App, authorization pageAuthorization, containerID string, input publicMutationInput, now time.Time) error {
 	switch input.PrincipalType {
 	case publicMutationPrincipalUser:
@@ -352,12 +371,6 @@ func grantDatabaseShare(app core.App, authorization pageAuthorization, container
 		); err != nil {
 			return err
 		}
-	case publicMutationPrincipalGroup:
-	default:
-		return publicMutationRefused("a database is shared with a person, a group or an email")
-	}
-	if strings.TrimSpace(input.PrincipalID) == "" {
-		return publicMutationRefused("principalId names whom to share it with")
 	}
 	var existed int
 	if err := app.DB().NewQuery(`SELECT COUNT(*) FROM {{leafen_database_shares}}

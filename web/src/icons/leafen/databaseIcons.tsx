@@ -1,4 +1,5 @@
 import {
+  Shapes as PhosphorShapes,
   Sparkle as PhosphorSparkle,
   TextAa as PhosphorTextAa,
   TextAlignLeft as PhosphorTextAlignLeft,
@@ -354,4 +355,9 @@ export const NewRowBelowIcon = (p: LeafenIconProps) => (
     <path d="M7.4 7.6H6a1.6 1.6 0 0 0-1.6 1.6v5.2A1.6 1.6 0 0 0 6 16h8a1.6 1.6 0 0 0 1.6-1.6V9.2A1.6 1.6 0 0 0 14 7.6h-1.4" />
     <path d="M10 3.4v8.2M7.8 9.4l2.2 2.2 2.2-2.2" />
   </IconSvg>
+);
+
+/** The add window's search list's "템플릿" head: shapes, as Notion's templatesSmall (seen 2026-12-08). */
+export const TemplatesIcon = (p: LeafenIconProps) => (
+  <PhosphorIconSvg {...p} icon={PhosphorShapes} />
 );

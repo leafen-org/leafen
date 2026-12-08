@@ -24,7 +24,7 @@
   "noSelectionLimit": "Unbegrenzt",
   "selectionHint_one": "(Befragte können bis zu {{count}} Option auswählen)",
   "selectionHint_other": "(Befragte können bis zu {{count}} Optionen auswählen)",
-  "selectionHintAny": "(Beliebig viele Auswahlen möglich)",
+  "selectionHintAny": "(Befragte können eine beliebige Anzahl auswählen)",
   "desktopOnlyEditing": "Das Bearbeiten von Formularen ist nur am Desktop möglich.",
   "moveDown": "Nach unten verschieben",
   "moveUp": "Nach oben verschieben",

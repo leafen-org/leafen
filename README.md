@@ -9,17 +9,12 @@
 <p align="center">
   <a href="https://leafen.org"><b>Download</b></a> ·
   <a href="https://leafen.org/docs/">Docs</a> ·
-  <a href="docs/install.md">Install guide</a> ·
-  <a href="https://leafen.org/ambassadors">Ambassadors</a>
+  <a href="docs/install.md">Install guide</a>
 </p>
 
 <p align="center"><img src="assets/readme/leafen-demo.gif" alt="Leafen in use: slash menu, a team home page, table, board, calendar and gallery views, search, comments, a chart, a form, dark mode, version history and twelve languages" width="800" /></p>
 
-My company has run its daily work on Leafen for several months, and a few
-friends use it too. If something breaks or gets in your way, tell the agent you
-connected to Leafen: "report this as an issue." It writes the report with
-made-up data and shows it to you; once you say yes, it files the issue, or
-gives you a link to file it yourself.
+My company has run its daily work on Leafen for several months.
 
 ## Get started
 
@@ -42,7 +37,8 @@ gives you a link to file it yourself.
   [![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/deploy/leafen?referralCode=clR_3T&utm_medium=integration&utm_source=template&utm_campaign=generic)<br>
   <sub>Leafen receives a share of Railway's revenue from this template; the price you pay is the same.</sub>
 
-- **Let your agent do it:** paste this to the agent you use:
+- **Let your agent do it:** it follows the same public install guide a person
+  does and tells you what to click. Paste this to the agent you use:
   `Read https://github.com/leafen-org/leafen/blob/main/docs/install.md, install Leafen on this computer and take me through its setup.`
 
 More in [Install](#install) and the [install guide](docs/install.md).
@@ -79,33 +75,43 @@ Moving over must not change how you work.
 
 ## Different from Notion
 
-- **It runs where you choose.** The desktop app is the server. Phones join in
-  their browser by QR code and reach it from outside through the built-in
-  Tailscale, free for personal use. For a team, keep it on a computer that
-  stays on, a NAS or a server with Docker.
+- **It runs where you choose.** The desktop app carries its own server, so one
+  computer is enough to start; for a team, run the same server on a NAS or a
+  server with Docker. Phones use Leafen in their browser, from anywhere
+  through the built-in Tailscale, encrypted end to end so even Tailscale can't
+  read it.
 - **Your data stays in one folder.** A standard SQLite database and the
   attached files, with scheduled backups, exports and moving to another server
-  built in. Leafen sends your workspace data nowhere.
+  built in. Leafen itself sends your workspace data nowhere and no usage or
+  analytics data at all;
+  [every connection it opens](docs/self-hosting.md#outside-connections) is
+  listed with how to turn it off.
 - **Every feature, free.** No plans, no billing and no block limits, for any
-  number of people. SSO, SCIM, audit logs, legal hold and data loss prevention
-  are included.
+  number of people. SSO, SCIM, audit logs, legal hold and data loss
+  prevention are in the same download.
 - **Bring your own AI.** No AI is built in. Agents such as Claude, ChatGPT and
-  Codex do anything you do on screen, with your permissions and no connecting
-  page by page, and leave their name on what they change.
-- **Nothing lost.** It keeps working offline, with replication and failover to
-  a standby server.
-- **58 languages,** with search that finds Korean compounds and words inside
+  Codex work as the shadow of the person who connected them: everything that
+  person may do, in every workspace they're in, with no connecting page by
+  page, and their name on what they change ([its MCP tools](MCP.md)). A
+  Notion-style MCP token can be held to one workspace and chosen pages
+  instead, and an administrator sets how long keys last and who may make them.
+- **Built not to lose things.** Edits made offline are kept and sent when the
+  connection is back, and a team can replicate to a standby server that takes
+  over.
+- **58 languages,** Korean, Japanese, both Chinese scripts and Brazilian
+  Portuguese among them, with search that finds Korean compounds and words inside
   Chinese, Japanese and Thai sentences.
 - **Apps** add document viewing, Hangul (HWP) and Office editing, a drive, mail
   and approvals.
 - **Not here:** Notion AI, Notion Calendar and Mail, and Notion's marketplace
   and template gallery.
 
-More in [Differences from Notion](docs/guide/differences-from-notion.md).
+Some of these are in use but not finished yet; [the table below](#where-it-is-now)
+says which. More in [Differences from Notion](docs/guide/differences-from-notion.md).
 
 ## Where it is now
 
-This is the 0.8.0 release. My company already runs on it: its Notion
+This is the 0.8.1 release. My company already runs on it: its Notion
 workspace came in through Leafen's Notion import, its staff use it, and
 agents work in it over MCP.
 
@@ -181,8 +187,13 @@ license given in a contract and app store terms for its store editions.
 <details>
 <summary>Why does this repository have so few commits?</summary>
 
-Leafen is developed in a private repository. Each release lands here with its
-notes in the [CHANGELOG](CHANGELOG.md).
+Leafen's development records, and the real workspaces of our own that every
+build is checked against, have personal information mixed in, so development
+happens in a private repository, and each release lands here with
+its notes in the [CHANGELOG](CHANGELOG.md). The Docker image is built from
+this repository by its public release workflow, and the public CI runs
+Leafen's own tests here. A pull request that feeds a fix is merged with its
+commits kept in this history, and a reported bug's fix credits its reporter.
 
 </details>
 
@@ -301,9 +312,10 @@ On Linux, build the server alone and use it in a browser
 
 ## Architecture
 
-One program (Go) runs the screens, the API, files, real-time collaboration and
-MCP together, and keeps the data in one folder. The details are in the
-[architecture guide](docs/architecture.md).
+One program (Go, with PocketBase as an internal library) runs the screens, the
+API, files, real-time collaboration and MCP together, and keeps the data in one
+folder; real-time co-editing merges with Yjs, and the screens are React. The
+details are in the [architecture guide](docs/architecture.md).
 
 ## Data, backups and upgrades
 
@@ -367,7 +379,7 @@ problem, the steps, and the fix you think of in words. Pull requests are
 welcome under the same rule — made-up data that shows the problem and what you
 want to change, one problem each — and bigger changes start in Discussions
 ([Pull requests](CONTRIBUTING.md#pull-requests)). Questions and ideas go to
-GitHub Discussions. We can't answer every post; we fix what reproduces first.
+GitHub Discussions; we fix what reproduces first.
 Report security problems privately as [SECURITY.md](SECURITY.md) describes,
 not in a public post.
 
@@ -387,14 +399,7 @@ Sharing apps or integrations you build on Leafen in Discussions is welcome too
 
 Leafen is free. Sponsors pay for its development through
 [GitHub Sponsors](https://github.com/sponsors/leafen-org). Every sponsor and
-contributor is named in [the people backing Leafen](docs/sponsors.md). Inside
-Leafen, a sponsor list (up to a hundred, largest amount first, company logos)
-and a row of the top ten companies at the bottom of Home come in a later
-update; names link to the sponsors' GitHub profiles. We're also looking for
-ambassadors, in any country, who introduce Leafen to organizations and bring
-them to a contract with Leafen: the organization pays 10% less for the
-commercial license, and the ambassador receives 20% of the list price for
-every year it pays. [Ambassadors](https://leafen.org/ambassadors)
+contributor is named in [the people backing Leafen](docs/sponsors.md).
 
 ## License
 
@@ -403,7 +408,8 @@ people, is free and asks nothing of you. The AGPL's duties start only when you
 change Leafen and let others use it (over a network too), or pass Leafen on to
 others.
 
-Leafen — its server, web client, desktop and phone apps and its own apps, built
+Leafen — its server, web client, desktop apps (and phone apps, when they come)
+and its own apps, built
 in or from its app catalog — is [AGPL-3.0-only](LICENSE). What others use to
 build on Leafen is Apache-2.0,
 each with that license's text beside it: the app SDK (`sdk/`), the connection
@@ -412,7 +418,7 @@ contracts (`contracts/`), the examples (`examples/`), the benchmark tools
 [building on Leafen](docs/developers.md) and [Leafen apps](docs/apps.md), and
 the [bundle file format](docs/bundle.md). A company that wants other terms than
 the AGPL can get Leafen's commercial license in a contract directly with
-Leafen, for 10% less through an [ambassador](https://leafen.org/ambassadors).
+Leafen.
 [NOTICE](NOTICE) lists what Leafen leaves out and why.
 
 ---

@@ -182,8 +182,8 @@ function useMentionedBlocks(mentioned: ReadonlySet<string>, pages: readonly Ment
  * after it was drawn, the whole app was drawn again for each change of the
  * list (2026-11-12).
  */
-export function useMentionPageTitles(pages: readonly Page[]) {
-  useListedPageNames(pages);
+export function useMentionPageTitles(pages: readonly Page[], databases?: readonly { containerId: string; title: string }[]) {
+  useListedPageNames(pages, databases);
   useMemo(() => keepMentionPageTitles(pages), [pages]);
   useEffect(() => tellMentionPageTitles(), [pages]);
 }

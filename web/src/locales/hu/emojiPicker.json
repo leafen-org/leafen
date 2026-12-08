@@ -18,7 +18,7 @@
     "searchLabel": "Ikonok keresése",
     "randomLabel": "Véletlen",
     "gridLabel": "Emodzsi",
-    "noResults": "Nincs „{{query}}” kifejezésre illeszkedő ikon. Próbáljon más szót, vagy törölje a szűrőt.",
+    "noResults": "Nincs „{{query}}” kifejezésre illeszkedő ikon. Próbálj más szót, vagy töröld a szűrőt.",
     "noMatches": "Nincs találat",
     "clearFilter": "Bemenet törlése",
     "skinTone": "Bőrszín kiválasztása",

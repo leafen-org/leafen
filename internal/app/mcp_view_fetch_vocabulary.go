@@ -66,11 +66,13 @@ func mcpViewChartConfig(config map[string]any, byID map[string]notionMCPDataSour
 			data["groupBy"] = group
 		}
 		if group := mcpChartGroupBy(config, "chartStackBy", byID); group != nil {
+			// Its sort as kept, ascending until sorted, read as its property's type reads one.
 			order, _ := config["chartStackSort"].(string)
 			if !slices.Contains(notionViewChartSeriesSorts, order) {
 				order = "ascending"
 			}
-			group["sort"], group["hideEmptyGroups"] = map[string]any{"type": order}, false
+			stackID, _ := config["chartStackBy"].(string)
+			group["sort"], group["hideEmptyGroups"] = map[string]any{"type": notionViewAxisSort(byID[stackID].Type, order)}, false
 			aggregationConfig["stackOptions"] = map[string]any{"groupBy": group}
 		}
 	}

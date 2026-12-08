@@ -41,6 +41,7 @@ type storedMCPConnectionListRow struct {
 	Description    string `db:"description"`
 	Icon           string `db:"icon"`
 	TokenExpiresAt int64  `db:"token_expires_at"`
+	TokenMadeAt    int64  `db:"token_made_at"`
 	// RefreshExpiresAt is when an OAuth connection ends: its access token
 	// lasts an hour and is renewed until then (mcp_oauth_tokens.go).
 	RefreshExpiresAt int64  `db:"refresh_expires_at"`
@@ -216,7 +217,7 @@ func loadMCPConnectionListPage(
 				item.Reconnect = !item.Moves
 			}
 			if item.Status == "active" {
-				if err := markMCPConnectionListBlocked(txApp, &item, row.OAuthClientID, principalID, organizations); err != nil {
+				if err := markMCPConnectionListHeld(txApp, &item, row, principalID, organizations); err != nil {
 					return err
 				}
 			}
@@ -266,7 +267,7 @@ func loadMCPConnectionListRows(
 ) ([]storedMCPConnectionListRow, error) {
 	rows := []storedMCPConnectionListRow{}
 	err := app.DB().NewQuery(`
-		SELECT [[id]], [[client_name]], [[description]], [[icon]], [[token_expires_at]], [[refresh_expires_at]], [[oauth_client_id]],
+		SELECT [[id]], [[client_name]], [[description]], [[icon]], [[token_expires_at]], [[token_made_at]], [[refresh_expires_at]], [[oauth_client_id]],
 			[[oauth_resource]], [[oauth_scope]], [[access_scope]], [[created]], [[revoked_at]], [[last_used_at]],
 			[[reached_via]], [[all_pages]], [[page_ids]], [[agent_connection]]
 		FROM {{leafen_mcp_connections}} INDEXED BY [[idx_leafen_mcp_connections_owner_created]]

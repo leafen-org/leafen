@@ -6,11 +6,16 @@ import { packagedWindows } from "@/lib/desktopMenuCommands";
 import { isPackagedClient } from "@/lib/packagedClient";
 import styles from "../admin/BackupFailureNotice.module.css";
 
-/** A newer version: fetched and ready on a Mac, out for the person to install on the Windows zip. */
+/** A newer version, fetched, checked and ready to switch to. */
 type Version = { version: string; security: boolean };
 type RolledBack = { version: string };
-/** A newer version a Mac app can't switch to where it runs: from its disk image or a translocated copy ("read-only"), or in a folder this user can't change ("locked"). */
-type Unswitchable = Version & { place: "read-only" | "locked" };
+/**
+ * A newer version the app can't switch to where it runs: a Mac app from its
+ * disk image or a translocated copy ("read-only"), the Windows program from
+ * inside its zip ("zip"), or either in a folder this user can't change
+ * ("locked").
+ */
+type Unswitchable = Version & { place: "read-only" | "zip" | "locked" };
 
 /** A security release the app's own server found (its daily check), which the app's band speaks for. */
 export type OwnServerSecurityRelease = { version: string };
@@ -21,33 +26,30 @@ async function callUpdater<T>(method: string, ...args: unknown[]): Promise<T> {
 }
 
 /**
- * The desktop app's band about its own update (2026-10-17): on a Mac a newer
- * version fetched and checked says a restart switches to it, a security one
- * more plainly, and the band goes when updating is turned off; a version that
- * didn't come up and was rolled back says so once. The Windows zip installs
- * nothing by itself (2026-11-17): a newer version out says so with its
- * download page — the Microsoft Store or the new zip — until the person
- * closes it for this run. A Mac app that can't switch versions where it runs
- * (opened from its disk image, or in a folder its user can't change) fetches
- * nothing and says so instead, until closed for this run: move it to
- * Applications, or take the new version from its download page. Nothing
- * shows in a browser or on a phone.
+ * The desktop app's band about its own update — the Mac app's and the
+ * Windows zip's, which update themselves: a newer version fetched and checked
+ * says a restart switches to it, a security one more plainly, and the band
+ * goes when updating is turned off; a version that didn't come up and was
+ * rolled back says so once. An app that can't switch versions where it runs
+ * (a Mac app opened from its disk image, the Windows program run from inside
+ * its zip, or either in a folder its user can't change) fetches nothing and
+ * says so instead, until closed for this run: move it to Applications, unzip
+ * it, or take the new version from its download page. Nothing shows in a
+ * browser or on a phone.
  *
  * On the app's own server a security release that server found is this
  * band's to say, in place of the server's band (useProductTopNotice), with a
- * button that does what this install can: the Mac app downloads it now and
- * then offers the restart, the zip opens its download page, a store's app
- * opens its page in the store, which updates it once it has the version —
- * so the band never asks for an update the store can't give yet — and an app
- * whose updating is off opens the update settings, where its switch is.
- * `urgent` says the band is about a security release, which comes before
- * the bands that only advise.
+ * button that does what this install can: the app downloads it now and then
+ * offers the restart, a store's app opens its page in the store, which
+ * updates it once it has the version — so the band never asks for an update
+ * the store can't give yet — and an app whose updating is off opens the
+ * update settings, where its switch is. `urgent` says the band is about a
+ * security release, which comes before the bands that only advise.
  */
 export function useAppUpdateNotice(ownServerSecurity: OwnServerSecurityRelease | null, openUpdates: () => void): { notice: ReactNode; urgent: boolean } {
   const { t } = useTranslation("app");
   const [updater, setUpdater] = useState<DesktopUpdaterState | null>(null);
   const [staged, setStaged] = useState<Version | null>(null);
-  const [available, setAvailable] = useState<Version | null>(null);
   const [dismissed, setDismissed] = useState<string | null>(null);
   const [rolledBack, setRolledBack] = useState<RolledBack | null>(null);
   const [unswitchable, setUnswitchable] = useState<Unswitchable | null>(null);
@@ -74,12 +76,6 @@ export function useAppUpdateNotice(ownServerSecurity: OwnServerSecurityRelease |
       setUpdater(state);
       // A store's app has nothing of its own to fetch, keep or say.
       if (state.store) return;
-      if (state.manual) {
-        if (!state.enabled) return;
-        void callUpdater<Version | null>("Available").then((value) => { if (live && value?.version) setAvailable(value); }, () => undefined);
-        follow("leafen:update-available", setAvailable);
-        return;
-      }
       void callUpdater<Version | null>("Staged").then((value) => { if (live && value?.version) setStaged(value); }, () => undefined);
       void callUpdater<Unswitchable | null>("Unswitchable").then((value) => { if (live && value?.version) setUnswitchable(value); }, () => undefined);
       follow<Unswitchable>("leafen:update-unswitchable", setUnswitchable);
@@ -117,7 +113,8 @@ export function useAppUpdateNotice(ownServerSecurity: OwnServerSecurityRelease |
     ) };
   }
   if (unswitchable && unswitchable.version !== dismissed) {
-    const text = t(unswitchable.place === "read-only" ? "appUpdate.moveToApplications" : "appUpdate.folderLocked", { version: unswitchable.version });
+    const text = t(unswitchable.place === "read-only" ? "appUpdate.moveToApplications"
+      : unswitchable.place === "zip" ? "appUpdate.insideZip" : "appUpdate.folderLocked", { version: unswitchable.version });
     return { urgent: unswitchable.security, notice: (
       <div className={unswitchable.security ? styles.notice : styles.suggestion} role="status" data-app-update={`unswitchable-${unswitchable.place}`}>
         <span className={styles.text} title={text}>{text}</span>
@@ -128,20 +125,6 @@ export function useAppUpdateNotice(ownServerSecurity: OwnServerSecurityRelease |
           </button>
         )}
         {dismiss(unswitchable.version)}
-      </div>
-    ) };
-  }
-  if (available && available.version !== dismissed) {
-    const text = t(available.security ? "appUpdate.securityAvailable" : "appUpdate.available", { version: available.version });
-    return { urgent: available.security, notice: (
-      <div className={available.security ? styles.notice : styles.suggestion} role="status"
-        data-app-update={available.security ? "security-available" : "available"}>
-        <span className={styles.text} title={text}>{text}</span>
-        <button type="button" className={available.security ? styles.action : styles.suggestionAction}
-          onClick={() => { void callUpdater("OpenDownload").catch(() => undefined); }}>
-          {t("appUpdate.openDownload")}
-        </button>
-        {dismiss(available.version)}
       </div>
     ) };
   }
@@ -176,19 +159,6 @@ export function useAppUpdateNotice(ownServerSecurity: OwnServerSecurityRelease |
       </div>
     ) };
   }
-  if (updater.manual) {
-    // The zip, before its own look has found the version: the button looks
-    // now and opens the download page.
-    if (version === dismissed) return { notice: null, urgent: false };
-    const text = t("appUpdate.securityAvailable", { version });
-    return { urgent: true, notice: (
-      <div className={styles.notice} role="status" data-app-update="security-available">
-        <span className={styles.text} title={text}>{text}</span>
-        <button type="button" className={styles.action} onClick={() => { void updateNow(); }}>{t("appUpdate.openDownload")}</button>
-        {dismiss(version)}
-      </div>
-    ) };
-  }
   if (!updater.enabled) {
     const text = t("appUpdate.securityOff", { version });
     return { urgent: true, notice: (
@@ -198,8 +168,8 @@ export function useAppUpdateNotice(ownServerSecurity: OwnServerSecurityRelease |
       </div>
     ) };
   }
-  // The Mac app before its own look has fetched the version: the button
-  // fetches it now, and the band then offers the restart (leafen:update-staged).
+  // The app before its own look has fetched the version: the button fetches
+  // it now, and the band then offers the restart (leafen:update-staged).
   const text = t("appUpdate.securityOut", { version });
   return { urgent: true, notice: (
     <div className={styles.notice} role="status" data-app-update="security-out">

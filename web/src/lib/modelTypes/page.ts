@@ -91,6 +91,26 @@ export interface Page extends Timestamped {
   /** A full-page database's own database, which a mention of it names. */
   databaseContainerId?: string;
   viewBlock?: boolean;
+  /**
+   * A linked database's page whose source its reader may open: the name it
+   * goes by with none of its own, its source's name now ("〈원본〉 보기") —
+   * its title while it has no other (pageGoesByMadeName), its rename boxes'
+   * placeholder (internal/app/linked_page_made_names.go).
+   */
+  madeName?: string;
+  /**
+   * The data source it is named after, while it goes by that made name: the
+   * screen names it after that source as named now — a full-page database's
+   * page (namingSource) or an inline database's name typed, at each key
+   * (lib/pageNameRecords.ts).
+   */
+  madeNameSource?: string;
+  /**
+   * The one source of its own whose name this full-page database's title is:
+   * a view of it elsewhere names it as the page is named, a name typed there
+   * at each key (lib/pageNameRecords.ts).
+   */
+  namingSource?: string;
   /** An untitled full-page database's sources' titles while it holds several, which name it (untitledPageDisplayTitle). */
   sourceTitles?: DatabaseSourceTitle[];
   /**

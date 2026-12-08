@@ -35,6 +35,14 @@ export function setBlockRichText(document: Y.Doc, blockId: string, spans: TextSp
   document.transact(() => writeRichTextToYText(document.getText(BLOCK_TEXT_ROOT_PREFIX + blockId), spans), localEditorOrigin);
 }
 
+/** Sets the texts of many blocks to formatted spans as one change: one write, told once, as a paste in the editor writes its lines. */
+export function setBlockRichTexts(document: Y.Doc, texts: readonly { blockId: string; spans: TextSpan[] }[]) {
+  if (texts.length === 0) return;
+  document.transact(() => {
+    for (const { blockId, spans } of texts) writeRichTextToYText(document.getText(BLOCK_TEXT_ROOT_PREFIX + blockId), spans);
+  }, localEditorOrigin);
+}
+
 /** Gives each copied block the text of the block it copies, marks and mentions included, as one change. */
 export function copyBlockTexts(document: Y.Doc, copies: readonly { sourceId: string; copyId: string }[]) {
   if (copies.length === 0) return;

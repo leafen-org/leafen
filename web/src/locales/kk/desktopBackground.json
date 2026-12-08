@@ -18,6 +18,7 @@
   "commandSearchHelp": "Қолданба жабық болса да, жарлық Leafen іздеуін ашады.",
   "commandSearchShortcut": "Пәрмен іздеу тіркесімі",
   "commandSearchShortcutHelp": "Пәрмендерді іздеуді ашатын жарлықты орнатыңыз.",
+  "commandSearchShortcutShared": "Егер басқа қолданба (мысалы, Notion) сол пернелер тіркесімін қолданса, ол қолданба алады — қақтығысса, басқа тіркесім таңдаңыз.",
   "menuBarIcon": "Leafen-ді мәзір жолағында көрсету",
   "menuBarIconHelp": "Экранның жоғарғы оң жағындағы белгіше Leafen-ді жылдам ашады.",
   "shortcutModifierMac": "Жарлықта Option, Control немесе Command болуы керек",

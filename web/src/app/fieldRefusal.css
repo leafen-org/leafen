@@ -36,11 +36,19 @@
    TeX, which Notion leaves unringed with its reason under it (seen
    2026-11-29, a block equation's "x^{"); and an ID's prefix, which Notion
    rings blue typed in and leaves on its grey rest edge once left, its reason
-   red under it (seen 2026-12-03 in two tabs at different times, "1" typed). */
-:is(input, textarea)[aria-invalid="true"]:not([data-date-input], [data-own-refusal], [data-field-box] *, :focus),
+   red under it (seen 2026-12-03 in two tabs at different times, "1" typed).
+   A field marked data-refused-typing is red only while typed in and on its
+   grey rest ring once left, its reason said elsewhere: a recurring
+   automation's "매" and "실행 횟수" holding "ab" or "0" (Notion's
+   inpRedFocRin typed in, inpBluFocRin while empty; seen 2026-12-08 on the A90
+   and at 1440, dark, in two tabs each — its "필수 필드 누락" stands in red
+   where the next run was). */
+:is(input, textarea)[aria-invalid="true"]:not([data-date-input], [data-own-refusal], [data-refused-typing], [data-field-box] *, :focus),
 :is(input, textarea)[data-typed-confirmation][aria-invalid="true"],
-[data-field-box][aria-invalid="true"]:not(:focus-within),
-[data-field-box]:has(:is(input, textarea)[aria-invalid="true"]):not(:focus-within),
+:is(input, textarea)[data-refused-typing][aria-invalid="true"]:not([data-field-box] *):focus,
+[data-field-box][data-refused-typing]:has(:is(input, textarea)[aria-invalid="true"]):focus-within,
+[data-field-box][aria-invalid="true"]:not([data-refused-typing], :focus-within),
+[data-field-box]:has(:is(input, textarea)[aria-invalid="true"]):not([data-refused-typing], :focus-within),
 [data-field-refused] :is(input:not([type="radio"], [type="checkbox"], [type="hidden"], [aria-hidden="true"]), textarea, button[aria-haspopup="dialog"]):not([data-date-input], [data-field-box] *) {
   box-shadow: var(--field-red-ring) !important;
 }

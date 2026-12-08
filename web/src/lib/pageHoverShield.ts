@@ -141,7 +141,7 @@ export function syncPageShield(shield: PageShield | null): HTMLElement | null {
       // opens once the frame is laid out.
       holes = holes.filter((hole) => open.includes(hole.part));
       clip();
-      watch(shield ? open : []);
+      watch(shield ? open : [], shield?.own ?? []);
       if (shield) again();
     }
     drawn = shield ? shield : { ...was, open };
@@ -153,7 +153,7 @@ export function syncPageShield(shield: PageShield | null): HTMLElement | null {
     if (wanted && !drawn) {
       drawn = wanted;
       place(wanted);
-      watch(wanted.open);
+      watch(wanted.open, wanted.own);
       cutHoles();
     } else if (!wanted && drawn) hide();
   });
@@ -171,7 +171,7 @@ function place(shield: PageShield) {
 function hide() {
   drawn = null;
   holes = [];
-  watch([]);
+  watch([], []);
   if (backdrop) {
     backdrop.style.display = "none";
     backdrop.style.clipPath = "";
@@ -185,22 +185,32 @@ function again() {
 // A part that still answers moves with the page (a scroll it takes itself,
 // the window's size, its own size as text is typed into it): its hole follows,
 // as does one a layer draws past its own box (drawnBoxes), watched once cut.
+// What a layer draws past its box after it opened — a list beside one of its
+// rows, a choice's list beside that — comes, moves into place and goes with
+// no change to the layer's own size: its holes are cut again as it does
+// (2026-12-07: a table foot's calculate menu, drawn under the backdrop, had
+// its "수 ›" list take no press, nor its "모두 세기" and 99+ switch).
 let resizing: ResizeObserver | null = null;
 const sizeWatched = new Set<Element>();
-function watch(open: ReadonlyArray<Element>) {
+const DRAWN_ANEW = { childList: true, subtree: true, attributes: true, attributeFilter: ["style", "class", "hidden"] };
+function watch(open: ReadonlyArray<Element>, own: ReadonlyArray<Element>) {
   watched?.();
   watched = null;
   cancelAnimationFrame(holesFrame);
   holesFrame = 0;
   sizeWatched.clear();
   if (!open.length) return;
-  const resize = new ResizeObserver(again);
+  const resize = new ResizeObserver(again), drawing = new MutationObserver(again);
   resizing = resize;
-  for (const part of open) resize.observe(part);
+  for (const part of open) {
+    resize.observe(part);
+    if (own.includes(part)) drawing.observe(part, DRAWN_ANEW);
+  }
   document.addEventListener("scroll", again, { capture: true, passive: true });
   window.addEventListener("resize", again, { passive: true });
   watched = () => {
     resize.disconnect();
+    drawing.disconnect();
     resizing = null;
     document.removeEventListener("scroll", again, { capture: true });
     window.removeEventListener("resize", again);

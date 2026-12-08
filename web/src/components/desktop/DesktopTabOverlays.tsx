@@ -145,7 +145,7 @@ function TabHistoryMenu({ entries, pagesById }: { entries: TabHistoryEntry[]; pa
             onClick={(event) => choose(entry, event)}
             onAuxClick={(event) => { if (event.button === 1) { event.preventDefault(); choose(entry, event); } }}>
             <i className={styles.historyIcon} aria-hidden="true">
-              <PageIconGlyph page={page ?? { icon: "", iconType: "none", workspaceId: "" }} size={20} fallback="file" />
+              <PageIconGlyph emojiBox={20} page={page ?? { icon: "", iconType: "none", workspaceId: "" }} size={20} fallback="file" />
             </i>
             <span className={styles.label}>{page ? pageNames.title(page) : entry.title}</span>
           </button>

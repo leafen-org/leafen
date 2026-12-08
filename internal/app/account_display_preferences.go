@@ -28,7 +28,8 @@ import (
 // item's "개발자 기능 활성화" shows the developer bar and page menu
 // (developer_ids.go). Beside them the account keeps that the person pressed
 // the workspace menu's GitHub line, which then shows them no more
-// (account_github_support.go).
+// (account_github_support.go), and whether their search window searches
+// every workspace they reach, or the one open (account_search_workspaces.go).
 
 const (
 	accountDisplayPreferencesPath      = "/account/display-preferences"
@@ -50,6 +51,8 @@ type accountDisplayPreferences struct {
 	AlwaysShowTextDirection bool `json:"alwaysShowTextDirection"`
 	// The person opened Leafen's GitHub page from the workspace menu's line.
 	GitHubSupportOpened bool `json:"githubSupportOpened"`
+	// The search window searches every workspace the person reaches.
+	SearchAllWorkspaces bool `json:"searchAllWorkspaces"`
 }
 
 // A change names only the preferences it sets.
@@ -63,6 +66,7 @@ type accountDisplayPreferencesInput struct {
 	TimeZone                *string `json:"timeZone"`
 	AlwaysShowTextDirection *bool   `json:"alwaysShowTextDirection"`
 	GitHubSupportOpened     *bool   `json:"githubSupportOpened"`
+	SearchAllWorkspaces     *bool   `json:"searchAllWorkspaces"`
 }
 
 // accountNumberFormats are Notion's "숫자 형식" (seen 2026-10-02): the
@@ -113,6 +117,7 @@ type storedAccountDisplayPreferences struct {
 	TimeZone                string `db:"time_zone"`
 	AlwaysShowTextDirection int    `db:"always_show_text_direction"`
 	GitHubSupportOpened     int    `db:"github_support_opened"`
+	SearchAllWorkspaces     int    `db:"search_all_workspaces"`
 }
 
 func registerAccountDisplayPreferenceRoutes(event *core.ServeEvent) {
@@ -126,13 +131,14 @@ func loadAccountDisplayPreferences(app core.App, ownerID string) (accountDisplay
 	stored := storedAccountDisplayPreferences{}
 	err := app.DB().NewQuery(`
 		SELECT [[week_starts_monday]], [[enter_adds_new_line]], [[developer_mode]], [[date_mention_format]],
-			[[number_format]], [[time_zone_auto]], [[time_zone]], [[always_show_text_direction]], [[github_support_opened]]
+			[[number_format]], [[time_zone_auto]], [[time_zone]], [[always_show_text_direction]], [[github_support_opened]],
+			[[search_all_workspaces]]
 		FROM {{leafen_account_display_preferences}}
 		WHERE [[owner_id]] = {:ownerId}
 	`).Bind(dbx.Params{"ownerId": ownerID}).One(&stored)
 	if errors.Is(err, sql.ErrNoRows) {
 		return accountDisplayPreferences{
-			DateMentionFormat: dateMentionFormatRelative, NumberFormat: "default", TimeZoneAuto: true,
+			DateMentionFormat: dateMentionFormatRelative, NumberFormat: "default", TimeZoneAuto: true, SearchAllWorkspaces: true,
 		}, nil
 	}
 	if !validDateMentionFormat(stored.DateMentionFormat) {
@@ -154,6 +160,7 @@ func loadAccountDisplayPreferences(app core.App, ownerID string) (accountDisplay
 		TimeZone:                stored.TimeZone,
 		AlwaysShowTextDirection: stored.AlwaysShowTextDirection == 1,
 		GitHubSupportOpened:     stored.GitHubSupportOpened == 1,
+		SearchAllWorkspaces:     stored.SearchAllWorkspaces == 1,
 	}, err
 }
 
@@ -182,10 +189,10 @@ func saveAccountDisplayPreferences(event *core.RequestEvent) error {
 	bound := event.BindBody(&input)
 	if bound == nil && input.WeekStartsOnMonday == nil && input.EnterAddsNewLine == nil && input.DeveloperMode == nil &&
 		input.DateMentionFormat == nil && input.NumberFormat == nil && input.TimeZoneAuto == nil &&
-		input.TimeZone == nil && input.AlwaysShowTextDirection == nil && input.GitHubSupportOpened == nil {
+		input.TimeZone == nil && input.AlwaysShowTextDirection == nil && input.GitHubSupportOpened == nil && input.SearchAllWorkspaces == nil {
 		// Each is a change of its own; one at least is sent (api_missing_input.go).
 		return apiError(event, http.StatusBadRequest, errorCodeAccountDisplayPreferencesInvalid, "Send at least one of weekStartsOnMonday, "+
-			"enterAddsNewLine, developerMode, dateMentionFormat, numberFormat, timeZoneAuto, timeZone, alwaysShowTextDirection and githubSupportOpened to change.")
+			"enterAddsNewLine, developerMode, dateMentionFormat, numberFormat, timeZoneAuto, timeZone, alwaysShowTextDirection, githubSupportOpened and searchAllWorkspaces to change.")
 	}
 	if bound != nil || input.TimeZone != nil && !validAccountTimeZone(*input.TimeZone) ||
 		input.DateMentionFormat != nil && !validDateMentionFormat(*input.DateMentionFormat) ||
@@ -231,13 +238,17 @@ func saveAccountDisplayPreferences(event *core.RequestEvent) error {
 		if input.GitHubSupportOpened != nil {
 			current.GitHubSupportOpened = *input.GitHubSupportOpened
 		}
+		if input.SearchAllWorkspaces != nil {
+			current.SearchAllWorkspaces = *input.SearchAllWorkspaces
+		}
 		if _, err := txApp.DB().NewQuery(`
 			INSERT INTO {{leafen_account_display_preferences}}
 				([[owner_id]], [[week_starts_monday]], [[enter_adds_new_line]], [[developer_mode]],
 				 [[date_mention_format]], [[number_format]], [[time_zone_auto]], [[time_zone]],
-				 [[always_show_text_direction]], [[github_support_opened]], [[updated_at]])
+				 [[always_show_text_direction]], [[github_support_opened]], [[search_all_workspaces]], [[updated_at]])
 			VALUES ({:ownerId}, {:weekStartsMonday}, {:enterAddsNewLine}, {:developerMode}, {:dateMentionFormat},
-				{:numberFormat}, {:timeZoneAuto}, {:timeZone}, {:alwaysShowTextDirection}, {:githubSupportOpened}, {:updatedAt})
+				{:numberFormat}, {:timeZoneAuto}, {:timeZone}, {:alwaysShowTextDirection}, {:githubSupportOpened},
+				{:searchAllWorkspaces}, {:updatedAt})
 			ON CONFLICT ([[owner_id]]) DO UPDATE SET
 				[[week_starts_monday]] = excluded.[[week_starts_monday]],
 				[[enter_adds_new_line]] = excluded.[[enter_adds_new_line]],
@@ -248,6 +259,7 @@ func saveAccountDisplayPreferences(event *core.RequestEvent) error {
 				[[time_zone]] = excluded.[[time_zone]],
 				[[always_show_text_direction]] = excluded.[[always_show_text_direction]],
 				[[github_support_opened]] = excluded.[[github_support_opened]],
+				[[search_all_workspaces]] = excluded.[[search_all_workspaces]],
 				[[updated_at]] = excluded.[[updated_at]]
 		`).Bind(dbx.Params{
 			"ownerId": user.Id, "weekStartsMonday": flag(current.WeekStartsOnMonday),
@@ -256,6 +268,7 @@ func saveAccountDisplayPreferences(event *core.RequestEvent) error {
 			"timeZoneAuto": flag(current.TimeZoneAuto), "timeZone": current.TimeZone,
 			"alwaysShowTextDirection": flag(current.AlwaysShowTextDirection),
 			"githubSupportOpened":     flag(current.GitHubSupportOpened),
+			"searchAllWorkspaces":     flag(current.SearchAllWorkspaces),
 			"updatedAt":               time.Now().UnixMilli(),
 		}).Execute(); err != nil {
 			return err

@@ -185,7 +185,7 @@ function LeafenPropValue({
       <span className={`${styles.cardField} ${styles.titleValue}`}>
         {showsIcon && (
           <span className={styles.titleValueIcon} aria-hidden="true" data-title-icon={titleIcon}>
-            <PageIconGlyph page={pageIconSource(row)} size={16} fallback={titleIcon === "page" ? "file" : "none"} />
+            <PageIconGlyph page={pageIconSource(row)} size={16} emojiBox={18} fallback={titleIcon === "page" ? "file" : "none"} />
           </span>
         )}
         {row.title ? <span className={styles.titleValueText} data-search-text {...ownWords()}>{titleSpans

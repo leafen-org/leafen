@@ -18,40 +18,49 @@ import (
 // targets together, as its triggers rebuild them on every block change.
 
 // linkedPageID reads the page a link opens, in the forms the reference table
-// reads: an app link or a /p/ path.
-func linkedPageID(link string) string {
+// reads: an app link or a /p/ path, its last part as pageLinkPartID reads it.
+func linkedPageID(app core.App, link string) (string, error) {
+	return pageLinkPartID(app, linkedPagePart(link))
+}
+
+// linkedPagePart is a link's last part at leafen://page/ or after /p/, ""
+// for any other link.
+func linkedPagePart(link string) string {
+	part, _ := linkedPageAddress(link)
+	return part
+}
+
+// linkedPageAddress is a link's last part at leafen://page/ or after /p/,
+// and what follows it — another part, a query, an anchor.
+func linkedPageAddress(link string) (part, rest string) {
 	link = strings.TrimSpace(link)
-	remainder := ""
+	start := -1
 	if prefix := "leafen://page/"; len(link) >= len(prefix) && strings.EqualFold(link[:len(prefix)], prefix) {
-		remainder = link[len(prefix):]
+		start = len(prefix)
 	}
-	if remainder == "" {
+	if start < 0 || start == len(link) {
 		index := strings.Index(link, "/p/")
 		if upper := strings.Index(link, "/P/"); upper >= 0 && (index < 0 || upper < index) {
 			index = upper
 		}
-		if index >= 0 {
-			remainder = link[index+3:]
+		if start = -1; index >= 0 {
+			start = index + 3
 		}
 	}
-	if end := strings.IndexAny(remainder, "/?#"); end >= 0 {
-		remainder = remainder[:end]
+	if start < 0 {
+		return "", ""
 	}
-	remainder = strings.TrimSpace(remainder)
-	// A page's public ID, as page Markdown keeps a link at the app's address
-	// (notionMarkdownAppAddress), names the page whose ID it encodes.
-	if _, public := normalizeNotionUUIDRequest(remainder); public {
-		if pageID, err := resolvePageOwnPublicID(remainder); err == nil {
-			return pageID
-		}
+	part = link[start:]
+	if end := strings.IndexAny(part, "/?#"); end >= 0 {
+		part, rest = part[:end], part[end:]
 	}
-	return remainder
+	return strings.TrimSpace(part), rest
 }
 
 // blockTextPageTargets lists the pages one block's text mentions or links to.
-func blockTextPageTargets(text *crdt.YText) []string {
+func blockTextPageTargets(app core.App, text *crdt.YText) ([]string, error) {
 	if text == nil {
-		return nil
+		return nil, nil
 	}
 	targets := []string{}
 	for _, delta := range textDeltaAsItStands(text.ToDelta(), false) {
@@ -63,14 +72,17 @@ func blockTextPageTargets(text *crdt.YText) []string {
 			target, _ = delta.Attributes["pageId"].(string)
 			target = strings.TrimSpace(target)
 		} else if link, _ := delta.Attributes["link"].(string); link != "" && mention == "" {
-			target = linkedPageID(link)
+			var err error
+			if target, err = linkedPageID(app, link); err != nil {
+				return nil, err
+			}
 		}
 		if target != "" && !slices.Contains(targets, target) {
 			targets = append(targets, target)
 		}
 	}
 	sort.Strings(targets)
-	return targets
+	return targets, nil
 }
 
 // projectPageTextReferences keeps the text targets of a page's blocks, and

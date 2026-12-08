@@ -4,6 +4,8 @@ import { formulaStaticResultType } from "./formulaEditorModel";
 import { orderTableProperties, tableColumnWidth, type TablePropertyLike } from "./tableViewModel";
 import { regroupedViewConfig } from "./viewLayoutDefaults";
 import { urlShownFull } from "./urlDisplay";
+import { tableConfigWithSwitchOff } from "./tableLargeCounts";
+export { tableConfigAfterLargeCounts, tableLargeCountsSwitch } from "./tableLargeCounts";
 
 type ViewConfigLike = Readonly<Record<string, unknown>>;
 type Sort = { propertyId: string; direction: "asc" | "desc" };
@@ -284,13 +286,13 @@ export function tableConfigAfterFreeze(config: ViewConfigLike, shownIds: readonl
   return next;
 }
 
-/** Sets the column's calculation under the table, or takes it away. */
+/** Sets the column's calculation under the table, or takes it away, its 99+ switch off (tableLargeCounts.ts). */
 export function tableConfigAfterCalculation(config: ViewConfigLike, propertyId: string, calculation: string | undefined) {
   const current = config.calculations && typeof config.calculations === "object"
     ? config.calculations as Record<string, unknown> : {};
   const calculations: Record<string, unknown> = { ...current, [propertyId]: calculation };
   if (!calculation) delete calculations[propertyId];
-  return { ...config, calculations };
+  return tableConfigWithSwitchOff({ ...config, calculations }, propertyId);
 }
 
 /**

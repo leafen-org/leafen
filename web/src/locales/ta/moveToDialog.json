@@ -36,6 +36,9 @@
     "movedCountTo_one": "{{count}} பக்கம் {{place}} இற்கு நகர்த்தப்பட்டது",
     "movedCountTo_other": "{{count}} பக்கங்கள் {{place}} இற்கு நகர்த்தப்பட்டன",
     "movedTo": "{{title}} {{place}} இற்கு நகர்த்தப்பட்டது",
+    "movedOne": "{{title}} நகர்த்தப்பட்டது",
+    "movedCount_one": "{{count}} பக்கம் நகர்த்தப்பட்டது",
+    "movedCount_other": "{{count}} பக்கங்கள் நகர்த்தப்பட்டன",
     "go": "திற",
     "undo": "செயல்தவிர்"
   },

@@ -386,11 +386,12 @@ they are given.
    - **Windows** (the zip, for a computer without the Microsoft Store) —
      unzip the folder and run `leafen-desktop.exe`. The zip isn't signed, so
      the first time "Windows protected your PC" appears: click **More info**,
-     then **Run anyway**. The zip doesn't update itself: when a new version
-     is out, the app says so at the top of its window, and
-     **Open download page** opens the release. Quit Leafen, unzip the new zip
-     in place of the old folder and run it again; your data stays in
-     `%APPDATA%\Leafen`.
+     then **Run anyway**. Run it from the unzipped folder, not from inside
+     the zip: the app updates itself there, as the Mac app does. To install a
+     version by hand, quit Leafen, unzip the new zip in place of the old
+     folder and run it again; your data stays in `%APPDATA%\Leafen`. A zip
+     from before the app updated itself only says a new version is out: put
+     the new one in place by hand once.
      Installing Leafen from the Microsoft Store later opens the same data, and
      the store keeps it up to date.
 4. Choose **Start new on this computer** (or **Log in** for a Leafen you use

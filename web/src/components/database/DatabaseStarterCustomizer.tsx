@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronLeft, X } from "@/icons/leafen";
 import { databaseStarterLabel as label, databaseStarterProperties, defaultDatabaseStarterSelection,
-  databaseStarterPreviewRows, databaseStarterPreviewView,
+  databaseStarterPreviewRows, databaseStarterPreviewView, databaseStarterViewOptional,
   type DatabaseStarterAuthor, type DatabaseStarterFeature, type DatabaseStarterSelection, type DatabaseStarterTemplate } from "@/lib/databaseStarterCatalog";
 import { BuiltInIconGlyph } from "@/components/page/PageIcon";
 import { parseNativeIconValue } from "@/components/page/nativeIcons";
@@ -41,7 +41,7 @@ export function DatabaseStarterCustomizer({ template, busy, failed, previewAutho
   const view = views.find(v => v.id === previewId) ?? views[0];
   const properties = databaseStarterProperties(template, selection.features, view?.id);
   const previewView = databaseStarterPreviewView(view, properties, template);
-  const rows = databaseStarterPreviewRows(template, selection.features).map(row => ({ ...row, createdAt: previewTime, updatedAt: previewTime,
+  const rows = databaseStarterPreviewRows(template, selection.features, view?.id).map(row => ({ ...row, createdAt: previewTime, updatedAt: previewTime,
     createdBy: previewAuthor?.id, lastEditedBy: previewAuthor?.id }));
   // What the view hides, its grouping property apart: a board by status showing its name, assignee and priority
   // says "숨겨진 속성 4개" of its eight, as Notion's (seen 2026-11-11).
@@ -53,7 +53,7 @@ export function DatabaseStarterCustomizer({ template, busy, failed, previewAutho
   const chosen = step === 0 ? selection.features : selection.views;
   function toggle(key: string) {
     const field = step === 0 ? "features" : "views";
-    setSelection(current => step === 1 && current.views.length === 1 && current.views.includes(key) ? current
+    setSelection(current => step === 1 && current.views.includes(key) && !databaseStarterViewOptional(template, current.views, key) ? current
       : ({ ...current, [field]: current[field].includes(key) ? current[field].filter(k => k !== key) : [...current[field], key] }));
   }
   return <div className={styles.customizer} data-database-starter-customizer={template.key}>
@@ -75,17 +75,25 @@ export function DatabaseStarterCustomizer({ template, busy, failed, previewAutho
       </div>
     </div>
     <div className={styles.customizerRight}>
-      <strong className={styles.previewHeading}><StarterTemplateIcon icon={template.icon} size={28} />{label(template.name)}</strong>
+      <strong className={styles.previewHeading}><StarterTemplateIcon icon={template.icon} size={28} box={33.6} />{label(template.name)}</strong>
       {/* The views' tabs are the made database's own and scroll sideways with the view under them, as Notion's (seen 2026-11-28). */}
       <div className={styles.previewPane}>
         <div className={styles.previewTabs} role="tablist" aria-label={t("sidebar:addWindow.preview")}>{views.map(v => <button key={v.id} role="tab" type="button"
           className={`${sheet.viewTab} ${view?.id === v.id ? sheet.viewTabActive : ""}`} aria-selected={view?.id === v.id} onClick={() => setPreviewId(v.id)}>
           <ViewIcon view={v} /><span className={sheet.viewTabName}>{label(v.name)}</span></button>)}</div>
-        <DatabaseStarterPreview title={label(template.name)} icon={template.icon} properties={properties} rows={rows} view={previewView} heading={false} author={previewAuthor} />
+        <DatabaseStarterPreview title={label(template.name)} icon={template.icon} properties={properties} rows={rows} view={previewView} heading={false} author={previewAuthor}
+          related={relatedTitles(template)} own={template.own} />
       </div>
       {hiddenCount > 0 ? <span className={styles.hiddenProperties}>{t("sidebar:addWindow.hiddenProperties", {count:hiddenCount})}</span> : null}
     </div>
   </div>;
+}
+
+/** Its example rows' titles by their IDs, which its relations name in the preview. */
+function relatedTitles(template: DatabaseStarterTemplate) {
+  const titles = new Set(template.properties.filter(p => p.type === "title").map(p => p.id));
+  return new Map(template.rows.flatMap(row => Object.entries(row.values)
+    .flatMap(([id, cell]) => titles.has(id) && typeof cell.value === "string" ? [[row.id, cell.value] as const] : [])));
 }
 
 /**

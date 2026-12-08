@@ -1,7 +1,7 @@
 {
   "title": "Editează formula",
-  "helperToggle": "Comutați asistentul de formule",
-  "discard": "Anulați toate modificările",
+  "helperToggle": "Comută asistentul de formule",
+  "discard": "Anulează toate modificările",
   "placeholder": "Formula ta",
   "preview": "Previzualizare:",
   "previewSearch": "Căutare",
@@ -96,7 +96,7 @@
     "identifierExpected": "Aici trebuie să fie un nume.",
     "roundNonInteger": "Rotunjirea are nevoie de un număr întreg de zecimale, nu {{precision}}.",
     "roundTooManyPlaces": "Rotunjirea se oprește la 12 zecimale, așa că {{precision}} nu funcționează.",
-    "toNumberList": "O listă nu poate fi dată funcției toNumber(); folosiți first() sau at() pentru un singur element, ori map() pentru fiecare.",
+    "toNumberList": "O listă nu poate fi dată funcției toNumber(); folosește first() sau at() pentru un singur element, ori map() pentru fiecare.",
     "durationUnit": "„{{unit}}” nu este o unitate de timp cunoscută de {{name}}().",
     "workdayCalendar": "„{{calendar}}” nu este un calendar cunoscut de {{name}}(). Leafen are: {{calendars}}.",
     "numberFormat": "Format numeric nevalid „{{format}}”.",

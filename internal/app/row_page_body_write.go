@@ -187,7 +187,11 @@ func writeFirstPageBody(app core.App, page *core.Record, actorID string, blocks 
 		}
 		if len(spans) > 0 {
 			replaceGraphBlockText(doc, block.ID, spans, block.Kept)
-			for _, target := range blockTextPageTargets(doc.GetText(ygoBlockTextRootPrefix + block.ID)) {
+			targets, err := blockTextPageTargets(app, doc.GetText(ygoBlockTextRootPrefix+block.ID))
+			if err != nil {
+				return err
+			}
+			for _, target := range targets {
 				if _, err := app.DB().NewQuery(`
 					INSERT OR IGNORE INTO {{leafen_block_text_page_references}} ([[block_id]], [[target_page_id]])
 					VALUES ({:blockId}, {:targetId})

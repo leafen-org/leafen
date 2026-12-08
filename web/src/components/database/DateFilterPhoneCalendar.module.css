@@ -1,13 +1,20 @@
 /* A filter's month on a phone, beside DateFilterEditor.module.css's phone month (.phoneCalendar, .filterHead): the
    head's month and "‹ ›" as Notion's caption places them (seen 2026-12-02 on a Galaxy A90 at 411, Chrome's page read
-   after the sheet opened and Notion's app in pixels; a filter's quick sheet, a rule's day and range screens alike).
-   Notion's month is a 24px line 4px under the head's top, both in the head's middle, so its words sit about 2px under
-   that middle; its "‹ ›" sit on the baseline of a 24px line of their own, the line's 3px under them, so they sit about
-   1.5px over it. The fonts are Leafen's, so the line under "‹ ›" is set here rather than left to the font's descent. */
+   after the sheet opened and Notion's app in pixels; a filter's quick sheet, a rule's day and range screens alike;
+   the boxes read again 2026-12-08 in two tabs, dpr 2.625). Notion's month is a 24px line in a clear 2px edge, 4px
+   under the head's top and 4% of the head's width in, and the head is as tall as that box: the edge is drawn on whole
+   screen pixels, so the head is 31.81 at dpr 2.625 and 32 at 2 or 3. Its "‹ ›" stand on the baseline of a 16px/24px
+   line in the device's own face, 4px from the end, that line in the head's middle, as a date cell's sheet sets them
+   (DateEditorSheet.module.css); each the month's arrow of DateFilterEditor.module.css (.shift). */
 .month {
   margin-top: 4px;
+  border: 2px solid transparent;
+  padding-inline-start: 4%;
+  line-height: 24px;
 }
 
-.shift {
-  margin-bottom: 3px;
+.nav {
+  padding-inline-end: 4px;
+  font: 16px/24px ui-sans-serif, -apple-system, system-ui, "Segoe UI Variable Display", "Segoe UI", Helvetica, Arial, sans-serif;
+  white-space: nowrap;
 }

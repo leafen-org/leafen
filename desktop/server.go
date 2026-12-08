@@ -378,7 +378,8 @@ func runAppWorker(args []string) (int, bool) {
 const updateProgressEvery = 5 * time.Second
 
 // markHealthyWhenUp says the version came up once the app's own server
-// answers, or at once when it runs none.
+// answers, or at once when it runs none; a server that couldn't start says
+// the version is broken.
 func markHealthyWhenUp(updater *Updater, firstRun *FirstRun, local *localServer) {
 	if !firstRun.startsLocal() {
 		updater.MarkHealthy()
@@ -402,5 +403,7 @@ func markHealthyWhenUp(updater *Updater, firstRun *FirstRun, local *localServer)
 	}
 	if _, err, _, _ := local.current(); err == nil {
 		updater.MarkHealthy()
+	} else {
+		updater.MarkBroken()
 	}
 }

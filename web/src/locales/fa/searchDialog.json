@@ -1,18 +1,22 @@
 {
   "partial": "برخی از اسناد اینجا فقط به‌طور جزئی جستجو می‌شوند",
   "searchPlaceholder": "جستجو در {{workspace}}…",
+  "scope": {
+    "label": "همه فضاهای کاری",
+    "tip": "در همه فضاهای کاری که عضو آن‌ها هستید جستجو کنید",
+    "narrowed": "یک فیلتر این جستجو را به همین فضای کاری محدود می‌کند",
+    "placeholder": "جستجو در همه فضاهای کاری…"
+  },
   "quickFind": "جستجو در Leafen",
   "closeSearch": "بستن جستجو",
   "phoneCancel": "لغو",
   "sections": {
     "recentlyViewed": "اخیراً مشاهده‌شده",
-    "recentSearches": "جستجوهای اخیر",
     "pages": "صفحه‌ها",
     "favorites": "علاقه‌مندی‌ها",
     "results": "نتایج"
   },
   "searchingDetail": "در حال جستجو…",
-  "searchAgain": "جستجوی دوباره",
   "searchingPageContent": "در حال جستجوی محتوای صفحه…",
   "indexBacklog": "برخی از تغییرات اخیر هنوز در حال فهرست‌بندی هستند و ممکن است هنوز نمایش داده نشوند.",
   "noPagesFound": "هیچ صفحه‌ای یافت نشد",

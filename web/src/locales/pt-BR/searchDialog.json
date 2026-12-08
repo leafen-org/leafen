@@ -1,18 +1,22 @@
 {
   "partial": "Alguns documentos aqui são pesquisados apenas em parte",
   "searchPlaceholder": "Buscar em {{workspace}}…",
+  "scope": {
+    "label": "Todos os espaços de trabalho",
+    "tip": "Buscar em todos os espaços de trabalho dos quais você faz parte",
+    "narrowed": "Um filtro limita esta busca a este espaço de trabalho",
+    "placeholder": "Buscar em todos os espaços de trabalho…"
+  },
   "quickFind": "Busque no Leafen",
   "closeSearch": "Fechar busca",
   "phoneCancel": "Cancelar",
   "sections": {
     "recentlyViewed": "Visualizado recentemente",
-    "recentSearches": "Buscas recentes",
     "pages": "Páginas",
     "favorites": "Favoritos",
     "results": "Resultados"
   },
   "searchingDetail": "Buscando…",
-  "searchAgain": "Buscar novamente",
   "searchingPageContent": "Buscando no conteúdo da página...",
   "indexBacklog": "Algumas alterações recentes ainda estão sendo indexadas e podem não aparecer por enquanto.",
   "noPagesFound": "Nenhuma página encontrada",

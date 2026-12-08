@@ -176,8 +176,10 @@ const SIDE_PEEK = peekIn("side"), CENTER_PEEK = peekIn("center");
  * A page pressed in a side peek — its mention or a link to it as a block —
  * opens in that peek, the page behind staying, and the way back brings the
  * peek's page back, as Notion's (seen 2026-11-12); pressed in a center peek
- * or on a page, or a link to it in the words, it opens whole. Gives whether
- * it opened there.
+ * or on a page, or a link to it in the words, it opens whole. A database's
+ * page opens so too: a view on the screen showing its source opens it in its
+ * peek, else the page's peek does (useRowLeftToItsView). Gives whether it
+ * opened there.
  */
 export function openInSidePeek(pageId: string, pressed: Element | null): boolean {
   if (!pressed?.closest(SIDE_PEEK)) return false;

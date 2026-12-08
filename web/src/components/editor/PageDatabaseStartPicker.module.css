@@ -1,12 +1,17 @@
 /* Notion's page-start chooser (2026-10-09): the shared add window's size,
    palette and layer (seen 2026-11-16: 643 at a 723px window and 650 at 844,
-   as the new database window), search centered, empty database at the
-   right. */
-.head { display: flex; flex: 0 0 68px; align-items: flex-start; padding-top: 16px; }
-.start, .end { display: flex; flex: 1 1 0; align-items: center; height: 36px; padding: 0 24px; }
-.end { justify-content: flex-end; }
+   as the new database window), and its head (AddPageWindow.module.css
+   .head): without a place, its first column takes no least width, as
+   Notion's (minmax(0px, 1fr), seen 2026-12-08). "빈 데이터베이스" at the
+   end of the last column, as Notion's (seen 2026-12-08 in Chrome, dark, dpr
+   1: 127.81 × 28, 8 and 10 in, its mark 15.25 × 20 and 6 from its words in
+   14/16.8 in the secondary colour, no ground till pointed at; at 606 the column is 0 wide
+   and the button stands over the field's end, as Notion's does). */
+.head[data-place="none"] { grid-template-columns: minmax(0, 1fr) minmax(0, 296px) minmax(0, 1fr); }
+.end { display: flex; min-width: 0; height: 36px; align-items: center; justify-content: flex-end; }
 .blank {
   display: inline-flex;
+  flex: 0 0 auto;
   align-items: center;
   gap: 6px;
   height: 28px;
@@ -14,19 +19,23 @@
   padding-inline: 8px 10px;
   border-radius: 6px;
   font-size: 14px;
-  color: var(--text-default);
-  background: var(--add-close);
+  line-height: 1.2;
+  color: var(--text-secondary);
+  background: transparent;
   white-space: nowrap;
 }
 .blank:hover, .blank:focus-visible { background: var(--add-hover); }
-.body { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 48px 32px; }
-.body > h2 { margin: 0 0 16px; font-size: 14px; font-weight: 500; }
-.body > p { color: var(--text-secondary); font-size: 14px; }
+/* Its cards and the list typed words turn them into (AddPageSearchList) stand in the add window's 576 column, its
+   scroller keeping the scroll bar's room, as Notion's same window does (seen 2026-12-08 in Chrome at 1440, dark, dpr 1:
+   cards and rows 424.5 in a window at 220, 1000 wide). */
+.body { flex: 1; min-height: 0; overflow-y: auto; scrollbar-gutter: stable; padding: 16px 0 32px; }
+.body > p { width: min(576px, calc(100% - 48px)); margin-inline: auto; color: var(--text-secondary); font-size: 14px; }
 .blank:disabled { opacity: 0.5; cursor: default; }
 .srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-@media (max-width: 640px) {
-  .head { flex-wrap: wrap; flex-basis: 108px; padding: 12px; gap: 8px; }
-  .start, .end { padding: 0; }
-  .head > label { order: 3; flex-basis: 100%; }
-  .body { padding: 12px 24px 24px; }
-}
+/* A phone's window keeps its two rows — "×", the place and "빈 데이터베이스", then the field — where a desktop window as
+   narrow keeps Notion's head (screenKind.ts; Notion's phone not seen). */
+:global([data-phone="true"]) .head { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 36px 36px; flex-basis: 108px;
+  row-gap: 8px; column-gap: 8px; padding: 12px; }
+:global([data-phone="true"]) .head > label { grid-column: 1 / -1; grid-row: 2; }
+:global([data-phone="true"]) .end { grid-column: 2; grid-row: 1; }
+:global([data-phone="true"]) .body { padding: 12px 0 24px; }

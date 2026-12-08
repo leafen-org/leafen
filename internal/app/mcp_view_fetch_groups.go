@@ -5,8 +5,10 @@ import "slices"
 // What fetch reads back of a view's settings Notion's fetch has no word for,
 // which Leafen's configure sets (mcp_view_configure_groups.go): the order
 // of the groups it was given, the groups it hides, whether they show their
-// counts and whether a board colors its columns, each named as the
-// directive that sets it; and the properties a gallery wraps, as Notion's
+// counts — or the calculation a board's heads show in their place, and
+// whether those show large ones as 99+ (mcp_view_group_calculation.go) —
+// and whether a board colors its columns,
+// each named as the directive that sets it; and the properties a gallery wraps, as Notion's
 // fetch lists them once WRAP PROPERTIES is on (seen 2026-11-16: every
 // property of its list, the shown ones first). A view never given them reads
 // as Notion's does (2026-11-16: an agent's GROUPS, HIDE GROUPS, GROUP COUNTS
@@ -16,6 +18,7 @@ import "slices"
 func mcpViewFetchGroupSettings(
 	viewType string, config, fetched map[string]any, byID map[string]notionMCPDataSourceProperty,
 ) {
+	mcpViewFetchGroupCalculation(viewType, config, fetched, byID)
 	id, _ := config["groupBy"].(string)
 	property, grouped := byID[id]
 	if !grouped {

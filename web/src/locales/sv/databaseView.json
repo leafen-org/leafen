@@ -464,9 +464,9 @@
   "turnOffDependenciesQuestion": "Avaktivera beroenden?",
   "removesProperties": "Raderar {{names}}",
   "type": "Typ",
-  "viewName": "Visa namn",
-  "viewSettings": "Visa inställningar",
-  "viewSettingsLabel": "Visa inställningar",
+  "viewName": "Vynamn",
+  "viewSettings": "Vyinställningar",
+  "viewSettingsLabel": "Vyinställningar",
   "viewTypes": {
     "table": "Tabell",
     "board": "Tavla",
@@ -1318,6 +1318,7 @@
     "year": "År"
   },
   "scheduleNeverRuns": "Den här automatiseringen kommer aldrig att köras",
+  "scheduleMissingField": "Obligatoriska fält saknas",
   "scheduleChipTitle": "Var {{chip}}",
   "scheduleChip": {
     "pending": "Frekvens",
@@ -1448,6 +1449,7 @@
   "newProject": "Nytt projekt",
   "newMeeting": "Nytt möte",
   "newDoc": "Nytt dokument",
+  "newGoal": "Nytt mål",
   "untitledMeeting": "Nytt möte",
   "dependencyShifted_one": "Datumen för {{count}} beroende uppgift har ändrats",
   "dependencyShifted_other": "Datumen för {{count}} beroende uppgifter har ändrats",
@@ -1494,6 +1496,10 @@
       "title": "Lägg till en ny uppgift",
       "body": "Klicka på Ny för att lägga till ett objekt i den här vyn."
     },
+    "newGoal": {
+      "title": "Lägg till ett nytt mål",
+      "body": "Klicka på Ny för att lägga till ett objekt i den här vyn."
+    },
     "views": {
       "title": "Utforska och skapa vyer",
       "body": "Visa samma sidor i den layout som passar arbetet."
@@ -1522,5 +1528,6 @@
   "multiSourceRemoveSource": "Ta bort källa",
   "multiSourceChangeIcon": "Ändra ikon",
   "multiSourceName": "Filternamn",
-  "multiSourceEmptyPill": "Filtrera"
+  "multiSourceEmptyPill": "Filtrera",
+  "pasteLinesStayOut": "Flera rader får inte plats i en cell av den här typen, så inget klistrades in. En kolumn som kopierats från ett kalkylprogram fyller cellerna nedanför, en rad i varje."
 }

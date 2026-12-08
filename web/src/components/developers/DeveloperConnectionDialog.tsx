@@ -115,7 +115,7 @@ export function DeveloperConnectionDialog({ session, makeInternal, onCreated, on
               </label>
             ))}
           </div>
-          {method === "token" && heldDays > 0 ? <KeyLifetimeRow value={lifetime} onChange={setLifetime} heldDays={heldDays} /> : null}
+          {method === "token" && heldDays > 0 ? <KeyLifetimeRow<PersonalAccessTokenLifetime> value={lifetime} onChange={setLifetime} heldDays={heldDays} /> : null}
           {method === "oauth" ? <>
           <p className={styles.dialogNote}>{t("appsDescription")}</p>
           <code className={styles.secret} data-app-authorize-template>

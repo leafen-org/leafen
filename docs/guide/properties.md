@@ -162,7 +162,9 @@ A number. **Edit property** has:
   **Chilean peso**, **Philippine peso**, **Dirham**, **Colombian peso**,
   **Riyal**, **Ringgit**, **Leu**, **Argentine peso**, **Uruguayan peso**,
   **Peruvian sol**, **Vietnamese dong**, **Pakistani rupee**,
-  **Nigerian naira** or **Bitcoin**. The default is **Number**.
+  **Nigerian naira** or **Bitcoin**. The default is **Number**. Its search
+  finds a format by the name it shows in your language, a currency's code
+  ("KRW") or sign ("₩"), as well as by its English name.
 - **Decimal places**: **Default** or 0 to 5.
 - **Show as**: **Number**, **Bar** or **Ring**. A bar or a ring has a
   **Color**, **Divide by** (the value that fills it, 100 by default; a
@@ -397,6 +399,9 @@ The type names in schemas are `TITLE`, `TEXT`, `NUMBER`, `SELECT`,
 - Text pasted into a Person or Date cell fills it from a member's name or
   email, or from a date the property's format or ISO 8601 can read; pasted
   "true", "1", "x" and "on" check a Checkbox.
+- Several lines of plain text pasted into a cell that holds one line (a
+  Number, a Date, a Select …) leave it as it was and say why; a column
+  copied from a spreadsheet fills the cells below, a line each.
 - A Place is picked on a map; place search is on only where the server's
   administrator turns it on.
 - Dates can be deadlines not to miss, with notices, Leafen's own.

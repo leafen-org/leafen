@@ -10,13 +10,15 @@ import table from "./DeveloperSettings.module.css";
 import styles from "./SettingsItemRows.module.css";
 import { styles as settingsStyles } from "./workspaceSettingsOverviewStyles";
 import { ListNotice, TableRowNotice } from "./SettingsRowNotice";
+import { KeyRefusalTableRow } from "./KeyRefusalNotice";
 import { ownWords } from "@/lib/textDirection";
 
 /**
  * "모든 에이전트 연결 키" under the connections' "관리", beside Notion's "모든
  * 개인 액세스 토큰": every agent key that
  * reaches the workspace — whose, what it may do, made, last used, when it
- * ends or that it renews itself — each ended at once; never a key's value.
+ * ends, that it has no expiry or that it renews itself — each ended at
+ * once; never a key's value.
  */
 export function WorkspaceAgentKeys({ session, workspace }: { session: Session; workspace: Workspace }) {
   const { t } = useTranslation("workspaceSettingsDialog");
@@ -77,12 +79,14 @@ export function WorkspaceAgentKeys({ session, workspace }: { session: Session; w
                   <td>{key.person.name || t("connectionUnknownPerson")}</td>
                   <td>{date(key.createdAt)}</td>
                   <td>{key.lastUsedAt ? date(key.lastUsedAt) : t("personalAccessTokenNeverUsed")}</td>
-                  <td>{key.oauth ? t("keyRenewsShown") : key.expiresAt ? date(key.expiresAt) : ""}</td>
+                  <td>{key.oauth ? t("keyRenewsShown") : key.expiresAt ? date(key.expiresAt) : t("keyNoExpiry")}</td>
                   <td className={table.actions}>
                     <button type="button" className={table.secondary} disabled={busy === key.id}
                       aria-label={t("connectionDisconnectNamed", { name: key.name })} onClick={() => void end(key)}>{t("disconnect")}</button>
                   </td>
                 </tr>
+                {/* An MCP token's key is made again on its page; an agent's or an OAuth connection's by connecting again. */}
+                <KeyRefusalTableRow refusal={key.keyRefusal} next={key.agent || key.oauth ? "connect" : "page"} workspaces={workspace.name} columns={6} />
                 <TableRowNotice text={rowNotice(key.id)} columns={6} />
               </Fragment>
             ))}

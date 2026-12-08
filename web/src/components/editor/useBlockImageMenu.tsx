@@ -115,14 +115,15 @@ export function useBlockImageMenu(
       onDone();
     },
     onOpenLink: () => open(link),
-    // Said as every block's "원본 링크 복사" is, Notion's "링크 복사 완료" (seen 2026-11-11 on an embed and a bookmark).
-    onCopySourceLink: () => {
-      void (url ? Promise.resolve(url) : fileActions.resolve()).then(copyText).catch(() => false).then((copied) => notify(
+    // A linked picture's own, said as every block's "원본 링크 복사" is, Notion's "링크 복사 완료" (seen 2026-11-11
+    // on an embed and a bookmark); an uploaded one has none to copy (BlockMenuImage.onCopySource).
+    ...(managed ? {} : { onCopySource: () => {
+      void copyText(url).catch(() => false).then((copied) => notify(
         copied ? t("selectionToolbar:linkEditor.copiedLink") : t("blockHandle:notifications.couldNotCopyLink"),
         copied ? "success" : "error",
       ));
       onDone();
-    },
+    } }),
     onFullScreen: () => {
       setFullScreen(true);
       onDone();

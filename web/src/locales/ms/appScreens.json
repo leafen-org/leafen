@@ -541,7 +541,7 @@
     "title": "Kuiz Pasukan",
     "lead": "Bermain dengan soalan yang pasukan anda tambah pada “Soalan kuiz” dalam ruang kerja aplikasi.",
     "example": "Contoh",
-    "table": "Jadual {{n}}",
+    "table": "Meja {{n}}",
     "name": "Nama",
     "sit": "Duduk",
     "start": "Mula",
@@ -562,9 +562,9 @@
     "blockSure": "Alih keluar tetamu ini dan halang mereka daripada kembali melalui pautan ini?",
     "blockYes": "Alih keluar",
     "blockNo": "Batal",
-    "blockReason": "Dialih keluar daripada jadual kuiz",
-    "full": "Jadual ini penuh (200 orang, sehingga 100 daripadanya tetamu). Duduk di jadual lain, atau duduk semula apabila ada tempat kosong.",
-    "nearlyFull_other": "Jadual hampir penuh: {{count}} daripada 200"
+    "blockReason": "Dialih keluar daripada meja kuiz",
+    "full": "Meja ini penuh (200 orang, sehingga 100 daripadanya tetamu). Duduk di meja lain, atau duduk semula apabila ada tempat kosong.",
+    "nearlyFull_other": "Meja hampir penuh: {{count}} daripada 200"
   },
   "office-editor": {
     "loading": "Membuka dokumen…",

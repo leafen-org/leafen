@@ -81,9 +81,9 @@
     "latest": "Wannan kwafin Leafen shi ne sabuwar sigar.",
     "downloading": "Ana zazzage sabon Leafen a baya. Idan ya shirya, menu na manhaja zai ba da zaɓin sake farawa da shi.",
     "moveToApplications": "Leafen da aka buɗe daga hoton diski ko inda aka zazzage shi ba zai iya sabunta kansa ba. Ku matsar da shi zuwa babban fayil ɗin Aikace-aikace sannan ku sake buɗe shi.",
+    "insideZip": "Leafen da aka buɗe daga cikin zip ɗinsa ba zai iya sabunta kansa ba. Fitar da zip ɗin, sannan ka buɗe Leafen daga babban fayil ɗin da aka fitar.",
     "folderLocked": "Wannan mai amfani ba zai iya canza folder ɗin da Leafen yake ciki ba, don haka manhajar ba za ta iya sabunta kanta ba. Sauke sabon siga, sannan a maye gurbin Leafen a cikin Applications da ita.",
-    "available": "Akwai sabuwar sigar Leafen. Sabunta ta daga Microsoft Store, ko kuma zazzage sabon zip ɗin.",
-    "openDownloadPage": "A buɗe shafin zazzagewa?"
+    "folderLockedWindows": "Wannan mai amfani ba zai iya canza babban fayil ɗin da Leafen yake ciki ba, don haka manhajar ba za ta iya sabunta kanta ba. Zazzage sabon zip ɗin kuma ka saka babban fayil ɗinsa a madadin na Leafen."
   },
   "tray": {
     "serving": "Ana hidimar wannan wurin aiki",

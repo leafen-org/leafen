@@ -7,8 +7,9 @@ import { commentServiceFor } from "@/lib/commentService";
 import { setDocumentChrome } from "@/lib/documentChrome";
 import { useNamedPage } from "@/lib/pageNames";
 import { nameTypedForPage } from "@/lib/databaseNamesKept";
+import { databasePageNameWrite, linkedDatabasePageHead } from "./linkedDatabasePageHead";
 import { usePageFaviconHref } from "./pageFavicon";
-import { untitledPageDisplayTitle } from "@/lib/pageTitle";
+import { pageGoesByMadeName, untitledPageDisplayTitle } from "@/lib/pageTitle";
 import { matchesKeyboardShortcut } from "@/lib/keyboardShortcuts";
 import type { PagePresenceSnapshot } from "@/lib/pagePresenceView";
 import type { NativePageMetadataChange } from "@/lib/nativePageMetadata";
@@ -22,10 +23,9 @@ import { CommentsPanel } from "../CommentsPanel";
 import { AppSidePanel } from "../apps/AppSidePanel";
 import { useCommentLinkOpen } from "../comments/commentLinks";
 import { MarginDiscussions } from "../comments/MarginDiscussions";
-import { inlineDatabasePlaceholderTitle } from "../editor/databaseTitles";
 import { type DatabaseDescriptionSource, useDatabaseDescription, useTrashedSourcesHead } from "./DatabaseDescription";
 import { useInlineDatabaseHeadLocked } from "../database/databaseHeadLock";
-import { blockNameSpans, type InlineDatabasePage } from "@/lib/inlineDatabaseFullPage";
+import { useInlineDatabaseWindowTitle, type InlineDatabasePage } from "@/lib/inlineDatabaseFullPage";
 import { InlineDatabasePageTitle } from "./InlineDatabasePageTitle";
 import { usePageCommentSummary } from "./usePageCommentSummary";
 import { usePageColumn } from "./usePageColumn";
@@ -240,38 +240,21 @@ export function PageView({
   // its cover a database's too, as Notion's (seen 2026-10-31, 2026-11-11).
   const databaseCanvas = Boolean(databasePage || (isAuthenticatedWikiRoot && page.wikiDataSourceId && wikiDatabase));
 
-  // An inline database opened alone names the window after itself, as Notion's.
-  const windowTitle = inlineDatabasePage ? inlineDatabasePage.windowTitle || inlineDatabasePlaceholderTitle() : page.title;
+  // An inline database opened alone names the window after itself, as Notion's, its sources as named now.
+  const windowTitle = useInlineDatabaseWindowTitle(inlineDatabasePage) ?? page.title;
   // Its spans say its mentions in the window's title and the bar (closedMentions.ts).
   const windowTitleSpans = (inlineDatabasePage ? inlineDatabasePage.titleSpans : page.titleSpans) as TextSpan[] | undefined;
-  // A linked database's own page heads itself as the database opened alone
-  // does — its icon and, once it has one, its name over "↗ 〈source〉" — as
-  // Notion's (seen 2026-10-15: turned into a page, it is the same database).
-  const generatedTitle = databaseDescription?.generatedPageTitle === page.title;
-  // A full-page database its page's title names keeps that name, with its
-  // formatting, on its block, and the page takes its words from there in the
-  // same change (database_page_name_spans.go).
-  const pageName = databaseDescription?.pageName;
   // A full-page database whose own sources are all in the trash heads itself with the open view's source.
   const trashedSourcesHead = useTrashedSourcesHead(databaseDescription, session?.user.id);
-  const pageNameSpans = pageName ? blockNameSpans(pageName.spans, page.title) : undefined;
-  const writePageName = pageName?.onSpansChange ? (title: string, spans: TextSpan[] = []) => {
-    const written = pageName.onSpansChange?.(spans.length ? spans : title ? [{ text: title }] : []);
-    nameTypedForPage(page, title, spans, written, onPageChange);
-  } : undefined;
+  const pageName = databasePageNameWrite(page, databaseDescription, onPageChange);
+  const pageNameSpans = pageName.spans, writePageName = pageName.write;
   // A full page heading itself so, linked or a view block, keeps its icon,
-  // cover and name on the page itself.
+  // cover and name on the page itself (linkedDatabasePageHead.ts).
   const pageIcon = { icon: page.icon ?? "", iconType: (page.iconType ?? "none") as InlineDatabasePage["icon"]["iconType"], workspaceId: page.workspaceId };
-  const linkedPage: InlineDatabasePage | undefined = !inlineDatabasePage && databaseDescription?.linked ? {
-    blockId: "", title: generatedTitle ? "" : page.title, linked: true, windowTitle: page.title,
-    titleSpans: generatedTitle ? undefined : pageNameSpans as InlineDatabasePage["titleSpans"],
-    icon: pageIcon, cover: page.cover ?? "", coverPosition: page.coverPosition ?? 50, href: "",
-    onTitleChange: writePageName ? (title, spans) => writePageName(title, spans as TextSpan[] | undefined) : (title) => void onTitleChange(title),
-    onIconChange: (icon) => void onPresentationChange(icon),
-  } : undefined;
+  const linkedPage = inlineDatabasePage ? undefined : linkedDatabasePageHead(page, databaseDescription, pageName, { onTitleChange, onTitleTyped, onPresentationChange });
   const nameWrite = databaseDescription?.onNameChange;
   const viewBlockFullPage: InlineDatabasePage | undefined = !inlineDatabasePage && viewBlockPage ? {
-    blockId: "", title: page.title, viewBlock: true, windowTitle: page.title, placeholder: untitledPageDisplayTitle(page),
+    blockId: "", title: page.title, viewBlock: true, windowTitle: page.title, placeholder: untitledPageDisplayTitle(page), onTitleShown: onTitleTyped,
     icon: pageIcon, cover: page.cover ?? "", coverPosition: page.coverPosition ?? 50, href: "",
     onTitleChange: nameWrite ?
       (title, spans) => nameTypedForPage(page, title, spans as TextSpan[] | undefined,
@@ -364,7 +347,7 @@ export function PageView({
           titleSpans={windowTitleSpans}
           standalone={publicReadOnly}
           screenActions={topBarActions}
-          page={publicReadOnly ? undefined : page} named={page}
+          page={publicReadOnly ? undefined : page} named={page} madeTitle={pageGoesByMadeName(page, databaseDescription?.generatedPageTitle)}
           pages={pages}
           presence={presence}
           session={session}
@@ -378,8 +361,8 @@ export function PageView({
           onDuplicatePage={onDuplicatePage}
           databasePage={databasePage && linkedPage ? "linked" : databasePage}
           // A linked database is exported as itself, its block or its full
-          // page, which the server reads as its source named after it.
-          exportDatabase={databasePage && databaseDescription ? (inlineDatabasePage?.linked
+          // page, which the server reads as its source named after it — not by one its source is closed to.
+          exportDatabase={databasePage && databaseDescription?.source ? (inlineDatabasePage?.linked
             ? { id: inlineDatabasePage.blockId, title: windowTitle, linked: true }
             : linkedPage ? { id: page.id, title: windowTitle, linked: true }
               : { id: databaseDescription.source.id, title: databaseDescription.source.title }) : undefined}
@@ -467,7 +450,7 @@ export function PageView({
           {headerDatabase ? (
             <InlineDatabasePageTitle title={headerDatabase.title} titleSpans={headerDatabase.titleSpans as TextSpan[] | undefined} icon={headerDatabase.icon}
               name={headerDatabase.viewBlock ? "none" : headerDatabase.linked ? "onceNamed" : "shown"} placeholder={headerDatabase.placeholder}
-              readOnly={readOnly || headLocked} onTitleChange={headerDatabase.onTitleChange}
+              readOnly={readOnly || headLocked} onTitleChange={headerDatabase.onTitleChange} onTitleShown={headerDatabase.onTitleShown}
               onIconChange={headerDatabase.onIconChange} uploadTarget={{ workspaceId: page.workspaceId, pageId: page.id }}
               cover={fullPageHead ? { current: page.cover ?? "", onChange: onPresentationChange } : inlineDatabasePage?.onCoverChange
                 ? { current: inlineDatabasePage.cover, onChange: inlineDatabasePage.onCoverChange } : undefined}
@@ -482,16 +465,16 @@ export function PageView({
               ) : undefined} />
           ) : <PageHeader
             page={trashedSourcesHead ? { ...page, title: trashedSourcesHead.title, titleSpans: trashedSourcesHead.spans }
-              : databaseDescription?.generatedPageTitle === page.title ? { ...page, title: "" } : page}
-            titlePlaceholder={trashedSourcesHead?.placeholder ?? (databaseDescription?.generatedPageTitle === page.title ? t("pageHeader:addTitle") : undefined)}
+              : pageGoesByMadeName(page, databaseDescription?.generatedPageTitle) ? { ...page, title: "" } : page}
+            titlePlaceholder={trashedSourcesHead?.placeholder ?? (pageGoesByMadeName(page, databaseDescription?.generatedPageTitle) ? t("pageHeader:addTitle") : undefined)}
             databaseDescription={databaseDescription ? description : undefined}
             databaseHead={Boolean(databaseDescription)}
             // Its name is read the same way by whoever opens it — owner, guest, a web link's or site's visitor.
             databaseName={trashedSourcesHead ? { spans: trashedSourcesHead.spans, onChange: trashedSourcesHead.onChange ?? (() => {}) }
-              : databaseDescription?.named && databaseDescription.generatedPageTitle !== page.title ? {
-              spans: databaseDescription.source.titleSpans as TextSpan[] | undefined,
+              : databaseDescription?.named && !pageGoesByMadeName(page, databaseDescription.generatedPageTitle) ? {
+              spans: databaseDescription.source?.titleSpans as TextSpan[] | undefined,
               onChange: (title, spans) => nameTypedForPage(page, title, spans, databaseDescription.onNameChange?.(title, spans), onPageChange),
-            } : pageName && !databaseDescription?.linked ? { spans: pageNameSpans, onChange: writePageName ?? (() => {}) } : undefined}
+            } : databaseDescription?.pageName && !databaseDescription.linked ? { spans: pageNameSpans, onChange: writePageName ?? (() => {}) } : undefined}
             onTitleChange={onTitleChange}
             onTitleTyped={onTitleTyped}
             onPresentationChange={onPresentationChange}

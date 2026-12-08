@@ -27,8 +27,8 @@ import styles from "./InlineDatabasePageTitle.module.css";
  * The database's description sits under it, its control beside "아이콘 추가".
  * The top bar's last piece renames it from the rename popover (seen 2026-10-27).
  */
-export function InlineDatabasePageTitle({ title, titleSpans, icon, name = "shown", placeholder: givenPlaceholder, readOnly,
-  onTitleChange, onIconChange, uploadTarget, cover, description, verifyControl, verificationNote }: {
+export function InlineDatabasePageTitle({ title: savedTitle, titleSpans: savedSpans, icon, name = "shown", nameAsked = false, placeholder: givenPlaceholder, readOnly,
+  onTitleChange, onTitleShown, onIconChange, uploadTarget, cover, description, verifyControl, verificationNote }: {
   title: string;
   /** The name's formatting, which it shows and edits, as Notion's (seen 2026-11-07). */
   titleSpans?: readonly TextSpan[];
@@ -40,11 +40,28 @@ export function InlineDatabasePageTitle({ title, titleSpans, icon, name = "shown
    * which may show their own title row (seen 2026-11-09).
    */
   name?: "shown" | "onceNamed" | "none";
+  /**
+   * A peek opening on its title while it has no name (PagePeek): its name's
+   * field waits, unseen, for that caret; while the caret is in it, it shows
+   * empty, its placeholder the name it goes by, and it goes again once the
+   * caret leaves it unnamed — as Notion's side peek of an unnamed linked
+   * database (seen 2026-12-07 in Chrome).
+   */
+  nameAsked?: boolean;
   /** What it shows while untitled: "새 데이터베이스", or its sources' names (untitledDatabaseSourcesName). */
   placeholder?: string;
   icon: ComponentProps<typeof PageIcon>["page"];
   readOnly: boolean;
   onTitleChange: (title: string, spans?: TextSpan[]) => void;
+  /**
+   * Its rename box's words at each key, where it heads a page named by it
+   * (a linked database's own page, a view block's): shown in the window, the
+   * path and the sidebar before they are saved, as a page's title typed is —
+   * as Notion's tab follows each letter typed there (seen 2026-12-07 in
+   * Chrome, two tabs at two times). Without, the box writes its name at each
+   * key, as its large name does, and the window named by it follows.
+   */
+  onTitleShown?: (title: string) => void;
   onIconChange?: (icon: DatabaseIcon) => void;
   uploadTarget?: WorkspaceFileTarget;
   /** Its cover, which "커버 추가" gives it while it has none. */
@@ -56,7 +73,16 @@ export function InlineDatabasePageTitle({ title, titleSpans, icon, name = "shown
   verificationNote?: ReactNode;
 }) {
   const placeholder = givenPlaceholder || inlineDatabasePlaceholderTitle();
-  const nameShown = name === "shown" || (name === "onceNamed" && Boolean(title.trim()));
+  // The words its rename box names the page by as they are typed (onTitleShown): its large name follows
+  // them, plain, as a page's title follows its rename box; the name as saved again once the box closes.
+  const [typedName, setTypedName] = useState<string | null>(null);
+  const title = typedName ?? savedTitle, titleSpans = typedName === null ? savedSpans : undefined;
+  const showTyped = onTitleShown ? (typed: string) => { setTypedName(typed); onTitleShown(typed); } : undefined;
+  // Its unnamed field, waiting for a peek's caret (nameAsked) or with the caret — kept while its words are
+  // cleared there; a name given shows it anyway.
+  const [nameField, setNameField] = useState<"waiting" | "focused" | null>(nameAsked && name === "onceNamed" ? "waiting" : null);
+  const nameShown = name === "shown" || (name === "onceNamed" && (Boolean(title.trim()) || nameField === "focused"));
+  const nameWaiting = !nameShown && nameField === "waiting" && !readOnly;
   const { t } = useTranslation("pageHeader");
   const [pickerOpen, setPickerOpen] = useState(false);
   const iconButtonRef = useRef<HTMLButtonElement>(null);
@@ -104,7 +130,7 @@ export function InlineDatabasePageTitle({ title, titleSpans, icon, name = "shown
   ) : null;
 
   return (
-    <div className={styles.title} data-inline-database-page-title data-nameless={nameShown ? undefined : "true"}
+    <div className={styles.title} data-inline-database-page-title data-nameless={nameShown ? undefined : "true"} data-name-waiting={nameWaiting ? "true" : undefined}
       data-options-in-sheet={sheet.inSheet ? "true" : undefined}>
       {rowOptions && ((editableIcon && !hasIcon) || onAddCover || description?.control || verifyControl) ? (
         <div className={styles.controls} role="toolbar" aria-label={t("pageOptions")} data-inline-database-page-controls>
@@ -141,22 +167,31 @@ export function InlineDatabasePageTitle({ title, titleSpans, icon, name = "shown
             </span>
           ) : <PageIcon className={styles.glyph} page={icon} size={36} fallback="none" />
         ) : null}
-        {!nameShown ? null : readOnly ? (
-          <h1 className={styles.name} data-inline-database-page-name>
-            <DatabaseTitleText title={title} spans={titleSpans} fallback={placeholder} />
-          </h1>
+        {!nameShown && !nameWaiting ? null : readOnly ? (
+          // Locked or read only, an unnamed one keeps its faint "새 데이터베이스", as a page's title does — unlike its
+          // inline title row, which reads it in the name's color (Notion's, seen 2026-12-08 in Chrome, two tabs at two times).
+          title ? (
+            <h1 className={styles.name} data-inline-database-page-name>
+              <DatabaseTitleText title={title} spans={titleSpans} />
+            </h1>
+          ) : <h1 className={styles.name} data-inline-database-page-name data-empty="true" data-placeholder={placeholder} />
         ) : (
           <DatabaseTitleField element="h1" className={styles.name} dataAttributes={{ "data-inline-database-page-name": "" }}
             value={title} spans={titleSpans} placeholder={placeholder} ariaLabel={i18next.t("databaseView:databaseTitle")}
-            onTitleChange={onTitleChange} />
+            onTitleChange={onTitleChange} onFocus={name === "onceNamed" ? () => setNameField("focused") : undefined}
+            onFinish={name === "onceNamed" ? () => setNameField(null) : undefined} />
         )}
       </div>
       {description?.field}
       {renameAt && pageId ? (
-        <PageRenamePopover page={{ id: pageId, workspaceId: uploadTarget?.workspaceId ?? "", icon: icon.icon, iconType: icon.iconType, kind: "database" }}
-          iconFallback="database" title={title} titleSpans={titleSpans} untitled={placeholder} at={renameAt} onTitleChange={onTitleChange}
+        // Its own icon, as its large one shows it — not by the page's ID, which names the page holding an inline
+        // database opened alone, whose icon it would show (Notion's box shows the database's, ▦ while it has none,
+        // seen 2026-12-07 in Chrome, two tabs at two times); a picture picked goes up for the page, as its large one's.
+        <PageRenamePopover page={{ workspaceId: uploadTarget?.workspaceId ?? "", icon: icon.icon, iconType: icon.iconType, kind: "database" }}
+          uploadTarget={uploadTarget} iconFallback="database" title={title} titleSpans={titleSpans} untitled={placeholder} at={renameAt} onTitleChange={onTitleChange}
+          onTitleShown={showTyped} asTyped={!onTitleShown}
           onPresentationChange={editableIcon ? (next) => editableIcon({ icon: next.icon ?? "", iconType: (next.iconType ?? "none") as DatabaseIcon["iconType"] }) : undefined}
-          onClose={() => setRenameAt(null)} />
+          onClose={() => { setRenameAt(null); setTypedName(null); }} />
       ) : null}
     </div>
   );

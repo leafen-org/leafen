@@ -89,9 +89,9 @@ function supportedLanguageForCandidate(
       part === "tw" || part === "hk" || part === "mo"
     );
     if (traditional) {
-      // Do not silently show Simplified Chinese to Traditional Chinese users.
-      // Until zh-Hant is released, continue to the next requested language and
-      // ultimately use English.
+      // Traditional Chinese (zh-Hant, or a Taiwan, Hong Kong or Macau region)
+      // reads zh-Hant, never Simplified Chinese; a list without zh-Hant goes on
+      // to the next requested language, and at last to English.
       return supportedLower.get("zh-hant");
     }
     return supportedLower.get("zh-hans");

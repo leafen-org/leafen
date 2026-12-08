@@ -1,16 +1,19 @@
 #!/usr/bin/env node
 // Puts rhwp into the built-in HWP app (internal/app/builtinapps/hwp-viewer):
 // @rhwp/core's glue and @rhwp/editor as published, and rhwp-studio built from
-// its source at the same tag with @rhwp/core's WebAssembly, keeping stable
-// file names (so the viewer and the editor share one module) and leaving out
-// the service worker, the sample documents, the CanvasKit renderer and the
-// fonts the app doesn't list. Needs git, npm and the network.
+// its source at the same tag with the WebAssembly built there too, as
+// @rhwp/core's is but with the crates build-rhwp-wasm.mjs raises, keeping
+// stable file names (so the viewer and the editor share one module) and
+// leaving out the service worker, the sample documents, the CanvasKit
+// renderer and the fonts the app doesn't list. Needs git, npm, the network
+// and what build-rhwp-wasm.mjs needs.
 //
 //	node builtin-apps/hwp-viewer/build-rhwp.mjs <work folder>
 import { execFileSync } from 'node:child_process'
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { buildWasm, raised } from './build-rhwp-wasm.mjs'
 
 const version = '0.8.7'
 const here = dirname(fileURLToPath(import.meta.url))
@@ -43,11 +46,11 @@ for (const name of ['core', 'editor']) {
 const source = join(work, 'rhwp')
 if (!existsSync(source)) {
   run('git', ['clone', '-q', '--depth', '1', '--branch', `v${version}`, '--filter=blob:none', '--sparse', 'https://github.com/edwardkim/rhwp.git', source], work)
-  run('git', ['sparse-checkout', 'set', 'rhwp-studio', 'rhwp-shared', 'npm/editor', 'scripts', 'assets/fonts'], source)
+  run('git', ['sparse-checkout', 'set', 'rhwp-studio', 'rhwp-shared', 'npm/editor', 'scripts', 'assets/fonts', 'src', 'crates', 'vendor', 'tools', 'bindings'], source)
 }
-// The studio takes the WebAssembly build from ../pkg, here @rhwp/core's.
-mkdirSync(join(source, 'pkg'), { recursive: true })
-for (const file of ['rhwp.js', 'rhwp_bg.wasm', 'rhwp.d.ts', 'rhwp_bg.wasm.d.ts']) cpSync(join(work, 'core/package', file), join(source, 'pkg', file))
+// The studio takes the WebAssembly build from ../pkg, built here from the
+// tag's source with @rhwp/core's glue.
+buildWasm(source, join(work, 'core/package/rhwp.js'))
 const studio = join(source, 'rhwp-studio')
 // Leafen's change: a host's notifySaved with a new file name (an HWP saved
 // as HWPX, a copy kept) also refreshes the status line, which kept the old
@@ -201,7 +204,14 @@ cpSync(join(here, 'studio-bridge.js'), join(target, 'leafen-bridge.js'))
 const page = join(target, 'index.html')
 writeFileSync(page, readFileSync(page, 'utf8').replace('<head>\n', '<head>\n  <script src="./leafen-bridge.js"></script>\n'))
 cpSync(join(source, 'LICENSE'), join(target, 'LICENSE'))
-cpSync(join(source, 'THIRD_PARTY_LICENSES.md'), join(target, 'THIRD_PARTY_LICENSES.md'))
+// Its list of crates names the raised ones' versions.
+let crates = readFileSync(join(source, 'THIRD_PARTY_LICENSES.md'), 'utf8')
+for (const [crate, release] of raised) {
+  const row = new RegExp(`^\\| ${crate} \\| [^|]+ \\|`, 'mu')
+  if (!row.test(crates)) throw new Error(`THIRD_PARTY_LICENSES.md has no row for ${crate}`)
+  crates = crates.replace(row, `| ${crate} | ${release} |`)
+}
+writeFileSync(join(target, 'THIRD_PARTY_LICENSES.md'), crates)
 
 const core = join(app, `rhwp-core-${version}`)
 rmSync(core, { recursive: true, force: true })

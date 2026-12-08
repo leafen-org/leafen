@@ -173,6 +173,9 @@ func issueNotionOAuthAuthorizationCode(event *core.RequestEvent) error {
 	// formerBotName is the connection's name before connecting again under
 	// its client's name now, which its bot's mentions take.
 	formerBotName := ""
+	// keyRefusal is why the workspace's organization takes no key of the
+	// connection's (organization_key_policy_tokens.go).
+	keyRefusal := ""
 	err = event.App.RunInTransaction(func(txApp core.App) error {
 		if err := authorizeWorkspaceSet(txApp, user.Id, []string{input.WorkspaceID}, permissionWorkspaceRead); err != nil {
 			if isPermissionDenied(err) {
@@ -187,6 +190,10 @@ func issueNotionOAuthAuthorizationCode(event *core.RequestEvent) error {
 				refused = refusedFor(http.StatusForbidden, errorCodePermissionDenied, "A restricted member of this workspace "+
 					"connects no app to it; one of its members or owners does.")
 			}
+			return err
+		}
+		if refusal, err := oauthGrantRefusal(txApp, []string{input.WorkspaceID}, now); err != nil || refusal != "" {
+			keyRefusal = refusal
 			return err
 		}
 		if len(resources) > 0 {
@@ -312,6 +319,9 @@ func issueNotionOAuthAuthorizationCode(event *core.RequestEvent) error {
 	}
 	if refused != nil {
 		return apiErrorFrom(event, http.StatusNotFound, errorCodeWorkspaceNotFound, "Workspace not found.", refused)
+	}
+	if keyRefusal != "" {
+		return mcpOAuthGrantRefusal(event, userKeyPolicyError{keyRefusal})
 	}
 	if conflict {
 		return apiError(event, http.StatusConflict, "LEAFEN_NOTION_OAUTH_REQUEST_CONFLICT", "This Notion connection request was already processed with a different scope.")

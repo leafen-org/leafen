@@ -61,7 +61,7 @@ export function publicContentPageKey(document: PublicContentDocument, pageId: st
 /**
  * The page read, as the list names it where the read listed it not: an
  * untitled full-page database by its kind or its sources (pageDisplayTitle),
- * as its heading and window name it.
+ * a view block's page "제목 없음", as its heading and window name it.
  */
 function pageSummary(page: Page): PublicContentPageSummary {
   return {
@@ -71,7 +71,7 @@ function pageSummary(page: Page): PublicContentPageSummary {
     icon: page.icon,
     iconType: page.iconType,
     ...(page.titleSpans ? { titleSpans: page.titleSpans } : {}),
-    ...(page.kind === "database" ? { kind: "database" as const } : {}),
+    ...(page.kind === "database" ? { kind: "database" as const, ...(page.viewBlock ? { viewBlock: true } : {}) } : {}),
     ...(page.sourceTitles?.length ? { sourceTitles: page.sourceTitles } : {}),
   };
 }

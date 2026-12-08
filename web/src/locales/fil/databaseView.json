@@ -1318,6 +1318,7 @@
     "year": "Taon"
   },
   "scheduleNeverRuns": "Hindi kailanman tatakbo ang automation na ito",
+  "scheduleMissingField": "Kulang ang mga kailangang field",
   "scheduleChipTitle": "Tuwing {{chip}}",
   "scheduleChip": {
     "pending": "dalas",
@@ -1448,6 +1449,7 @@
   "newProject": "Bagong proyekto",
   "newMeeting": "Bagong meeting",
   "newDoc": "Bagong dokumento",
+  "newGoal": "Bagong layunin",
   "untitledMeeting": "Bagong pulong",
   "dependencyShifted_one": "Inilipat ang mga petsa ng {{count}} dependent na gawain",
   "dependencyShifted_other": "Inilipat ang mga petsa ng {{count}} dependent na gawain",
@@ -1494,6 +1496,10 @@
       "title": "Magdagdag ng bagong gawain",
       "body": "I-click ang New para magdagdag ng item sa view na ito."
     },
+    "newGoal": {
+      "title": "Magdagdag ng bagong layunin",
+      "body": "I-click ang New para magdagdag ng item sa view na ito."
+    },
     "views": {
       "title": "Galugarin at gumawa ng mga view",
       "body": "Ipakita ang parehong mga page sa layout na bagay sa gawain."
@@ -1522,5 +1528,6 @@
   "multiSourceRemoveSource": "Alisin ang pinagmulan",
   "multiSourceChangeIcon": "Palitan ang icon",
   "multiSourceName": "Pangalan ng filter",
-  "multiSourceEmptyPill": "Filter"
+  "multiSourceEmptyPill": "Filter",
+  "pasteLinesStayOut": "Hindi kayang pumasok ang maraming linya sa isang cell na ganito ang uri, kaya walang na-paste. Ang column na kinopya mula sa spreadsheet ay pumupuno sa mga cell sa ibaba, tig-isang linya."
 }

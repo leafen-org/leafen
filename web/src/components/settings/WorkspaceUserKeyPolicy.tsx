@@ -7,6 +7,7 @@ import { mcpConnectionListOperations, type OrganizationUserKeyPolicy } from "@/m
 import type { Session } from "@/types";
 import { styles } from "./workspaceSettingsOverviewStyles";
 import { AppSelect } from "@/components/AppSelect";
+import { announceKeyDaysChanged } from "@/lib/heldKeyDays";
 import { SettingsSwitchRow } from "./SettingsSwitchRow";
 
 const SCOPES: OrganizationUserKeyPolicy["maxScope"][] = ["read", "content", "structure", "admin"];
@@ -56,6 +57,8 @@ export function WorkspaceUserKeyPolicy({ session, organizationId }: { session: S
         { method: mcpConnectionListOperations.updateUserKeyPolicy.method, body: JSON.stringify(next) },
         session,
       ));
+      // The lifetimes the key line and forms above offer follow it at once.
+      announceKeyDaysChanged();
     } catch (caught) {
       setPolicy(before);
       setError(userErrorText(caught, t("keyPolicySaveFailed")));

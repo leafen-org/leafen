@@ -1,6 +1,7 @@
 import { type RefObject, useEffect, useLayoutEffect, useRef } from "react";
 import { openingTakesTitleCaret } from "@/components/database/peekFocusReturn";
 import { caretOnceAnswered, placeCaret } from "@/components/editor/focus";
+import { peekedPageId } from "@/lib/pagePeek";
 import { openedInApp } from "@/lib/router";
 import { openedFirstInTab } from "@/lib/tabFirstDocument";
 import { actedSince } from "./actedSince";
@@ -82,7 +83,11 @@ export function useEmptyPageTitleCaret(pageId: string, readOnly: boolean, titleR
     // asks nothing: its opening takes no caret of itself (openingTakesTitleCaret, as every opening).
     const pointer = openingTakesTitleCaret();
     // On a pointer's screen the tab's first screen opens as one opened in the app (tabFirstDocument.ts).
-    const opened = () => openedInApp() || pointer && openedFirstInTab();
+    // A peek its address opens over it with it takes the opening's caret in its own title, the page none:
+    // this page's ask, made after the peek's, put the peek's aside (2026-12-08: a new tab at an inline
+    // database's or a row's side peek address took no caret; a letter typed went nowhere).
+    const peekOver = pageUnderPeek(pageId);
+    const opened = () => !peekOver && (openedInApp() || pointer && openedFirstInTab());
     const asked = pointer && !readOnly && opened() && !holdingTyping() && !pageTitleFocusAsked(pageId) && !madeHere()
       ? caretOnceAnswered(() => titleRef.current?.closest("[data-page-peek], [data-row-peek-panel], [data-page-search-root]")) : null;
     const typing = () => {
@@ -133,6 +138,13 @@ export function useEmptyPageTitleCaret(pageId: string, readOnly: boolean, titleR
     check();
     return () => { observer.disconnect(); window.clearTimeout(settle); window.cancelAnimationFrame(frame); asked?.(null); };
   }, [pageId, readOnly, titleRef]);
+}
+
+// Whether the address opens a peek over this page now (`?p=` naming another, pagePeek.ts).
+function pageUnderPeek(pageId: string) {
+  if (typeof window === "undefined") return false;
+  const peeked = peekedPageId(new URLSearchParams(window.location.search).get("p"));
+  return peeked !== null && peeked !== pageId;
 }
 
 // The openings whose head a phone has scrolled away, which are not scrolled again.

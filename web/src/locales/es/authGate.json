@@ -128,6 +128,7 @@
     "loading": "Cargando la solicitud de conexión…",
     "loadFailed": "No se pudo leer la solicitud de conexión. Vuelve a empezar desde la app que estás conectando.",
     "notAllowed": "No se pueden conectar apps a este espacio de trabajo ni a las páginas elegidas.",
+    "keysOff": "La organización de este espacio de trabajo no permite claves, así que no se pueden conectar aplicaciones. Ponte en contacto con el administrador de la organización.",
     "approveFailed": "No se pudo permitir la conexión. Inténtalo de nuevo."
   },
   "consentOrigin": {

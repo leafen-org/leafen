@@ -353,8 +353,8 @@ export function useContentGraphWrites({
           }).finally(() => stepsReady(null));
         }
       },
-      keep: mutationOutbox ? (pageId, mutationId, operations, text) => (
-        mutationOutbox.keepGraph({ mutationId, operations, pageId, ...text }).catch(() => undefined)
+      keep: mutationOutbox ? (pageId, mutationId, operations, text, ahead) => (
+        mutationOutbox.keepGraph({ mutationId, operations, pageId, ...text }, ahead).catch(() => undefined)
       ) : undefined,
       // A change is kept in the outbox first and goes out after every older one, waiting there for a server out of
       // reach, on screen; refused for naming what the page doesn't hold, it is made again once (blockChangeRemade.ts).

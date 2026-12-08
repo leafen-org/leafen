@@ -74,9 +74,12 @@ function calendarTicks(unit: ChartTimeUnit, count: number, min: number, max: num
  * Mondays whatever day the chart's weeks start on), months (1, 2, 3, 4, 6)
  * or years, never closer than the nearest two groups, and are named as the
  * groups are, a week by its seven days from the tick on ("2026년 8월 31일
- * ~ 9월 6일"), however far apart they are.
+ * ~ 9월 6일"), however far apart they are. Sorted newest first it runs the
+ * other way, the latest at its start, an empty stretch where it was (Notion's,
+ * seen 2026-12-08 in Chrome at 1440 in two tabs: "신규 → 기존" by month drew
+ * 2026년 12월 at the left and 3월 at the right, four empty months between).
  */
-export function chartTimeAxis(values: readonly number[], { line, length }: { line: boolean; length: number }) {
+export function chartTimeAxis(values: readonly number[], { line, length, descending = false }: { line: boolean; length: number; descending?: boolean }) {
   const times = [...new Set(values.filter(Number.isFinite))].sort((left, right) => left - right);
   if (!times.length) return null;
   const min = times[0], max = times[times.length - 1];
@@ -87,7 +90,7 @@ export function chartTimeAxis(values: readonly number[], { line, length }: { lin
   }
   const padding = line ? 0 : closest / 2;
   const low = min - padding, span = max - min + 2 * padding;
-  const position = (value: number) => (value - low) / span;
+  const position = (value: number) => descending ? 1 - (value - low) / span : (value - low) / span;
   const { unit, count } = tickStep(Math.max(closest, ((max - min) * TICK_ROOM) / Math.max(length, TICK_ROOM)));
   const ticks = calendarTicks(unit, count, min, max).filter((tick) => tick >= low && tick <= low + span);
   return { ticks, position, interval: closest / span };

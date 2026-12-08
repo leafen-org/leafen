@@ -6,7 +6,7 @@ import { LeafenApiError, request } from "@/apiTransport";
 import { ConfirmCard } from "@/components/ConfirmActionDialog";
 import { joinSentences } from "@/lib/sentenceGap";
 import { settingsErrorMessage } from "@/lib/settingsErrors";
-import type { PersonalAccessTokenLifetime } from "@/lib/personalAccessTokens";
+import type { AgentKeyLifetime } from "@/lib/heldKeyDays";
 import type { Session } from "@/types";
 import { styles } from "./workspaceSettingsOverviewStyles";
 
@@ -41,7 +41,7 @@ const MINUTE = 60_000;
  * an account that is only a guest where it would reach, the pages shared
  * with it, as the server judges it — and
  * until when — the day its key ends, the key life chosen above, or sooner
- * where they disconnect it — and to allow only a connection they started
+ * where they disconnect it; with no expiry, until they do — and to allow only a connection they started
  * themselves — the server's own sentences are Korean or English only
  * (2026-11-29: a Vietnamese screen's confirm read in English below its own
  * buttons).
@@ -57,7 +57,8 @@ function askWords(asked: Waiting, keyEnds: string, t: TFunction, now = Date.now(
     title: t("agents.allowCodeAsk.title", { name: asked.name, account: asked.account }),
     body: joinSentences([
       minutes < 1 ? t("agents.allowCodeAsk.fromJustNow", { place }) : t("agents.allowCodeAsk.fromMinutes", { place, count: minutes }),
-      t(asked.guestOnly ? "agents.allowCodeAsk.effectGuest" : "agents.allowCodeAsk.effect", { screen, date: keyEnds }),
+      keyEnds ? t(asked.guestOnly ? "agents.allowCodeAsk.effectGuest" : "agents.allowCodeAsk.effect", { screen, date: keyEnds })
+        : t(asked.guestOnly ? "agents.allowCodeAsk.effectGuestNoExpiry" : "agents.allowCodeAsk.effectNoExpiry", { screen }),
       t("agents.allowCodeAsk.own"),
     ]),
   };
@@ -86,8 +87,8 @@ export function AgentAllowByCode({ session, lifetime, keyEnds, onAllowed }: {
   /** Allowed: its agent connects at its next poll, which the screen showing it waits for. */
   onAllowed?: () => void;
   /** The key life chosen above, within the organization's days. */
-  lifetime: PersonalAccessTokenLifetime;
-  /** The day a key made now with it ends, as the person reads it. */
+  lifetime: AgentKeyLifetime;
+  /** The day a key made now with it ends, as the person reads it; "" for one of no end. */
   keyEnds: string;
 }) {
   const { t } = useTranslation("workspaceSettingsDialog");

@@ -59,8 +59,11 @@ step, **Connect your AI agents**.
 
 The line under **Copy text** says what the agent gets: **my own
 permissions**, until a date. Choose how long the key lasts beside it: 7, 30,
-90 or 180 days, or 1 year (the default). A chat app's connector renews its
-key itself while in use. The line under it says that an agent connected this
+90 or 180 days, 1 year (the default), or **No expiry** — a key that works
+until you disconnect it under **Connected agents**, where its row reads
+**No expiry**. Where your organization requires keys to expire, only the
+lifetimes it allows show, and **No expiry** doesn't. A chat app's connector
+renews its key itself while in use. The line under it says that an agent connected this
 way reaches all you reach, and how to give one less: an MCP token (**MCP
 address and keys** → **Create key**, with a name), which reaches one
 workspace, with the pages and tools you choose on its page — **Open its page**
@@ -106,10 +109,11 @@ no agent of yours does.
    Claude Code holds (with Leafen in Docker, by calling Leafen's MCP over the
    web itself).
 
-`--this-folder` keeps Claude Code's connection to one folder, and `--email`
+`--this-folder` keeps Claude Code's connection to one folder, `--email`
 or `--account` connects it as another account than the server's first
-administrator. The agent asks only the one question; these are for when you
-ask for them.
+administrator, and `--expires-in` sets how long its key lasts (`7d`, `30d`,
+`90d`, `180d`, `1y` — the default — or `never`, no expiry). The agent asks
+only the one question; these are for when you ask for them.
 
 ### One folder, or another program — by the agent
 
@@ -132,7 +136,8 @@ three-letter code, `leafen-<server>-<code>` (`leafen-maple-kdr`), the same
 in every folder and on every computer, so rules and allow lists that name
 its tools (`mcp__leafen-maple-kdr__…`) hold everywhere, and two servers of
 the same name differ. A connection the settings already hold to this server
-that works as you is kept, and nothing new is made. Another person's
+that works as you is kept, and nothing new is made; its key ends by the
+expiry you said yes to, or no longer ends if you chose no expiry. Another person's
 connection in the same settings — two people on one computer account — is
 never used for you: Leafen goes in beside it as
 `leafen-<server>-<code>-<your first name in plain letters>`
@@ -173,8 +178,9 @@ address opened on port 443.
 An agent on another computer that asks to connect shows you a code. Type it
 under **An agent on another computer** and press **Continue** to see which
 agent asked and from where, then **Allow** or **Decline**. Its key lives as
-long as the key life chosen on **Agents** (a year unless you choose less, and
-no longer than your organization allows), and the confirm says the day it ends.
+long as the key life chosen on **Agents** (a year unless you choose another,
+**No expiry** included, and no longer than your organization allows), and the
+confirm says the day it ends, or that it has no expiry.
 Or tell an agent that is already connected: "Allow the Leafen connection"
 followed by the code; that one's key lives a year, or as long as your
 organization allows. A code waits 10 minutes.
@@ -270,12 +276,19 @@ workspace, without their values, and can end any of them at once.
 If the server's outside address changes, agents that connected through the
 old one show **Reconnect**; paste a new text into them.
 
+Where an organization's key policy no longer takes an agent's key — keys
+turned off, or a key that lasts longer than the policy allows — its row
+names those workspaces and what is left: connect again for a key within the
+policy (an MCP token: make its key again on its connection page), or wait
+until the organization allows keys again. **All agent keys** and the
+developer tools' **MCP tokens** say the same.
+
 ## Names, limits and defaults
 
 | Name | Limit or default | Notes |
 | --- | --- | --- |
 | Agent connections | 32 per person | Across all workspaces. |
-| Key lifetime | 1 year | Or 7, 30, 90 or 180 days; a chat app's connector renews itself. |
+| Key lifetime | 1 year | Or 7, 30, 90 or 180 days, or **No expiry** where your organization doesn't require keys to expire; a chat app's connector renews itself. |
 | Connection code in the text | Once, within 10 minutes | **New code** makes another. |
 | Code from an agent on another computer | 10 minutes | |
 | What a connection may do | Everything you may | An MCP token, the tools left on on its page. |

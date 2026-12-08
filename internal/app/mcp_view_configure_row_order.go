@@ -51,18 +51,24 @@ func (change *mcpViewConfigure) rowOrder(words *mcpViewWords) error {
 // its address, and its data source; anything else is refused by name.
 func mcpViewRowOrderRow(change *mcpViewConfigure, named string) (string, string, error) {
 	id := strings.TrimSpace(named)
-	if internal, _ := mcpInternalPageID(id); internal != "" {
+	// An ID alone reads as its address does, a template's row
+	// (starter-<32 hex>) as its own.
+	address := id
+	if !strings.Contains(id, "/") {
+		address = "/p/" + id
+	}
+	internal, _, err := mcpInternalPageID(address, pageLinkHere(change.app))
+	if err != nil {
+		return "", "", err
+	}
+	if internal != "" {
 		id = internal
-	} else if public := notionLinkedID(id); public != "" {
-		if own, err := resolvePageOwnPublicID(public); err == nil {
-			id = own
-		}
 	}
 	var row struct {
 		DataSourceID string `db:"data_source_id"`
 		InTrash      bool   `db:"in_trash"`
 	}
-	err := change.app.DB().NewQuery(`SELECT [[data_source_id]], [[in_trash]] FROM {{leafen_pages}} WHERE [[id]] = {:id}`).
+	err = change.app.DB().NewQuery(`SELECT [[data_source_id]], [[in_trash]] FROM {{leafen_pages}} WHERE [[id]] = {:id}`).
 		Bind(dbx.Params{"id": id}).One(&row)
 	if errors.Is(err, sql.ErrNoRows) || err == nil && (row.DataSourceID == "" || row.InTrash) {
 		return "", "", mcpInvalid("configure: ROW ORDER names rows by their page IDs; %q isn't a database row", named)

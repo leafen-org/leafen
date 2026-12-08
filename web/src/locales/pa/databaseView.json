@@ -1318,6 +1318,7 @@
     "year": "ਸਾਲ"
   },
   "scheduleNeverRuns": "ਇਹ ਆਟੋਮੇਸ਼ਨ ਕਦੇ ਨਹੀਂ ਚੱਲੇਗੀ",
+  "scheduleMissingField": "ਲਾਜ਼ਮੀ ਫੀਲਡ ਗੁੰਮ ਹਨ",
   "scheduleChipTitle": "ਹਰ {{chip}}",
   "scheduleChip": {
     "pending": "ਆਵਿਰਤੀ",
@@ -1448,6 +1449,7 @@
   "newProject": "ਨਵਾਂ ਪ੍ਰੋਜੈਕਟ",
   "newMeeting": "ਨਵੀਂ ਮੀਟਿੰਗ",
   "newDoc": "ਨਵਾਂ ਦਸਤਾਵੇਜ਼",
+  "newGoal": "ਨਵਾਂ ਟੀਚਾ",
   "untitledMeeting": "ਨਵੀਂ ਮੀਟਿੰਗ",
   "dependencyShifted_one": "{{count}} ਨਿਰਭਰ ਕੰਮ ਦੀ ਤਾਰੀਖ ਬਦਲੀ",
   "dependencyShifted_other": "{{count}} ਨਿਰਭਰ ਕੰਮਾਂ ਦੀਆਂ ਤਾਰੀਖਾਂ ਬਦਲੀਆਂ",
@@ -1494,6 +1496,10 @@
       "title": "ਨਵਾਂ ਕਾਰਜ ਸ਼ਾਮਲ ਕਰੋ",
       "body": "ਇਸ ਵਿਊ ਵਿੱਚ ਆਈਟਮ ਸ਼ਾਮਲ ਕਰਨ ਲਈ ਨਵਾਂ ’ਤੇ ਕਲਿੱਕ ਕਰੋ।"
     },
+    "newGoal": {
+      "title": "ਨਵਾਂ ਟੀਚਾ ਸ਼ਾਮਲ ਕਰੋ",
+      "body": "ਇਸ ਵਿਊ ਵਿੱਚ ਆਈਟਮ ਸ਼ਾਮਲ ਕਰਨ ਲਈ ‘ਨਵਾਂ’ ’ਤੇ ਕਲਿੱਕ ਕਰੋ।"
+    },
     "views": {
       "title": "ਵਿਊਆਂ ਦੀ ਪੜਚੋਲ ਕਰੋ ਅਤੇ ਬਣਾਓ",
       "body": "ਉਹੀ ਪੇਜ ਕੰਮ ਦੇ ਅਨੁਕੂਲ ਲੇਆਉਟ ਵਿੱਚ ਦਿਖਾਓ।"
@@ -1522,5 +1528,6 @@
   "multiSourceRemoveSource": "ਸਰੋਤ ਹਟਾਓ",
   "multiSourceChangeIcon": "ਆਈਕਨ ਬਦਲੋ",
   "multiSourceName": "ਫਿਲਟਰ ਦਾ ਨਾਮ",
-  "multiSourceEmptyPill": "ਫਿਲਟਰ"
+  "multiSourceEmptyPill": "ਫਿਲਟਰ",
+  "pasteLinesStayOut": "ਕਈ ਲਾਈਨਾਂ ਇਸ ਕਿਸਮ ਦੇ ਇੱਕ ਸੈੱਲ ਵਿੱਚ ਨਹੀਂ ਜਾ ਸਕਦੀਆਂ, ਇਸ ਲਈ ਕੁਝ ਵੀ ਪੇਸਟ ਨਹੀਂ ਹੋਇਆ। ਸਪ੍ਰੈਡਸ਼ੀਟ ਤੋਂ ਕਾਪੀ ਕੀਤਾ ਕਾਲਮ ਹੇਠਲੇ ਸੈੱਲ ਭਰਦਾ ਹੈ, ਹਰ ਲਾਈਨ ਇੱਕ ਸੈੱਲ ਵਿੱਚ।"
 }

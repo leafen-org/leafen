@@ -85,7 +85,7 @@ export function MoveWorkspacePicker({
         {current ? (
           <span className={styles.triggerIcon} aria-hidden="true" data-workspace-icon={workspaceIconKind(current.icon)}>
             {workspaceIconKind(current.icon) === "letter" ? <span>{workspaceIconLetter(current.name)}</span>
-              : <WorkspaceIconGlyph icon={current.icon} size={16} fallback="" />}
+              : <WorkspaceIconGlyph icon={current.icon} size={16} emojiBox={16} fallback="" />}
           </span>
         ) : null}
         <span className={styles.name} {...ownWords()}>{current?.name}</span>
@@ -107,7 +107,7 @@ export function MoveWorkspacePicker({
                 data-move-workspace-item={workspace.id} data-move-workspace-refused={why ? "" : undefined} {...dimmedRowTip(why)}>
                 {({ labelProps }) => <>
                 <span className={styles.icon} aria-hidden="true">
-                  <WorkspaceIconGlyph icon={workspace.icon} size={20} fallback={workspaceIconLetter(workspace.name)} />
+                  <WorkspaceIconGlyph icon={workspace.icon} size={20} emojiBox={18} fallback={workspaceIconLetter(workspace.name)} />
                 </span>
                 <span {...labelProps} className={styles.itemName} {...ownWords()}>{workspace.name}</span>
                 {chosen ? <CheckIcon size="small" aria-hidden="true" /> : null}

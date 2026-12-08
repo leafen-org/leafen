@@ -1,6 +1,7 @@
 import { request } from "@/apiTransport";
 import type { Session } from "@/types";
 import type { DatabaseSourceTitle } from "@/components/editor/databaseTitles";
+import type { KeyRefusal } from "@/lib/keyRefusal";
 import type { PersonalAccessTokenLifetime } from "@/lib/personalAccessTokens";
 
 /** What an internal connection may do with its token: Notion's "기능". */
@@ -35,6 +36,12 @@ export type InternalConnection = {
   createdAt: number;
   /** The token, in the answer that makes it only. */
   secret?: string;
+  /** Where its organization's key policy refuses the token now, in its list and its page's answers (internal/app/key_list_policy.go). */
+  keyRefusal?: KeyRefusal;
+  /** Until when "7일 후에 철회" would leave the token working, where the key policy holds it to less; 0 for not at all. */
+  revokeLaterBy?: number;
+  /** Its organization's key policy set when the token ends. */
+  expiryHeld?: boolean;
 };
 
 export type InternalConnectionPage = { id: string; title: string; icon: string; iconType: string; pageKind?: string; viewBlock?: boolean; sourceTitles?: DatabaseSourceTitle[] };

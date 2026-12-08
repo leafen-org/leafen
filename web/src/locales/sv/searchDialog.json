@@ -1,18 +1,22 @@
 {
   "partial": "Vissa dokument här genomsöks bara delvis",
   "searchPlaceholder": "Sök i {{workspace}} …",
+  "scope": {
+    "label": "Alla arbetsytor",
+    "tip": "Sök i alla arbetsytor du tillhör",
+    "narrowed": "Ett filter begränsar sökningen till den här arbetsytan",
+    "placeholder": "Sök i alla arbetsytor …"
+  },
   "quickFind": "Sök i Leafen",
   "closeSearch": "Stäng sökning",
   "phoneCancel": "Avbryt",
   "sections": {
     "recentlyViewed": "Senast visade",
-    "recentSearches": "Senaste sökningarna",
     "pages": "Sidor",
     "favorites": "Favoriter",
     "results": "Resultat"
   },
   "searchingDetail": "Söker …",
-  "searchAgain": "Sök igen",
   "searchingPageContent": "Söker i sidinnehållet …",
   "indexBacklog": "Vissa nyligen gjorda ändringar indexeras fortfarande och visas kanske inte ännu.",
   "noPagesFound": "Inga sidor har hittats",

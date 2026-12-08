@@ -560,7 +560,7 @@
     "title": "Teamquiz",
     "lead": "Speel met de vragen die je team toevoegt aan “Quizvragen” in de workspace van de app.",
     "example": "Voorbeeld",
-    "table": "Tabel {{n}}",
+    "table": "Tafel {{n}}",
     "name": "Naam",
     "sit": "Gaan zitten",
     "start": "Starten",
@@ -583,10 +583,10 @@
     "blockSure": "Deze gast verwijderen en ervoor zorgen dat die niet via deze link terugkomt?",
     "blockYes": "Verwijderen",
     "blockNo": "Annuleren",
-    "blockReason": "Verwijderd uit een quiztabel",
-    "full": "Deze tabel is vol (200 personen, waarvan maximaal 100 gasten). Ga aan een andere tabel zitten, of opnieuw wanneer er een plek vrijkomt.",
-    "nearlyFull_one": "De tabel is bijna vol: {{count}} van 200",
-    "nearlyFull_other": "De tabel is bijna vol: {{count}} van 200"
+    "blockReason": "Verwijderd van een quiztafel",
+    "full": "Deze tafel is vol (200 personen, waarvan maximaal 100 gasten). Ga aan een andere tafel zitten, of opnieuw wanneer er een plek vrijkomt.",
+    "nearlyFull_one": "De tafel is bijna vol: {{count}} van 200",
+    "nearlyFull_other": "De tafel is bijna vol: {{count}} van 200"
   },
   "office-editor": {
     "loading": "Document openen…",

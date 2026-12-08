@@ -45,8 +45,9 @@ export function SourceList({ searchRef, busy, failed, load, own, ownCounted = fa
   const search = setQuery;
   const pages = useProductPages()?.pages;
   const pagesById = pagesByIdOf(pages ?? []);
-  // The new database itself isn't offered: it would link to its own empty source.
-  const { sources, cursor, loading, failed: loadFailed, more, shownFor } = useLinkableSources(load, query, own, EXISTING_COUNTED, suggest);
+  // The new database itself isn't offered: it would link to its own empty source. Unsearched, those held in the pages
+  // the reader visited lead (databaseContainersApi).
+  const { sources, cursor, loading, failed: loadFailed, more, shownFor } = useLinkableSources(load, query, own, EXISTING_COUNTED, suggest, true);
   // Reached from the panel's first screen, it takes the keys at once, as
   // Notion's "연결하기…" (measured 2026-11-15 in Chrome at 1440 with no script
   // in the page: after "기존 데이터 소스 연결하기" a typed "z" went into its

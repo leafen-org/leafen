@@ -202,7 +202,7 @@ export function PublicPagesSection({
                           {/* A site without its own icon is a page with its arrow out, as Notion's list draws one. */}
                           <span className={rowStyles.icon} aria-hidden="true">
                             {kind.kind === "sites" && !page?.icon ? <PageLinkIcon size="regular" />
-                              : <PageIconGlyph page={page ?? { icon: "", iconType: "" }} size={18} />}
+                              : <PageIconGlyph emojiBox={20} page={page ?? { icon: "", iconType: "" }} size={18} />}
                           </span>
                           <span className={rowStyles.title}>{title ? <TitleWithCustomEmoji text={title} named={named} /> : t("publicUntitled")}</span>
                         </button>
@@ -275,7 +275,7 @@ export function PublicPagesSection({
                   <span className={rowStyles.tileFoot}>
                     {items?.length === 0 ? <small>{t(entry.empty)}</small> : latest ? (
                       <span className={rowStyles.tileChip} data-public-tile-latest={latest.pageId}>
-                        <span className={rowStyles.tileChipIcon} aria-hidden="true"><PageIconGlyph page={page ?? { icon: "", iconType: "" }} size={15} /></span>
+                        <span className={rowStyles.tileChipIcon} aria-hidden="true"><PageIconGlyph page={page ?? { icon: "", iconType: "" }} size={15} emojiBox={17} /></span>
                         <span>{title ? <TitleWithCustomEmoji text={title} named={named} /> : t("publicUntitled")}</span>
                       </span>
                     ) : null}

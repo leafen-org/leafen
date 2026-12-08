@@ -20,10 +20,12 @@ import (
 //     status). Each type needs what it says: a status's, a text's and a
 //     date's group_by among the values that type takes, a formula's its own.
 //   - group_by of a text: its exact values or their first letters.
-//   - range_start, range_end and range_size of a number: its values in
-//     ranges from start to end, size wide, those outside in one group after
-//     them; 0, 0 and 1 until given, so that a number grouped through the API
-//     puts its values out of range (seen 2026-11-12: "범위 벗어남").
+//   - group_by, range_start, range_end and range_size of a number: each
+//     value its own group, or its values in ranges from start to end, size
+//     wide, those outside in one group after them; in ranges 0, 0 and 1
+//     until given, so that a number grouped through the API puts its values
+//     out of range (seen 2026-11-12: "범위 벗어남";
+//     notion_view_number_grouping.go).
 
 // notionViewNumberRangeFields are a number group's range fields, in the
 // order Notion's refusal reads them.
@@ -66,6 +68,9 @@ func notionViewGroupShapeRefusal(path string, fields map[string]json.RawMessage)
 		return shouldBe("start_day_of_week", "`0`, `1`, or `undefined`", start)
 	}
 	if refusal := notionViewNumberRangeRefusal(at, fields); typeName == "number" && refusal != "" {
+		return refusal
+	}
+	if refusal := notionViewNumberGroupingRefusal(at, fields); typeName == "number" && refusal != "" {
 		return refusal
 	}
 	if hide, given := fields["hide_empty_groups"]; given && string(hide) != "true" && string(hide) != "false" {
@@ -120,13 +125,7 @@ func applyOfficialViewGroupUnit(groupType string, group, settings map[string]any
 	delete(settings, "numberGroupBy")
 	delete(settings, "numberGroupRange")
 	if typeName == "number" {
-		ends := map[string]any{"start": 0.0, "end": 0.0, "step": 1.0}
-		for index, key := range []string{"start", "end", "step"} {
-			if value, given := group[notionViewNumberRangeFields[index]].(float64); given {
-				ends[key] = value
-			}
-		}
-		settings["numberGroupBy"], settings["numberGroupRange"] = "range", ends
+		applyOfficialViewNumberGrouping(group, settings)
 	}
 }
 
@@ -195,22 +194,6 @@ func withDateUnit(group, config, settings map[string]any, sub bool) {
 		group["group_by"] = by
 	}
 	withGivenWeekStart(group, units, notionViewGivenWeekStartKey)
-}
-
-// withNumberRanges is a number group read back with its ranges (settings:
-// the view's own, a board's sub-groups'), the screen's 0 to 1000 by 100
-// until set; one by each value reads its ranges too, as Notion's API has no
-// word for it (seen 2026-11-12: "숫자별 고유" and "범위" picked on the screen
-// both read 0, 1000, 100).
-func withNumberRanges(group map[string]any, settings map[string]any) {
-	ends, _ := settings["numberGroupRange"].(map[string]any)
-	for index, key := range []string{"start", "end", "step"} {
-		value, given := ends[key].(float64)
-		if !given {
-			value = []float64{0, 1000, 100}[index]
-		}
-		group[notionViewNumberRangeFields[index]] = value
-	}
 }
 
 // officialViewGivenGroupType is the type a group by the property was given

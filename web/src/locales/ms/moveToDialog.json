@@ -35,6 +35,8 @@
     "copyBlockedByOrganization": "Tetapan keselamatan ruang kerja ini menghalang halaman daripada dipindahkan atau diduplikasi ke ruang kerja lain",
     "movedCountTo_other": "{{count}} halaman dipindahkan ke {{place}}",
     "movedTo": "{{title}} dipindahkan ke {{place}}",
+    "movedOne": "{{title}} dipindahkan",
+    "movedCount_other": "{{count}} halaman dipindahkan",
     "go": "Lawati",
     "undo": "Buat asal"
   },

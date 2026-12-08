@@ -3,6 +3,8 @@ package app
 import (
 	"database/sql"
 	"errors"
+	"net/http"
+	"strings"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -20,6 +22,22 @@ import (
 // as one is made or made again — made within the policy's days rather than
 // refused, so making one is as before. Without a policy an API token
 // connection's token doesn't end, as Notion's doesn't.
+//
+// A Notion-compatible integration a person connects by OAuth, as a Notion
+// public integration (notion_oauth_*.go), is a key of its workspace too,
+// held as an OAuth connection of Leafen's own is
+// (organization_key_policy_reach.go): its key is its access token, made
+// with its refresh token and ending an hour later, so keys turned off refuse
+// it, and its refresh token lives no longer than the policy's days from its
+// making — an integration in use goes on refreshing with nothing for its
+// person to do. Where keys are turned off its consent says so before its
+// person allows it (notionOAuthKeysOffWorkspaces), allowing it is refused,
+// its code exchange and refresh are answered invalid_grant with the
+// policy's reason, and it is sent no webhook events meanwhile
+// (notionGrantKeyHeld), as an API token connection the policy refuses
+// isn't. Before, none of this held it: with keys turned off a member
+// connected one, and it refreshed, called the API and was sent its
+// webhooks, its refresh token living 180 days under a policy of 30.
 
 const dayMillis = int64(24 * time.Hour / time.Millisecond)
 
@@ -99,4 +117,56 @@ func notionTokenPolicyRefuses(event *core.RequestEvent, workspaceID string, crea
 func notionTokenRefusalOf(event *core.RequestEvent) string {
 	denial, _ := event.Get(notionTokenRefusalRequestKey).(string)
 	return denial
+}
+
+// notionOAuthRefreshTaken is when a Notion-compatible integration's refresh
+// token, made at madeAt to end at endsAt, ends within its workspace's
+// organization's key policy, or why the policy refuses it: keys turned
+// off, or its held end passed.
+func notionOAuthRefreshTaken(app core.App, workspaceID string, madeAt, endsAt int64) (int64, string, error) {
+	return oauthRefreshHeld(app, []string{workspaceID}, madeAt, endsAt)
+}
+
+// notionOAuthKeyPolicyFailure answers a code exchange or refresh its
+// organization's key policy refuses, as Notion's OAuth answers a grant it
+// won't take: invalid_grant, with why and what is left to do.
+func notionOAuthKeyPolicyFailure(refusal string) error {
+	next := "Its person connects it again for a refresh token within them."
+	if refusal == organizationKeysOffDenial {
+		next = "Its person connects it again once the organization allows keys."
+	}
+	return notionOAuthFailure(http.StatusBadRequest, "invalid_grant", refusal+" "+next)
+}
+
+// notionOAuthKeysOffWorkspaces are those of the person's workspaces whose
+// organizations turned keys off, where no integration of theirs connects:
+// its consent says so for the workspace chosen.
+func notionOAuthKeysOffWorkspaces(app core.App, personID string, now int64) ([]string, error) {
+	reached, err := userKeyPersonWorkspaces(app, personID)
+	if err != nil {
+		return nil, err
+	}
+	off := []string{}
+	for _, workspaceID := range reached {
+		refusal, err := oauthGrantRefusal(app, []string{workspaceID}, now)
+		if err != nil {
+			return nil, err
+		}
+		if refusal != "" {
+			off = append(off, workspaceID)
+		}
+	}
+	return off, nil
+}
+
+// notionGrantKeyHeld says whether a Notion-compatible connection's key
+// stands under its organization's key policy now, for its webhooks, which
+// are sent while it does: an API token connection's token
+// (internalConnectionTokenHeld), an integration's access token made now.
+func notionGrantKeyHeld(app core.App, grant storedNotionOAuthGrant) bool {
+	if strings.HasPrefix(grant.ClientID, internalConnectionClientPrefix) {
+		return internalConnectionTokenHeld(app, grant)
+	}
+	refusal, err := oauthGrantRefusal(app, []string{grant.WorkspaceID}, time.Now().UnixMilli())
+	return err == nil && refusal == "" // dropped read: unread, the connection isn't sent this event — never one it may not see
 }

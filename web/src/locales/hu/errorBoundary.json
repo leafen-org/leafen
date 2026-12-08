@@ -1,6 +1,6 @@
 {
   "title": "Hiba történt.",
-  "detail": "Próbálja újra. Ha a probléma továbbra is fennáll, jelentse az alábbi hivatkozás megadásával.",
+  "detail": "Próbáld újra. Ha a probléma továbbra is fennáll, jelentsd az alábbi hivatkozás megadásával.",
   "lateTitle": "A képernyő betöltése a szokásosnál tovább tart.",
   "lateDetail": "Amikor megérkezik, automatikusan megnyílik. Ha ez így folytatódik, ellenőrizze az internetkapcsolatát.",
   "reference": "Hibahivatkozás: {{reference}}",

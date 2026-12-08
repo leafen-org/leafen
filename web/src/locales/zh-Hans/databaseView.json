@@ -456,8 +456,8 @@
   "removesProperties": "删除 {{names}}",
   "type": "类型",
   "viewName": "视图名称",
-  "viewSettings": "查看设置",
-  "viewSettingsLabel": "查看设置",
+  "viewSettings": "视图设置",
+  "viewSettingsLabel": "视图设置",
   "viewTypes": {
     "table": "表格",
     "board": "看板",
@@ -1282,6 +1282,7 @@
     "year": "年"
   },
   "scheduleNeverRuns": "此自动化将永远不会运行",
+  "scheduleMissingField": "必填字段缺失",
   "scheduleChipTitle": "每{{chip}}",
   "scheduleChip": {
     "pending": "频率",
@@ -1404,6 +1405,7 @@
   "newProject": "新项目",
   "newMeeting": "新会议",
   "newDoc": "新文档",
+  "newGoal": "新目标",
   "untitledMeeting": "新会议",
   "dependencyShifted_other": "已调整 {{count}} 个依赖任务的日期",
   "dependencyShiftedItems_other": "已调整 {{count}} 个依赖项的日期",
@@ -1446,6 +1448,10 @@
       "title": "添加新任务",
       "body": "点击“新建”即可向此视图添加条目。"
     },
+    "newGoal": {
+      "title": "添加新目标",
+      "body": "点击“新建”向此视图添加项目。"
+    },
     "views": {
       "title": "浏览并创建视图",
       "body": "用适合这项工作的布局展示相同的页面。"
@@ -1474,5 +1480,6 @@
   "multiSourceRemoveSource": "移除信息源",
   "multiSourceChangeIcon": "更改图标",
   "multiSourceName": "筛选名称",
-  "multiSourceEmptyPill": "筛选"
+  "multiSourceEmptyPill": "筛选",
+  "pasteLinesStayOut": "这种单元格无法容纳多行内容，因此未粘贴任何内容。从电子表格复制的列会逐行填入下方单元格。"
 }

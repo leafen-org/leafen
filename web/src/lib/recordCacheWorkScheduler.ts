@@ -18,7 +18,8 @@ export interface RecordCacheScheduledWork {
 }
 
 export interface RecordCacheWorkSchedulerOptions {
-  onError(error: unknown): void;
+  /** Tells a failure; false when it told none, a wait only (recordCacheBrowserFacade.ts observeCacheError). */
+  onError(error: unknown): boolean | void;
   openRuntime(
     userId: string,
     onCustodyInvalidated: () => void,
@@ -64,8 +65,7 @@ export function createRecordCacheWorkScheduler(
 
   const warn = (error: unknown): void => {
     if (warnedOnce) return;
-    warnedOnce = true;
-    options.onError(error);
+    warnedOnce = options.onError(error) !== false;
   };
 
   const open = (userId: string): Promise<RecordCacheBrowserRuntime | null> => {

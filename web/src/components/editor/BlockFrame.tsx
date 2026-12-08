@@ -67,19 +67,24 @@ function textRangeThrough(group: HTMLElement | null) {
  * flash, a page menu's halo). The text highlight is read as it draws, before
  * any block's marks are written: read between them, each block's read laid
  * the page out again (the browser lays it out to read a selection).
+ * A block drawn already chosen — a duplicate's copy, blocks a paste brings
+ * in, a block an Undo brings back — marks its frame as it first draws too:
+ * the frame's own ref is set only after its children's layout effects ran,
+ * so there the frame is the wash's parent.
  */
 function ChosenWash({ blockId, frame, children }: { blockId: string; frame: RefObject<HTMLDivElement | null>; children: ReactNode }) {
   const selected = useNativeTiptapUi(state => state.selection.has(blockId), false);
   const hidesText = selected && textRangeThrough(frame.current);
+  const wash = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
-    const group = frame.current;
+    const group = frame.current ?? wash.current?.parentElement;
     if (!group) return;
     if (selected) group.setAttribute("data-selected", "true");
     else group.removeAttribute("data-selected");
     if (hidesText) group.setAttribute("data-hides-text", "true");
     else group.removeAttribute("data-hides-text");
   }, [frame, selected, hidesText]);
-  return selected ? <span className={styles.selectionHalo} aria-hidden="true" /> : children;
+  return selected ? <span ref={wash} className={styles.selectionHalo} aria-hidden="true" /> : children;
 }
 
 /** A chosen block's editor holds no caret and no text range (useBlockSelectionKeys). */

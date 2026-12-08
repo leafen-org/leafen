@@ -119,7 +119,7 @@ export function PersonalAccessTokenDialog({
                 onChange={(event) => setName(event.target.value)}
               />
             </label>
-            <KeyLifetimeRow value={lifetime} onChange={setLifetime} heldDays={heldDays} />
+            <KeyLifetimeRow<PersonalAccessTokenLifetime> value={lifetime} onChange={setLifetime} heldDays={heldDays} />
             <fieldset className={styles.field}>
               <legend className={styles.fieldLabel}>{t("personalAccessTokenCapabilitiesLabel")}</legend>
               <span className={styles.fieldNote}>{t("personalAccessTokenCapabilitiesNote")}</span>

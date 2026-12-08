@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { PureEditorContent, type ReactRenderer } from "@tiptap/react";
 import type { Editor } from "@tiptap/core";
 import { NODE_VIEWS_DRAWN_EVENT } from "./nativeTiptapLiveState";
+import { listenOnceReached } from "./nodeViewListenersOnReach";
 
 // Tiptap draws every React node view in one list: a change to one view —
 // each typed letter — drew the list of all of them again, and a long page
@@ -35,7 +36,21 @@ const GROUP_SIZE = 64;
 type Slot = {
   portal: ReactPortal;
   listeners: Set<() => void>;
+  // The renderer drawn here; none for a view moved over from Tiptap's own
+  // list, taken by the first renderer to draw under its name.
+  owner: ReactRenderer | null;
 };
+
+// Tiptap names each renderer with a random 32-bit number, and a long page's
+// views share one now and then: two views a block, 60,000 on a 30,000-line
+// page, share one about a third of the times it opens. The second took the
+// first's place in the list and left a block drawn as bare text, with no
+// frame, handle or menu. A renderer whose name another view holds, or one
+// still leaving the list, is named again here. Tiptap reads the name each
+// time it draws or destroys the view, so the view keeps its new name; ours
+// hold letters, which Tiptap's never do.
+let renamed = 0;
+const freshName = () => `view-${(renamed += 1)}`;
 
 // A group of the list: the views it holds, kept as the same list while none
 // of them comes or goes.
@@ -77,7 +92,10 @@ function slotContent(existing: Record<string, ReactPortal>) {
     return { ids: [...slots.keys()], groups: [...groups], added: added.length ? [...added] : NONE_ADDED };
   };
   for (const [id, portal] of Object.entries(existing)) {
-    slots.set(id, { portal, listeners: new Set() });
+    // The views a page opens with were made before this list took over: their elements wait the same way.
+    const element = (portal as { containerInfo?: unknown }).containerInfo;
+    if (element instanceof HTMLElement) listenOnceReached(element);
+    slots.set(id, { portal, listeners: new Set(), owner: null });
     join(id);
   }
   const listListeners = new Set<() => void>();
@@ -143,18 +161,29 @@ function slotContent(existing: Record<string, ReactPortal>) {
       return () => { listListeners.delete(listener); };
     },
     setRenderer(id: string, renderer: ReactRenderer) {
+      let slot = slots.get(id);
+      if (slot ? slot.owner !== null && slot.owner !== renderer : groupOf.has(id)) {
+        id = renderer.id = freshName();
+        slot = undefined;
+      }
+      // React listens on a view's element once an event first comes its way (nodeViewListenersOnReach.ts).
+      listenOnceReached(renderer.element);
       const portal = createPortal(renderer.reactElement, renderer.element, id);
-      const slot = slots.get(id);
       if (!slot) {
-        slots.set(id, { portal, listeners: new Set() });
+        slots.set(id, { portal, listeners: new Set(), owner: renderer });
         join(id);
         listChanged();
         return;
       }
+      slot.owner = renderer;
       slot.portal = portal;
       slotChanged(slot);
     },
+    // Tiptap marks a renderer destroyed before it takes its view out: a name
+    // whose renderer still draws is left to it, as a renderer sharing the
+    // name and gone before it first drew would take the other's view.
     removeRenderer(id: string) {
+      if (slots.get(id)?.owner?.destroyed === false) return;
       if (!slots.delete(id)) return;
       leaving.push(id);
       listChanged();

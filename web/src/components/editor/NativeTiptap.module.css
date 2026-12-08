@@ -1,4 +1,10 @@
-.block { position: relative; }
+/* A block's wrapper (.block) is not positioned: its one child, the block's
+   group (EditorBlocks .blockGroup), is, and everything placed in the block
+   is placed in that. Positioned too, it gave each block one more layer of
+   the engine's own, 30,000 more on a page of 30,000 lines, which the Mac
+   app's engine goes through on every frame and walks past as each line is
+   drawn: such a page was drawn whole in about 82 s and 92 s of CPU, 65 s and
+   76 s without it (2026-12-08, the Mac app, seven runs each). */
 .surface :global(.tiptap) { outline: none; white-space: pre-wrap; }
 /* A body that can't be changed (a locked page) takes keys without a ring, as Notion's (seen 2026-10-31). */
 .surface :global(.tiptap[contenteditable="false"]:focus-visible) { box-shadow: none; }

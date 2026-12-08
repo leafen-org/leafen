@@ -18,6 +18,7 @@
   "commandSearchHelp": "એપ બંધ હોય ત્યારે પણ શોર્ટકટ Leafenની શોધ ખોલે છે.",
   "commandSearchShortcut": "કમાન્ડ સર્ચ શોર્ટકટ",
   "commandSearchShortcutHelp": "કમાન્ડ સર્ચ ખોલતો શોર્ટકટ સેટ કરો.",
+  "commandSearchShortcutShared": "જો બીજી એપ (જેમ કે Notion) એ જ શોર્ટકટ વાપરે છે, તો તે શોર્ટકટ તે એપને મળે છે — જો બંને વચ્ચે ટકરાવ થાય, તો બીજો શોર્ટકટ પસંદ કરો.",
   "menuBarIcon": "મેનુ બારમાં Leafen બતાવો",
   "menuBarIconHelp": "સ્ક્રીનના ઉપર જમણે આઇકનથી Leafen ઝડપથી ખૂલે છે.",
   "shortcutModifierMac": "શોર્ટકટમાં Option, Control અથવા Command હોવું જરૂરી છે",

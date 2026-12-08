@@ -281,10 +281,14 @@ func describeSignupInvitation(app core.App, token string, join accountJoin, resp
 		return app.DB().NewQuery(`SELECT [[invite_message]] FROM {{leafen_workspace_invitations}} WHERE [[id]] = (` + sourceSQL + `)`).
 			Bind(dbx.Params{"hash": invitationCodeHash(token)}).Row(&response.Message)
 	case accountJoinPageEmail:
-		return app.DB().NewQuery(`SELECT [[share]].[[invite_message]], [[page]].[[title]] FROM {{leafen_page_permissions}} [[share]]
+		pageID := ""
+		if err := app.DB().NewQuery(`SELECT [[share]].[[invite_message]], [[page]].[[title]], [[page]].[[id]] FROM {{leafen_page_permissions}} [[share]]
 			JOIN {{`+pagesCollection+`}} [[page]] ON [[page]].[[id]] = [[share]].[[page_id]]
 			WHERE [[share]].[[id]] = (`+sourceSQL+`)`).
-			Bind(dbx.Params{"hash": invitationCodeHash(token)}).Row(&response.Message, &response.PageTitle)
+			Bind(dbx.Params{"hash": invitationCodeHash(token)}).Row(&response.Message, &response.PageTitle, &pageID); err != nil {
+			return err
+		}
+		response.PageTitle = inviteeTitle(app, pageID, response.PageTitle)
 	}
 	return nil
 }

@@ -3,6 +3,8 @@ package app
 import (
 	"net/url"
 	"strings"
+
+	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
 // The address of one of this server's pages standing bare in Markdown a
@@ -57,6 +59,19 @@ type notionMarkdownSitePages struct {
 	// value's writer reaches, by its own ID of any form or the public API's
 	// (notionMarkdownValueMentionsNothing, mcpValueSitePages).
 	DataSourceNamed func(id string) bool
+	// Known is whether a page or a database here has an ID, for a path in
+	// the app that names one by its last part whole (wholePageLink); nil, a
+	// writer's that knows nothing, reads every path as Notion's Markdown does.
+	Known func(id string) (bool, error)
+}
+
+// knowingHere is site knowing what is here (Known), as a write's reader on
+// this server reads its Markdown; nil stays nil.
+func (site *notionMarkdownSitePages) knowingHere(app core.App) *notionMarkdownSitePages {
+	if site != nil && app != nil {
+		site.Known = pageLinkHere(app)
+	}
+	return site
 }
 
 // linksMentioned is whether the site's writer makes links mentions
@@ -171,7 +186,13 @@ func (site *notionMarkdownSitePages) mention(address string, style graphTextSpan
 	}
 	id := ""
 	if site.InternalIDs {
-		pageID, blockID := mcpInternalPageID(address)
+		// Read before anything here is looked at: one of this server's own
+		// IDs stays whole, the rest by their digits, which the writer reads
+		// again by what is here (narrowedMarkdownMentionInput).
+		pageID, blockID, err := mcpInternalPageID(address, nil)
+		if err != nil {
+			return graphTextSpan{}, false
+		}
 		if id = pageID; blockID != "" {
 			id = blockID
 		}

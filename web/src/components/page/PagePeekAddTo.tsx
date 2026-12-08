@@ -37,7 +37,7 @@ export function PagePeekAddTo({ page, pages, session, onPageChange, onStatus }: 
       <button ref={buttonRef} type="button" className={styles.addToButton} data-page-peek-add-to data-press-keeps-focus
         aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
         <span className={styles.addToLabel}>{t("addWindow.addTo")}</span>
-        {parent ? <PageIconGlyph page={parent} size={18} /> : null}
+        {parent ? <PageIconGlyph page={parent} size={18} emojiBox={20} /> : null}
         <span className={styles.addToTitle}>{parent ? <PageTitleText page={parent} /> : page.parentId ? null : t("privatePages")}</span>
         <ChevronDown size="tiny" className={styles.addToChevron} aria-hidden="true" />
       </button>

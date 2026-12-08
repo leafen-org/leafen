@@ -8,6 +8,36 @@ import type {
 
 const OUTBOX_VALUE_CONTEXT = "leafen-outbox-value";
 
+// A read of kept entries opens them a part at a time, the main thread given
+// back between parts: opened all at once, the browser handed every entry it
+// decrypted back in one task and each was read there, and a tab reading
+// what a reloaded tab left held a press that long at each step (2026-12-07:
+// 30 pieces of a 30,000-line paste, about 230 KB each, held a tab 220–300 ms
+// a step at CPU ×4, every second or two while it sent them). A part holds
+// entries of this many sealed bytes at most, and one entry however large;
+// small entries are opened together as before.
+const OPENED_TOGETHER_BYTES = 128 * 1024;
+
+// The main thread given back for a moment, as afterPress.ts yieldToPress does (this module imports nothing at run
+// time): the browser's scheduler resumes the read ahead of other tasks, else the next task.
+const yieldToPress = (): Promise<void> => {
+  const scheduler = (globalThis as { scheduler?: { yield?: () => Promise<void> } }).scheduler;
+  if (typeof scheduler?.yield === "function") return scheduler.yield();
+  return new Promise((resolve) => {
+    const channel = new MessageChannel();
+    channel.port1.onmessage = () => {
+      channel.port1.close();
+      resolve();
+    };
+    channel.port2.postMessage(null);
+  });
+};
+
+const sealedBytes = (value: unknown): number => {
+  const data = value !== null && typeof value === "object" ? (value as { data?: unknown }).data : undefined;
+  return ArrayBuffer.isView(data) ? data.byteLength : 0;
+};
+
 export interface OutboxSealedStorageOptions {
   box: LocalSecretBox;
   maxMutationsPerBatch: number;
@@ -54,10 +84,21 @@ export function createOutboxSealedStorage(
     return { ...entry, value };
   };
 
-  const openPage = async (page: OutboxEntryPage): Promise<OutboxEntryPage> => ({
-    entries: await Promise.all(page.entries.map(openEntry)),
-    nextAfterSeq: page.nextAfterSeq,
-  });
+  const openPage = async (page: OutboxEntryPage): Promise<OutboxEntryPage> => {
+    const entries: OutboxEntry[] = [];
+    for (let start = 0; start < page.entries.length;) {
+      let end = start + 1;
+      let bytes = sealedBytes(page.entries[start].value);
+      while (end < page.entries.length && bytes + sealedBytes(page.entries[end].value) <= OPENED_TOGETHER_BYTES) {
+        bytes += sealedBytes(page.entries[end].value);
+        end += 1;
+      }
+      if (start > 0) await yieldToPress();
+      entries.push(...await Promise.all(page.entries.slice(start, end).map(openEntry)));
+      start = end;
+    }
+    return { entries, nextAfterSeq: page.nextAfterSeq };
+  };
 
   const sealMutation = async (
     mutation: OutboxStorageMutation,
@@ -70,6 +111,22 @@ export function createOutboxSealedStorage(
       : mutation
   );
 
+  // A batch is sealed a part at a time too (a tab keeping the 30 pieces another
+  // tab left sealed them in one 285 ms task): each part as many as the last
+  // part's sealed size says fit in OPENED_TOGETHER_BYTES, the first alone.
+  const sealBatch = async (mutations: readonly OutboxStorageMutation[]) => {
+    const sealed: OutboxStorageMutation[] = [];
+    for (let together = 1; sealed.length < mutations.length;) {
+      const part = await Promise.all(mutations.slice(sealed.length, sealed.length + together).map(sealMutation));
+      const puts = part.flatMap((mutation) => (mutation.kind === "put" ? [sealedBytes(mutation.value)] : []));
+      const bytes = puts.reduce((sum, size) => sum + size, 0);
+      sealed.push(...part);
+      if (puts.length) together = Math.max(1, Math.floor(OPENED_TOGETHER_BYTES / Math.max(1, bytes / puts.length)));
+      if (bytes >= OPENED_TOGETHER_BYTES && sealed.length < mutations.length) await yieldToPress();
+    }
+    return sealed;
+  };
+
   return {
     async applyBatch(mutations) {
       if (
@@ -78,7 +135,7 @@ export function createOutboxSealedStorage(
       ) {
         throw new RangeError("Outbox mutations exceed their configured batch bound.");
       }
-      return storage.applyBatch(await Promise.all(mutations.map(sealMutation)));
+      return storage.applyBatch(await sealBatch(mutations));
     },
 
     async claimTabStep(input) {

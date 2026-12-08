@@ -132,7 +132,8 @@
     "joined": "已加入",
     "rename": "重新命名",
     "changeIcon": "更改图标",
-    "closedTip": "加入私人团队协作区需要批准。"
+    "closedTip": "加入私人团队协作区需要批准。",
+    "privateTip": "只有受邀者才能查看或加入私密团队协作区。"
   },
   "general": {
     "descriptionEmpty": "无描述"

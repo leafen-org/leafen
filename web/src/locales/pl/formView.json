@@ -26,7 +26,7 @@
   "selectionHint_few": "(Respondenci mogą wybrać maksymalnie {{count}} opcje)",
   "selectionHint_many": "(Respondenci mogą wybrać maksymalnie {{count}} opcji)",
   "selectionHint_other": "(Respondenci mogą wybrać maksymalnie {{count}} opcji)",
-  "selectionHintAny": "(Można wybrać dowolną liczbę opcji)",
+  "selectionHintAny": "(Respondenci mogą wybrać dowolną liczbę odpowiedzi)",
   "desktopOnlyEditing": "Edytowanie formularzy jest dostępne tylko na komputerze.",
   "moveDown": "Przenieś w dół",
   "moveUp": "Przenieś w górę",

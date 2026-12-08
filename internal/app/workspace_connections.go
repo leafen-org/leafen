@@ -13,9 +13,11 @@ import (
 )
 
 // The settings' "연결" item, as Notion's (seen 2026-10-02): the connections
-// added to a workspace — here the apps that reached it through the
-// Notion-compatible OAuth — each with who added it and how many pages it may
-// reach, disconnected by whoever added it or by the workspace's owner. For
+// added to a workspace — here its API token connections and the apps that
+// reached it through the Notion-compatible OAuth — each with who added it,
+// how many pages it may reach and where its organization's key policy
+// refuses its key (key_list_policy.go), disconnected by whoever added it or
+// by the workspace's owner. For
 // the owner it also counts the connections and the working personal access
 // tokens, as Notion's "관리" does; the owner lists every token through the
 // personal access token routes (personal_access_tokens.go), and every agent
@@ -47,6 +49,12 @@ type workspaceConnectionResponse struct {
 	// too, and those it made (notionOAuthIdentityAllowsPage); 0 reaches none.
 	Pages         int  `json:"pages"`
 	CanDisconnect bool `json:"canDisconnect"`
+	// "token" for an API token connection, "integration" for one that
+	// connected by OAuth: what is left to do where the policy refuses it.
+	Kind string `json:"kind"`
+	// Where its organization's key policy refuses its key now: "keysOff" or
+	// "keyDays" (key_list_policy.go).
+	KeyRefusal string `json:"keyRefusal,omitempty"`
 }
 
 type workspaceConnectionsManagement struct {
@@ -64,6 +72,7 @@ type workspaceConnectionsResponse struct {
 
 type storedWorkspaceConnection struct {
 	ID         string `db:"id"`
+	ClientID   string `db:"client_id"`
 	ClientName string `db:"client_name"`
 	OwnerID    string `db:"owner_id"`
 	OwnerName  string `db:"owner_name"`
@@ -98,7 +107,7 @@ func listWorkspaceConnections(event *core.RequestEvent) error {
 	}
 	rows := []storedWorkspaceConnection{}
 	if err := event.App.DB().NewQuery(`
-		SELECT [[grant]].[[id]], [[grant]].[[client_name]], [[grant]].[[owner_id]],
+		SELECT [[grant]].[[id]], [[grant]].[[client_id]], [[grant]].[[client_name]], [[grant]].[[owner_id]],
 			COALESCE([[person]].[[name]], '') AS [[owner_name]], [[grant]].[[created_at]],
 			(SELECT COUNT(*) FROM {{leafen_notion_oauth_grant_resources}} [[resource]]
 				WHERE [[resource]].[[grant_id]] = [[grant]].[[id]]) AS [[pages]]
@@ -119,11 +128,18 @@ func listWorkspaceConnections(event *core.RequestEvent) error {
 		response.NextCursor = encodeTimeIDCursor(rows[len(rows)-1].CreatedAt, rows[len(rows)-1].ID)
 	}
 	for _, row := range rows {
-		response.Items = append(response.Items, workspaceConnectionResponse{
+		item := workspaceConnectionResponse{
 			ID: row.ID, Name: row.ClientName, CreatedAt: row.CreatedAt, Pages: row.Pages,
 			InstalledBy:   workspaceConnectionPerson{ID: row.OwnerID, Name: row.OwnerName},
-			CanDisconnect: owner || row.OwnerID == user.Id,
-		})
+			CanDisconnect: owner || row.OwnerID == user.Id, Kind: "integration",
+		}
+		if strings.HasPrefix(row.ClientID, internalConnectionClientPrefix) {
+			item.Kind = "token"
+		}
+		if item.KeyRefusal, err = notionConnectionListRefusal(event.App, workspaceID, row.ID, row.ClientID); err != nil {
+			return workspaceConnectionError(event, err, "list")
+		}
+		response.Items = append(response.Items, item)
 	}
 	if owner {
 		manage := workspaceConnectionsManagement{}

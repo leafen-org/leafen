@@ -36,6 +36,9 @@
     "movedCountTo_one": "{{count}} Seite wurde nach {{place}} verschoben",
     "movedCountTo_other": "{{count}} Seiten wurden nach {{place}} verschoben",
     "movedTo": "{{title}} wurde nach {{place}} verschoben",
+    "movedOne": "{{title}} wurde verschoben",
+    "movedCount_one": "{{count}} Seite wurde verschoben",
+    "movedCount_other": "{{count}} Seiten wurden verschoben",
     "go": "Besuchen",
     "undo": "Rückgängig machen"
   },

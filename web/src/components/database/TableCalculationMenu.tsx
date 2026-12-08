@@ -3,7 +3,8 @@ import { type KeyboardEvent, useLayoutEffect, useRef, useState } from "react";
 import { NativeMenuItem, useNativeMenu } from "@/lib/nativeMenu";
 import { isTextField } from "@/lib/menuKeyboard";
 import { useTranslation } from "react-i18next";
-import { placeBeside, type PopoverRect, popoverPlacementStyle, popoverRectOf, usePopoverPlacement } from "@/lib/popoverPlacement";
+import { placeBeside, type PopoverRect, type PopoverSize, type PopoverViewport, popoverPlacementStyle, usePopoverPlacement } from "@/lib/popoverPlacement";
+import { popoverBesideRow } from "@/lib/popoverAnchor";
 import { CheckIcon, ChevronRight } from "../icons";
 import { tableCalculationGroups, type TableCalculation, type TableCalculationGroup } from "./tableCalculationModel";
 import styles from "./TableCalculationMenu.module.css";
@@ -18,18 +19,25 @@ import { submenuRowMarks, useSubmenuHover } from "../PageMenu";
 // at 736–936, its row 493–521, the group 932–1182 from 390.3, 233.4 high).
 const GROUP_WIDTH = 250;
 
+/** A list beside its row, 4px over its menu and centred on the row where the window allows (besideRowOffset). */
+function besideItsRow(row: PopoverRect | null, size: PopoverSize, viewport: PopoverViewport) {
+  const at = row ?? { top: 0, bottom: 0, left: 0, right: 0 };
+  return placeBeside(at, size, viewport, { gap: -4, offsetTop: besideRowOffset(at, size, viewport) });
+}
+
 /**
  * A table column's calculate menu, as Notion's (seen 2026-09-30): "계산
  * 안함", then "수", "비율(%)" and, by the column's type, "추가 옵션" or
  * "날짜", each opening its calculations beside the menu — on the left where
- * the window ends. The counts come with the switch that shows large counts
- * as 99+.
+ * the window ends. The counts come with the column's switch that shows its
+ * large counts as 99+, off-limits while it shows another calculation
+ * (tableLargeCounts.ts).
  */
 export function TableCalculationMenu({
   label,
   type,
   calculation,
-  limitLargeCounts,
+  largeCounts,
   focusOnOpen = false,
   litOnOpen,
   onPick,
@@ -38,7 +46,8 @@ export function TableCalculationMenu({
   label: string;
   type: string;
   calculation?: TableCalculation;
-  limitLargeCounts?: boolean;
+  /** Its column's 99+ switch (tableLargeCountsSwitch). */
+  largeCounts?: { on: boolean; fixed: boolean };
   /** Opened from the keyboard, the menu takes the keys at once. */
   focusOnOpen?: boolean;
   /** Its current calculation lit as it opens from the pointer too (a column menu's side, TablePropertyMenu open). */
@@ -50,7 +59,7 @@ export function TableCalculationMenu({
   return (
     <CalculationMenu label={label} focusOnOpen={focusOnOpen} litOnOpen={litOnOpen} leading={[{ key: "none", label: t("calculations.none") }]}
       groups={tableCalculationGroups(type)} picked={calculation ?? "none"}
-      largeCounts={onLimitLargeCounts ? { on: Boolean(limitLargeCounts), set: onLimitLargeCounts } : undefined}
+      largeCounts={onLimitLargeCounts ? { on: Boolean(largeCounts?.on), fixed: largeCounts?.fixed, set: onLimitLargeCounts } : undefined}
       onPick={(key) => onPick(key === "none" ? undefined : key as TableCalculation)} />
   );
 }
@@ -83,7 +92,8 @@ export function CalculationMenu({
   /** The choices a calculation opens, by its key; picking one picks its key. */
   choices?: Readonly<Record<string, readonly { key: string; label: string }[]>>;
   pickedChoice?: string;
-  largeCounts?: { on: boolean; set(limit: boolean): void };
+  /** The counts' 99+ switch; `fixed`, shown off-limits. */
+  largeCounts?: { on: boolean; fixed?: boolean; set(limit: boolean): void };
   focusOnOpen?: boolean;
   /** Its current calculation lit as it opens from the pointer too. */
   litOnOpen?: boolean;
@@ -96,11 +106,12 @@ export function CalculationMenu({
   const { t } = useTranslation("tableView");
   const menuRef = useRef<HTMLDivElement>(null);
   const groupRef = useRef<HTMLDivElement>(null);
-  const [open, setOpen] = useState<{ key: TableCalculationGroup["key"]; anchor: PopoverRect; keyboard: boolean } | null>(null);
+  const [open, setOpen] = useState<{ key: TableCalculationGroup["key"]; keyboard: boolean } | null>(null);
   const openGroup = open ? groups.find((group) => group.key === open.key) : undefined;
-  // Beside the menu, around its row, on the left where the window ends.
-  const groupPlace = usePopoverPlacement(groupRef, open ? (size, viewport) => placeBeside(
-    open.anchor, size, viewport, { gap: -4, offsetTop: besideRowOffset(open.anchor, size, viewport) },
+  // Beside the box the menu is drawn in (a column menu's side, a summary's or a rollup's popover), not its rows', around
+  // its row, on the left where the window ends; both read at each placing, so the list goes where the menu goes.
+  const groupPlace = usePopoverPlacement(groupRef, open ? (size, viewport) => besideItsRow(
+    popoverBesideRow(rowOf(open.key), menuRef.current?.parentElement ?? menuRef.current), size, viewport,
   ) : null, [open], undefined, { kind: "inner" });
   type Row = { key: string; label: string; group?: TableCalculationGroup["key"] };
   const rows: Row[] = [...leading,
@@ -122,19 +133,18 @@ export function CalculationMenu({
       else if (row) showChoices(item, row, true);
     } });
   const choiceRef = useRef<HTMLDivElement>(null);
-  const [openChoices, setOpenChoices] = useState<{ key: string; anchor: PopoverRect; keyboard: boolean } | null>(null);
+  const [openChoices, setOpenChoices] = useState<{ key: string; keyboard: boolean } | null>(null);
   const choiceItems = openChoices ? choices?.[openChoices.key] ?? [] : [];
-  const choicePlace = usePopoverPlacement(choiceRef, openChoices ? (size, viewport) => placeBeside(
-    openChoices.anchor, size, viewport, { gap: -4, offsetTop: besideRowOffset(openChoices.anchor, size, viewport) },
+  const choiceRowOf = (key: string) => groupRef.current?.querySelector<HTMLElement>(`[data-calculation="${CSS.escape(key)}"]`) ?? null;
+  const choicePlace = usePopoverPlacement(choiceRef, openChoices ? (size, viewport) => besideItsRow(
+    popoverBesideRow(choiceRowOf(openChoices.key), groupRef.current), size, viewport,
   ) : null, [openChoices], undefined, { kind: "inner" });
   const choiceMenu = useNativeMenu({ items: [...choiceItems], open: Boolean(openChoices && choicePlace), menuRef: choiceRef,
     label: openChoices ? t(`calculations.${openChoices.key}`) : "", focusOnOpen: Boolean(openChoices?.keyboard),
     firstKey: pickedChoice, keyOf: (choice) => choice.key, textOf: (choice) => choice.label, onAction: (choice) => onPick(choice.key) });
   function showChoices(key: string, item: HTMLElement, keyboard = false) {
-    const menu = popoverRectOf(groupRef.current);
-    const row = popoverRectOf(item);
-    if (!menu || !row) return;
-    setOpenChoices({ key, keyboard, anchor: { top: row.top, bottom: row.bottom, left: menu.left, right: menu.right } });
+    if (!groupRef.current || !item.isConnected) return;
+    setOpenChoices({ key, keyboard });
   }
   function closeChoices() {
     const key = openChoices?.key;
@@ -144,12 +154,9 @@ export function CalculationMenu({
     groupRef.current?.focus({ preventScroll: true });
   }
   function show(key: TableCalculationGroup["key"], item: HTMLElement, keyboard = false) {
-    // The box the menu is drawn in (a column menu's side, a summary's or a rollup's popover), not its rows'.
-    const menu = popoverRectOf(menuRef.current?.parentElement ?? menuRef.current);
-    const row = popoverRectOf(item);
-    if (!menu || !row) return;
+    if (!menuRef.current || !item.isConnected) return;
     if (open?.key !== key) setOpenChoices(null);
-    setOpen({ key, keyboard, anchor: { top: row.top, bottom: row.bottom, left: menu.left, right: menu.right } });
+    setOpen({ key, keyboard });
   }
   // Escape or ArrowLeft closes an open group first and gives its row the
   // keys back; the menu around takes the next Escape.
@@ -235,12 +242,12 @@ export function CalculationMenu({
             groupMenu.menuProps.onKeyDown(event);
           }}>
           {openGroup.key === "count" && largeCounts && (
-            <label className={styles.switchRow}>
+            <label className={styles.switchRow} aria-disabled={largeCounts.fixed || undefined}>
               <span>
                 <span>{t("calculations.limitLargeCounts")}</span>
                 <small>{t("calculations.limitLargeCountsHint")}</small>
               </span>
-              <SwitchInput checked={largeCounts.on}
+              <SwitchInput checked={largeCounts.on} disabled={largeCounts.fixed}
                 aria-label={t("calculations.limitLargeCounts")}
                 onChange={(event) => largeCounts.set(event.target.checked)} />
             </label>

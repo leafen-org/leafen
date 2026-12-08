@@ -76,6 +76,31 @@ func workspaceSearchSomeTier(score int64) bool {
 	return score == workspaceSearchTierSomeTitle || score == workspaceSearchTierSome
 }
 
+// workspaceSearchResultTier names, for the search window, the tier a result
+// was found in past the pages holding every keyword by their own words —
+// found by its path, or holding some keywords by its title, by its body or
+// by its path — and none among those: the window places a database's rows
+// that its result doesn't stand for by it (searchDatabaseRows.ts), as
+// Notion's server lists them among the results of their tier (seen
+// 2026-12-08 in Chrome, two tabs: "qzxlorv qzxrask" lists the database's own
+// row, holding "qzxlorv" alone, with the titles holding some before the
+// bodies holding some, and its source "qzxbelm", found by the database's
+// name alone, with the paths holding some, before "qzxw8 kid" under
+// "qzxlorv note"). A time sort keeps the tier too (workspaceSearchCandidate.tier).
+func workspaceSearchResultTier(found int64) string {
+	switch found {
+	case workspaceSearchTierPath:
+		return workspaceSearchTierNamePath
+	case workspaceSearchTierSomeTitle:
+		return workspaceSearchTierNameSomeTitle
+	case workspaceSearchTierSome:
+		return workspaceSearchTierNameSome
+	case workspaceSearchTierSomePath:
+		return workspaceSearchTierNameSomePath
+	}
+	return ""
+}
+
 // workspaceSearchPathMatches bounds the pages one search reads whose titles
 // hold a keyword, and the places it reads under them.
 const workspaceSearchPathMatches = 2000

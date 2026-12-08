@@ -48,10 +48,23 @@ export function chartStackSorts(family: ChartSortFamily) {
 /**
  * The sort a menu marks and its row names: by hand where the kind has no
  * order of its own, its ascending way where it is never by hand, else the
- * one kept (a date's by value, which only the API sets, too).
+ * one kept.
  */
 export function chartOfferedSort<T extends string>(sort: T, offered: readonly T[], own: { manual: T; ascending: T; descending: T }) {
   if (sort === own.manual && !offered.includes(own.manual) && offered.includes(own.ascending)) return own.ascending;
   if ((sort === own.ascending || sort === own.descending) && !offered.includes(sort) && offered.includes(own.manual)) return own.manual;
   return sort;
+}
+
+/**
+ * The X axis's (or a donut's) sort its settings name and ✓: the chart's own
+ * where one is kept and its menu lists it, none where the menu lists it not —
+ * a "manual" given along numbers or dates, an "x_ascending" along a person, a
+ * "y_ascending" along dates (Notion's, seen 2026-12-08 in Chrome at 1440 dpr 1,
+ * two tabs, through its views API: by bars, sideways bars, line and donut alike,
+ * "정렬 기준" with no value and no row ✓) — else the one drawn, as offered.
+ */
+export function chartShownAxisSort<T extends string>(sort: T, kept: boolean, offered: readonly T[], own: { manual: T; ascending: T; descending: T }) {
+  if (kept) return offered.includes(sort) ? sort : undefined;
+  return chartOfferedSort(sort, offered, own);
 }

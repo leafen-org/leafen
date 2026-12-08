@@ -134,7 +134,8 @@
     "joined": "Nakasali",
     "rename": "Palitan ang pangalan",
     "changeIcon": "Palitan ang icon",
-    "closedTip": "Kailangan ng aprubasyon para makasali sa pribadong teamspace."
+    "closedTip": "Kailangan ng aprubasyon para makasali sa pribadong teamspace.",
+    "privateTip": "Tanging ang mga taong inimbitahan lang ang makakakita o makakasali sa isang private na teamspace."
   },
   "general": {
     "descriptionEmpty": "Walang paglalarawan"

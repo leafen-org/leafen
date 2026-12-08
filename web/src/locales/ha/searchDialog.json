@@ -1,18 +1,22 @@
 {
   "partial": "Ana bincika wasu takardu a nan a wani ɓangare kawai",
   "searchPlaceholder": "Bincika cikin {{workspace}}…",
+  "scope": {
+    "label": "Duk wuraren aiki",
+    "tip": "Bincika kowane wurin aiki da kake ciki",
+    "narrowed": "Matattara tana iyakance wannan bincike ga wannan wurin aiki",
+    "placeholder": "Bincika duk wuraren aiki…"
+  },
   "quickFind": "Bincika Leafen",
   "closeSearch": "Rufe bincike",
   "phoneCancel": "Soke",
   "sections": {
     "recentlyViewed": "An duba kwanan nan",
-    "recentSearches": "Binciken kwanan nan",
     "pages": "Shafuka",
     "favorites": "Abubuwan da aka fi so",
     "results": "Sakamako"
   },
   "searchingDetail": "Ana bincike...",
-  "searchAgain": "Sake bincike",
   "searchingPageContent": "Ana bincika abun cikin shafi...",
   "indexBacklog": "Wasu canje-canje na kwanan nan har yanzu ana shigar da su cikin bincike, don haka ƙila ba za su bayyana ba tukuna.",
   "noPagesFound": "Ba a sami shafuka ba",

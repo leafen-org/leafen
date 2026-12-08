@@ -21,8 +21,8 @@
   "appliedPeople_other": "watu {{count}}",
   "appliedPages_one": "{{count}} safu au ukurasa",
   "appliedPages_other": "{{count}} safu au kurasa",
-  "appliedBlocks_one": "kizuizi {{count}}",
-  "appliedBlocks_other": "vizuizi {{count}}",
+  "appliedBlocks_one": "bloku {{count}}",
+  "appliedBlocks_other": "bloku {{count}}",
   "skipped": "Watu walio kwenye kurasa ambazo huwezi kufungua ({{pages}}) waliachwa kama walivyokuwa.",
   "suggested": "iliyopendekezwa",
   "mapAria": "Unganisha {{label}}"

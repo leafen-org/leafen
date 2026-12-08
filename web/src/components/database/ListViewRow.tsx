@@ -221,7 +221,7 @@ export const ListViewRow = memo(function ListViewRow({ row, index, depth, hasChi
                 kind: row.kind,
                 notionIcon: row.notionIcon,
                 hasContent: row.hasContent,
-              }} size={18} />
+              }} size={18} emojiBox={20} />
             </span>
           )}
           <CardRowTitle key={frame.contextIdentity} row={row} inline className={styles.listTitle}

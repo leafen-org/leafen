@@ -81,9 +81,9 @@
     "latest": "Tämä Leafenin asennus on uusin versio.",
     "downloading": "Uudempaa Leafen-versiota ladataan taustalla. Kun se on valmis, sovellusvalikosta voi käynnistää sovelluksen uudelleen uuteen versioon.",
     "moveToApplications": "Levykuvasta tai latauspaikastaan avattu Leafen ei voi päivittää itseään. Siirrä se Ohjelmat-kansioon ja avaa se uudelleen.",
+    "insideZip": "Zip-tiedoston sisältä avattu Leafen ei voi päivittää itseään. Pura zip-tiedosto ja avaa Leafen puretusta kansiosta.",
     "folderLocked": "Tämä käyttäjä ei voi vaihtaa kansiota, jossa Leafen on, joten sovellus ei voi päivittää itseään. Lataa uusi versio ja korvaa sillä Ohjelmat-kansiossa oleva Leafen.",
-    "available": "Uusi Leafen-versio on saatavilla. Päivitä se Microsoft Storesta tai lataa uusi zip-tiedosto.",
-    "openDownloadPage": "Avataanko lataussivu?"
+    "folderLockedWindows": "Tämä käyttäjä ei voi muuttaa kansiota, jossa Leafen on, joten sovellus ei voi päivittää itseään. Lataa uusi zip-tiedosto ja sijoita sen kansio Leafenin kansion tilalle."
   },
   "tray": {
     "serving": "Palvellaan tätä työtilaa",

@@ -23,7 +23,7 @@
   "maxSelections": "最大選択数",
   "noSelectionLimit": "無制限",
   "selectionHint_other": "（回答者は最大{{count}}個まで選択可）",
-  "selectionHintAny": "（選択数に制限はありません）",
+  "selectionHintAny": "（回答者はいくつでも選択できます）",
   "desktopOnlyEditing": "フォームの編集はデスクトップでのみ行えます。",
   "moveDown": "下へ",
   "moveUp": "上へ",

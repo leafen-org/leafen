@@ -64,6 +64,14 @@ export function databaseNamingSourceIds(block: GraphBlock): string[] {
   return own.length > 0 ? [...own, ...databaseBlockMembers(block).linked.map(({ dataSourceId }) => dataSourceId)] : [];
 }
 
+/** The databases of a graph the source alone names (databaseNamingSourceIds): their sidebar rows go by its name. */
+export function databasesNamedBy(graph: Pick<ContentGraph, "blocks">, sourceId: string): string[] {
+  return graph.blocks.flatMap((block) => {
+    const naming = block.type === "inline_database" ? databaseNamingSourceIds(block) : [];
+    return naming.length === 1 && naming[0] === sourceId ? [block.id] : [];
+  });
+}
+
 /**
  * Whether a source a database block shows is in the trash where it stands:
  * its own database keeps it in the trash (the server's

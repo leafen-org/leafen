@@ -2,7 +2,7 @@
   "empty": {
     "title": "Nincs dátumtulajdonság",
     "description": "A naptárnézetnek dátumtulajdonságra van szüksége ahhoz, hogy bármit mutasson.",
-    "add": "<add>Adjon hozzá egy dátumtulajdonságot</add> az adatbázishoz, és a naptárnézet megjelenítheti."
+    "add": "<add>Adj hozzá egy dátumtulajdonságot</add> az adatbázishoz, és a naptárnézet megjelenítheti."
   },
   "toolbar": {
     "today": "Ma",

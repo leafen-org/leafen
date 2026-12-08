@@ -1318,6 +1318,7 @@
     "year": "Jaar"
   },
   "scheduleNeverRuns": "Deze automatisering zal nooit werken",
+  "scheduleMissingField": "Ontbrekende verplichte velden",
   "scheduleChipTitle": "Elke {{chip}}",
   "scheduleChip": {
     "pending": "Frequentie",
@@ -1448,6 +1449,7 @@
   "newProject": "Nieuw project",
   "newMeeting": "Nieuwe vergadering",
   "newDoc": "Nieuw document",
+  "newGoal": "Nieuw doel",
   "untitledMeeting": "Nieuwe vergadering",
   "dependencyShifted_one": "De data van {{count}} afhankelijke taak zijn verschoven",
   "dependencyShifted_other": "De data van {{count}} afhankelijke taken zijn verschoven",
@@ -1494,6 +1496,10 @@
       "title": "Een nieuwe taak toevoegen",
       "body": "Klik op Nieuw om een item aan deze weergave toe te voegen."
     },
+    "newGoal": {
+      "title": "Nieuw doel toevoegen",
+      "body": "Klik op Nieuw om een item aan deze weergave toe te voegen."
+    },
     "views": {
       "title": "Verken en maak weergaven",
       "body": "Bekijk dezelfde pagina's in de indeling die bij het werk past."
@@ -1522,5 +1528,6 @@
   "multiSourceRemoveSource": "Bron verwijderen",
   "multiSourceChangeIcon": "Pictogram wijzigen",
   "multiSourceName": "Filternaam",
-  "multiSourceEmptyPill": "Filter"
+  "multiSourceEmptyPill": "Filter",
+  "pasteLinesStayOut": "Meerdere regels kunnen niet in één cel van dit type, dus er is niets geplakt. Een kolom die uit een spreadsheet is gekopieerd, vult de cellen eronder, één regel per cel."
 }

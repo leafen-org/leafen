@@ -28,6 +28,8 @@ import { ConnectionIconEdit } from "./ConnectionIcon";
 import { WorkspaceMark } from "./DeveloperToolsTables";
 import { askDeveloperDelete, askTokenRefresh } from "./DeveloperQuestions";
 import { DeveloperDangerZone } from "./DeveloperDangerZone";
+import { KeyRefusalNotice, KeyRowFailure } from "@/components/settings/KeyRefusalNotice";
+import { isKeyPolicyRefusal } from "@/lib/keyRefusal";
 import styles from "./DeveloperTools.module.css";
 import own from "./InternalConnection.module.css";
 import { ReadFailed } from "@/components/ReadFailed";
@@ -59,6 +61,10 @@ export function InternalConnectionPage({ session, connectionId }: { session: Ses
   const [unsealed, setUnsealed] = useState(false);
   const [tab, setTab] = useState<Tab>("config");
   const [error, setError] = useState("");
+  // What a press on the token's row met, said there: a refresh keys turned
+  // off refuse, or another failure of the row's.
+  const [refreshRefused, setRefreshRefused] = useState(false);
+  const [tokenError, setTokenError] = useState("");
   useEffect(() => {
     if (!workspace) return;
     const controller = new AbortController();
@@ -82,9 +88,24 @@ export function InternalConnectionPage({ session, connectionId }: { session: Ses
     }
   }
   // Asked when the token it replaces stops: in seven days, or at once.
+  // Where its organization allows no keys it isn't made again: refused at
+  // the press with why, beside the token and with nothing asked, as the
+  // server refuses it — the page read again behind it, so a policy changed
+  // since clears the refusal and the next press asks.
   async function renew() {
     if (!connection || !workspace) return;
-    const revokeOld = await askTokenRefresh("internal");
+    setTokenError("");
+    const reread = () => void listInternalConnections(session, workspace.id).then((items) => {
+      const read = items.find((item) => item.id === connection.id);
+      if (read) setConnection(read);
+      if (read && read.keyRefusal !== "keysOff") setRefreshRefused(false);
+    }, () => undefined);
+    if (connection.keyRefusal === "keysOff") {
+      setRefreshRefused(true);
+      return reread();
+    }
+    setRefreshRefused(false);
+    const revokeOld = await askTokenRefresh("internal", connection.revokeLaterBy);
     if (!revokeOld) return;
     try {
       const renewed = await renewInternalConnectionToken(session, workspace.id, connection.id, revokeOld);
@@ -92,7 +113,9 @@ export function InternalConnectionPage({ session, connectionId }: { session: Ses
       setSecret(renewed.secret ?? "");
       setShown(true);
     } catch (failure) {
-      setError(settingsErrorMessage(failure, t("appFailed")));
+      if (!isKeyPolicyRefusal(failure)) return setTokenError(settingsErrorMessage(failure, t("appFailed")));
+      setRefreshRefused(true);
+      reread();
     }
   }
   // revealed is the token, asked of the server the first time it is shown or
@@ -105,7 +128,7 @@ export function InternalConnectionPage({ session, connectionId }: { session: Ses
       return value;
     } catch (failure) {
       if (failure instanceof LeafenApiError && failure.status === 404) setUnsealed(true);
-      else setError(settingsErrorMessage(failure, t("appFailed")));
+      else setTokenError(settingsErrorMessage(failure, t("appFailed")));
       return "";
     }
   }
@@ -200,8 +223,15 @@ export function InternalConnectionPage({ session, connectionId }: { session: Ses
                     </span>
                   </span>
                   {unsealed ? <small className={own.note}>{t("developerTools.internal.tokenOnce")}</small> : null}
-                  {connection.expiresAt ? <small className={own.note} data-connection-token-expires>{t("developerTools.internal.tokenExpires",
-                    { date: new Intl.DateTimeFormat(activeDateLocale(), { dateStyle: "long" }).format(connection.expiresAt) })}</small> : null}
+                  {/* When it ends: that its organization's key policy set the day only where it did, else the day its person chose. */}
+                  {connection.expiresAt ? <small className={own.note} data-connection-token-expires={connection.expiryHeld ? "policy" : "chosen"}>
+                    {t(connection.expiryHeld ? "developerTools.internal.tokenExpires" : "developerTools.internal.tokenEnds",
+                      { date: new Intl.DateTimeFormat(activeDateLocale(), { dateStyle: "long" }).format(connection.expiresAt) })}</small> : null}
+                  {/* Where its organization's key policy refuses the token, why, and — past its days — that refreshing it here makes one within them;
+                      a refresh keys turned off refused, that it can't be made again until they are allowed. */}
+                  <KeyRowFailure message={tokenError} />
+                  <KeyRefusalNotice refusal={refreshRefused ? "keysOff" : connection.keyRefusal} next={refreshRefused ? "refresh" : "here"}
+                    workspaces={workspace.name} alert={refreshRefused} />
                 </div>
               </div>
             </section>
@@ -286,7 +316,7 @@ function ContentAccess({ session, workspaceId, connection, onPages }: {
         {shown.length ? <p className={own.subgroup}>{t("developerTools.internal.chosen")}</p> : null}
         {shown.map((page) => (
           <div key={page.id} className={own.pageRow} data-connection-page={page.id}>
-            <PageIconGlyph page={listedPageIcon(pagesById[page.id], page)} size={18} />
+            <PageIconGlyph page={listedPageIcon(pagesById[page.id], page)} size={18} emojiBox={20} />
             <span>{page.title || untitledPageDisplayTitle(listedPageNameKind(page))}</span>
           </div>
         ))}

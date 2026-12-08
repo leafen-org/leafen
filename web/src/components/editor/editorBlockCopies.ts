@@ -1,6 +1,7 @@
 import { compareGraphOrder, type ContentGraph, type GraphBlock } from "@/contentGraph";
 import { TOGGLE_BLOCK_TYPES } from "@/lib/blockSemantics";
 import { newId } from "@/lib/ids";
+import { copyNameWithSpans } from "@/lib/pageDuplicationService";
 import { withOwnViewCopies } from "./blockViewCopies";
 import { editorBlockChildren, editorBlockChildrenNow, editorDescendantIds, newBlockPlaces, siblingPlace } from "./editorBlockIndex";
 
@@ -37,9 +38,28 @@ function copyPlaces(graph: ContentGraph, last: GraphBlock, copyIds: readonly str
   return { places: copyIds.map((id) => respaced.get(id)!), respaced };
 }
 
+/**
+ * A linked view copied by itself is named as a copy, its own name numbered,
+ * "Name (1)", its source's left as it is, as the server names one
+ * (block_copy_linked_view_name.go) and as Notion's ⌘D, block menu and sidebar
+ * row name it (seen 2026-12-08 in Chrome, two tabs at different times: "W61ownA"
+ * copied as "W61ownA (1)", that one as "W61ownA (2)"); one without a name of
+ * its own stays without one, going by its source's.
+ */
+function linkedViewCopyContent(content: GraphBlock["content"]): GraphBlock["content"] {
+  const title = typeof content.linkedTitle === "string" ? content.linkedTitle : "";
+  if (content.linkedDatabaseSource !== true || !title) return content;
+  const named = copyNameWithSpans(title, content.linkedTitleSpans as { text: string }[] | undefined);
+  const copied: Record<string, unknown> = { ...content, linkedTitle: named.title };
+  delete copied.linkedTitleSpans;
+  if (named.spans) copied.linkedTitleSpans = named.spans;
+  return copied as GraphBlock["content"];
+}
+
 // duplicateEditorBlocks copies blocks with their blocks and the views they own
 // (withOwnViewCopies); a block copied alone may instead become a reference to
-// what it shows, without its blocks (`referenceAlone`: a synced block's copy).
+// what it shows, without its blocks (`referenceAlone`: a synced block's copy),
+// and a linked view copied alone is named as a copy (linkedViewCopyContent).
 // The blocks under a copy keep their originals' places among themselves.
 export function duplicateEditorBlocks(
   graph: ContentGraph, blockIds: readonly string[], referenceAlone?: (block: GraphBlock) => Record<string, unknown> | null,
@@ -85,7 +105,9 @@ export function duplicateEditorBlocks(
       position: place ? place.position : source.position,
       // A toggle's copy starts closed, as Notion's (seen 2026-11-07): open is the source's own.
       content: reference && source.id === roots[0]!.id ? reference
-        : TOGGLE_BLOCK_TYPES.has(source.type as never) ? { ...structuredClone(source.content), collapsed: true } : structuredClone(source.content),
+        : TOGGLE_BLOCK_TYPES.has(source.type as never) ? { ...structuredClone(source.content), collapsed: true }
+          : roots.length === 1 && source.id === roots[0]!.id && source.type === "inline_database" ? linkedViewCopyContent(structuredClone(source.content))
+            : structuredClone(source.content),
     } as GraphBlock;
   });
   const spaced = respaced.size ? { ...graph, blocks: graph.blocks.map((block) => {

@@ -129,7 +129,8 @@ func updateDatabaseFavorite(
 
 // bootstrapDatabaseFavorites lists a person's favorite inline databases on
 // the pages this bootstrap batch carries, named and drawn by their first data
-// source's title and icon — one of several sources named by its own name —
+// source's title and icon — one of several sources named by its own name, a
+// linked view by its own name and icon —
 // in the order they were made favorites — and the
 // ones taken out, whose revision a later change starts from — each said to
 // be a view block or not (database_view_block.go).
@@ -174,9 +175,21 @@ func bootstrapDatabaseFavorites(app core.App, principalID string, pageIDs map[st
 	for containerID, name := range several {
 		names[containerID] = name
 	}
+	// A linked view by its own name and icon, none while it has none, as the
+	// sidebar lists it under its page (sidebar_inline_linked_views.go).
+	linked, err := linkedViewOwnHeads(app, readerCloser(app, principalID), containers)
+	if err != nil {
+		return nil, err
+	}
+	for containerID, own := range linked {
+		names[containerID] = own.Name
+	}
 	for index := range shown {
 		if name, read := names[shown[index].ContainerID]; read {
 			shown[index].Title, shown[index].TitleSpans = name.Title, name.Spans
+		}
+		if own, isLinked := linked[shown[index].ContainerID]; isLinked {
+			shown[index].Icon, shown[index].IconType = own.Icon, own.IconType
 		}
 	}
 	return shown, nil

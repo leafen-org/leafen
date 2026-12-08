@@ -9,7 +9,7 @@
   "message": "Üzenet",
   "send": "Küldés",
   "sent": "Elküldve: {{name}}",
-  "sendFailed": "Nem sikerült elküldeni. Próbálja újra.",
+  "sendFailed": "Nem sikerült elküldeni. Próbáld újra.",
   "cantSee": "Nem nyitható meg",
   "willShare": "Küldéskor megosztja vele: {{name}}",
   "cantShare": "{{name}} nem tudja megnyitni ezt, és csak teljes hozzáféréssel rendelkező személy oszthatja meg. Kérjen meg egy teljes hozzáféréssel rendelkező személyt, hogy ossza meg."

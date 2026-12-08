@@ -7,8 +7,6 @@
     "ready": "Leafen {{version}} er klar. Den trer i kraft når du starter appen på nytt.",
     "securityReady": "En sikkerhetsoppdatering, Leafen {{version}}, er klar. Start appen på nytt for å ta den i bruk.",
     "restart": "Start på nytt nå",
-    "available": "Leafen {{version}} er tilgjengelig. Oppdater den fra Microsoft Store, eller last ned den nye zip-filen.",
-    "securityAvailable": "En sikkerhetsoppdatering, Leafen {{version}}, er tilgjengelig. Oppdater den fra Microsoft Store, eller last ned den nye zip-filen.",
     "openDownload": "Åpne nedlastingssiden",
     "securityOut": "En sikkerhetsoppdatering, Leafen {{version}}, er tilgjengelig. Last den ned og start appen på nytt for å ta den i bruk.",
     "fetch": "Last ned nå",
@@ -19,6 +17,7 @@
     "openStore": "Åpne {{store}}",
     "rolledBack": "Leafen {{version}} startet ikke, så appen gikk tilbake til forrige versjon og dataene fra før oppdateringen.",
     "moveToApplications": "Leafen {{version}} er ute. Leafen som er åpnet fra diskbildet eller nedlastingen, kan ikke oppdatere seg selv: flytt den til Programmer og åpne den igjen.",
+    "insideZip": "Leafen {{version}} er ute. Leafen som er åpnet fra innsiden av zip-filen, kan ikke oppdatere seg selv: pakk ut zip-filen og åpne deretter Leafen fra den utpakkede mappen.",
     "folderLocked": "Leafen {{version}} er ute. Denne brukeren kan ikke endre mappen Leafen ligger i, så last ned den nye versjonen og erstatt den.",
     "dismiss": "Avvis"
   },

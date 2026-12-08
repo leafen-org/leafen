@@ -183,6 +183,7 @@
     "blankPage": "빈 페이지",
     "blankDatabase": "빈 데이터베이스",
     "moreOptions": "추가 옵션",
+    "topResults": "상위 검색 결과",
     "newPage": "새 “{{title}}” 페이지",
     "newDatabase": "새 “{{title}}” 데이터베이스",
     "searchPlaces": "저장할 페이지...",

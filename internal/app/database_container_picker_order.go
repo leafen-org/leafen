@@ -16,8 +16,37 @@ import (
 // lists ask its search for "relevance" with the reader's recent visits to
 // boost): a search's best found first (searchTitleScore), then those the list
 // asks first (a block's own, its "추천"), then those whose page the reader
-// opened, the latest visit first, then the rest by their latest change, then
-// by their database and their place in it.
+// visited, on this device or another, the latest visit first, then the rest
+// by their latest change, then by their database and their place in it.
+//
+// What this browser alone opened leads none of them, as Notion's ranking
+// doesn't read the device's own list of opens (seen 2026-12-08 in Chrome, two
+// tabs at different times, the relation window's search of four full-page
+// databases: the list of opens the page sent to boost with was in none of
+// each result's ranking signals, and those opened one to fifteen minutes
+// before led nothing). Notion's own account-wide visit signal comes in hours
+// later, through a learned re-rank that orders four equal titles differently
+// from one request to the next; a visit leads here at once instead, so a
+// person finds the database they just looked at again without searching.
+//
+// Only a page's own database leads for its page's visits: a full-page
+// database's, or a wiki's (databaseContainerPickerLedSQL). One held in a
+// page's body leads for neither its page visited nor itself opened alone in
+// a search, as Notion's lists don't lead it (seen 2026-12-08 in Chrome, two
+// tabs at different times, the relation window's search of four inline
+// databases and two full-page ones: an inline one whose page was opened, or
+// opened alone with "전체 페이지로 열기" in one minute or in two, or by its
+// address, stayed among those never opened).
+//
+// Unsearched, a list that asks for them (scope.held: "관계형 대상", every
+// "기존 데이터 소스 연결하기", a view's "데이터베이스") puts the databases
+// held in the bodies of the pages the reader visited first after those it
+// asks first, the latest visited page's first, then by their latest change,
+// as Notion's put those of the pages recently opened before its search's
+// (seen 2026-12-08 in Chrome, two tabs at different times: untitled ones no
+// search finds led, and none while something was searched). Notion keys
+// them on this device's opens; here, as every visit above, on the reader's
+// visits from any device. A search leaves them where they are.
 //
 // A page reads no further than it lists, not every source to sort them all:
 // those asked first and those the reader visited are few (a person keeps the
@@ -32,8 +61,10 @@ import (
 const databaseContainerPickerMaximumCursor = 2048
 
 type databaseContainerPickerKey struct {
-	Score     int    `json:"s"`
-	Later     int    `json:"f"`
+	Score  int `json:"s"`
+	Later  int `json:"f"`
+	Unheld int `json:"i"`
+	// For one held (Unheld 0), its page's latest visit.
 	Unvisited int    `json:"n"`
 	VisitedAt int64  `json:"v"`
 	Updated   int64  `json:"u"`
@@ -46,6 +77,7 @@ func (key databaseContainerPickerKey) compare(other databaseContainerPickerKey) 
 	return cmp.Or(
 		cmp.Compare(key.Score, other.Score),
 		cmp.Compare(key.Later, other.Later),
+		cmp.Compare(key.Unheld, other.Unheld),
 		cmp.Compare(key.Unvisited, other.Unvisited),
 		cmp.Compare(other.VisitedAt, key.VisitedAt),
 		cmp.Compare(other.Updated, key.Updated),
@@ -61,13 +93,14 @@ func (key databaseContainerPickerKey) cursor() string {
 }
 
 func readDatabaseContainerPickerCursor(cursor string) (databaseContainerPickerKey, bool) {
-	key := databaseContainerPickerKey{}
+	// A cursor handed out before the held ones led carries no "i": it is past them.
+	key := databaseContainerPickerKey{Unheld: 1}
 	if len(cursor) > databaseContainerPickerMaximumCursor {
 		return key, false
 	}
 	raw, err := base64.RawURLEncoding.DecodeString(cursor)
 	if err != nil || json.Unmarshal(raw, &key) != nil || key.Score < 0 ||
-		key.Later < 0 || key.Later > 1 || key.Unvisited < 0 || key.Unvisited > 1 ||
+		key.Later < 0 || key.Later > 1 || key.Unheld < 0 || key.Unheld > 1 || key.Unvisited < 0 || key.Unvisited > 1 ||
 		key.ID == "" || len(key.ID) > maxGraphIdentifierLength || len(key.Source) > maxGraphIdentifierLength {
 		return databaseContainerPickerKey{}, false
 	}
@@ -82,22 +115,29 @@ type databaseContainerPickerCandidate struct {
 	Title        string `db:"title"`
 	Updated      int64  `db:"updated"`
 	Position     string `db:"position"`
-	// The reader's latest visit to its page, -1 for none.
+	// The reader's latest visit to its page, -1 for none or where its page's visits don't lead it.
 	VisitedAt int64 `db:"visited_at"`
-	key       databaseContainerPickerKey
+	// Whether its page's visits lead it (databaseContainerPickerLedSQL).
+	Led bool `db:"led"`
+	// For one held in the body of a page the reader visited, where a list
+	// without a search leads it, that visit; -1 for any other.
+	HeldAt int64 `db:"held_at"`
+	key    databaseContainerPickerKey
 	// Found by its place, not its name (database_container_picker_place.go).
 	byPlace bool
 }
 
-func (candidate *databaseContainerPickerCandidate) place(first map[string]bool, score int) {
+func (candidate *databaseContainerPickerCandidate) place(scope databaseContainerPickerScope, score int) {
 	candidate.key = databaseContainerPickerKey{
-		Score: score, Later: 1, Unvisited: 1, VisitedAt: -1, Updated: candidate.Updated,
+		Score: score, Later: 1, Unheld: 1, Unvisited: 1, VisitedAt: -1, Updated: candidate.Updated,
 		ID: candidate.ID, Position: candidate.Position, Source: candidate.DataSourceID,
 	}
-	if first[candidate.DataSourceID] {
+	if scope.firstSet[candidate.DataSourceID] {
 		candidate.key.Later = 0
 	}
-	if candidate.VisitedAt >= 0 {
+	if candidate.HeldAt >= 0 {
+		candidate.key.Unheld, candidate.key.Unvisited, candidate.key.VisitedAt = 0, 0, candidate.HeldAt
+	} else if candidate.VisitedAt >= 0 {
 		candidate.key.Unvisited, candidate.key.VisitedAt = 0, candidate.VisitedAt
 	}
 }
@@ -108,11 +148,14 @@ type databaseContainerPickerScope struct {
 	params   dbx.Params
 	first    []any
 	firstSet map[string]bool
+	// Whether a list without a search leads with the databases held in the
+	// bodies of the pages the reader visited (the order above).
+	held bool
 }
 
-func newDatabaseContainerPickerScope(app core.App, owner, workspaceID, reader string, first []any) databaseContainerPickerScope {
+func newDatabaseContainerPickerScope(app core.App, owner, workspaceID, reader string, first []any, held bool) databaseContainerPickerScope {
 	scope := databaseContainerPickerScope{
-		app: app, first: first, firstSet: map[string]bool{},
+		app: app, first: first, firstSet: map[string]bool{}, held: held,
 		params: dbx.Params{"owner": owner, "workspaceId": workspaceID, "reader": reader},
 	}
 	for _, id := range first {
@@ -147,15 +190,28 @@ var databaseContainerPickerNotTrashedSQL = `NOT EXISTS (
 		WHERE [[trash]].[[container_id]]=[[container]].[[id]]
 	) AND NOT ` + databaseSourceTrashedInPlaceSQL("[[membership]].[[data_source_id]]")
 
+// databaseContainerPickerLedSQL is true for a source database its page's
+// visits lead: its page's own, the page a full-page database or a
+// wiki whose database it is — not one held in a page's body.
+func databaseContainerPickerLedSQL(container string) string {
+	return `EXISTS (SELECT 1 FROM {{leafen_pages}} AS [[led_page]] WHERE [[led_page]].[[id]]=` + container + `.[[page_id]]
+		AND ([[led_page]].[[kind]]='` + pageKindDatabase + `' OR [[led_page]].[[is_wiki]]=1 AND ` + wikiDatabaseContainerSQL(container) + `))`
+}
+
+// databaseContainerPickerVisitSQL joins the reader's visit to the page of
+// [[container]] where it leads it.
+var databaseContainerPickerVisitSQL = `LEFT JOIN {{leafen_page_visits}} AS [[visit]]
+		ON [[visit]].[[owner_id]]={:reader} AND [[visit]].[[page_id]]=[[container]].[[page_id]]
+			AND ` + databaseContainerPickerLedSQL("[[container]]")
+
 // databaseContainerPickerRecentSQL reads the workspace's own sources, the
 // latest changed first, each in its database, with the reader's visit to the
-// database's page.
+// database's page where it leads it.
 var databaseContainerPickerRecentSQL = `
 	FROM {{leafen_data_sources}} AS [[source]] INDEXED BY [[` + dataSourceRecentIndex + `]]
 	CROSS JOIN {{leafen_database_container_sources}} AS [[membership]]
 	CROSS JOIN {{leafen_database_containers}} AS [[container]]
-	LEFT JOIN {{leafen_page_visits}} AS [[visit]]
-		ON [[visit]].[[owner_id]]={:reader} AND [[visit]].[[page_id]]=[[container]].[[page_id]]
+	` + databaseContainerPickerVisitSQL + `
 	WHERE [[source]].[[owner]]={:owner} AND [[source]].[[workspace_id]]={:workspaceId}
 		AND [[membership]].[[owner]]=[[source]].[[owner]] AND [[membership]].[[workspace_id]]=[[source]].[[workspace_id]]
 		AND [[membership]].[[data_source_id]]=[[source]].[[id]] AND [[membership]].[[source_container_id]]=''
@@ -163,15 +219,28 @@ var databaseContainerPickerRecentSQL = `
 		AND [[container]].[[workspace_id]]=[[source]].[[workspace_id]] AND [[container]].[[kind]]='source'
 		AND ` + databaseContainerPickerNotTrashedSQL
 
-const databaseContainerPickerColumnsSQL = `[[container]].[[id]], [[container]].[[page_id]],
-		[[membership]].[[data_source_id]], [[source]].[[title]], [[source]].[[updated]], [[membership]].[[position]]`
+var databaseContainerPickerColumnsSQL = `[[container]].[[id]], [[container]].[[page_id]],
+		[[membership]].[[data_source_id]], [[source]].[[title]], [[source]].[[updated]], [[membership]].[[position]],
+		` + databaseContainerPickerLedSQL("[[container]]") + ` AS [[led]]`
+
+// heldVisitSQL joins, for a list that leads with them, the reader's visit
+// to the page holding [[container]] in its body, and reads it as held_at.
+func (scope databaseContainerPickerScope) heldVisitSQL() (string, string) {
+	if !scope.held {
+		return "", "-1"
+	}
+	return `LEFT JOIN {{leafen_page_visits}} AS [[held_visit]]
+			ON [[held_visit]].[[owner_id]]={:reader} AND [[held_visit]].[[page_id]]=[[container]].[[page_id]]
+				AND NOT ` + databaseContainerPickerLedSQL("[[container]]"), `COALESCE([[held_visit]].[[visited_at]], -1)`
+}
 
 // list reads, after `after`, up to `want` sources in the order without a
-// search: those asked first and those the reader visited, then the rest from
-// the index, from where the cursor left off.
+// search: those asked first, those held in the pages the reader visited
+// (where the list leads with them) and those the reader visited, then the
+// rest from the index, from where the cursor left off.
 func (scope databaseContainerPickerScope) list(after *databaseContainerPickerKey, want int) ([]databaseContainerPickerCandidate, error) {
 	found := []databaseContainerPickerCandidate{}
-	if after == nil || after.Later == 0 || after.Unvisited == 0 {
+	if after == nil || after.Later == 0 || after.Unheld == 0 || after.Unvisited == 0 {
 		firstSQL := ""
 		if len(scope.first) > 0 {
 			firstSQL = `SELECT [[asked]].[[container_id]] AS [[id]] FROM {{leafen_database_container_sources}} AS [[asked]]
@@ -182,21 +251,28 @@ func (scope databaseContainerPickerScope) list(after *databaseContainerPickerKey
 		// Each of these databases is read once, from their few ids: joined in
 		// the planner's own order it looked every one of them up again for
 		// each source of them.
+		// Those a page the reader visited holds lead too where the list
+		// leads with them, not only its own.
+		visitedLed := ` AND ` + databaseContainerPickerLedSQL("[[visited]]")
+		if scope.held {
+			visitedLed = ""
+		}
+		heldJoin, heldAt := scope.heldVisitSQL()
 		lead := []databaseContainerPickerCandidate{}
 		if err := scope.app.DB().NewQuery(`
 			SELECT ` + databaseContainerPickerColumnsSQL + `,
-				COALESCE([[visit]].[[visited_at]], -1) AS [[visited_at]], ` + databaseContainerPickerViewSQL + `
+				COALESCE([[visit]].[[visited_at]], -1) AS [[visited_at]], ` + heldAt + ` AS [[held_at]], ` + databaseContainerPickerViewSQL + `
 			FROM (` + firstSQL + `
 				SELECT [[visited]].[[id]] FROM {{leafen_page_visits}} AS [[opened]]
 				JOIN {{leafen_database_containers}} AS [[visited]]
-					ON [[visited]].[[page_id]]=[[opened]].[[page_id]] AND [[visited]].[[kind]]='source'
+					ON [[visited]].[[page_id]]=[[opened]].[[page_id]] AND [[visited]].[[kind]]='source'` + visitedLed + `
 				WHERE [[opened]].[[owner_id]]={:reader}
 			) AS [[lead]]
 			CROSS JOIN {{leafen_database_containers}} AS [[container]]
 			CROSS JOIN {{leafen_database_container_sources}} AS [[membership]]
 			CROSS JOIN {{leafen_data_sources}} AS [[source]]
-			LEFT JOIN {{leafen_page_visits}} AS [[visit]]
-				ON [[visit]].[[owner_id]]={:reader} AND [[visit]].[[page_id]]=[[container]].[[page_id]]
+			` + databaseContainerPickerVisitSQL + `
+			` + heldJoin + `
 			WHERE [[container]].[[id]]=[[lead]].[[id]]
 				AND [[container]].[[owner]]={:owner} AND [[container]].[[workspace_id]]={:workspaceId}
 				AND [[container]].[[kind]]='source'
@@ -210,8 +286,9 @@ func (scope databaseContainerPickerScope) list(after *databaseContainerPickerKey
 			return nil, err
 		}
 		for _, candidate := range lead {
-			candidate.place(scope.firstSet, 0)
-			if (candidate.key.Later == 0 || candidate.key.Unvisited == 0) && (after == nil || candidate.key.compare(*after) > 0) {
+			candidate.place(scope, 0)
+			if (candidate.key.Later == 0 || candidate.key.Unheld == 0 || candidate.key.Unvisited == 0) &&
+				(after == nil || candidate.key.compare(*after) > 0) {
 				found = append(found, candidate)
 			}
 		}
@@ -235,9 +312,13 @@ func (scope databaseContainerPickerScope) list(after *databaseContainerPickerKey
 	if len(scope.first) > 0 {
 		asked = `AND [[membership]].[[data_source_id]] NOT IN (` + inlineDatabaseInList("first", scope.first) + `)`
 	}
+	if scope.held {
+		asked += ` AND NOT EXISTS (SELECT 1 FROM {{leafen_page_visits}} AS [[held_visit]]
+			WHERE [[held_visit]].[[owner_id]]={:reader} AND [[held_visit]].[[page_id]]=[[container]].[[page_id]])`
+	}
 	rest := []databaseContainerPickerCandidate{}
 	if err := scope.app.DB().NewQuery(`
-		SELECT ` + databaseContainerPickerColumnsSQL + `, -1 AS [[visited_at]], ` + databaseContainerPickerViewSQL + `
+		SELECT ` + databaseContainerPickerColumnsSQL + `, -1 AS [[visited_at]], -1 AS [[held_at]], ` + databaseContainerPickerViewSQL + `
 		` + databaseContainerPickerRecentSQL + `
 			AND [[visit]].[[page_id]] IS NULL ` + asked + `
 			AND NOT ` + databaseViewBlockSQL("[[container]]") + `
@@ -248,7 +329,7 @@ func (scope databaseContainerPickerScope) list(after *databaseContainerPickerKey
 		return nil, err
 	}
 	for _, candidate := range rest {
-		candidate.place(scope.firstSet, 0)
+		candidate.place(scope, 0)
 		found = append(found, candidate)
 	}
 	return found, nil
@@ -263,7 +344,7 @@ func (scope databaseContainerPickerScope) list(after *databaseContainerPickerKey
 func (scope databaseContainerPickerScope) search(query string, after *databaseContainerPickerKey, want int) ([]databaseContainerPickerCandidate, error) {
 	read := []databaseContainerPickerCandidate{}
 	if err := scope.app.DB().NewQuery(`
-		SELECT ` + databaseContainerPickerColumnsSQL + `, COALESCE([[visit]].[[visited_at]], -1) AS [[visited_at]]
+		SELECT ` + databaseContainerPickerColumnsSQL + `, COALESCE([[visit]].[[visited_at]], -1) AS [[visited_at]], -1 AS [[held_at]]
 		` + databaseContainerPickerRecentSQL + `
 	`).Bind(scope.params).All(&read); err != nil {
 		return nil, err
@@ -285,7 +366,7 @@ func (scope databaseContainerPickerScope) search(query string, after *databaseCo
 			}
 			candidate.byPlace = true
 		}
-		candidate.place(scope.firstSet, score)
+		candidate.place(scope, score)
 		if after == nil || candidate.key.compare(*after) > 0 {
 			kept = append(kept, candidate)
 		}

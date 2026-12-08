@@ -84,7 +84,7 @@
     "returnFailed": "Бұны сақтау мүмкін болмады. Қайталап көріңіз.",
     "googleClientIdRequired": "Google OAuth клиентіңіздің клиент ID-ін енгізіңіз.",
     "googleSecretRequired": "Google OAuth клиентіңіздің клиент құпиясын енгізіңіз.",
-    "oidcNameRequired": "Адамдар кіру түймесінде көретін атауды енгізіңіз.",
+    "oidcNameRequired": "Адамдар кіру батырмасында көретін атауды енгізіңіз.",
     "oidcClientIdRequired": "Провайдеріңізден алынған клиент ID-ін енгізіңіз.",
     "oidcSecretRequired": "Провайдеріңізден алынған клиент құпиясын енгізіңіз.",
     "oidcScopesRequired": "Аумақтарға openid-ті бос орындармен бөліп қосыңыз.",

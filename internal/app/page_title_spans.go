@@ -262,9 +262,14 @@ func pageResponseAsRead(app core.App, readerID string, page *pageResponse) {
 // by its name's (namedPagesTitleSpansAsReadBy), whether or not any ordinary
 // page listed with it keeps spans (2026-11-11: search results and
 // backlinks of database pages alone said a row title's mention without its
-// "@").
+// "@"). A linked database's page carries the name it goes by without one
+// of its own (linkedPagesMadeNames), a full-page database's the source its
+// title names (databasePagesNamingSources).
 func pagesTitleSpansAsRead(app core.App, readerID string, pages []*pageResponse) {
-	pagesTitleSpansAsReadBy(app, readerCloser(app, readerID), pages)
+	closer := readerCloser(app, readerID)
+	pagesTitleSpansAsReadBy(app, closer, pages)
+	linkedPagesMadeNames(app, readerID, closer, pages)
+	databasePagesNamingSources(app, pages)
 }
 
 // pagesTitleSpansAsReadBy is pagesTitleSpansAsRead by a reader's closer.

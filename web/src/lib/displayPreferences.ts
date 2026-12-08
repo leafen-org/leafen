@@ -35,6 +35,8 @@ export type AccountDisplayPreferences = {
   alwaysShowTextDirection: boolean;
   /** The person opened Leafen's GitHub page from the workspace menu's line, which then shows no more (WorkspaceMenuGitHubLine.tsx). */
   githubSupportOpened: boolean;
+  /** The search window searches every workspace the person reaches, not the one open alone (searchScope.ts). */
+  searchAllWorkspaces: boolean;
 };
 
 const PATH = "/account/display-preferences";
@@ -42,6 +44,7 @@ const DATE_MENTION_FORMATS = new Set(["full", "short", "month_day_year", "day_mo
 const DEFAULTS: AccountDisplayPreferences = Object.freeze({
   weekStartsOnMonday: false, enterAddsNewLine: false, developerMode: false, dateMentionFormat: "relative",
   numberFormat: "default", timeZoneAuto: true, timeZone: "", alwaysShowTextDirection: false, githubSupportOpened: false,
+  searchAllWorkspaces: true,
 });
 
 let owner = "";
@@ -67,6 +70,7 @@ function normalize(value: unknown): AccountDisplayPreferences {
     timeZone: typeof record.timeZone === "string" ? record.timeZone : "",
     alwaysShowTextDirection: record.alwaysShowTextDirection === true,
     githubSupportOpened: record.githubSupportOpened === true,
+    searchAllWorkspaces: record.searchAllWorkspaces !== false,
   };
 }
 
@@ -85,7 +89,8 @@ function replace(userId: string, next: AccountDisplayPreferences, notify: boolea
     || next.timeZoneAuto !== current.timeZoneAuto
     || next.timeZone !== current.timeZone
     || next.alwaysShowTextDirection !== current.alwaysShowTextDirection
-    || next.githubSupportOpened !== current.githubSupportOpened;
+    || next.githubSupportOpened !== current.githubSupportOpened
+    || next.searchAllWorkspaces !== current.searchAllWorkspaces;
   owner = userId;
   current = next;
   setNumberSeparatorChoice(next.numberFormat);
@@ -206,6 +211,24 @@ export function markGitHubSupportOpened(session: Session) {
   void saveDisplayPreferences(session, { githubSupportOpened: true }).catch(() => {
     if (owner === session.user.id && current.githubSupportOpened) publish(session.user.id, { ...current, githubSupportOpened: false });
   });
+}
+
+/**
+ * Whether the search window searches every workspace the person reaches: the
+ * window's chip and the switch in the preferences change it, shown here at
+ * once, the server keeping it for the person's other windows and devices; a
+ * save the server refused puts it back here, and the refusal is thrown.
+ */
+export async function saveSearchAllWorkspaces(session: Session, on: boolean) {
+  const before = owner === session.user.id ? current : cached(session.user.id);
+  if (before.searchAllWorkspaces === on) return;
+  publish(session.user.id, { ...before, searchAllWorkspaces: on });
+  try {
+    await saveDisplayPreferences(session, { searchAllWorkspaces: on });
+  } catch (error) {
+    if (owner === session.user.id && current.searchAllWorkspaces === on) publish(session.user.id, { ...current, searchAllWorkspaces: !on });
+    throw error;
+  }
 }
 
 /**

@@ -132,7 +132,8 @@
     "joined": "Bergabung",
     "rename": "Ganti nama",
     "changeIcon": "Ubah ikon",
-    "closedTip": "Bergabung ke ruang tim privat memerlukan persetujuan."
+    "closedTip": "Bergabung ke ruang tim privat memerlukan persetujuan.",
+    "privateTip": "Hanya orang yang diundang yang dapat melihat atau bergabung dengan ruang tim privat."
   },
   "general": {
     "descriptionEmpty": "Tidak ada deskripsi"

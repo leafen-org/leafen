@@ -106,7 +106,9 @@ window for a database.
 
 An empty new page shows **Get started** at its foot, with **Database**,
 **Form** and **More starter options**, to turn it into a database or a form
-instead of writing in it.
+instead of writing in it. For a page at the top of **Private** or of a
+teamspace, the **Database** window has **Add to** at its top as well: the
+database goes where it says.
 
 The page's own parts (icon, cover, sub-pages and its menu) are in
 [Pages](pages.md); every kind of block and shortcut is in

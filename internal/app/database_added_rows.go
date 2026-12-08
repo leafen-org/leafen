@@ -24,8 +24,9 @@ import (
 // Notion's leave People out there (seen 2026-12-04 in Chrome): a new
 // database's starter windows' "기존 데이터 소스" — the sidebar's "+" window
 // and an empty page's "데이터베이스" — the sidebar's "데이터베이스 보기", a
-// dashboard's source for a widget and a new view's "기존 데이터 소스
-// 연결하기" (the web's starterDatabaseSources.ts).
+// dashboard's source for a widget, a new view's "기존 데이터 소스
+// 연결하기" and a new database's start panel, whose source takes its place
+// (the web's starterDatabaseSources.ts).
 // The writes those lists lead to check the same rule: a file
 // import or a CSV going into a database, a page or a row moved into one,
 // and an action's database read for setting it up.

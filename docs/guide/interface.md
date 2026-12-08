@@ -5,6 +5,7 @@ web/src/components/sidebar/Sidebar.tsx
 web/src/components/sidebar/SidebarPageSections.tsx
 web/src/components/sidebar/SidebarCustomizeList.tsx
 web/src/components/search/SearchDialog.tsx
+web/src/components/search/SearchScopeButton.tsx
 web/src/components/settings/settingsWindowModel.ts
 web/src/components/settings/settingsWindowLabels.tsx
 web/src/components/UpdatesPanel.tsx
@@ -107,8 +108,21 @@ menu in [Pages](pages.md#the-page-menu).
 
 ## Search
 
-**Search** in the sidebar, or Cmd+K (Ctrl+K), opens search over the
-workspace. With nothing typed it lists the pages you visited recently.
+**Search** in the sidebar, or Cmd+K (Ctrl+K), opens search over every
+workspace you belong to. With nothing typed it lists the pages you visited
+recently.
+
+- The globe at the top, **All workspaces**, left of the preview button, is
+  on (blue) at first: results from every workspace come in one list, and a
+  row from another workspace than the one open starts its gray line with that
+  workspace's name. Turned off (gray), search looks only in the workspace you
+  have open, and the field reads "Search in" its name. Your account keeps the
+  choice on every device; Settings › **Preferences** › **Search** › **Search
+  all workspaces** is the same switch. A narrow window or a phone shows the
+  globe alone; hold the pointer or a finger on it for its words. With one
+  workspace there is no globe. Choosing a **Teamspace** or **In** filter keeps
+  the search to the workspace open, and the globe's tip says so.
+- Opening a result from another workspace moves you there; **Back** returns.
 
 - Type to find pages by their title and their text. Each result names who
   made it and when it was last edited; the pane on the right previews the
@@ -123,7 +137,10 @@ workspace. With nothing typed it lists the pages you visited recently.
   **Created**, newest or oldest first.
 - Enter opens the result; Cmd+Enter (Ctrl+Enter) opens it in a new tab.
   With no result, **Search deleted pages** looks in the trash.
-- The settings button at the foot holds **Persist filters across sessions**.
+- Closed and opened again in the same tab within two minutes, the search
+  keeps its words and filters. The settings button at the foot holds
+  **Persist filters across sessions**, which brings the filters back after a
+  reload, in a new tab or after longer too.
 
 ## Home
 
@@ -203,6 +220,8 @@ section with unsaved changes asks first.
   administrators.
 - The Library has a **Documents** tab listing Office, PDF and Hangul files.
 - Home leaves out what only Notion's service can fill.
+- Search looks through every workspace you belong to unless you turn its
+  globe off; Notion's search keeps to the workspace open.
 
 ## Related chapters
 

@@ -474,8 +474,8 @@
   "removesProperties": "Elimina {{names}}",
   "type": "Tipo",
   "viewName": "Nombre de la vista",
-  "viewSettings": "Ir a la configuración",
-  "viewSettingsLabel": "Ir a la configuración",
+  "viewSettings": "Configuración de la vista",
+  "viewSettingsLabel": "Configuración de la vista",
   "viewTypes": {
     "table": "Tabla",
     "board": "Tablero",
@@ -1354,6 +1354,7 @@
     "year": "Año"
   },
   "scheduleNeverRuns": "Esta automatización nunca se ejecutará",
+  "scheduleMissingField": "Faltan campos obligatorios",
   "scheduleChipTitle": "Cada {{chip}}",
   "scheduleChip": {
     "pending": "frecuencia",
@@ -1492,6 +1493,7 @@
   "newProject": "Nuevo proyecto",
   "newMeeting": "Nueva reunión",
   "newDoc": "Nuevo documento",
+  "newGoal": "Nuevo objetivo",
   "untitledMeeting": "Nueva reunión",
   "dependencyShifted_one": "Se cambió la fecha de {{count}} tarea dependiente",
   "dependencyShifted_many": "Se cambiaron las fechas de {{count}} tareas dependientes",
@@ -1542,6 +1544,10 @@
       "title": "Agregar una tarea nueva",
       "body": "Haz clic en Nuevo para agregar un elemento a esta vista."
     },
+    "newGoal": {
+      "title": "Agregar un nuevo objetivo",
+      "body": "Haz clic en Nuevo para agregar un elemento a esta vista."
+    },
     "views": {
       "title": "Explora y crea vistas",
       "body": "Muestra las mismas páginas con el diseño que mejor se adapte al trabajo."
@@ -1570,5 +1576,6 @@
   "multiSourceRemoveSource": "Eliminar fuente",
   "multiSourceChangeIcon": "Cambiar ícono",
   "multiSourceName": "Nombre del filtro",
-  "multiSourceEmptyPill": "Filtrar"
+  "multiSourceEmptyPill": "Filtrar",
+  "pasteLinesStayOut": "Varias líneas no pueden entrar en una sola celda de este tipo, así que no se pegó nada. Una columna copiada de una hoja de cálculo llena las celdas de abajo, una línea en cada una."
 }

@@ -17,3 +17,9 @@ func detach(command *exec.Cmd) {
 func processAlive(pid int) bool {
 	return syscall.Kill(pid, 0) == nil
 }
+
+// startDetached starts a program detach prepared.
+func startDetached(command *exec.Cmd) error { return command.Start() }
+
+// killProcess ends a process at once.
+func killProcess(pid int) { _ = syscall.Kill(pid, syscall.SIGKILL) }

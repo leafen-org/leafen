@@ -136,7 +136,8 @@
     "joined": "Ya te uniste",
     "rename": "Renombrar",
     "changeIcon": "Cambiar ícono",
-    "closedTip": "Unirse a un espacio de equipo privado requiere aprobación."
+    "closedTip": "Unirse a un espacio de equipo privado requiere aprobación.",
+    "privateTip": "Solo las personas invitadas pueden ver o unirse a un espacio de equipo privado."
   },
   "general": {
     "descriptionEmpty": "Sin descripción"

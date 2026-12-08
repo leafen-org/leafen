@@ -14,7 +14,8 @@ export type BlockMenuImage = {
   onCopyImage: () => void;
   onViewOriginal: () => void;
   onOpenLink: () => void;
-  onCopySourceLink: () => void;
+  /** A linked picture copies its link ("원본 링크 복사"); an uploaded one has none, as Notion's in every menu (seen 2026-12-08). */
+  onCopySource?: () => void;
   onFullScreen: () => void;
   /** Closes the menu and opens the picture's link window by its block (ImageLinkWindow). */
   onEditLink: () => void;
@@ -90,7 +91,7 @@ export function addImageMenuRows<A extends { before?: ReactNode }>(menu: FileMen
   else if (!image.managed) keyed(add("imageLink", image.link ? t("blockHandle:media.editImageLink") : t("blockHandle:media.addImageLink"), image.onEditLink), "imageLink");
   child("more", t("blockHandle:media.moreOptions"));
   const blockRows = actions.length;
-  if (!image.managed) add("copy-source", t("blockHandle:media.copySourceLink"), image.onCopySourceLink, { "data-image-action": "copy-source" });
+  if (image.onCopySource) add("copy-source", t("blockHandle:media.copySourceLink"), image.onCopySource, { "data-image-action": "copy-source" });
   if (block.onCopyLink) add("copy-link", t("blockHandle:menu.copyLinkToBlock"),
     block.onCopyLink, { "data-copy-block-link": true }, keysFor("copyBlockLink"));
   add("duplicate", t("blockHandle:menu.duplicate"), block.onDuplicate, undefined, keysFor("duplicateBlock"));

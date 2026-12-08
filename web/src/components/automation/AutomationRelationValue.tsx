@@ -85,7 +85,7 @@ export function RelationValueChips({ items, property, small = false }: {
     }
     const page = byId.get(item);
     return <span key={itemKey(item)} className={styles.page} data-small={small || undefined} data-automation-relation-page={item}>
-      <PageIcon page={iconSource(page)} size={small ? 14 : 18} className={styles.pageIcon} />
+      <PageIcon page={iconSource(page)} size={small ? 14 : 18} emojiBox={small ? 16 : 20} className={styles.pageIcon} />
       <span className={styles.pageName}>{page ? names.title(page) : t("untitled")}</span></span>;
   });
   if (small) return <span className={personStyles.smallChips}>{chips}</span>;
@@ -171,7 +171,7 @@ export function AutomationRelationValues({ action, property, surface, line = fal
       return <span key={itemKey(item)} className={personStyles.fieldSource}><RelationIcon size="tiny" aria-hidden="true" />{name}{remove}</span>;
     }
     return <span key={itemKey(item)} className={`${personStyles.fieldPerson} ${styles.fieldPage}`}>
-      <PageIcon page={iconSource(byId.get(item))} size={14} className={styles.pageIcon} />{name}{remove}</span>;
+      <PageIcon page={iconSource(byId.get(item))} size={14} emojiBox={16} className={styles.pageIcon} />{name}{remove}</span>;
   };
   const listId = `automation-relation-${action.id}`;
   // Past 100 pages only those around what the list shows are drawn, as the
@@ -228,7 +228,7 @@ const RelationRow = memo(function RelationRow({ item, index, listId, lit, chosen
     onPointerMove={() => { if (!lit) onHover(index); }}
     onPointerDown={(event) => event.preventDefault()} onClick={() => onPick(item)}>
     {typeof item === "string"
-      ? <span className={styles.rowIcon}><PageIcon page={iconSource(page)} size={18} /></span>
+      ? <span className={styles.rowIcon}><PageIcon emojiBox={20} page={iconSource(page)} size={18} /></span>
       : <RelationIcon size="regular" aria-hidden="true" />}
     <span className={personStyles.name}>{name}</span>
     {chosen ? <CheckIcon size="small" aria-hidden="true" /> : null}

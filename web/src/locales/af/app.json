@@ -7,8 +7,6 @@
     "ready": "Leafen {{version}} is gereed. Dit word toegepas wanneer jy die app herbegin.",
     "securityReady": "'n Sekuriteitsopdatering, Leafen {{version}}, is gereed. Herbegin die app om dit toe te pas.",
     "restart": "Herbegin nou",
-    "available": "Leafen {{version}} is uit. Dateer dit by via die Microsoft Store, of laai die nuwe zip af.",
-    "securityAvailable": "'n Sekuriteitsopdatering, Leafen {{version}}, is uit. Dateer dit by via die Microsoft Store, of laai die nuwe zip af.",
     "openDownload": "Maak aflaaibladsy oop",
     "securityOut": "’n Sekuriteitsopdatering, Leafen {{version}}, is beskikbaar. Laai dit af en herbegin dan die app om dit toe te pas.",
     "fetch": "Laai nou af",
@@ -19,6 +17,7 @@
     "openStore": "Maak {{store}} oop",
     "rolledBack": "Leafen {{version}} het nie begin nie, so die app het teruggerol na die vorige weergawe en die data van voor die opdatering.",
     "moveToApplications": "Leafen {{version}} is uit. Leafen wat van sy skyfbeeld of van die aflaai-plek oopgemaak is, kan homself nie bywerk nie: skuif dit na Applications en maak dit weer oop.",
+    "insideZip": "Leafen {{version}} is uit. Leafen wat van binne sy zip oopgemaak is, kan homself nie bywerk nie: pak die zip uit en maak Leafen dan uit die uitgepakte gids oop.",
     "folderLocked": "Leafen {{version}} is uit. Hierdie gebruiker kan nie die gids verander waarin Leafen is nie, so laai die nuwe weergawe af en vervang dit.",
     "dismiss": "Maak toe"
   },

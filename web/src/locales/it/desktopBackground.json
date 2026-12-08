@@ -18,6 +18,7 @@
   "commandSearchHelp": "Una scorciatoia apre la ricerca di Leafen anche quando l'app è chiusa.",
   "commandSearchShortcut": "Scorciatoia per la ricerca dei comandi",
   "commandSearchShortcutHelp": "Imposta la scorciatoia che apre la ricerca dei comandi.",
+  "commandSearchShortcutShared": "Se un'altra app (come Notion) usa la stessa scorciatoia, la ottiene quell'app: se sono in conflitto, scegli una scorciatoia diversa.",
   "menuBarIcon": "Mostra Leafen nella barra dei menu",
   "menuBarIconHelp": "Un'icona in alto a destra sullo schermo ti porta subito a Leafen.",
   "shortcutModifierMac": "La scorciatoia deve includere Option, Control o Command",

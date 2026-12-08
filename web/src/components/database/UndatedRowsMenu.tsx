@@ -64,7 +64,7 @@ function RowsMenu({ rows, readOnly, onAssignToday, onOpen, rowRef, timeline = fa
     <div {...menu.menuProps} ref={menuRef} className={styles.rows}>{shown.map(row => <div key={row.id}
       ref={rowRef?.(row.id)} className={place ? styles.row : `${styles.row} ${styles.withOpen}`} data-undated-row={row.id}>
       <NativeMenuItem itemKey={row.id} state={menu.state} className={styles.item}>
-        {() => <><span className={styles.icon} aria-hidden="true"><PageIconGlyph page={{ icon: row.icon ?? "", iconType: row.iconType, workspaceId: row.workspaceId,
+        {() => <><span className={styles.icon} aria-hidden="true"><PageIconGlyph emojiBox={20} page={{ icon: row.icon ?? "", iconType: row.iconType, workspaceId: row.workspaceId,
             kind: row.kind, notionIcon: row.notionIcon, hasContent: row.hasContent }} size={18} /></span>
           <RowTitleText row={row} title={pageNames.title(row)} /></>}
       </NativeMenuItem>

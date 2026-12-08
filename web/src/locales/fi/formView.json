@@ -24,7 +24,7 @@
   "noSelectionLimit": "Rajoittamaton",
   "selectionHint_one": "(Vastaajat voivat valita enintään {{count}})",
   "selectionHint_other": "(Vastaajat voivat valita enintään {{count}})",
-  "selectionHintAny": "(Mikä tahansa määrä valintoja sallitaan)",
+  "selectionHintAny": "(Vastaajat voivat valita minkä tahansa määrän)",
   "desktopOnlyEditing": "Lomakkeen muokkaus toimii vain tietokoneella.",
   "moveDown": "Siirrä alas",
   "moveUp": "Siirrä ylös",

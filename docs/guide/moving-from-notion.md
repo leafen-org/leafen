@@ -164,7 +164,10 @@ moves Confluence, Evernote, Logseq and SiYuan, and an Obsidian vault or other
 Markdown notes under **Markdown tools**. **Find more apps** under **Import from
 other tools** lists the apps, and
 [Leafen workspace bundles](../bundle.md#moving-from-another-tool) shows how they
-work.
+work. For Docmost, the community tool
+[docmost-to-leafen](https://github.com/AbramPeterson/docmost-to-leafen), which
+Leafen doesn't maintain, turns a Markdown space export into a Leafen archive
+that **Leafen** imports.
 
 ## Names, limits and defaults
 
@@ -187,7 +190,7 @@ An agent moves a Notion workspace with the `leafen_notion_migration_*` tools:
 agent made in the person's browser, after their yes, or one they pasted into
 the conversation goes to Leafen with `leafen_notion_migration_connect`. `leafen_notion_migration_formats` reads
 what Notion's API leaves out (page widths, fonts, picture sizes, view groups
-set by hand, forms) in the person's logged-in Notion. The order and the plan format are in
+set by hand, a table's calculations, forms) in the person's logged-in Notion. The order and the plan format are in
 the [MCP reference](../../MCP.md#moving-a-notion-workspace-on-the-native-endpoint).
 
 Programs written for Notion's API keep working after the move with only the

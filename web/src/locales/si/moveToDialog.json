@@ -36,6 +36,9 @@
     "movedCountTo_one": "{{count}} පිටුව {{place}} වෙත ගෙන යන ලදී",
     "movedCountTo_other": "පිටු {{count}}ක් {{place}} වෙත ගෙන යන ලදී",
     "movedTo": "{{title}} {{place}} වෙත ගෙන යන ලදී",
+    "movedOne": "{{title}} ගෙනගොස් ඇත",
+    "movedCount_one": "{{count}} පිටුවක් ගෙනගොස් ඇත",
+    "movedCount_other": "{{count}} පිටු ගෙනගොස් ඇත",
     "go": "යන්න",
     "undo": "ආපසු හරවන්න"
   },

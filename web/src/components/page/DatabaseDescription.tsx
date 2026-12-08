@@ -15,7 +15,8 @@ export type DatabaseDescriptionChange = Pick<GraphDataSource, "description" | "d
 
 /** A page's own database and how its description changes. */
 export type DatabaseDescriptionSource = {
-  source: GraphDataSource;
+  /** None for a linked database whose source its reader may not open (databasePageSource). */
+  source?: GraphDataSource;
   generatedPageTitle?: string;
   /** A full-page linked database's, whose page shows the database's own name and icon. */
   linked?: boolean;
@@ -86,8 +87,16 @@ export function databasePageSource(
     const more = block?.content.additionalDataSourceIds;
     named = !linked && (left.length === 1 || left.length === 0 && !(Array.isArray(more) && more.some(Boolean)));
   }
-  if (!source) return undefined;
-  const own = source, top = block;
+  const top = block;
+  const pageName = top && !named ? { block: top, spans: Array.isArray(top.content.pageTitleSpans) ? top.content.pageTitleSpans as TextSpan[] : undefined,
+    onSpansChange: writes?.setPageNameSpans ? (spans: TextSpan[]) => writes.setPageNameSpans?.(top, spans as GraphDataSource["titleSpans"]) : undefined } : undefined;
+  // A linked database whose source is closed to its reader — a member's, a
+  // web link's visitor's — still heads its page as linked
+  // (linkedDatabasePageHead.ts): a name given it its large title, as Notion's
+  // published page shows it (seen 2026-12-07), its source's name and
+  // description nowhere.
+  if (!source) return linked && top ? { generatedPageTitle, linked, ...(pageName ? { pageName } : {}) } : undefined;
+  const own = source;
   const ownIds = top && !linked ? [String(top.content.dataSourceId ?? ""), ...(Array.isArray(top.content.additionalDataSourceIds)
     ? top.content.additionalDataSourceIds.map(String) : [])].filter(Boolean) : [];
   const trashedIds = Array.isArray(top?.content.trashedDataSourceIds) ? top.content.trashedDataSourceIds.map(String) : [];
@@ -96,8 +105,6 @@ export function databasePageSource(
     sources: ownIds.flatMap((id) => graph.dataSources.filter((candidate) => candidate.id === id)),
     rename: writes ? (named: GraphDataSource, title: string, spans: TextSpan[]) => writes.changeTitle(named, title, spans as GraphDataSource["titleSpans"]) : undefined,
   } : undefined;
-  const pageName = top && !named ? { block: top, spans: Array.isArray(top.content.pageTitleSpans) ? top.content.pageTitleSpans as TextSpan[] : undefined,
-    onSpansChange: writes?.setPageNameSpans ? (spans: TextSpan[]) => writes.setPageNameSpans?.(top, spans as GraphDataSource["titleSpans"]) : undefined } : undefined;
   return { source: own, generatedPageTitle, ...(linked ? { linked } : {}), ...(named ? { named } : {}),
     onChange: writes ? (change) => writes.changeDescription(own, change) : undefined,
     onNameChange: writes && named ? (title, spans) => writes.changeTitle(own, title, spans as GraphDataSource["titleSpans"]) : undefined,

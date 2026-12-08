@@ -3,7 +3,7 @@ import type { Page } from "@/types";
 import type { TextSpan } from "@/lib/types";
 import { untitledRowNameOf } from "./untitledRowNames";
 import { titleWithClosedMentions } from "./closedMentions";
-import { untitledDatabaseSourcesName, type DatabaseSourceTitle } from "@/components/editor/databaseTitles";
+import { listedLinkedView, untitledDatabaseSourcesName, type DatabaseSourceTitle } from "@/components/editor/databaseTitles";
 
 type PageWithOptionalProperties = Pick<Page, "title"> & {
   properties?: Record<string, unknown>;
@@ -22,7 +22,10 @@ type PageWithOptionalProperties = Pick<Page, "title"> & {
  * 소스 및 새 데이터 소스", as Notion's title, sidebar row, path and window name it
  * (seen 2026-11-18; the page list says them, `sourceTitles`,
  * full_page_database_sources_name.go) — the one left by the trash alone
- * naming it (seen 2026-11-19).
+ * naming it (seen 2026-11-19). A linked view in a page's body, a view block
+ * whose sources are all shown from other databases, goes by them, "〈원본〉
+ * 보기", as Notion's sidebar row and path menu name it (seen 2026-12-08;
+ * the workspace's list says them, sidebar_inline_linked_views.go).
  * Every caller says what it names — the page, its kind, or "page" for what
  * can only be a page (a row's, a formula's) — so none names a database as a
  * page by leaving it out.
@@ -31,7 +34,7 @@ export function untitledPageDisplayTitle(
   page: Page["kind"] | { kind?: string | null; viewBlock?: boolean; sourceTitles?: readonly DatabaseSourceTitle[] } | null | undefined,
 ) {
   const { kind, viewBlock, sourceTitles } = typeof page === "object" && page ? page : { kind: page ?? undefined, viewBlock: false, sourceTitles: undefined };
-  if (kind === "database" && viewBlock) return String(i18next.t("common:labels.untitled"));
+  if (kind === "database" && viewBlock && !listedLinkedView({ viewBlock, sourceTitles })) return String(i18next.t("common:labels.untitled"));
   if (kind === "database" && sourceTitles?.length) return untitledDatabaseSourcesName(sourceTitles);
   return String(i18next.t(kind === "database" ? "databaseTitles:inlineDatabasePlaceholder" : "common:labels.newPage"));
 }
@@ -50,11 +53,12 @@ export function untitledPageDisplayTitle(
  */
 export function pageDisplayTitle(page: (Pick<Page, "title"> & {
   id?: string; kind?: Page["kind"]; viewBlock?: boolean; sourceTitles?: readonly DatabaseSourceTitle[]; untitledName?: string; parentType?: string | null; parentId?: string | null;
-  titleSpans?: readonly TextSpan[];
+  titleSpans?: readonly TextSpan[]; madeName?: string;
 }) | undefined | null) {
   // Its mentions as a plain title says them, by its spans (closedMentions.ts).
   const title = titleWithClosedMentions(page?.title ?? "", page?.titleSpans);
-  return title || (page ? untitledRowNameOf(page) : "") || page?.untitledName?.trim() || untitledPageDisplayTitle(page);
+  // A linked database's page with its name erased goes by its made name at once, as the server reads it.
+  return title || (page ? untitledRowNameOf(page) : "") || page?.untitledName?.trim() || page?.madeName || untitledPageDisplayTitle(page);
 }
 
 /**
@@ -93,4 +97,31 @@ export function databaseDisplayTitle(
   page: PageWithOptionalProperties | undefined | null
 ) {
   return linkedDatabaseResolvedTitle(page) ?? pageDisplayTitle(page);
+}
+
+/**
+ * Whether a linked database's page goes by the name it was made with — its
+ * source's name now, as the server reads it (`madeName`) — with no name of
+ * its own: its head shows no large name and its rename boxes open empty
+ * with that name their placeholder, as Notion's (seen 2026-12-07). A page
+ * read before the server said so goes by the name its block keeps for it
+ * (`made`, generatedPageTitle).
+ */
+export function pageGoesByMadeName(page: Pick<Page, "title" | "madeName">, made?: string) {
+  if (page.madeName !== undefined) return page.title === page.madeName;
+  return made !== undefined && made === page.title;
+}
+
+/**
+ * What a page's rename box opens with — its title, its spans, and the words
+ * it shows while empty (`untitled`, what an untitled page of its kind is
+ * called) — in the sidebar, among favorites, in the library: a linked
+ * database's page going by its made name opens empty, that name its
+ * placeholder, as Notion's sidebar box does (seen 2026-12-07 in Chrome, two
+ * tabs at two times) and as its top bar's and peek's do
+ * (linkedDatabasePageHead.ts); one named shows that name once emptied.
+ */
+export function pageRenameBox(page: Pick<Page, "title" | "titleSpans" | "madeName">, untitled: string) {
+  if (pageGoesByMadeName(page)) return { title: "", titleSpans: undefined, untitled: page.madeName || untitled };
+  return { title: page.title, titleSpans: page.titleSpans, untitled: page.madeName || untitled };
 }

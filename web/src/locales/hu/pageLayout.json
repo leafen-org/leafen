@@ -128,7 +128,7 @@
   "advanced": "Speciális",
   "toRelationsGroup": "Átalakítás kapcsolatcsoporttá",
   "toRelationsGroupNote": "Minimális vagy reszponzív oldalszakaszokat támogat",
-  "removeConfirm": "Eltávolítja a tulajdonságot az elrendezésből?",
+  "removeConfirm": "Eltávolítod a tulajdonságot az elrendezésből?",
   "removeLayoutOnly": "Eltávolítás az elrendezésből",
   "removeLayoutOnlyNote": "Az adatbázisnézetek és az oldal tulajdonságcsoportja továbbra is megjeleníti",
   "removeEverywhere": "Eltávolítás az elrendezésből és az adatbázisból",

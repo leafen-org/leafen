@@ -174,7 +174,7 @@ export function TopBarTeamspaceCrumb({ page, pages, session, onOpen }: {
                     event.preventDefault();
                     go(pageHref(item.id));
                   }}>
-                  <span className={teamspaceStyles.pageIcon} aria-hidden="true"><PageIconGlyph page={item} size={18} /></span>
+                  <span className={teamspaceStyles.pageIcon} aria-hidden="true"><PageIconGlyph emojiBox={20} page={item} size={18} /></span>
                   <span className={teamspaceStyles.pageTitle}><PageTitleText page={item} /></span>
                 </a>
               ))}

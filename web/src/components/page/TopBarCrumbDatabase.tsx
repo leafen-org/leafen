@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { viewDisplayName, ViewIcon } from "@/components/database/databaseViewShared";
 import { inlineDatabaseViews } from "@/components/editor/InlineDatabaseBlock";
 import { useHolderGraph } from "@/components/sidebar/sidebarHolderGraph";
-import { LinkedViewIcon, TableIcon } from "@/icons/leafen";
+import { TableIcon } from "@/icons/leafen";
 import { titleWithClosedMentions } from "@/lib/closedMentions";
 import { inlineDatabaseFullPageHref } from "@/lib/inlineDatabaseFullPage";
 import { untitledPageDisplayTitle } from "@/lib/pageTitle";
@@ -25,18 +25,19 @@ export function crumbDatabaseHref(database: InlineDatabaseProjection) {
 }
 
 /**
- * A database a page's body holds, as a path menu's row shows it: its icon, a table — or a linked view's table with an
- * arrow — where it has none, and its name, or what it is called while it has none, as its sidebar row's.
+ * A database a page's body holds, as a path menu's row shows it: its icon, a table where it has none — a linked
+ * view's, a dashboard's and a link's still waiting for its source alike, as Notion's path menu draws them (seen
+ * 2026-12-08 in Chrome at 1440, dpr 1, two tabs at different times: each the same table glyph, no arrow) — and its
+ * name, or what it is called while it has none, as its sidebar row's.
  */
 export function CrumbDatabaseFace({ database }: { database: InlineDatabaseProjection }) {
   const untitled = untitledPageDisplayTitle({ kind: "database", viewBlock: database.viewBlock, sourceTitles: database.sourceTitles });
   const titleSpans = database.titleSpans as TextSpan[] | undefined;
   const shown = titleWithClosedMentions(database.title || untitled, titleSpans);
-  const fallback = database.viewBlock ? <LinkedViewIcon size="small" aria-hidden="true" /> : <TableIcon size="small" aria-hidden="true" />;
   return <>
     <span className={menuStyles.icon} aria-hidden="true">
-      <PageIconGlyph page={{ id: database.containerId, workspaceId: database.workspaceId, icon: database.icon ?? "",
-        iconType: (database.iconType ?? "none") as Page["iconType"] }} size={18} fallback={fallback} />
+      <PageIconGlyph emojiBox={20} page={{ id: database.containerId, workspaceId: database.workspaceId, icon: database.icon ?? "",
+        iconType: (database.iconType ?? "none") as Page["iconType"] }} size={18} fallback={<TableIcon size="small" aria-hidden="true" />} />
     </span>
     <span className={menuStyles.label} {...ownWords("words", shown)}>
       <TitleWithCustomEmoji text={shown} named={{ title: database.title, titleSpans }} workspaceId={database.workspaceId} />

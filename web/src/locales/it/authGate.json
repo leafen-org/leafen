@@ -128,6 +128,7 @@
     "loading": "Caricamento della richiesta di connessione in corso…",
     "loadFailed": "Impossibile leggere la richiesta di connessione. Ricomincia dall'app che stai collegando.",
     "notAllowed": "Non è possibile collegare app a questo spazio di lavoro o alle pagine selezionate.",
+    "keysOff": "L'organizzazione di questo spazio di lavoro non consente le chiavi, quindi non è possibile collegare le app. Contatta l'amministratore dell'organizzazione.",
     "approveFailed": "Impossibile consentire la connessione. Riprova."
   },
   "consentOrigin": {

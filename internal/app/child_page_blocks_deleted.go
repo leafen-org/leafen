@@ -28,9 +28,10 @@ func (parents childPageChangeParents) note(operation graphOperation) {
 	}
 }
 
-// deleted is the body's blocks as the change has left them so far, each
-// under the parent it now has, and the blocks a deletion of root takes with
-// it; those leave the body for the operations after it.
+// deleted is the blocks a deletion of root takes with it, each as the change
+// has left it so far (under the parent it now has); those leave the body for
+// the operations after it. The body is not copied for each deletion, and
+// looked over whole only for a block with blocks under it.
 func (parents childPageChangeParents) deleted(
 	view *structuralMetadataView, root string,
 ) (map[string]structuralBlockMetadata, []string, error) {
@@ -38,28 +39,59 @@ func (parents childPageChangeParents) deleted(
 	if err != nil {
 		return nil, nil, err
 	}
-	metadata := make(map[string]structuralBlockMetadata, len(whole))
-	for id, entry := range whole {
+	standing := func(id string, entry structuralBlockMetadata) (structuralBlockMetadata, bool) {
 		parent, placed := parents[id]
 		if placed && parent == childPageChangeDeleted {
-			continue
+			return entry, false
 		}
 		if placed {
 			entry.ParentID = parent
 		}
-		metadata[id] = entry
+		return entry, true
 	}
-	if _, exists := metadata[root]; !exists {
-		return metadata, nil, nil
+	if entry, exists := whole[root]; !exists {
+		return nil, nil, nil
+	} else if _, stands := standing(root, entry); !stands {
+		return nil, nil, nil
 	}
-	ids, err := collectStructuralSubtree(metadata, root)
+	// Nothing under it — none of the blocks the body holds under it left there
+	// by the change, none the change moved there — is seen without looking
+	// over the whole body: what the change placed is few.
+	inBody, err := view.subtree(root)
 	if err != nil {
 		return nil, nil, err
+	}
+	under := false
+	for _, id := range inBody[1:] {
+		if entry, stands := standing(id, whole[id]); stands && entry.ParentID == root {
+			under = true
+			break
+		}
+	}
+	for id, parent := range parents {
+		if _, exists := whole[id]; under || exists && parent == root {
+			under = true
+			break
+		}
+	}
+	ids := []string{root}
+	if under {
+		ids = structuralSubtreeOf(func(yield func(string, string) bool) {
+			for id, entry := range whole {
+				if entry, stands := standing(id, entry); stands && !yield(id, entry.ParentID) {
+					return
+				}
+			}
+		}, root)
+	}
+	taken := make(map[string]structuralBlockMetadata, len(ids))
+	for _, id := range ids {
+		taken[id], _ = standing(id, whole[id])
 	}
 	for _, id := range ids {
 		parents[id] = childPageChangeDeleted
 	}
-	return metadata, ids, nil
+	return taken, ids, nil
 }
 
 // childPageChangeDeleted marks a block an earlier deletion of the change

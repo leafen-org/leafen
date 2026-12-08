@@ -81,9 +81,9 @@
     "latest": "Bản Leafen này là phiên bản mới nhất.",
     "downloading": "Một phiên bản Leafen mới hơn đang được tải xuống trong nền. Khi sẵn sàng, menu ứng dụng sẽ cho bạn khởi động lại để dùng phiên bản đó.",
     "moveToApplications": "Leafen mở từ ảnh đĩa hoặc từ nơi tải xuống không thể tự cập nhật. Hãy chuyển ứng dụng vào thư mục Applications rồi mở lại.",
+    "insideZip": "Leafen mở từ bên trong tệp zip không thể tự cập nhật. Hãy giải nén tệp zip, sau đó mở Leafen từ thư mục đã giải nén.",
     "folderLocked": "Người dùng này không thể thay đổi thư mục chứa Leafen, nên ứng dụng không thể tự cập nhật. Hãy tải phiên bản mới xuống và thay thế Leafen trong thư mục Applications bằng bản đó.",
-    "available": "Đã có phiên bản Leafen mới. Hãy cập nhật từ Microsoft Store hoặc tải xuống tệp zip mới.",
-    "openDownloadPage": "Mở trang tải xuống?"
+    "folderLockedWindows": "Người dùng này không thể thay đổi thư mục chứa Leafen, nên ứng dụng không thể tự cập nhật. Hãy tải xuống tệp zip mới và đặt thư mục của nó vào vị trí thư mục Leafen."
   },
   "tray": {
     "serving": "Đang phục vụ không gian làm việc này",

@@ -18,6 +18,7 @@
   "commandSearchHelp": "ทางลัดเปิดการค้นหาของ Leafen ได้แม้ปิดแอพอยู่",
   "commandSearchShortcut": "ทางลัด Command Search",
   "commandSearchShortcutHelp": "ตั้งค่าปุ่มลัดที่ใช้เปิดการค้นหาคำสั่ง",
+  "commandSearchShortcutShared": "หากแอพอื่น (เช่น Notion) ใช้ทางลัดเดียวกัน แอพนั้นจะเป็นผู้ได้รับ — หากทับซ้อนกัน ให้เลือกทางลัดอื่น",
   "menuBarIcon": "แสดง Leafen ในแถบเมนู",
   "menuBarIconHelp": "ไอคอนมุมขวาบนของหน้าจอช่วยเปิด Leafen ได้อย่างรวดเร็ว",
   "shortcutModifierMac": "ทางลัดต้องมี Option, Control หรือ Command อยู่ด้วย",

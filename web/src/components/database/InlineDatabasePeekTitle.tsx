@@ -8,6 +8,7 @@ import { DatabaseTitleField, DatabaseTitleText } from "./DatabaseTitleField";
 import { DatabaseTitleIcon } from "./DatabaseTitleIcon";
 import styles from "./InlineDatabasePeekTitle.module.css";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
+import { useNamedSource } from "@/lib/pageNames";
 
 /**
  * An inline database opened alone in a peek is titled by its name, as
@@ -21,7 +22,7 @@ import { fieldEnter } from "@/lib/fieldKeyBoundary";
  * on its own page (seen 2026-11-09). Its icon opens its picker as a page's
  * (DatabaseTitleIcon).
  */
-export function InlineDatabasePeekTitle({ source, workspaceId, pageId, readOnly, nameless = false, placeholder = inlineDatabasePlaceholderTitle(), onChange, onIconChange }: {
+export function InlineDatabasePeekTitle({ source: held, workspaceId, pageId, readOnly, nameless = false, placeholder = inlineDatabasePlaceholderTitle(), onChange, onIconChange }: {
   source: GraphDataSource;
   workspaceId: string;
   /** The page a picture picked for its icon is kept with. */
@@ -33,6 +34,8 @@ export function InlineDatabasePeekTitle({ source, workspaceId, pageId, readOnly,
   onChange: (title: string, spans: TextSpan[]) => void;
   onIconChange: (icon: DataSourceIcon) => void;
 }) {
+  // Named as typed in its other copies in the tab (the page's inline database name) at each key.
+  const source = useNamedSource(held);
   const icon = { icon: source.icon ?? "", iconType: source.iconType ?? "none", workspaceId };
   const spans = source.titleSpans as TextSpan[] | undefined;
   return (
@@ -42,7 +45,10 @@ export function InlineDatabasePeekTitle({ source, workspaceId, pageId, readOnly,
         dataAttributes={{ "data-inline-database-peek-icon": "" }} /> : null}
       {nameless ? null : <h1 className={styles.heading}>
         {readOnly ? (
-          <span className={styles.title}><DatabaseTitleText title={source.title} spans={spans} fallback={placeholder} /></span>
+          // Locked or read only, an unnamed one keeps its faint "새 데이터베이스", as on its own page (InlineDatabasePageTitle;
+          // Notion's side peek, seen 2026-12-08 in Chrome).
+          source.title ? <span className={styles.title}><DatabaseTitleText title={source.title} spans={spans} /></span>
+            : <span className={styles.title} data-empty="true" data-placeholder={placeholder} />
         ) : (
           <DatabaseTitleField className={styles.title} value={source.title} spans={spans} placeholder={placeholder}
             ariaLabel={i18next.t("databaseView:databaseTitle")} onTitleChange={onChange}

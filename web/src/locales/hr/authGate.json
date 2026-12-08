@@ -128,6 +128,7 @@
     "loading": "Učitavanje zahtjeva za povezivanje…",
     "loadFailed": "Nije moguće pročitati zahtjev za povezivanje. Ponovno započnite u aplikaciji koju povezujete.",
     "notAllowed": "Aplikacije se ne mogu povezati s ovim radnim prostorom ni s odabranim stranicama.",
+    "keysOff": "Organizacija ovog radnog prostora ne dopušta ključeve pa se aplikacije ne mogu povezati s njim. Obratite se administratoru organizacije.",
     "approveFailed": "Nije moguće dopustiti povezivanje. Pokušajte ponovno."
   },
   "consentOrigin": {

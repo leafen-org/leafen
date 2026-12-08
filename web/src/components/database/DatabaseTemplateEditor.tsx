@@ -337,8 +337,8 @@ export function DatabaseTemplateEditor({
   const windowShown = useMemo<TemplateWindow>(() => ({ leave: () => latestClose.current() }), []);
   const thisPage = useMemo<FilterThisPage | null>(() => ownSourceId ? {
     rowId: template.id, dataSourceId: ownSourceId, name: ownName.trim() || untitledPageDisplayTitle("page"), template: true,
-    icon: <PageIconGlyph page={{ ...shownIcon, workspaceId, kind: "page" }} size={20} />,
-    chipIcon: <PageIconGlyph page={{ ...shownIcon, workspaceId, kind: "page" }} size={FILTER_PAGE_CHIP_ICON} />,
+    icon: <PageIconGlyph emojiBox={20} page={{ ...shownIcon, workspaceId, kind: "page" }} size={20} />,
+    chipIcon: <PageIconGlyph page={{ ...shownIcon, workspaceId, kind: "page" }} size={FILTER_PAGE_CHIP_ICON} emojiBox={16} />,
     takeRow: editable ? takeRow : undefined,
   } : null, [editable, ownName, ownSourceId, shownIcon.icon, shownIcon.iconType, takeRow, template.id, workspaceId]);
   // The views in its body are inside its window: they don't open it, nor any template, from the address (useTemplateAddress).

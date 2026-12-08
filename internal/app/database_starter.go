@@ -115,7 +115,7 @@ func (p *pocketBaseYgoPersistence) applyDatabaseStarterTemplate(
 			// The made source's icon is the new database page's default icon —
 			// the template's, or the empty task database's own (prepareDatabaseStarterTaskDatabase).
 			// The existing page metadata commit below saves it with title/kind.
-			if icon, iconType := databaseStarterMadeIcon(prepared); (auth.Page.GetString("icon") == "" || input.ReplacesPage) && icon != nil {
+			if icon, iconType := databaseStarterMadeIcon(prepared, *template); (auth.Page.GetString("icon") == "" || input.ReplacesPage) && icon != nil {
 				auth.Page.Set("icon", *icon)
 				if iconType != nil {
 					auth.Page.Set("icon_type", *iconType)
@@ -147,8 +147,10 @@ func (p *pocketBaseYgoPersistence) applyDatabaseStarterTemplate(
 				}
 				operations = append(operations, graphOperation{Kind: graphOperationKindDeleteBlock, Deletion: &graphBlockDelete{BlockID: block.ID}})
 			}
-			if named := auth.Page.GetString("title"); input.TaskDatabase || strings.TrimSpace(named) != "" {
-				// Named by the person, the database and its source are one name.
+			if named := auth.Page.GetString("title"); (input.TaskDatabase || strings.TrimSpace(named) != "") && len(template.Sources) == 1 {
+				// Named by the person, the database and its one source are
+				// one name; a database of several keeps theirs, as its name
+				// and theirs go apart (full_page_database_name.go).
 				for _, operation := range prepared.Operations {
 					if operation.Kind == graphOperationKindUpsertDataSource {
 						operation.DataSource.Title = named
@@ -223,8 +225,10 @@ func finishDatabaseStarter(app core.App, auth pageAuthorization, userID, pageID 
 
 // markDatabaseStarterBand gives the page a template made its "시작하기" band, as
 // Notion's (seen 2026-11-06, task tracker): "샘플 페이지 삭제하기" for the
-// example rows it made, "투어" where Leafen knows the template's tour, and
-// "맞춤 설정", until someone closes it.
+// example rows it made, "투어" where Leafen knows the template's tour — the
+// task tracker's and the goal tracker's, as Notion's goal tracker has one
+// (seen 2026-12-07, two tabs) — and "맞춤 설정". The screen shows it on the
+// visit the template made it on alone, as Notion's (databaseStarterBand.ts).
 func markDatabaseStarterBand(prepared *preparedDatabaseStarter, key string) error {
 	samples := []string{}
 	for _, operation := range prepared.Operations {
@@ -233,8 +237,8 @@ func markDatabaseStarterBand(prepared *preparedDatabaseStarter, key string) erro
 		}
 	}
 	band := map[string]any{"samples": samples}
-	if key == "tasks" {
-		band["tour"] = "tasks"
+	if key == notionDatabaseTypeTasks || key == databaseStarterGoals {
+		band["tour"] = key
 	}
 	for _, operation := range prepared.Operations {
 		if operation.Kind != graphOperationKindUpsertBlock || operation.Block == nil {
@@ -255,13 +259,14 @@ func markDatabaseStarterBand(prepared *preparedDatabaseStarter, key string) erro
 	return nil
 }
 
-// databaseStarterMadeIcon is the icon of the one source a template made, or none.
-func databaseStarterMadeIcon(prepared preparedDatabaseStarter) (*string, *string) {
+// databaseStarterMadeIcon is the icon of the one source a template made, or,
+// of several, the template's own (a built-in "name:color" or an emoji), or none.
+func databaseStarterMadeIcon(prepared preparedDatabaseStarter, template databaseStarterTemplate) (*string, *string) {
 	var made *graphDataSource
 	for _, operation := range prepared.Operations {
 		if operation.Kind == graphOperationKindUpsertDataSource && operation.DataSource != nil {
 			if made != nil {
-				return nil, nil
+				return databaseStarterOwnIcon(template)
 			}
 			made = operation.DataSource
 		}
@@ -270,4 +275,15 @@ func databaseStarterMadeIcon(prepared preparedDatabaseStarter) (*string, *string
 		return nil, nil
 	}
 	return made.Icon, made.IconType
+}
+
+func databaseStarterOwnIcon(template databaseStarterTemplate) (*string, *string) {
+	if template.Icon == "" {
+		return nil, nil
+	}
+	icon, iconType := template.Icon, "emoji"
+	if validNativeIconValue(icon) {
+		iconType = nativeIconType
+	}
+	return &icon, &iconType
 }

@@ -473,6 +473,6 @@ func describePageGuestLink(app core.App, token string, response *signupInvitatio
 	if err != nil {
 		return err
 	}
-	response.PageTitle, response.PageID = page.GetString("title"), page.Id
+	response.PageTitle, response.PageID = inviteeTitle(app, page.Id, page.GetString("title")), page.Id
 	return nil
 }

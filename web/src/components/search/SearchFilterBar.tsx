@@ -1,6 +1,7 @@
 import { withPersonDistinction } from "@/lib/peopleDirectory";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { CalendarDate } from "@internationalized/date";
 import { api } from "@/api";
 import {
   CalendarIcon, CheckIcon, ChevronDown, FileBlank, Plus, TeamspaceIcon, TitlePropertyIcon, UserIcon, VerifiedIcon, X, XCircleIcon,
@@ -20,9 +21,8 @@ import { PageIconGlyph } from "@/components/page/PageIcon";
 import { teamspaceGlyph } from "@/components/teamspace/KeptIconGlyph";
 import { SearchDateFilter } from "./SearchDateFilter";
 import { FilterMenuList } from "../FilterMenuList";
-import {
-  type SearchFilters, type SearchPerson,
-} from "./searchFilterModel";
+import { EMPTY_SEARCH_FILTERS, searchDateChosen, searchDateDays, type SearchFilters, type SearchPerson } from "./searchFilterModel";
+import { displayDate } from "@/lib/displayDate";
 import { foldNfcText } from "./searchModel";
 import controls from "./SearchControls.module.css";
 import styles from "./SearchDialog.module.css";
@@ -100,12 +100,16 @@ export function SearchFilterBar({ session, workspace, pages, pagesById, teamspac
   const [menuQuery, setMenuQuery] = useState("");
   const [people, setPeople] = useState<SearchPerson[]>([]);
   const [added, setAdded] = useState<ReadonlySet<AddedFilter>>(() => new Set());
+  // The month the person left the date filter's calendar at, while the filter stands on the row (SearchDateFilter).
+  const [dateMonth, setDateMonth] = useState<CalendarDate | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  // Whether the date menu was closed by a choice in it (closeDateByChoice).
+  const closedByChoice = useRef(false);
 
   usePopoverAppear(Boolean(menu), menuRef);
   const layer = useOverlayLayer(Boolean(menu), { kind: "menu", ref: menuRef, inside: () => [rootRef.current],
-    onEscape: () => setMenu(null), onOutsidePress: () => setMenu(null) });
+    onEscape: () => setMenu(null), onOutsidePress: () => setMenu(null), shouldRestoreFocus: () => !closedByChoice.current });
 
   // People are searched in the workspace's organization as they are typed.
   useEffect(() => {
@@ -150,6 +154,7 @@ export function SearchFilterBar({ session, workspace, pages, pagesById, teamspac
     const root = rootRef.current?.getBoundingClientRect();
     const rect = button.getBoundingClientRect();
     setMenuQuery("");
+    closedByChoice.current = false;
     setMenu(menu?.kind === kind ? null : { kind, left: root ? rect.left - root.left : 0, foot: root ? rect.bottom - root.top : 0 });
   }
 
@@ -170,12 +175,29 @@ export function SearchFilterBar({ session, workspace, pages, pagesById, teamspac
     setMenu((current) => ({ kind, left: current?.left ?? 0, foot: current?.foot ?? 0 }));
   }
 
-  // "제거하기" takes a filter off the row, its choices with it, as Notion's
-  // teamspace and content state ones.
-  function remove(kind: "teamspace" | "contentState") {
-    setAdded((current) => new Set([...current].filter((item) => item !== kind)));
+  // The date menu closed by a choice in it — a preset, "제거하기" — leaves
+  // the focus nowhere, the page's body holding it with no ring and a letter
+  // typed next going nowhere, as Notion's, whose date menu takes no focus,
+  // opened from its chip or from "+ 필터" (seen 2026-12-08 in two tabs at
+  // different times, judged after the press by the screen and one typed
+  // letter): neither its opener nor, marked so, a control of the search
+  // window takes the focus its choice held. The teamspace menu's "제거하기"
+  // gives it back to its opener, "+ 필터", as Notion's does (seen the same).
+  function closeDateByChoice() {
+    closedByChoice.current = true;
+    menuRef.current?.setAttribute("data-focus-leaves", "");
     setMenu(null);
+  }
+
+  // "제거하기" takes a filter off the row, its choices with it, as Notion's
+  // teamspace, content state and date ones; the date's field and the month
+  // its calendar was left at go with it (seen 2026-12-08).
+  function remove(kind: "teamspace" | "contentState" | "date") {
+    setAdded((current) => new Set([...current].filter((item) => item !== kind)));
+    if (kind === "date") closeDateByChoice();
+    else setMenu(null);
     if (kind === "contentState") onContentState("active");
+    else if (kind === "date") { setDateMonth(null); onChange({ ...filters, date: EMPTY_SEARCH_FILTERS.date }); }
     else onChange({ ...filters, teamspaces: [] });
   }
 
@@ -199,11 +221,11 @@ export function SearchFilterBar({ session, workspace, pages, pagesById, teamspac
   // What is chosen reads in the pill by its names, joined, as Notion's (seen
   // 2026-11-10: "검색 범위:: W215 link hub, W215 …", cut by its width).
   const counted = (label: string, names: string[]) => names.length === 0 ? label : `${label}: ${names.join(", ")}`;
-  // A range reads by its days, as the calendar picked them.
-  const dateLabel = filters.date.preset === "any" ? t("searchDialog:filters.date")
-    : filters.date.preset === "custom" ? `${t("searchDialog:filters.date")}: ${[filters.date.from, filters.date.to]
-      .filter((day, index, days): day is string => Boolean(day) && days.indexOf(day) === index).join(" → ")}`
-      : `${t("searchDialog:filters.date")}: ${t(`searchDialog:date.${filters.date.preset}`)}`;
+  // A date filter reads by the days it covers, its first and last in long dates, whatever chose them; "날짜"
+  // while a range waits for its other end (searchDateDays).
+  const dateDays = searchDateDays(filters.date, new Date());
+  const dateLabel = dateDays ? `${t("searchDialog:filters.date")}: ${displayDate(dateDays.from)} - ${displayDate(dateDays.to)}`
+    : t("searchDialog:filters.date");
 
   // Each menu's choices; an opened menu takes the keys at its search, else
   // at its chosen or first choice.
@@ -294,6 +316,9 @@ export function SearchFilterBar({ session, workspace, pages, pagesById, teamspac
     focusOwnerRef: search === null ? undefined : searchRef });
 
   function menuBody() {
+    // The date's menu is its own frame, with no list to scroll (SearchDateFilter).
+    if (menu?.kind === "date") return <SearchDateFilter date={filters.date} month={{ moved: dateMonth, onMove: setDateMonth }}
+      onChange={(date) => onChange({ ...filters, date })} onClose={closeDateByChoice} onRemove={() => remove("date")} />;
     return <>
       {search !== null && (menu?.kind === "teamspace" || menu?.kind === "createdBy" || menu?.kind === "in" ? (
         <div className={menuStyles.filterMenuTokens} data-search-filter-tokens={menu.kind}>
@@ -327,7 +352,6 @@ export function SearchFilterBar({ session, workspace, pages, pagesById, teamspac
       ))}
       {menu?.kind === "in" && !choices.length && menuQuery.trim()
         ? <div className={menuStyles.filterMenuEmpty} role="status">{t("searchDialog:filters.noPages")}</div> : null}
-      {menu?.kind === "date" ? <SearchDateFilter date={filters.date} onChange={(date) => onChange({ ...filters, date })} /> : null}
       </FilterMenuList>
     </>;
   }
@@ -343,7 +367,7 @@ export function SearchFilterBar({ session, workspace, pages, pagesById, teamspac
         {chip("in", filters.inPages.length === 0 ? t("searchDialog:filters.inEmpty") : counted(t("searchDialog:filters.in"),
           filters.inPages.map(pageName)),
         filters.inPages.length > 0, (button) => open("in", button))}
-        {dateShown && chip("date", dateLabel, filters.date.preset !== "any", (button) => open("date", button))}
+        {dateShown && chip("date", dateLabel, searchDateChosen(filters.date), (button) => open("date", button))}
         {teamspaceShown && chip("teamspace", counted(t("searchDialog:filters.teamspace"),
           filters.teamspaces.map((id) => teamspaces.find((teamspace) => teamspace.id === id)?.name ?? id)),
         filters.teamspaces.length > 0, (button) => open("teamspace", button))}

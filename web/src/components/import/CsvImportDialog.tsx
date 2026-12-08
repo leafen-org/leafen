@@ -71,15 +71,20 @@ type ParsedCSV = { text: string; records: string[][]; width: number };
  * "가져오기를 완료했습니다", whose "가져오기로 이동하기" opens that database.
  */
 export function CsvImportDialog({
-  session, workspaceId, page, merge = false, mergeDataSourceId, methodChoice = false, initialFile = null, onImported, onNavigate, onClose,
+  session, workspaceId, page, merge = false, mergeDataSourceId, mergeDataSourceIds, mergeSourceName, methodChoice = false, initialFile = null, onImported, onNavigate,
+  onClose,
 }: {
   session: Session;
   workspaceId: string;
   /** The page a new database goes under at first, or, for "CSV와 병합", the database page rows join. */
   page: { pageId: string; title: string } | null;
   merge?: boolean;
-  /** For an inline database's "CSV와 병합": the database rows join, among the page's. */
+  /** For an inline database's "CSV와 병합": the database rows join, among the page's; a database's shown view's source. */
   mergeDataSourceId?: string;
+  /** That database's own sources, among which "위치 가져오기" chooses where it has several. */
+  mergeDataSourceIds?: readonly string[];
+  /** The name the screen gives the source it merges into first, which "위치 가져오기" names it by from its first frame. */
+  mergeSourceName?: string;
   methodChoice?: boolean;
   initialFile?: File | null;
   onImported?: () => void;
@@ -105,6 +110,8 @@ export function CsvImportDialog({
   // The list open over the window, and the field it opened from.
   const [picker, setPicker] = useState<{ kind: "location" | "database"; field: HTMLElement } | null>(null);
   const [sources, setSources] = useState<WorkspaceCSVMergeTargetSummary[] | null>(null);
+  // The sources of the database a "CSV와 병합" joins, which its field chooses among.
+  const [ownSources, setOwnSources] = useState<readonly WorkspaceCSVMergeTargetSummary[]>([]);
   const [databaseQuery, setDatabaseQuery] = useState("");
   const [target, setTarget] = useState<WorkspaceCSVMergeTarget | null>(null);
   const [header, setHeader] = useState(true);
@@ -129,24 +136,34 @@ export function CsvImportDialog({
   }, []);
 
   // A database page's "CSV와 병합" fills that page's own database, an inline
-  // database's the database it was chosen from.
+  // database's the database it was chosen from: the source its shown view
+  // reads, else its first. One of several sources lets "위치 가져오기" choose
+  // another of them, as Notion's "여기로 가져오기" (seen 2026-12-07: a
+  // database of two sources, at either view, named the view's source and
+  // listed both); a database of one keeps its field fixed, as Notion's
+  // "CSV와 병합" there.
+  const ownIds = mergeDataSourceIds?.join(" ");
   useEffect(() => {
     if (!merge || !page) return;
-    if (mergeDataSourceId) { void chooseDatabase(mergeDataSourceId); return; }
+    if (mergeDataSourceId) void chooseDatabase(mergeDataSourceId);
+    if (mergeDataSourceId && (mergeDataSourceIds?.length ?? 0) < 2) return;
     const read = new AbortController();
     api.csvMergeTargets(session, workspaceId, { pageId: page.pageId, signal: read.signal })
       .then((response) => {
-        if (response.items[0]) void chooseDatabase(response.items[0].dataSourceId);
+        const own = mergeDataSourceIds
+          ? mergeDataSourceIds.flatMap((id) => response.items.filter((item) => item.dataSourceId === id)) : response.items;
+        setOwnSources(own);
+        if (!mergeDataSourceId && own[0]) void chooseDatabase(own[0].dataSourceId);
       })
       .catch((caught: unknown) => {
         if (!read.signal.aborted) setError(productErrorMessage(caught, "workspaceImport.start"));
       });
     return () => read.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [merge, mergeDataSourceId, page?.pageId, session, workspaceId]);
+  }, [merge, mergeDataSourceId, ownIds, page?.pageId, session, workspaceId]);
 
   useEffect(() => {
-    if (picker?.kind !== "database") return;
+    if (picker?.kind !== "database" || merge) return;
     const read = new AbortController();
     const timer = window.setTimeout(() => {
       api.csvMergeTargets(session, workspaceId, { query: databaseQuery.trim(), signal: read.signal })
@@ -159,7 +176,7 @@ export function CsvImportDialog({
       window.clearTimeout(timer);
       read.abort();
     };
-  }, [databaseQuery, picker?.kind, session, workspaceId]);
+  }, [databaseQuery, merge, picker?.kind, session, workspaceId]);
 
   // A modal layer: Escape closes it once nothing opened over it (a column's
   // type menu, the place picker) takes the key.
@@ -323,6 +340,23 @@ export function CsvImportDialog({
     }
   }
 
+  // A database's own sources, the one chosen first, as Notion's list (seen 2026-12-07), those whose names hold the words searched.
+  // Until their names are read, told by the IDs the window opened with, so
+  // its field isn't drawn dimmed, as a fixed one's, meanwhile.
+  const severalOwn = merge && (ownSources.length ? ownSources.length > 1 : (mergeDataSourceIds?.length ?? 0) > 1);
+  // Its field names the source it opened on by the name the screen gave it — a
+  // database of one source by the database's — from the window's first frame,
+  // a source chosen in it by the name read, as Notion's names it in its first
+  // drawn frame (seen 2026-12-07 in Chrome, three tabs at different times: its
+  // "데이터베이스 선택", in the page for 5 ms before, was never drawn).
+  // One of several without a name is "새 데이터 소스" (importDatabaseLabel); a
+  // target chosen from the workspace's list goes by the name the server gives
+  // it, its source's own, never its page's (workspace_import_csv_merge.go).
+  const openedSource = merge && page ? importDatabaseLabel(mergeSourceName?.trim() || (severalOwn ? "" : page.title), severalOwn) : "";
+  const fieldLabel = target && (target.dataSourceId !== mergeDataSourceId || !openedSource) ? importDatabaseLabel(target.title, severalOwn) : openedSource;
+  const ownQuery = databaseQuery.trim().toLocaleLowerCase();
+  const ownListed = [...ownSources].sort((left, right) => Number(right.dataSourceId === target?.dataSourceId) - Number(left.dataSourceId === target?.dataSourceId))
+    .filter((source) => importDatabaseLabel(source.title, severalOwn).toLocaleLowerCase().includes(ownQuery));
   const placePage = place.kind === "page" ? pages.find((candidate) => candidate.id === place.pageId) : undefined;
   // A page the list doesn't hold is a row's, a page; the list names the rest by its kind.
   const placeLabel = placePage ? pageNames.title(placePage) : place.kind === "page" && page
@@ -416,8 +450,9 @@ export function CsvImportDialog({
                   place={{ label: placeLabel, isPrivate: place.kind === "private" && !needsPlace, emoji: placePage?.iconType === "emoji" ? placePage.icon : null,
                     teamspace: place.kind === "teamspace" ? place : undefined, onOpen: (field) => setPicker({ kind: "location", field }) }}
                   database={{
-                    label: target ? importDatabaseLabel(target.title) : "",
-                    onOpen: merge ? undefined : (field) => setPicker({ kind: "database", field }),
+                    label: fieldLabel,
+                    holder: severalOwn && page ? importDatabaseLabel(page.title) : undefined,
+                    onOpen: merge && !severalOwn ? undefined : (field) => setPicker({ kind: "database", field }),
                   }}
                   canMap={Boolean(csv) && (merging ? Boolean(target) : !needsPlace)}
                   onMap={openColumns}
@@ -449,7 +484,8 @@ export function CsvImportDialog({
             setPicker(null);
           }} onNewTeamspace={teamspaces.onNewTeamspace ? () => { setPicker(null); teamspaces.onNewTeamspace?.(); } : undefined} />
         ) : picker?.kind === "database" ? (
-          <CsvDatabasePicker sources={sources} query={databaseQuery} field={picker.field} onQuery={setDatabaseQuery}
+          <CsvDatabasePicker sources={merge ? ownListed : sources} chosen={merge ? target?.dataSourceId : undefined} ofSeveral={severalOwn}
+            query={databaseQuery} field={picker.field} onQuery={setDatabaseQuery}
             onClose={() => setPicker(null)} onChoose={(source) => void chooseDatabase(source.dataSourceId)} />
         ) : null}
         {teamspaces.window}

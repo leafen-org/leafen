@@ -1,0 +1,65 @@
+/* The database field of "위치 가져오기", as Notion's (measured 2026-12-07 in
+   Chrome at 1440, dark, in two tabs at different times): the column's width
+   and 36 high, 12 in from a 1px border with 6px corners, 14px words at 1.2,
+   20px marks and the ⇕ in the icons' gray, the window's own background, the
+   hover's under the pointer, and dimmed to 0.4 while it can't be changed,
+   its ⇕ kept. */
+.place {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 36px;
+  padding: 6px 12px;
+  border: 1px solid var(--border-default);
+  border-radius: 6px;
+  background: var(--bg-default);
+  color: var(--text-default);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.2;
+  text-align: start;
+  cursor: pointer;
+}
+
+.place:not(:disabled):hover {
+  background: var(--bg-hover);
+}
+
+.place > svg {
+  flex: none;
+  color: var(--icon-secondary);
+}
+
+.place[data-empty="true"] {
+  color: var(--text-secondary);
+}
+
+.place:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.place span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A database's name before its source's in "위치 가져오기" gives way first;
+   the source's takes what it needs (CsvImportSourceStep). */
+[data-csv-database] > .holder {
+  flex: 0 1 auto;
+}
+
+[data-csv-database] > .slash {
+  flex: none;
+  color: var(--text-tertiary);
+}
+
+[data-csv-database] > .source {
+  flex: 1 0 auto;
+  max-width: 70%;
+}

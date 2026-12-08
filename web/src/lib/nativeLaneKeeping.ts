@@ -23,6 +23,8 @@ export interface NativeLaneAnswers {
   refuse(entryKey: string, error: unknown): boolean;
   /** A writer here keeps it ahead of sending it itself, and hears what the lane answers for it till it is done (`heard`). */
   expect(entryKey: string): void;
+  /** Whether a writer here awaits it so (`expect`), which hears the lane's answer for it as its own. */
+  awaits(entryKey: string): boolean;
   heard(entryKey: string): void;
 }
 
@@ -44,6 +46,7 @@ export function createNativeLaneAnswers(limit = 512): NativeLaneAnswers {
       awaited.add(entryKey);
       if (awaited.size > limit) awaited.delete(awaited.values().next().value as string);
     },
+    awaits: (entryKey) => awaited.has(entryKey),
     heard: (entryKey) => { awaited.delete(entryKey); },
   };
 }

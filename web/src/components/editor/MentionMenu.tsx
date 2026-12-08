@@ -439,7 +439,7 @@ export function MentionMenu({
                     : item.kind === "invite" ? <PersonInviteIcon size="regular" />
                     // A person shows their own picture, as Notion's "@" menu (seen 2026-11-06).
                     : item.kind === "person" ? <PersonAvatar userId={item.userId} name={item.label} size={20} />
-                    : item.kind === "page" ? <PageIconGlyph page={pageIconSource(item.page)} size={18} database={item.dataSource ? "cylinder" : "table"} /> : null}
+                    : item.kind === "page" ? <PageIconGlyph emojiBox={20} page={pageIconSource(item.page)} size={18} database={item.dataSource ? "cylinder" : "table"} /> : null}
                 </span>}
                 {/* A page says where it is on a second line (MentionPageText); a date or a person
                     is one line, a reminder's time after a dash, as Notion's (seen 2026-10-17). */}

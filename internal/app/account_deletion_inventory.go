@@ -101,6 +101,7 @@ var accountDeletionInventory = []accountDeletionPersonTable{
 	{Table: "leafen_auth_sessions", Key: "owner_id", Disposition: accountDeletionCleared},
 	{Table: "leafen_comment_reactions", Key: "user_id", Disposition: accountDeletionWithParent},
 	{Table: "leafen_comment_thread_states", Key: "user_id", Disposition: accountDeletionWithParent},
+	{Table: "leafen_database_visits", Key: "owner_id", Disposition: accountDeletionCleared},
 	{Table: "leafen_graph_changes", Key: "owner", Disposition: accountDeletionKeptRecord},
 	{Table: "leafen_graph_mutations", Key: "owner", Disposition: accountDeletionKeptRecord},
 	{Table: "leafen_instance_administration_reports", Key: "owner", Disposition: accountDeletionKeptRecord},
@@ -254,6 +255,8 @@ var administratorAccountCleanupTables = []administratorAccountCleanupTable{
 	{Table: "leafen_notion_import_connections", Key: "owner"},
 	// The language they last read Leafen in on a screen (person_screen_language.go).
 	{Table: "leafen_person_screen_languages", Key: "owner_id"},
+	// The databases they opened alone from a page's body (database_visits.go).
+	{Table: "leafen_database_visits", Key: "owner_id"},
 }
 
 // administratorAccountLastStepTables are the rows the cleanup's last step

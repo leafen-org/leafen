@@ -24,7 +24,7 @@
   "noSelectionLimit": "Sınırsız",
   "selectionHint_one": "(Yanıtlayanlar en fazla {{count}} seçenek seçebilir)",
   "selectionHint_other": "(Yanıtlayanlar en fazla {{count}} seçenek seçebilir)",
-  "selectionHintAny": "(Herhangi bir sayıda seçim yapabilirsiniz)",
+  "selectionHintAny": "(Yanıtlayanlar istedikleri sayıda seçim yapabilir)",
   "desktopOnlyEditing": "Form düzenleme yalnızca masaüstünde çalışır.",
   "moveDown": "Aşağı taşı",
   "moveUp": "Yukarı taşı",

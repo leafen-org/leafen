@@ -45,7 +45,7 @@ export function TemplateEditingBanner({ databaseTitle, databaseIcon, repeat, vie
       {touchBand ? before ? <span>{before}</span> : null : <span>{viewing ? labels.viewingTemplateIn : labels.editingTemplateIn}</span>}
       <span className={styles.templateEditorBannerSource}>
         {/* A database with no icon of its own is Notion's "collection", a cylinder with one band (seen 2026-11-15, 20 in the icons' gray). */}
-        {icon ? <span className={styles.templateEditorBannerIcon} aria-hidden="true"><PageIconGlyph page={icon} size={18} fallback="none" /></span> : <DatabaseCylinderIcon size="regular" aria-hidden="true" />}
+        {icon ? <span className={styles.templateEditorBannerIcon} aria-hidden="true"><PageIconGlyph page={icon} size={18} emojiBox={20} fallback="none" /></span> : <DatabaseCylinderIcon size="regular" aria-hidden="true" />}
         <span className={styles.templateEditorBannerName}>{databaseTitle}</span>
       </span>
       {after ? <span>{after}</span> : null}

@@ -126,6 +126,7 @@
     "loading": "Laster inn tilkoblingsforespørselen …",
     "loadFailed": "Kunne ikke lese tilkoblingsforespørselen. Start på nytt fra appen du kobler til.",
     "notAllowed": "Apper kan ikke kobles til dette arbeidsområdet eller de valgte sidene.",
+    "keysOff": "Organisasjonen til dette arbeidsområdet tillater ikke nøkler, så apper kan ikke kobles til det. Spør organisasjonens administrator.",
     "approveFailed": "Kunne ikke tillate tilkoblingen. Prøv på nytt."
   },
   "consentOrigin": {

@@ -37,6 +37,10 @@
     "movedCountTo_two": "בוצעה העברה של {{count}} דפים אל {{place}}",
     "movedCountTo_other": "בוצעה העברה של {{count}} דפים אל {{place}}",
     "movedTo": "בוצעה העברה של {{title}} אל {{place}}",
+    "movedOne": "בוצעה העברה של {{title}}",
+    "movedCount_one": "הועבר {{count}} דף",
+    "movedCount_two": "הועברו {{count}} דפים",
+    "movedCount_other": "הועברו {{count}} דפים",
     "go": "צפייה",
     "undo": "ביטול הפעולה"
   },

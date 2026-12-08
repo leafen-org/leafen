@@ -21,8 +21,9 @@
   padding-inline-end: 4px;
 }
 
+/* An emoji its share (typography.css) of the 18px icon box. */
 .icon [data-emoji-glyph] {
-  font-size: 16.2px;
+  font-size: calc(18px * var(--emoji-share));
   line-height: 1.5;
 }
 

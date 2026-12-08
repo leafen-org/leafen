@@ -9,21 +9,24 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// The desktop app's own update list (the Mac app fetches
-// a new version by itself and switches to it the next time it starts; the
-// Windows zip only says a newer version is out, and the
+// The desktop app's own update list (the Mac app and the Windows zip fetch a
+// new version by themselves and switch to it the next time they start; the
 // Microsoft Store updates its app). It is a list of its own beside the
-// release notice, signed by the same release key, naming the Mac's files with
-// their SHA-256; a file may come only from Leafen's GitHub releases (or, in
-// development, from the address the lists themselves come from), so a stolen
-// key alone can't hand the apps a file of its choosing.
+// release notice, signed by the same release key, naming each system's file
+// with its SHA-256; a file may come only from Leafen's GitHub releases (or,
+// in development, from the address the lists themselves come from), so a
+// stolen key alone can't hand the apps a file of its choosing.
 
 // The list is desktop-v2.json. Mac apps up to 0.7.2 read desktop-v1.json and
 // hand a switch to a helper macOS ends as it starts (desktop/update_keep_darwin.go):
 // offered any newer version they would end at every start instead of opening.
-// That list is no longer served, so none of them — the Windows zip neither —
-// hears of a newer version; their people install the new app over the old
-// one themselves, once.
+// That list is no longer served, so none of them hears of a newer version;
+// their people install the new app over the old one themselves, once. Every
+// file on the list is an "app-zip", the Windows zips too: apps that read
+// desktop-v2.json refuse a list with a file of another kind, and the Windows
+// zips that only said a newer version was out (before they updated
+// themselves) read it as well — their people unzip the new version over the
+// old one themselves, once.
 const (
 	desktopReleaseEnvelopeFormat = "leafen-desktop-release/1"
 	desktopReleaseFile           = "desktop-v2.json"
@@ -40,8 +43,8 @@ type DesktopRelease struct {
 	Assets   []DesktopAsset `json:"assets"`
 }
 
-// DesktopAsset is one system's file: the macOS app bundle zipped
-// ("app-zip"). No Windows file is listed, as no Windows app installs one.
+// DesktopAsset is one system's file, zipped ("app-zip"): the macOS app
+// bundle, or the Windows program folder.
 type DesktopAsset struct {
 	OS     string `json:"os"`
 	Arch   string `json:"arch"`

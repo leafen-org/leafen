@@ -7,8 +7,6 @@
     "ready": "Leafen {{version}} sudah siap. Pembaruan diterapkan saat Anda memulai ulang aplikasi.",
     "securityReady": "Pembaruan keamanan, Leafen {{version}}, sudah siap. Mulai ulang aplikasi untuk menerapkannya.",
     "restart": "Mulai ulang sekarang",
-    "available": "Leafen {{version}} telah dirilis. Perbarui dari Microsoft Store, atau unduh zip baru.",
-    "securityAvailable": "Pembaruan keamanan, Leafen {{version}}, telah dirilis. Perbarui dari Microsoft Store, atau unduh zip baru.",
     "openDownload": "Buka halaman unduhan",
     "securityOut": "Pembaruan keamanan, Leafen {{version}}, telah tersedia. Unduh, lalu mulai ulang aplikasi untuk menerapkannya.",
     "fetch": "Unduh sekarang",
@@ -19,6 +17,7 @@
     "openStore": "Buka {{store}}",
     "rolledBack": "Leafen {{version}} tidak dapat dimulai, jadi aplikasi dikembalikan ke versi sebelumnya dan data sebelum pembaruan.",
     "moveToApplications": "Leafen {{version}} sudah tersedia. Leafen yang dibuka dari image disk atau dari hasil unduhan tidak dapat memperbarui dirinya sendiri: pindahkan ke folder Applications lalu buka lagi.",
+    "insideZip": "Leafen {{version}} sudah tersedia. Leafen yang dibuka dari dalam zip tidak dapat memperbarui dirinya sendiri: ekstrak zip-nya, lalu buka Leafen dari folder hasil ekstrak.",
     "folderLocked": "Leafen {{version}} sudah tersedia. Pengguna ini tidak dapat mengubah folder tempat Leafen berada, jadi unduh versi baru dan gantikan Leafen dengannya.",
     "dismiss": "Tutup"
   },

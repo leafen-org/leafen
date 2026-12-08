@@ -291,7 +291,7 @@ export function SiteStyleEditor(props: {
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => { props.onToggleNavigation(candidate.id); setPicking(false); }}>
               <PageIconGlyph page={{ icon: candidate.icon ?? "", iconType: candidate.iconType ?? "none", kind: candidate.kind,
-                hasContent: candidate.hasContent, workspaceId: candidate.workspaceId }} size={16} />
+                hasContent: candidate.hasContent, workspaceId: candidate.workspaceId }} size={16} emojiBox={18} />
               <span>{drawn(pageTitle(candidate, props.untitled), candidate)}</span>
             </button>
           ))}

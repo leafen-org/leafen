@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import type { DatabaseRowPageBodyBlock } from "@/databaseRowPageWire.generated";
 import { calloutGlyphSize, storedBlockIcon } from "../editor/blockIconModel";
 import { blockColorStyle } from "../editor/blockHandleModel";
-import { PageIconGlyph } from "../page/PageIcon";
+import { EmojiGlyph, PageIconGlyph } from "../page/PageIcon";
 import { useProductPages } from "../product/productPagesContext";
 import styles from "./FeedPostCallout.module.css";
 
@@ -32,7 +32,7 @@ export function FeedPostCallout({ block, text, className, textClassName, childre
       {block.content.iconType === "none" ? null : (
         <span className={styles.icon} aria-hidden="true" data-emoji={!icon || icon.iconType === "emoji" ? "true" : undefined}>
           {icon ? <PageIconGlyph page={{ ...icon, workspaceId }} {...calloutGlyphSize(icon.iconType)} fallback="💡" />
-            : <span data-emoji-glyph="">💡</span>}
+            : <EmojiGlyph emoji="💡" />}
         </span>
       )}
       <div className={styles.words}>

@@ -583,7 +583,7 @@
     "blockSure": "Bu konuk kaldırılsın ve bu bağlantıyla geri dönmesi engellensin mi?",
     "blockYes": "Kaldır",
     "blockNo": "İptal",
-    "blockReason": "Quiz tablosundan kaldırıldı",
+    "blockReason": "Quiz masasından kaldırıldı",
     "full": "Bu masa dolu (200 kişi, bunların en fazla 100’ü konuk). Başka bir masaya oturun ya da bir yer boşalınca tekrar gelin.",
     "nearlyFull_one": "Masa neredeyse dolu: 200 kişiden {{count}}",
     "nearlyFull_other": "Masa neredeyse dolu: 200 kişiden {{count}}"

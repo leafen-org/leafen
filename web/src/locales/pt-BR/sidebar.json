@@ -197,6 +197,7 @@
     "blankPage": "Página vazia",
     "blankDatabase": "Base de dados vazia",
     "moreOptions": "Mais opções",
+    "topResults": "Principais resultados",
     "newPage": "Nova página de “{{title}}”",
     "newDatabase": "Nova base de dados de “{{title}}”",
     "searchPlaces": "Salvar em página…",

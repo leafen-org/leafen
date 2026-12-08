@@ -331,6 +331,19 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* Its page icon is Notion's record icon in a 14px box 4px under the title's
+   top, 3px before its words (seen 2026-12-08 in Chrome at 1440 on a 2x
+   screen: 12.6 in 14): an emoji its share of the box (typography.css). */
+.calendarCardTitle .cardTitleIcon {
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  margin-block-start: 4px;
+  margin-inline-end: 3px;
+  vertical-align: top;
+  font-size: calc(14px * var(--emoji-share));
+}
 /* Each shown property its own 24px line, its value 12px in the text's colour,
    all of them however many, as Notion's (seen 2026-11-05). */
 .calendarCardMeta {
@@ -390,6 +403,8 @@
 .calendarCardProp .relationChip .relationPageIcon {
   width: 16px;
   height: 16px;
+  margin-inline-end: 0;
+  font-size: calc(16px * var(--emoji-share));
 }
 .calendarCardProp .relationChip .relationPageIcon :is(svg, img) {
   width: 14.4px;

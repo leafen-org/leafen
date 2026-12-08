@@ -140,6 +140,14 @@ type internalConnectionResponse struct {
 	CreatedAt int64                     `json:"createdAt"`
 	// The token, in the answer that makes it only.
 	Secret string `json:"secret,omitempty"`
+	// Where its organization's key policy refuses the token now: "keysOff"
+	// or "keyDays" (key_list_policy.go), in its list and its page's answers.
+	KeyRefusal string `json:"keyRefusal,omitempty"`
+	// Until when "7일 후에 철회" would leave its token working, where the key
+	// policy holds it to less, 0 for none (revokeLaterBy).
+	RevokeLaterBy *int64 `json:"revokeLaterBy,omitempty"`
+	// Its organization's key policy set its end (internalConnectionExpiryHeld).
+	ExpiryHeld bool `json:"expiryHeld,omitzero"`
 }
 
 type internalConnectionInput struct {
@@ -270,7 +278,11 @@ func listInternalConnections(event *core.RequestEvent) error {
 	}
 	items := make([]internalConnectionResponse, 0, len(rows))
 	for _, row := range rows {
-		items = append(items, internalConnectionResponseOf(row))
+		item, err := internalConnectionAnswerOf(event.App, row)
+		if err != nil {
+			return internalConnectionError(event, err, "list")
+		}
+		items = append(items, item)
 	}
 	return event.JSON(http.StatusOK, map[string]any{"items": items})
 }
@@ -349,7 +361,10 @@ func createInternalConnection(event *core.RequestEvent) error {
 	if err != nil {
 		return internalConnectionError(event, err, "create-read")
 	}
-	response := internalConnectionResponseOf(stored)
+	response, err := internalConnectionAnswerOf(event.App, stored)
+	if err != nil {
+		return internalConnectionError(event, err, "create-read")
+	}
 	response.Secret = secret
 	return event.JSON(http.StatusCreated, response)
 }
@@ -398,7 +413,11 @@ func updateInternalConnection(event *core.RequestEvent) error {
 	if err != nil {
 		return internalConnectionError(event, err, "update-read")
 	}
-	return event.JSON(http.StatusOK, internalConnectionResponseOf(updated))
+	answer, err := internalConnectionAnswerOf(event.App, updated)
+	if err != nil {
+		return internalConnectionError(event, err, "update-read")
+	}
+	return event.JSON(http.StatusOK, answer)
 }
 
 // deleteInternalConnection removes the connection; its grant is revoked,

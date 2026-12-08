@@ -7,8 +7,6 @@
     "ready": "Leafen {{version}} ዝግጁ ነው። መተግበሪያውን እንደገና ሲያስጀምሩ ይተገበራል።",
     "securityReady": "የደኅንነት ዝመና፣ Leafen {{version}}፣ ዝግጁ ነው። ለመተግበር መተግበሪያውን እንደገና ያስጀምሩ።",
     "restart": "አሁን እንደገና አስጀምር",
-    "available": "Leafen {{version}} ወጥቷል። ከMicrosoft Store ያዘምኑት፣ ወይም አዲሱን zip ያውርዱ።",
-    "securityAvailable": "የደኅንነት ዝመና፣ Leafen {{version}}፣ ወጥቷል። ከMicrosoft Store ያዘምኑት፣ ወይም አዲሱን zip ያውርዱ።",
     "openDownload": "የማውረጃ ገጹን ይክፈቱ",
     "securityOut": "Leafen {{version}} የደህንነት ዝመና ወጥቷል። አውርዱት፣ ከዚያ እንዲተገበር መተግበሪያውን እንደገና ያስጀምሩት።",
     "fetch": "አሁን ያውርዱ",
@@ -19,6 +17,7 @@
     "openStore": "{{store}}ን ይክፈቱ",
     "rolledBack": "Leafen {{version}} አልተጀመረም፣ ስለዚህ መተግበሪያው ወደ ቀዳሚው ስሪት እና ከዝመናው በፊት ወደነበረው ውሂብ ተመልሷል።",
     "moveToApplications": "Leafen {{version}} ወጥቷል። ከዲስክ ምስሉ ወይም ከወረደበት ቦታ የተከፈተው Leafen ራሱን ማዘመን አይችልም፦ ወደ አፕሊኬሽኖች አቃፊ አንቀሳቅሰው እንደገና ይክፈቱት።",
+    "insideZip": "Leafen {{version}} ወጥቷል። ከzip ውስጥ የተከፈተ Leafen ራሱን ማዘመን አይችልም፦ zip ፋይሉን አውጥተው፣ ከዚያ ከተወጣው አቃፊ ውስጥ Leafen ይክፈቱ።",
     "folderLocked": "Leafen {{version}} ወጥቷል። ይህ ተጠቃሚ Leafen ያለበትን አቃፊ መቀየር አይችልም፣ ስለዚህ አዲሱን ቅጂ አውርደው ይተኩት።",
     "dismiss": "ዝጋ"
   },

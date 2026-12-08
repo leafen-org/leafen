@@ -299,7 +299,14 @@
 }
 
 /* A short list at the bottom ("정렬 추가", a filter's "⋯"): white, square,
-   as tall as its rows; its foot and rise as a sheet's. */
+   as tall as its rows up to 70% of the browser's large viewport, as Notion's
+   bottom lists (seen 2026-12-08 on a Galaxy A90 at 411 in two tabs: an
+   automation's conditions and actions, 460 under 9 rows and 586.1 under 14
+   with 725 showing and its toolbar-less viewport 837.3); its foot and rise as
+   a sheet's. Its foot is the room
+   its own class asks under what it holds (--sheet-menu-foot, as a month's
+   sheet) over the phone's safe area: a padding-bottom of that class would
+   lose to this rule. */
 .menu {
   position: absolute;
   inset-inline-end: 0;
@@ -308,9 +315,9 @@
   z-index: 1000;
   display: flex;
   flex-direction: column;
-  max-height: 60vh;
+  max-height: 70lvh;
   overflow-y: auto;
   background: var(--bg-elevated);
   box-shadow: var(--shadow-menu);
 }
-.menu:not([data-sheet-window]) { padding-bottom: env(safe-area-inset-bottom); animation: rise 180ms ease-out; }
+.menu:not([data-sheet-window]) { padding-bottom: calc(var(--sheet-menu-foot, 0px) + env(safe-area-inset-bottom)); animation: rise 180ms ease-out; }

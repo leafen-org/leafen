@@ -124,6 +124,7 @@
     "loading": "Đang tải yêu cầu kết nối…",
     "loadFailed": "Không thể đọc yêu cầu kết nối. Hãy bắt đầu lại từ ứng dụng bạn đang kết nối.",
     "notAllowed": "Không thể kết nối ứng dụng với không gian làm việc này hoặc các trang đã chọn.",
+    "keysOff": "Tổ chức của không gian làm việc này không cho phép dùng khóa nên không thể kết nối ứng dụng. Vui lòng liên hệ quản trị viên của tổ chức.",
     "approveFailed": "Không thể cho phép kết nối. Vui lòng thử lại."
   },
   "consentOrigin": {

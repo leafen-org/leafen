@@ -126,6 +126,7 @@
     "loading": "Koppelingsverzoek laden…",
     "loadFailed": "Kon het koppelingsverzoek niet lezen. Begin opnieuw vanuit de app die je koppelt.",
     "notAllowed": "Apps kunnen niet worden gekoppeld aan deze workspace of aan de gekozen pagina's.",
+    "keysOff": "De organisatie van deze workspace staat geen sleutels toe, dus er kunnen geen apps aan worden gekoppeld. Vraag het aan de beheerder van de organisatie.",
     "approveFailed": "Kan de koppeling niet toestaan. Probeer het opnieuw."
   },
   "consentOrigin": {

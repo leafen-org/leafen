@@ -134,13 +134,13 @@
   overflow: hidden;
 }
 /* An icon of its own stands in a 22px box without the tint, as Notion's
-   (seen 2026-11-11): an emoji 15.4px, a built-in icon or a picture 21px. */
+   (seen 2026-11-11): an emoji its share of it (typography.css; 15.4px), a built-in icon or a picture 21px. */
 .wsIcon[data-workspace-icon]:not([data-workspace-icon="letter"]) {
   width: 22px;
   height: 22px;
   margin: -1px;
   background: none;
-  font-size: 15.4px;
+  font-size: calc(22px * var(--emoji-share));
 }
 .wsName {
   flex: 1 1 auto;
@@ -321,7 +321,26 @@
 .teamspaceToggle {
   flex: 1 1 auto;
   gap: 9px;
-  max-width: calc(100% - 50px);
+  max-width: none;
+}
+/* Its name runs to the row's end while its "+" and "…" are hidden, and gives
+   way to them, 5 before them, once they show — pointed at, the keys' focus in
+   it, its menu open — as Notion's (seen 2026-12-08 at 1440 in dark, dpr 1,
+   two tabs: the name 45→239 in a 239 row with the pointer elsewhere, 45→192
+   with "+ …" at 197→239 under it, a private one's lock kept after the name
+   both ways). Hidden, they stand out of the row's flow at its end, where they
+   fade; a touch screen and a phone show them always, in the flow. */
+.sectionLabel[data-sidebar-teamspace-head] {
+  gap: 5px;
+}
+.sectionLabel[data-sidebar-teamspace-head] > .sectionActions:has([aria-expanded="true"]) {
+  opacity: 1;
+  pointer-events: auto;
+}
+:global(body:not([data-touch="true"])) .sidebar:not([data-phone="true"]) .sectionLabel[data-sidebar-teamspace-head]:not(:hover, [data-keys-within]) > .sectionActions:not(:has([aria-expanded="true"])) {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 8px;
 }
 .teamspaceLeading {
   position: relative;
@@ -364,6 +383,19 @@
 .teamspaceIcon { composes: glyph from "../teamspace/TeamspaceGlyph.module.css"; }
 /* A teamspace's row reads as a page row, as Notion's: the same size, a little heavier,
    9px after its glyph (name at 45, 2026-11-16); its pages sit one step in under it. */
+/* Its name and, for a private one, its lock 6 after it, the name cut first (Notion's, 2026-12-08). */
+.teamspaceNameLine {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+}
+.teamspacePrivateMark {
+  display: inline-flex;
+  flex: 0 0 auto;
+  color: var(--icon-secondary);
+}
 .teamspaceName {
   min-width: 0;
   overflow: hidden;

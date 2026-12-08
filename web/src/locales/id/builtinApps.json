@@ -286,10 +286,10 @@
     "description": "Kuis di satu meja untuk tim dan tamunya, dari pertanyaan yang ditambahkan tim.",
     "guests": {
       "names": {
-        "table-1": "Tabel 1",
-        "table-2": "Tabel 2",
-        "table-3": "Tabel 3",
-        "table-4": "Tabel 4"
+        "table-1": "Meja 1",
+        "table-2": "Meja 2",
+        "table-3": "Meja 3",
+        "table-4": "Meja 4"
       }
     }
   },

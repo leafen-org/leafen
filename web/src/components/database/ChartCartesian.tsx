@@ -185,7 +185,7 @@ export function ChartCartesian({ data, kind, settings, height, width: fixedWidth
     ? chartCategoryAxis(categories.flatMap((category) => category.numericValue === undefined ? [] : [category.numericValue]),
       { descending: data.numericAxis.descending, line: kind === "line", length })
     : data.timeAxis ? chartTimeAxis(categories.flatMap((category) => category.timeValue === undefined ? [] : [category.timeValue]),
-      { line: kind === "line", length }) : null;
+      { line: kind === "line", length, descending: data.timeAxis.descending }) : null;
   // A tick along time or a number is named as its groups are.
   const tickName = (tick: number) => data.timeAxis ? chartTimeTickName(tick, data.timeAxis.unit) : formatCategoryTick(tick);
   // A horizontal bar chart's side holds its groups' names, or along time or a number its ticks' (Notion's, seen
@@ -246,8 +246,12 @@ export function ChartCartesian({ data, kind, settings, height, width: fixedWidth
     const size = edgeToEdge && !categoryAxis ? (right - left) / (groups.length - 1) : horizontal && !categoryAxis ? rowHeight : slot;
     const [low, high] = horizontal ? [top, plotBottom] : [left, right];
     const nearest = kind === "line" && data.timeAxis && groups.length > 1;
-    const start = nearest ? index > 0 ? (center(index - 1) + center(index)) / 2 : low : Math.max(low, center(index) - size / 2);
-    const end = nearest ? index < groups.length - 1 ? (center(index) + center(index + 1)) / 2 : high : Math.min(high, center(index) + size / 2);
+    // Halfway to the group before and the one after, which lie the other way round along time running from the latest.
+    const before = index > 0 ? (center(index - 1) + center(index)) / 2 : undefined;
+    const after = index < groups.length - 1 ? (center(index) + center(index + 1)) / 2 : undefined;
+    const [near, far] = data.timeAxis?.descending ? [after, before] : [before, after];
+    const start = nearest ? near ?? low : Math.max(low, center(index) - size / 2);
+    const end = nearest ? far ?? high : Math.min(high, center(index) + size / 2);
     return horizontal ? { x: left, y: start, width: right - left, height: end - start } : { x: start, y: top, width: end - start, height: plotBottom - top };
   };
 

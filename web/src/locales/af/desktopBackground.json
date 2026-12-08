@@ -18,6 +18,7 @@
   "commandSearchHelp": "’n Kortpad maak Leafen se soektog oop selfs wanneer die program toe is.",
   "commandSearchShortcut": "Opdragsoektog-kortpad",
   "commandSearchShortcutHelp": "Stel die kortpad wat Opdragsoektog oopmaak.",
+  "commandSearchShortcutShared": "As ’n ander app (soos Notion) dieselfde snelsleutel gebruik, kry daardie app dit — as hulle bots, kies ’n ander snelsleutel.",
   "menuBarIcon": "Wys Leafen in kieslysbalk",
   "menuBarIconHelp": "’n Ikoon regs bo op die skerm bring jou vinnig by Leafen.",
   "shortcutModifierMac": "Die kortpad moet Option, Control of Command bevat",

@@ -18,6 +18,7 @@ import { sheetPhoneWindow } from "./phoneWindowSheet";
 import { phoneScreen, raisesKeyboard } from "./screenKind";
 import { focusLayerItself, nameByHeading, phoneFieldWaits } from "./overlayLayerFocus";
 import { type PageShield, syncPageShield } from "./pageHoverShield";
+import { markOpenLayers } from "./pageFloats";
 import { usePreventPageScroll } from "./preventPageScroll";
 import { sheetLayerTop } from "./sheetLayers";
 import { focusLeftBySheet, shadePressLeavesPage, sheetPressLeavesPage } from "./sheetPressFocus";
@@ -129,10 +130,10 @@ function markedOpener(opener: HTMLElement | null, host: Layer | null) {
 // Where a closed layer leaves the focus, as Notion's (seen 2026-11-10 menu by menu, opened by a press or a key, closed
 // by Escape or a press outside): a control of a bar — the top bar, a side peek's bar, the sidebar's head and foot, a
 // database's title, tabs and toolbar, a table head's "+" — takes it back; one that belongs to an item of a page or of
-// the sidebar's tree — a block, a page's property, a database's row, card, bar or column (not a chosen one's own control,
-// chosenItemFocus.ts), a tree's page, a row's comment count in its title cell — leaves it on the page, so no ring is left
+// the sidebar's tree — a block, a page's property (listed, pinned or a wiki's), a database's row, card, bar or column (not a chosen one's own
+// control, chosenItemFocus.ts), a tree's page, a row's comment count in its title cell — leaves it on the page, so no ring is left
 // on it and ⌘Z answers at once (the row page's "+ 속성 추가", a bookmark's window, a picture's preview, a sidebar page's "⋯"
-// and its rename, the discussions a row's count opened: 2026-12-03, two tabs). A file's row, itself the control its preview opened from, takes it back though
+// and its rename, the discussions a row's count opened: 2026-12-03, two tabs; a pinned status's picker: 2026-12-08, two tabs). A file's row, itself the control its preview opened from, takes it back though
 // (seen 2026-11-12, and twice on 2026-11-15 in fresh Chrome tabs with no script before the action: × or Escape, then a
 // typed key landing nowhere, the focus on the row, Escape's ringed), as does a count the keys opened. Text being edited
 // and a table's cell, which its keys move from, keep it. A database's view counts as its own place, so an inline one's
@@ -140,7 +141,7 @@ function markedOpener(opener: HTMLElement | null, host: Layer | null) {
 // on the page too (seen 2026-11-13 in iPhone Safari: search or the settings).
 const FOCUS_KEEPER = 'input, textarea, select, [contenteditable="true"], [role="gridcell"]:not([data-table-row-gutter-cell])';
 const FOCUS_BAR = '[data-database-chrome], [data-table-add-property], [data-database-view], [role="toolbar"], [role="tablist"]';
-const FOCUS_ITEM = '[data-block-id], [data-row-property-id], [data-row-add-property-row], [data-table-row-id], [data-timeline-table-row-id], [data-timeline-row-id], [data-list-row-id], [data-row-id], [data-table-head] [role="columnheader"], [role="treeitem"], [data-row-comment-count]';
+const FOCUS_ITEM = '[data-block-id], [data-row-property-id], [data-row-pinned-property], [data-row-wiki-property], [data-row-add-property-row], [data-table-row-id], [data-timeline-table-row-id], [data-timeline-row-id], [data-list-row-id], [data-row-id], [data-table-head] [role="columnheader"], [role="treeitem"], [data-row-comment-count]';
 const CLOSED_DRAWER = "[data-mobile-sidebar-slot]:not([data-open])";
 export function focusGoesToPage(opener: HTMLElement | null, byKeys = false) { // A files value's chip the keys opened its preview from takes it back, as a page's file row does.
   if (!opener || opener.isContentEditable || opener.matches("[data-file-open]") && !phoneScreen() || byKeys && opener.matches("[data-attachment-open], [data-row-comment-count]") || chosenItemControl(opener)) return false;
@@ -179,12 +180,11 @@ function floatingShield(): PageShield | null {
   return { zIndex: run[0].zIndex - 2, layers: run.map(layer => layer.ref.current).filter(connected), own,
     open: run.flatMap(layer => [layer.ref.current, ...layer.answers(), menuBeside(layer)?.ref.current]).filter(connected) };
 }
-let isolated: HTMLElement[] = [];
-let restoreIsolation: (() => void) | undefined;
+let isolated: HTMLElement[] = [], restoreIsolation: (() => void) | undefined;
 function syncModalIsolation() {
-  // Feedback reads above whatever layer is open, not only a modal one
-  // (2026-11-05: a legal hold's refusal sat under the trash panel, half hidden).
-  if (typeof document !== "undefined") document.body.toggleAttribute("data-layer-open", layers.length > 0);
+  // Feedback reads above whatever layer is open, not only a modal one (2026-11-05: a legal hold's refusal sat under the
+  // trash panel, half hidden); one drawn in the page rather than on the body takes the page's stacking (pageFloats.ts).
+  if (typeof document !== "undefined") markOpenLayers(layers.map(layer => layer.ref.current));
   const shield = floatingShield();
   const backdrop = syncPageShield(shield);
   const modal = topModalLayer();

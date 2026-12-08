@@ -4,6 +4,7 @@ import { useSidebarLayout } from "@/components/shell/AppShell";
 import { viewDisplayName } from "@/components/database/databaseViewShared";
 import { inlineDatabaseViews } from "@/components/editor/InlineDatabaseBlock";
 import { inlineDatabaseFullPageHref } from "@/lib/inlineDatabaseFullPage";
+import { shownDatabaseViewId, useDatabaseViewChoices, writeDatabaseViewChoice } from "@/lib/databaseViewChoice";
 import { pushRoute, usePathname, useSearchParams } from "@/lib/router";
 import { ownWords } from "@/lib/textDirection";
 import type { Page, Session } from "@/types";
@@ -19,24 +20,39 @@ type ViewRowMarker = "data-favorite-database-view" | "data-favorite-people-view"
 /**
  * The views under an open database's row at `depth`, as Notion's sidebar
  * lists them (measured 2026-11-30 in two Chrome tabs): each a row a level
- * further in, a small "•" where a page's icon goes, and the view the address
- * names lit as the open page is. In a phone's drawer they are 40px rows
- * starting 22px past their database's row (Android Chrome, 411 wide).
+ * further in, a small "•" where a page's icon goes, and, while the address
+ * names a view, the view the open page shows lit as the open page is — of a
+ * `database` block, the view it shows (shownDatabaseViewId), which a view
+ * tab pressed moves with the address; else the one the address names.
+ * Pressed, a row opens its view, chosen as a tab's is, whatever view was
+ * chosen at that address before, as Notion's (seen 2026-12-07 in Chrome, two
+ * tabs at two times: a view tab pressed lights its row, a row pressed opens
+ * its view and lights it). In a phone's drawer they are 40px rows starting
+ * 22px past their database's row (Android Chrome, 411 wide).
  */
-export function SidebarViewRows({ views, depth, href, marker }: {
+export function SidebarViewRows({ views, depth, href, marker, database }: {
   views: ReturnType<typeof inlineDatabaseViews>["views"];
   depth: number;
   href: (viewId: string) => string;
   marker: ViewRowMarker;
+  database?: { blockId: string; userId?: string; savedViewId: unknown };
 }) {
   const pathname = usePathname();
-  const named = useSearchParams().get("v");
+  useSearchParams();
+  useDatabaseViewChoices(Boolean(database));
+  // The address as it is now: a view tab pressed moves it past the router (useDatabaseViewController).
+  const named = new URLSearchParams(window.location.search).get("v");
+  const shown = named && database ? shownDatabaseViewId(views, database.userId, database.blockId, database.savedViewId) : named;
   const { phone } = useSidebarLayout(true);
   return <>{views.map((view) => {
     const address = href(view.id);
-    const current = named === view.id && new URL(address, window.location.origin).pathname === pathname;
+    const current = shown === view.id && new URL(address, window.location.origin).pathname === pathname;
     const open = (newTab: boolean) => {
-      if (newTab) window.open(address, "_blank", "noopener"); else pushRoute(address);
+      if (newTab) window.open(address, "_blank", "noopener");
+      else {
+        if (database) writeDatabaseViewChoice(database.userId, database.blockId, view.id);
+        pushRoute(address);
+      }
     };
     return (
       <div key={view.id} className={`${treeStyles.treeRow} ${viewStyles.row} ${current ? treeStyles.treeRowActive : ""}`} role="treeitem"
@@ -65,6 +81,7 @@ export function SidebarDatabaseViews({ session, pageId, blockId = "", depth, mar
     && (blockId ? candidate.id === blockId : !candidate.parentId));
   if (!graph || !block) return null;
   return <SidebarViewRows views={inlineDatabaseViews(graph, block).views} depth={depth} marker={marker}
+    database={{ blockId: block.id, userId: session.user.id, savedViewId: block.content.viewId }}
     href={(viewId) => inlineDatabaseFullPageHref(pageId, block.id, viewId)} />;
 }
 

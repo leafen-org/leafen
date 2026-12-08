@@ -29,7 +29,7 @@ func notionCommentMarkdownOf(event *core.RequestEvent, markdown *string, version
 		return nil
 	}
 	origin, _ := outwardServerOrigin(event.Request)
-	site := notionCommentMarkdownSite(notionMarkdownSitePagesAt(origin, false), version)
+	site := notionCommentMarkdownSite(notionMarkdownSitePagesAt(origin, false).knowingHere(event.App), version)
 	return &notionCommentMarkdown{Text: *markdown, Version: version, Site: site}
 }
 

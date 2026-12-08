@@ -1437,9 +1437,9 @@
     "way": "Způsob připojení"
   },
   "unenforcedPolicies": {
-    "notice": "Tento server běží bez organizačního modulu, takže organizační zásady v jeho datech nejsou vynucovány: {{policies}}. Dokud je právní zadržení aktivní, nic se trvale nemaže. Chcete-li je vynucovat, spusťte plné sestavení Leafen.",
+    "notice": "Tento server běží bez organizačního modulu, takže organizační zásady v jeho datech nejsou vynucovány: {{policies}}. Dokud je právní blokace aktivní, nic se trvale nemaže. Chcete-li je vynucovat, spusťte plné sestavení Leafen.",
     "policy": {
-      "legalHolds": "právní zadržení ({{count}})",
+      "legalHolds": "právní blokace ({{count}})",
       "dlp": "prevence úniku dat",
       "sharingBlocks": "limity sdílení",
       "suspendedPeople": "pozastavené účty ({{count}})",
@@ -1496,7 +1496,7 @@
       "trashDetail": "Vlastník je může obnovit z koše.",
       "deleteMessage": "Trvale smazat stránku {{title}} a její podstránky?",
       "deleteDetail": "Tuto akci nelze vrátit.",
-      "held": "Podléhá právnímu zadržení a nelze jej smazat.",
+      "held": "Podléhá právní blokaci a nelze jej smazat.",
       "deleting": "Stále se maže. Stiskněte znovu pro pokračování.",
       "rowHint": "Položka databáze se smaže spolu se stránkou databáze.",
       "takeOver": "Předat vlastníkovi",
@@ -1509,7 +1509,7 @@
       "people": "Podle osoby",
       "download": "Stáhnout",
       "delete": "Smazat",
-      "held": "Právní zadržení",
+      "held": "Právní blokace",
       "inUse": "Na stránce",
       "inUseHint": "Smaže se spolu se stránkou, na které je.",
       "deleteMessage": "Smazat soubor {{name}}?",

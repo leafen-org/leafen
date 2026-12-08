@@ -48,7 +48,7 @@
     "samlLoginUrlNotHttps": "URL log masuk penyedia identiti mesti bermula dengan https://.",
     "samlCertificateInvalid": "Sijil mesti satu sijil X.509 dalam bentuk PEM, bermula dengan -----BEGIN CERTIFICATE-----.",
     "samlEnforcementNeedsSso": "Hidupkan SAML SSO sebelum mewajibkannya.",
-    "legalHoldKeeps": "Tahanan undang-undang melindungi perkara ini, jadi ia tidak boleh dipadam. Anda boleh memadamnya selepas tahanan dilepaskan.",
+    "legalHoldKeeps": "Pegangan undang-undang melindungi perkara ini, jadi ia tidak boleh dipadam. Anda boleh memadamnya selepas pegangan dilepaskan.",
     "memberDeactivated": "Orang ini dinyahaktifkan dalam organisasi, jadi dia tidak boleh ditambah. Pentadbir organisasi perlu mengaktifkannya semula dahulu.",
     "samlLinkedWorkspaceInvalid": "Ruang kerja yang dipautkan mesti salah satu ruang kerja organisasi.",
     "samlRequiredPerson": "Organisasi orang ini hanya membenarkan log masuk tunggal (SSO). Beritahu mereka supaya log masuk dengan akaun syarikat.",

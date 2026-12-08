@@ -7,7 +7,7 @@
 // visibility) and the title its block keeps apart from its sources' names;
 // each view's groups as set by hand (their order, which are hidden, whether
 // empty ones hide, a board's column colors, whether they show their counts),
-// its wrap, the order people put its rows in, its own default template and its
+// its wrap and a table's foot calculations, the order people put its rows in, its own default template and its
 // conditions on deleted properties; each form's title, description,
 // questions (a checkbox's label among them) and who may answer; and which
 // blocks have comments, with how many of their discussions are resolved —
@@ -269,10 +269,10 @@
         })) : null,
         hideEmpty: by && "hideEmptyGroups" in by ? !!by.hideEmptyGroups : null,
         colors: view.type === "board" && by ? !by.disableBoardColorColumns : null,
-        // A board's one count for the view is its aggregation, another
-        // view's its groups' own (seen 2026-11-30: gone once hidden).
+        // A board's one count for the view is its aggregation, its calculation too, another view's its groups' own (seen 2026-11-30: gone once hidden); a table's and a timeline's aggregations are their foot's calculations.
         counts: view.type === "board" ? !!(view.query2 && (view.query2.aggregations || []).length)
           : by ? !!viewFormat.collection_group_aggregation : null,
+        aggregations: /^(board|table|timeline)$/.test(view.type) && view.query2 && view.query2.aggregations || null,
         wrap: "table_wrap" in viewFormat ? !!viewFormat.table_wrap : null,
         rows: Array.isArray(view.page_sort) ? view.page_sort : null,
         deletedFilters: deletedFilters(view, collection),

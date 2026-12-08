@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { lazyScreen } from "@/lib/lazyScreen";
 import { useWorkspaceFileUrl } from "@/lib/fileUrls";
 import { nativeWorkspaceFileLocator } from "@/lib/workspaceFileTransport";
-import { PageIconGlyph } from "@/components/page/PageIcon";
+import { EmojiGlyph, PageIconGlyph } from "@/components/page/PageIcon";
 import { CreditedPicture } from "@/components/page/CoverCredit";
 import { RichTextCellText } from "@/components/database/RichTextCellText";
 import { calloutIconType } from "@/components/editor/blockIconModel";
@@ -102,7 +102,7 @@ function PreviewBlock({ block, number, workspaceId, card }: { block: PreviewLine
     case "callout":
       return line(styles.callout, <><span className={styles.calloutIcon} aria-hidden="true">
         {block.icon ? <PageIconGlyph page={{ icon: block.icon, iconType: calloutIconType(block.iconType), workspaceId }}
-          size={16} fallback="💡" /> : "💡"}</span><span>{text}</span></>);
+          size={16} emojiBox={18} fallback="💡" /> : <EmojiGlyph emoji="💡" box={18} />}</span><span>{text}</span></>);
     case "code":
       return line(styles.code, <Suspense fallback={<code>{block.text}</code>}>
         <CodeHighlight code={block.text} spans={[{ text: block.text }]} language={block.language ?? ""} />

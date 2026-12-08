@@ -4,7 +4,7 @@
   "closeAria": "Funga maoni",
   "originalGone": "Maudhui ambayo maoni haya yaliwekwa juu yake hayapo tena",
   "subtitle": {
-    "block": "Majadiliano ya kizuizi",
+    "block": "Majadiliano ya bloku",
     "page": "Majadiliano ya ukurasa"
   },
   "status": {
@@ -15,10 +15,10 @@
   "anchor": {
     "commentingOn": "Maoni kuhusu",
     "commentingOnSelectedText": "Kutoa maoni kuhusu maandishi yaliyochaguliwa",
-    "selectedBlock": "Kizuizi kilichochaguliwa",
+    "selectedBlock": "Bloku iliyochaguliwa",
     "onSelectedText": "Kwenye maandishi yaliyochaguliwa",
-    "onSelectedBlock": "Kwenye kizuizi kilichochaguliwa",
-    "onABlock": "Kwenye kizuizi"
+    "onSelectedBlock": "Kwenye bloku iliyochaguliwa",
+    "onABlock": "Kwenye bloku"
   },
   "composer": {
     "addBlockComment": "Ongeza maoni",
@@ -87,7 +87,7 @@
   "suggestion": {
     "insert": "Ongeza: “{{text}}”",
     "lineBreak": "Ongeza: mstari mpya",
-    "block": "Ongeza: kizuizi",
+    "block": "Ongeza: bloku",
     "delete": "Futa: “{{text}}”",
     "replaceOld": "Badilisha: “{{text}}”",
     "replaceNew": "na: “{{text}}”",

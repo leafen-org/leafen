@@ -35,6 +35,8 @@
     "copyBlockedByOrganization": "このワークスペースのセキュリティ設定により、ページを他のワークスペースへ移動したり複製したりできません",
     "movedCountTo_other": "{{count}}件のページを{{place}}に移動しました",
     "movedTo": "{{title}}を{{place}}に移動しました",
+    "movedOne": "{{title}}を移動しました",
+    "movedCount_other": "{{count}}件のページを移動しました",
     "go": "開く",
     "undo": "元に戻す"
   },

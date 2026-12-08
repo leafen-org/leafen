@@ -42,6 +42,8 @@ export type DesktopBackgroundState = DesktopBackgroundSettings & {
   awake: boolean;
   onBattery: boolean;
   loginItem: "on" | "off" | "needs-approval" | "unavailable";
+  /** The system gave the command search's key to another app; command search stays on. */
+  commandSearchKeyRefused?: boolean;
 };
 
 /** Whether this window is the desktop app's, which can stay behind it. */

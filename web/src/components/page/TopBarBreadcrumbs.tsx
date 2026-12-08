@@ -359,7 +359,7 @@ export function TopBarBreadcrumbs({
         <TopBarPathSheet page={page} pages={pages} userId={productPages?.session?.user.id ?? ""} onClose={() => setPathOpen(false)}
           rows={[
             ...breadcrumbs.map((breadcrumb) => ({
-              key: breadcrumb.id, icon: <PageIconGlyph page={breadcrumb.page} size={PATH_SHEET_MARK} />, label: breadcrumb.label,
+              key: breadcrumb.id, icon: <PageIconGlyph page={breadcrumb.page} size={PATH_SHEET_MARK} emojiBox={PATH_SHEET_MARK + 2} />, label: breadcrumb.label,
               onPress: () => {
                 setPathOpen(false);
                 if (breadcrumb.id === page.id && !trailing) return;
@@ -367,7 +367,7 @@ export function TopBarBreadcrumbs({
               },
             })),
             ...(trailing ? [{
-              key: "trailing", icon: <PageIconGlyph page={trailing.icon} size={PATH_SHEET_MARK} fallback="database" />, label: trailing.label,
+              key: "trailing", icon: <PageIconGlyph page={trailing.icon} size={PATH_SHEET_MARK} emojiBox={PATH_SHEET_MARK + 2} fallback="database" />, label: trailing.label,
               onPress: () => setPathOpen(false),
             }] : []),
           ]} />

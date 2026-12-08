@@ -13,7 +13,8 @@ import (
 // — a mention of it, a link to it, a mention's card, the API's and MCP's
 // words for a mention — as Notion's does (seen 2026-11-18, mentions and
 // links on the screen and through the API): a full-page database by its
-// page's title (full_page_database_name.go), an inline one of two or more
+// page's title (full_page_database_name.go), a linked one on a page of its
+// own too, as its page, path and window call it, an inline one of two or more
 // sources of its own by the name it keeps (inline_database_own_name.go),
 // either one without a name by its sources' names listed ("새 데이터 소스 및
 // 가", the API's "New data source and 가"); any other — one of one source, a
@@ -169,7 +170,7 @@ func databaseContainerNamesBy(app core.App, containerIDs []string, naming databa
 	if err := app.DB().NewQuery(`
 		SELECT [[container]].[[id]], [[container]].[[page_id]], [[container]].[[kind]],
 			COALESCE([[page]].[[title]], '') AS [[page_title]],
-			[[container]].[[id]] = ` + fullPageDatabaseContainerSQL + ` AS [[full_page]],
+			([[container]].[[block_id]] != '' AND [[container]].[[block_id]] = ` + fullPageDatabaseBlockSQL + `) AS [[full_page]],
 			COALESCE(` + databaseBlockContentSQL("[[container]]", "[[block]]") + `, '') AS [[content]]
 		FROM {{leafen_database_containers}} [[container]]
 		JOIN {{leafen_pages}} [[page]] ON [[page]].[[id]] = [[container]].[[page_id]]

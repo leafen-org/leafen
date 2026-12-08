@@ -39,7 +39,7 @@ import { openPageInNewTab } from "@/lib/databasePageLink";
 import { HOME_PATH, libraryHref, pushRoute, replaceRoute, routeInfoFromPath, useInAppLinks, usePathname, useSearchParams } from "@/lib/router";
 import { openPressedPastPaint } from "@/lib/openPastPaint";
 import { inlineDatabaseHolderPath } from "@/lib/inlineDatabaseAddress";
-import { inlineDatabaseFullPage, inlineDatabaseOpenedAlone, inlineDatabasePageView } from "@/lib/inlineDatabaseFullPage";
+import { inlineDatabaseFullPage, inlineDatabaseOpenedAlone, inlineDatabasePageView, sidebarOpenRowId } from "@/lib/inlineDatabaseFullPage";
 import { useTrashedDatabasePage } from "@/components/page/TrashedDatabaseBanner";
 import { withTrashedDatabase } from "@/lib/trashedDatabaseAlone";
 import { useTheme } from "@/lib/theme";
@@ -91,7 +91,7 @@ import { ProductPagesProvider } from "./productPagesStore";
 import { loadWorkspacePeople } from "@/lib/workspacePeopleChoices";
 import { useAdministratorAccess } from "./useAdministratorAccess";
 import { usePageLockState } from "./usePageLockState";
-import { usePageVisitRecorder } from "./usePageVisitRecorder";
+import { usePageViewVisitRecorder } from "./usePageVisitRecorder";
 import { useStartPage } from "./useStartPage";
 import { homeFor } from "./GuestHome";
 import { usePageSuggesting } from "./usePageSuggesting";
@@ -235,7 +235,7 @@ export default function AuthenticatedProduct({
     window.addEventListener(OPEN_WORKSPACE_EVENT, open);
     return () => window.removeEventListener(OPEN_WORKSPACE_EVENT, open);
   }, []);
-  useNoWorkspaceRetry(listShown && data.workspaces.length === 0, () => void refresh(session));
+  useNoWorkspaceRetry(!listShown || data.workspaces.length ? undefined : listSettled ? "none" : "unread", () => void refresh(session).catch(() => undefined));
   // The trash is a window over the page, as Notion's (trashPanelStore); its address opens it over home.
   const trashAddressed = route.kind === "trash";
   // A visit is kept for the page on screen, which the address names.
@@ -248,7 +248,7 @@ export default function AuthenticatedProduct({
   const openedHere = useRef<{ pageId: string | null; open: boolean }>({ pageId: null, open: false });
   if (openedHere.current.pageId !== routePageId) openedHere.current = { pageId: routePageId, open: false };
   if (visitedPage) openedHere.current.open = true;
-  usePageVisitRecorder(session, visitedPageCovered ? null : visitedPage?.id ?? null, visitedPage?.workspaceId);
+  usePageViewVisitRecorder(session, visitedPageCovered ? null : visitedPage?.id ?? null, visitedPage?.workspaceId);
   const leadingToDatabase = useDatabasePageSignpost(session, selectedPage);
   const selectedWorkspace = useMemo(
     () => data.workspaces.find((workspace) => workspace.id === selectedWorkspaceId)
@@ -271,7 +271,7 @@ export default function AuthenticatedProduct({
   const selectedWorkspaceTreePages = useMemo(() => (
     selectedWorkspace ? workspacePageListsOf(data.pages, selectedWorkspace.id).live : []
   ), [data.pages, selectedWorkspace]);
-  useMentionPageTitles(selectedWorkspaceTreePages);
+  useMentionPageTitles(selectedWorkspaceTreePages, data.inlineDatabases);
   const selectedWorkspaceTrashedPages = useMemo(() => (
     selectedWorkspace ? workspacePageListsOf(data.pages, selectedWorkspace.id).trashed : []
   ), [data.pages, selectedWorkspace]);
@@ -596,7 +596,7 @@ export default function AuthenticatedProduct({
           workspaceWidePageIds={data.workspaceWidePageIds ?? noSharedPageIds}
           favoritePageIds={favoritePageIds}
           favoriteDatabases={databaseFavorites}
-          selectedPageId={visitedPage?.id ?? null}
+          selectedPageId={sidebarOpenRowId(visitedPage)}
           trashActive={trashAddressed}
           creatingPage={creatingPage}
           onCreatePage={(teamspaceId, options) => void createRootPage(teamspaceId, options)}

@@ -80,7 +80,7 @@ import { CardSelectionProvider, useCardSelection } from "./cardSelection";
 import { useTimelineNewBarChoice } from "./useTimelineNewBarChoice";
 import { copiesPlace, type CopiesPlace } from "./viewRowOrder";
 import { TableSummaryRow } from "./TableSummaryRow";
-import { tableConfigAfterCalculation } from "./tablePropertyMenuModel";
+import { tableConfigAfterCalculation, tableConfigAfterLargeCounts } from "./tablePropertyMenuModel";
 import { useTimelineLinks, type TimelineLinkScope } from "./useTimelineLinks";
 
 export interface TimelineViewSnapshot {
@@ -627,10 +627,10 @@ export function TimelineView({ snapshot, operations, readOnly = false }: { snaps
   const tableSummary = (columns: string) => <TableSummaryRow columns={columns} widths={[]} rows={snapshot.rows} allProperties={snapshot.properties}
     properties={tableColumns.flatMap((column) => snapshot.properties.find((property) => property.id === column.property.id) ?? [])}
     calculations={(snapshot.view.config.calculations && typeof snapshot.view.config.calculations === "object" ? snapshot.view.config.calculations : {}) as Record<string, unknown>}
-    limitLargeCounts={snapshot.view.config.limitLargeCounts === true} pagesById={snapshot.propertyValueContext.pagesById}
+    viewConfig={snapshot.view.config} pagesById={snapshot.propertyValueContext.pagesById}
     propertiesByDatabaseId={snapshot.propertyCellEnvironment?.snapshot.propertiesByDataSourceId} workspaceId={snapshot.workspaceId}
     readOnly={settingsReadOnly || structureLocked} onChange={(id, value) => updateView(tableConfigAfterCalculation(snapshot.view.config, id, value) as unknown as ViewConfig, `view-calculation:${id}`)}
-    onLimitLargeCounts={(limit) => updateView({ ...snapshot.view.config, limitLargeCounts: limit || undefined } as unknown as ViewConfig, "view-limit-large-counts")} />;
+    onLimitLargeCounts={(id, limit) => updateView(tableConfigAfterLargeCounts(snapshot.view.config, id, limit) as unknown as ViewConfig, `view-limit-large-counts:${id}`)} />;
   // Where it is now on the canvas, to the minute and kept so as minutes pass
   // (useTimelineNow): the line by that time to the pixel at month and week
   // zoom, not by its hour (Notion's, seen 2026-11-12 at 1440).

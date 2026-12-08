@@ -250,9 +250,12 @@ func claudeCodePipe(plan agentConnectPlan, way agentConnectWay) string {
 	if way.ThisFolder {
 		flags += " --this-folder"
 	}
-	return claudeCodeAddLine(way.claudeCodeScope(), plan.EntryNames, plan.Reach, program+" "+agentConnectArgs(plan, shellQuoted)+flags, "") +
+	// An entry Claude Code keeps takes the life the question said (agent_connect_keep_entry.go).
+	kept := `printf '%s\n' "$K" | ` + program + " " + agentConnectArgs(plan, shellQuoted) + agentKeepEntryFlags + "; "
+	keptPowerShell := `"Authorization: $K" | ` + program + " " + agentConnectArgs(plan, psQuoted) + agentKeepEntryFlags + "; "
+	return claudeCodeAddLine(way.claudeCodeScope(), plan.EntryNames, plan.Reach, program+" "+agentConnectArgs(plan, shellQuoted)+flags, kept) +
 		" — in Windows PowerShell: " + claudeCodeAddLinePowerShell(way.claudeCodeScope(), plan.EntryNames, plan.Reach,
-		"("+program+" "+agentConnectArgs(plan, psQuoted)+flags+" | Out-String | ConvertFrom-Json)", "", "")
+		"("+program+" "+agentConnectArgs(plan, psQuoted)+flags+" | Out-String | ConvertFrom-Json)", "", keptPowerShell)
 }
 
 // agentConnectNext is what the agent runs on its person's yes: for Claude
@@ -286,7 +289,7 @@ func agentConnectNext(plan agentConnectPlan, way agentConnectWay) string {
 	}
 	return "run the same command again with --approved: it prints Leafen's MCP address and your key, once, with the lines that add them. " +
 		"If you are Claude Code, add --add-to claude-code to it instead: Leafen then adds itself to Claude Code and the key never passes " +
-		"through you. " + agentEntryCheckWords(plan.Reach)
+		"through you. " + agentEntryCheckWords(plan.Reach, agentKeepEntryNext())
 }
 
 // agentConnectArgs is the connect command for the plan, as a shell reads
@@ -298,6 +301,9 @@ func agentConnectArgs(plan agentConnectPlan, quoted func(string) string) string 
 	}
 	if plan.URL != "" {
 		args += " --url " + quoted(plan.URL)
+	}
+	if plan.Lifetime != "" {
+		args += " --expires-in " + quoted(plan.Lifetime)
 	}
 	return args
 }
@@ -313,9 +319,13 @@ func connectClaudeCode(out io.Writer, app core.App, plan agentConnectPlan, way a
 			"Code runs, so the key goes from Leafen to it without showing: " + claudeCodePipe(plan, way))
 	}
 	folder := claudeCodeFolder()
-	working, refused := claudeCodeEntriesHere(program, folder, way.claudeCodeScope(), plan.Reach)
+	working, header, refused := claudeCodeEntriesHere(program, folder, way.claudeCodeScope(), plan.Reach)
 	if working != "" {
-		return writeAgentEntryKept(out, app, plan, working, asJSON)
+		held, err := holdAgentEntryToLife(app, plan, header)
+		if err != nil {
+			return err
+		}
+		return writeAgentEntryKept(out, app, plan, working, held, asJSON)
 	}
 	name, taken, err := freeClaudeCodeEntryName(program, folder, plan.EntryNames)
 	if err != nil {
@@ -429,12 +439,15 @@ func mcpDeviceConnectionAllowedAnswer(event *core.RequestEvent, stored mcpDevice
 	_ = json.Unmarshal([]byte(stored.WorkspaceID), &workspaceIDs)
 	names := agentEntryNamesHere(event.App, stored.OwnerID)
 	reach := agentEntryReachAt(agentEntryReachHere(event.App, stored.OwnerID, origin), names, origin)
+	// An entry Claude Code keeps takes the life the person chose (agent_connect_keep_entry.go).
+	kept := `{"device_code": "<device_code>"}`
 	pipe := claudeCodeAddLine(claudeCodeEveryFolder, names, reach, shLeafenAnswer(fmt.Sprintf(`%s -H `+
 		`'Content-Type: application/json' -d '{"device_code": "<device_code>", "answer": "claude-code"}'`,
-		shellQuoted(origin+apiRoot+mcpDeviceConnectionTokenPath))), "") + " — in Windows PowerShell: " +
+		shellQuoted(origin+apiRoot+mcpDeviceConnectionTokenPath))), shKeptCall(kept)+"; ") + " — in Windows PowerShell: " +
 		claudeCodeAddLinePowerShell(claudeCodeEveryFolder, names, reach, "(Invoke-RestMethod -Method Post -Uri "+
 			psQuoted(origin+apiRoot+mcpDeviceConnectionTokenPath)+" "+psJSONBody+` -Body '{"device_code": "<device_code>", "answer": "claude-code"}')`,
-			"Run this same line again: within the request's minutes Leafen gives the key once more while the one it gave is unused.", "")
+			"Run this same line again: within the request's minutes Leafen gives the key once more while the one it gave is unused.",
+			psKeptCall(kept, "the request")+"; ")
 	lines := append([]string{fmt.Sprintf("Your person allowed “%s”; nothing is made until you take it. Claude Code: run this with "+
 		"your device_code, so the key goes from Leafen to Claude Code without passing through you, under a name it doesn't hold "+
 		"yet, unless it holds a connection to this Leafen that works already as your person, which it keeps: %s — and once it "+
@@ -443,7 +456,7 @@ func mcpDeviceConnectionAllowedAnswer(event *core.RequestEvent, stored mcpDevice
 		claudeCodeAfter(language, claudeCodeEveryFolder, "", origin, "", names[0],
 			"ask to connect again from that folder, with S=local in Claude Code's line", "ask to connect again", false)...)
 	lines = append(lines, agentStartNext(event.App, stored.OwnerID, workspaceIDs)...)
-	lines = append(lines, "Another program: poll once more without check for its key. "+agentEntryCheckWords(reach))
+	lines = append(lines, "Another program: poll once more without check for its key. "+agentEntryCheckWords(reach, agentKeepDeviceNext()))
 	event.Response.Header().Set("Cache-Control", "no-store")
 	event.Response.Header().Set("Pragma", "no-cache")
 	return event.JSON(http.StatusOK, map[string]any{"status": "allowed", "message": strings.Join(lines, "\n")})

@@ -135,6 +135,11 @@ func publicPageRead(app core.App, authorization publicVisibilityAuthorization, p
 	if err != nil {
 		return "", nil, ""
 	}
+	// One named only by the name its linked database was made with may have
+	// none to its visitor: it previews untitled (public_content_made_names.go).
+	if pageMadeNameUnread(app, closer, page.Id) {
+		return "", nil, page.GetString("cover")
+	}
 	spans := publicTitlesSpansAsRead(app, closer, []string{page.Id})[page.Id]
 	return strings.TrimSpace(publicTitleAsRead(app, closer, page.Id, page.GetString("title"))), spans, page.GetString("cover")
 }

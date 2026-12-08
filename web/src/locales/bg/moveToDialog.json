@@ -36,6 +36,9 @@
     "movedCountTo_one": "{{count}} страница е преместена в {{place}}",
     "movedCountTo_other": "{{count}} страници са преместени в {{place}}",
     "movedTo": "{{title}} е преместена в {{place}}",
+    "movedOne": "{{title}} е преместена",
+    "movedCount_one": "{{count}} страница е преместена",
+    "movedCount_other": "{{count}} страници са преместени",
     "go": "Отвори",
     "undo": "Отмяна"
   },

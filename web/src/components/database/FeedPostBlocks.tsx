@@ -159,7 +159,7 @@ function PostBlock({ block, number, database, look, liveDatabase }: {
       const title = plainTitleOf(page) || text || untitledPageDisplayTitle(page);
       return (
         <button type="button" className={styles.pageLink} data-feed-page-link={pageId} onClick={() => pushRoute(pageHref(pageId))}>
-          <PageIconGlyph page={page ?? { icon: "", iconType: "none" }} size={18} />
+          <PageIconGlyph page={page ?? { icon: "", iconType: "none" }} size={18} emojiBox={20} />
           <span>{title}</span>
         </button>
       );

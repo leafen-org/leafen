@@ -1390,6 +1390,7 @@
     "year": "Leto"
   },
   "scheduleNeverRuns": "Ta avtomatizacija se ne bo nikoli izvedla.",
+  "scheduleMissingField": "Manjkajoča obvezna polja",
   "scheduleChipTitle": "Vsak {{chip}}",
   "scheduleChip": {
     "pending": "pogostost",
@@ -1536,6 +1537,7 @@
   "newProject": "Nov projekt",
   "newMeeting": "Nov sestanek",
   "newDoc": "Nov dokument",
+  "newGoal": "Nov cilj",
   "untitledMeeting": "Nov sestanek",
   "dependencyShifted_one": "Premaknjeni so bili datumi za {{count}} odvisno nalogo.",
   "dependencyShifted_two": "Premaknjeni so bili datumi za {{count}} odvisni nalogi.",
@@ -1590,6 +1592,10 @@
       "title": "Dodajanje novega opravila",
       "body": "Kliknite „Novo“, da v ta pogled dodate postavko."
     },
+    "newGoal": {
+      "title": "Dodajte nov cilj",
+      "body": "Kliknite »Novo«, da v ta pogled dodate element."
+    },
     "views": {
       "title": "Raziskovanje in ustvarjanje pogledov",
       "body": "Prikažite iste strani v postavitvi, ki ustreza delu."
@@ -1618,5 +1624,6 @@
   "multiSourceRemoveSource": "Odstrani vir",
   "multiSourceChangeIcon": "Spremeni ikono",
   "multiSourceName": "Ime filtra",
-  "multiSourceEmptyPill": "Filter"
+  "multiSourceEmptyPill": "Filter",
+  "pasteLinesStayOut": "Več vrstic se ne more vnesti v eno celico te vrste, zato ni bilo nič prilepljeno. Stolpec, kopiran iz preglednice, zapolni celice spodaj, vsaka vrstica v svojo."
 }

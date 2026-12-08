@@ -115,7 +115,7 @@
     "couldntUnarchivePage": "Nepodařilo se zrušit archivaci stránky",
     "couldntUpdateNotifications": "Nepodařilo se upravit oznámení",
     "deletedPageForever": "Trvale smazáno",
-    "legalHoldKeepsPage": "Tuto stránku chrání aktivní právní zadržení, a proto ji nelze smazat. Smazat ji bude možné po zrušení zadržení.",
+    "legalHoldKeepsPage": "Tuto stránku chrání aktivní právní blokace, a proto ji nelze smazat. Smazat ji bude možné po zrušení blokace.",
     "couldntDeletePageForever": "Nepodařilo se smazat stránku",
     "couldntChangePageLock": "Nepodařilo se změnit zámek stránky",
     "couldntChangeLockForMe": "Nepodařilo se změnit zámek stránky pro vás",

@@ -305,7 +305,7 @@ func createMCPPagesIn(
 		}
 		said[index] = append(append(said[index], mcpMarkdownWarnings(nil, warnings)...), moves[index].left...)
 		preserve := definition.PreserveInternalLinks != nil && *definition.PreserveInternalLinks
-		site := notionMarkdownSitePagesAt(origin, true)
+		site := notionMarkdownSitePagesAt(origin, true).knowingHere(app)
 		if site != nil {
 			site.LinksMentioned = !preserve
 		}
@@ -352,7 +352,7 @@ func createMCPPagesIn(
 			return nil, notionMCPCreatePagesOutput{}, mcpCreatePagesItemRefusal(mcpReasoned(err), len(input.Pages), index)
 		}
 		readable := mcpLinkTargetReadable(app, authority, parent.Workspace.OwnerID, parent.Workspace.WorkspaceID)
-		if err := mentionMCPInternalLinks(readable, mcpSitePages(authority), plan.Operations, plan.TextUpdates, preserve); err != nil {
+		if err := mentionMCPInternalLinks(app, readable, mcpSitePages(authority), plan.Operations, plan.TextUpdates, preserve); err != nil {
 			return nil, notionMCPCreatePagesOutput{}, failedBecause(errMCPToolFailed, err)
 		}
 		// Its mentions are checked, and its :name: resolved, as the

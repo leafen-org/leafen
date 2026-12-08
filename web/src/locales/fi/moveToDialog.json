@@ -36,6 +36,9 @@
     "movedCountTo_one": "{{count}} sivu siirretty kohteeseen {{place}}",
     "movedCountTo_other": "{{count}} sivua siirretty kohteeseen {{place}}",
     "movedTo": "{{title}} siirretty kohteeseen {{place}}",
+    "movedOne": "{{title}} siirretty",
+    "movedCount_one": "{{count}} sivu siirretty",
+    "movedCount_other": "{{count}} sivua siirretty",
     "go": "Avaa",
     "undo": "Kumoa"
   },

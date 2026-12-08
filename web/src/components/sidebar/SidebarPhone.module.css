@@ -47,7 +47,7 @@
 /* The 24px chevron 2px in, the 22px icon ending 51px in and the name 10px on (Notion's 2026-10-27). */
 .sidebar[data-phone="true"] .treeLeading { width: 51px; flex-basis: 51px; margin-inline-end: 10px; }
 .sidebar[data-phone="true"] .disclosure { inset-inline-start: 2px; width: 24px; height: 24px; }
-.sidebar[data-phone="true"] .treeIcon { width: 22px; height: 22px; }
+.sidebar[data-phone="true"] .treeIcon { width: 22px; height: 22px; font-size: 14px; }
 .sidebar[data-phone="true"] .treeActions { inset-inline-end: 10px; opacity: 1; pointer-events: auto; }
 .sidebar[data-phone="true"] .treeActions .iconBtn { width: 32px; height: 32px; border-radius: 6px; }
 .sidebar[data-phone="true"] .treeActions .iconBtn svg { width: 22px; height: 22px; }

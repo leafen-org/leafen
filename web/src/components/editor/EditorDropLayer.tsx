@@ -10,13 +10,14 @@ import { dragCopies } from "@/lib/dragCopyKey";
 import { useOptionalProductToast } from "@/lib/productToast";
 import { blockItemLabels, blockItemText } from "./blockItemLabels";
 import { blockLine, placeDroppedBlocks, type BlockDrop } from "./blockDropModel";
-import { dropTargetAt, fileDropMode, holderStyle, indicatorStyle, type DropTarget } from "./editorDropTarget";
+import { dropTargetAt, fileDropMode, type DropTarget } from "./editorDropTarget";
+import { EditorDropMarks } from "./EditorDropMarks";
 import { dropOnFileBlock, takesDroppedFile, useEditorFileInsertion, type FileInsertionHistory } from "./mediaBlockUpload";
 import { droppedFiles, externalDragHasFiles, FILE_DROP_BOUNDS } from "./fileDrop";
 import { editorBlockDragPayload } from "./editorDragModel";
 import { draggedBlockIds, useSidebarPageDrop } from "./sidebarPageDrop";
 import { editorBlockChildren } from "./editorGraphModel";
-import { holdingTyping, OPENED_PAGE_FRAME, PAGE_BODY_PRESS_EVENT, pressedWhileOpening } from "@/lib/pageTitleFocus";
+import { holdingTypingForAnotherPage, OPENED_PAGE_FRAME, PAGE_BODY_PRESS_EVENT, pressedWhileOpening } from "@/lib/pageTitleFocus";
 import { phoneScreen } from "@/lib/screenKind";
 import type { EditorSelection, NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 import { copiesOnServer } from "./nativeEditorGraphAdapter";
@@ -29,7 +30,6 @@ import { pageBodyFrame } from "./pageBodyFrame";
 import { pageFirstLine } from "./pageFirstLine";
 import { pageEndLine } from "./pageEndLine";
 import { OWN_PRESS } from "./nativeTiptapNodeViews";
-import styles from "./editorStyles.generated.module.css";
 import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
 
 type Point = { x: number; y: number };
@@ -508,9 +508,9 @@ export function EditorDropLayer({
     // DatabaseRowPage) keeps its press.
     const { margins, shown } = pageBodyFrame(surface);
     function onSurfacePointerDown(event: PointerEvent) {
-      // This page is being left for one being made, which takes what is typed;
+      // This page is being left for one being made, which takes what is typed (what waits for a place here gives way);
       // or it is still opening, and the press is the opened page's; or it is unseen.
-      if (holdingTyping() || pressedWhileOpening(event) || !shown()) return;
+      if (holdingTypingForAnotherPage() || pressedWhileOpening(event) || !shown()) return;
       const target = event.target as HTMLElement;
       const margin = margins.includes(target);
       if (event.button !== 0 || target.hasAttribute("data-writes-from-room")
@@ -557,16 +557,7 @@ export function EditorDropLayer({
     <div ref={rootRef} data-editor-drop-layer data-selection-size={selection.size}
       onPointerDown={onPointerDown}>
       {children}
-      {dropTarget?.parent ? <div aria-hidden="true" data-drop-holder style={holderStyle(dropTarget.parent)} /> : null}
-      {dropTarget ? <div className={styles.editorFileDropIndicator} data-drop-target={dropTarget.id}
-        data-drop-mode={dropTarget.mode} style={indicatorStyle(dropTarget)} /> : null}
-      {marquee ? <div className={styles.selectionMarquee} aria-hidden="true" style={{
-        position: "fixed",
-        left: Math.min(marquee.start.x, marquee.end.x),
-        top: Math.min(marquee.start.y, marquee.end.y),
-        width: Math.abs(marquee.end.x - marquee.start.x),
-        height: Math.abs(marquee.end.y - marquee.start.y),
-      }} /> : null}
+      <EditorDropMarks dropTarget={dropTarget} marquee={marquee} />
     </div>
   );
 }

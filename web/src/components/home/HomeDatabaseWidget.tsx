@@ -12,7 +12,7 @@ import { foundDatabaseSourcePlace } from "@/lib/pagePath";
 import { BuiltInIconGlyph, PageIconGlyph, type PageIconSource } from "@/components/page/PageIcon";
 import { PlaceLine } from "@/components/PlaceLine";
 import { EXISTING_FIRST_SHOWN, EXISTING_MORE_SHOWN, EXISTING_SEARCH_FIRST_SHOWN } from "@/components/database/linkableSources";
-import { inlineDatabasePlaceholderTitle, untitledDatabaseSourcesName } from "@/components/editor/databaseTitles";
+import { inlineDatabasePlaceholderTitle, listedLinkedView, untitledDatabaseSourcesName } from "@/components/editor/databaseTitles";
 import type { Page, Session } from "@/types";
 import { pagesByIdOf, trashedPageIdsOf } from "@/lib/pageIndex";
 import { HomeSectionHead } from "./HomeRecents";
@@ -107,7 +107,9 @@ function DatabasePicker({ onPick, onClose }: { onPick(pinned: Pinned): void; onC
       return { key: page.id, name, icon: page as PageIconSource, pinned: { pageId: page.id } as Pinned,
         place: foundDatabaseSourcePlace({ pageId: page.id, pageTitle: name, title: name, pageKind: "database" }, pagesById) };
     }),
-    ...(product?.inlineDatabases ?? []).filter((database) => pagesById[database.pageId] && !trashed.has(database.pageId)).map((database) => {
+    // A linked view shows another database's source and is none to choose.
+    ...(product?.inlineDatabases ?? []).filter((database) => pagesById[database.pageId] && !trashed.has(database.pageId)
+      && !listedLinkedView(database)).map((database) => {
       // One of several sources unnamed goes by its sources' names (inlineDatabaseName);
       // one unnamed is "새 데이터베이스", as Notion's home widget lists it (seen 2026-11-14).
       const name = database.title || (database.sourceTitles && database.sourceTitles.length > 1
@@ -134,7 +136,7 @@ function DatabasePicker({ onPick, onClose }: { onPick(pinned: Pinned): void; onC
       <div className={widgets.databasePickerList} role="listbox" aria-label={t("databaseWidgetPick")}>
         {shown.map(({ key, name, icon, pinned, place }) => <button key={key} type="button" role="option" aria-selected={false}
           className={widgets.databasePickerRow} onClick={() => onPick(pinned)}>
-          <span className={widgets.databasePickerIcon} aria-hidden="true"><PageIconGlyph page={icon} size={18} database="cylinder" /></span>
+          <span className={widgets.databasePickerIcon} aria-hidden="true"><PageIconGlyph emojiBox={20} page={icon} size={18} database="cylinder" /></span>
           <span className={widgets.databasePickerText}>
             <span>{name}</span>
             {place.length ? <small><PlaceLine place={place} /></small> : null}

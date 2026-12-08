@@ -5,6 +5,7 @@ import type { PageGraphStore } from "@/lib/pageGraphStore";
 import { replaceItems } from "@/lib/rowsReplaced";
 import { graphsDrawn, holdRowsShown } from "@/lib/rowsShownAtPress";
 import { sameTitle } from "@/lib/titleMerge";
+import { useSourceName } from "@/lib/pageNames";
 import type { TextSpan } from "@/lib/types";
 
 /*
@@ -121,8 +122,19 @@ export function renameShowing(store: PageGraphStore | null, settled: () => reado
   };
 }
 
-/** A database's name and icon as its sidebar rows draw them. */
-export type DatabaseHead = { title: string; titleSpans?: readonly TextSpan[]; icon: string; iconType: GraphDataSourceIconType };
+/**
+ * A database's name and icon as its sidebar rows draw them, and whether it
+ * is archived, which its rows among the recent pages and in the library
+ * draw faded with the archive mark (archivedRowLook.ts), as a rename's change
+ * shows from its press.
+ */
+export type DatabaseHead = { title: string; titleSpans?: readonly TextSpan[]; icon: string; iconType: GraphDataSourceIconType; archived?: boolean };
+
+/** A database's head as a list of them holds it (the workspace's list, a favorite's). */
+export function databaseHeadOf(item: { title: string; titleSpans?: readonly TextSpan[]; icon?: string; iconType?: string; archived?: boolean }): DatabaseHead {
+  return { title: item.title, titleSpans: item.titleSpans, icon: item.icon ?? "", iconType: (item.iconType ?? "none") as GraphDataSourceIconType,
+    archived: item.archived === true };
+}
 
 type HeldHead = { head: DatabaseHead; over: DatabaseHead; answered: boolean };
 
@@ -134,7 +146,7 @@ function tell(id: string) {
 }
 
 function sameDatabaseHead(a: DatabaseHead, b: DatabaseHead) {
-  return a.icon === b.icon && a.iconType === b.iconType
+  return a.icon === b.icon && a.iconType === b.iconType && Boolean(a.archived) === Boolean(b.archived)
     && sameTitle({ title: a.title, spans: a.titleSpans as TextSpan[] | undefined }, { title: b.title, spans: b.titleSpans as TextSpan[] | undefined });
 }
 
@@ -168,6 +180,16 @@ export function showDatabaseHead(id: string, change: Partial<DatabaseHead>, over
   };
 }
 
+/**
+ * Whether the database `id` shows archived now, read once (a list's menu
+ * as it opens): as a change shown says while the list still holds what it
+ * showed over (showDatabaseHead), else as the list says.
+ */
+export function databaseShownArchived(id: string, listed: boolean): boolean {
+  const held = heads.get(id);
+  return held && Boolean(held.over.archived) === listed ? Boolean(held.head.archived) : listed;
+}
+
 function subscribe(id: string, listener: () => void) {
   let set = listeners.get(id);
   if (!set) listeners.set(id, set = new Set());
@@ -183,7 +205,10 @@ function subscribe(id: string, listener: () => void) {
  * shows (showDatabaseHead) while the list still holds what it showed over,
  * else the list's `listed`. A change shown and saved is let go of once the
  * list moves on: the list's is the database's own again, a change made
- * elsewhere after it too.
+ * elsewhere after it too. Its name typed elsewhere — in its page, opened
+ * alone — shows at each key, as the screen's one owner of names has its
+ * source's typed for it (useSourceName by its ID), as Notion's row follows
+ * each key (seen 2026-12-07 in Chrome, two tabs at two times: 13–34 ms).
  */
 export function useShownDatabaseHead(id: string, listed: DatabaseHead): DatabaseHead {
   const follow = useCallback((listener: () => void) => subscribe(id, listener), [id]);
@@ -192,5 +217,7 @@ export function useShownDatabaseHead(id: string, listed: DatabaseHead): Database
   useEffect(() => {
     if (held && held.answered && (!standing || sameDatabaseHead(held.head, listed)) && heads.get(id) === held) heads.delete(id);
   }, [held, id, listed, standing]);
-  return standing ? held.head : listed;
+  const head = standing ? held.head : listed;
+  const title = useSourceName({ id, title: head.title });
+  return title === head.title ? head : { ...head, title, titleSpans: undefined };
 }

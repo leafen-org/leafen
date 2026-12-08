@@ -1,0 +1,29 @@
+/* A date picker's days that take no press, as an automation's schedule's days
+   before today: Notion's disabled days, one rule for every month of its
+   (`.rdp-day_disabled`), fainter than the months either side
+   (--date-outside-text) in light and as grey as them in dark (seen
+   2026-12-08: the rule read in Chrome at 1440 and on the A90 at 411, an
+   automation's start and end months measured on the A90, light and dark,
+   in two tabs at different times). A filter's days past its range keep its
+   own faint grey (DateFilterEditor.module.css), as Notion's do. */
+:root,
+[data-theme="light"] {
+  --date-disabled-text: rgb(220, 224, 224);
+}
+
+[data-theme="dark"] {
+  --date-disabled-text: rgb(139, 152, 152);
+}
+
+/* A schedule's weekdays as circles, as Notion's (palGra75 under texAccPri,
+   seen 2026-12-08 on the A90 at 411, light and dark, in two tabs at
+   different times): a faint brown wash in light, in dark a ground darker
+   than the sheet's own; the chosen ones its blue under white. */
+:root,
+[data-theme="light"] {
+  --schedule-day-bg: rgba(84, 72, 49, 0.08);
+}
+
+[data-theme="dark"] {
+  --schedule-day-bg: #1c1c1c;
+}

@@ -288,7 +288,7 @@ export function DatabaseToolbarMenus({
   const automationPanel = (exits: { onClose(): void; onBack?(): void; onSettings?(): void; wideSheet?: boolean }) => automation ? (
     <DatabaseAutomationPanel {...automation} phone={phone} {...exits} dockRef={toolbarRef} deletedProperties={deletedProperties}
       databaseIcon={automation.databaseIcon ?? (dataSource.icon && dataSource.iconType !== "none"
-        ? <PageIconGlyph page={{ icon: dataSource.icon, iconType: dataSource.iconType ?? "none" }} size={16} box={18} fallback="database" /> : undefined)}
+        ? <PageIconGlyph page={{ icon: dataSource.icon, iconType: dataSource.iconType ?? "none" }} size={16} emojiBox={18} box={18} fallback="database" /> : undefined)}
       databaseName={dataSource.title.trim() || inlineDatabasePlaceholderTitle()} />
   ) : null;
   if (openMenu === "automations") {

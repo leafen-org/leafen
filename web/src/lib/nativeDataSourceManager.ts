@@ -119,9 +119,10 @@ export function createNativeDataSourceManager({
     },
     // The sources to link, a page or with `upTo` that many (readSourcePages); to build a new view on,
     // "기존 데이터 소스 연결하기", People left out, while a view's own "데이터베이스" turns to it too
-    // (SOURCES_TO_BUILD_ON).
+    // (SOURCES_TO_BUILD_ON). Unsearched, both lead with those held in the pages the reader visited
+    // (databaseContainersApi).
     loadCandidates: async (query, signal, upTo, toBuildOn) => (await readSourcePages((cursor, limit) => api.databaseContainerSources(
-      session, workspaceId, query, { cursor, limit: limit ?? 25, signal, ...(toBuildOn ? SOURCES_TO_BUILD_ON : {}) }), { upTo })).items,
+      session, workspaceId, query, { cursor, limit: limit ?? 25, signal, leadsHeld: true, ...(toBuildOn ? SOURCES_TO_BUILD_ON : {}) }), { upTo })).items,
     loadSourceViews: (candidate, cursor, signal) => readDatabaseStarterSourceViews(session, candidate.id, candidate.dataSourceId, cursor, signal),
     adoptView: (viewId, saved) => write(adoptSourceViewOperations(graph, viewId, saved)),
     async loadPages(query, signal) {

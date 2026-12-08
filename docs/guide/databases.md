@@ -47,8 +47,14 @@ A database has three parts:
    - a card under **Existing data sources**, which makes a new database
      showing a data source you already have;
    - a card under **Templates**: **Tasks Tracker**, **Projects**,
-     **Document Hub**, **Brainstorm Session** or **Meeting Notes**, each a
-     database with its own properties, views and sample rows.
+     **Meeting Notes**, **Document Hub**, **Brainstorm Session**,
+     **Goals Tracker** or **CRM**, each a database with its own properties,
+     views and sample rows.
+
+   Typing in the window's search field turns the cards into one list:
+   **Top results** (the existing data sources the words find), **Templates**
+   and **More options** (a new database named what you typed). The arrow keys
+   move the highlight and Enter makes the highlighted one.
 3. The new database opens. Press its title, "New database", and type its
    name.
 
@@ -156,6 +162,16 @@ rows. Signed in, they can press **Request access** to ask for read access to
 it — for a database inside a page, to that database alone, not the page; a
 published page's visitor has no button.
 
+A page started from an existing data source is a linked view of its own,
+named "〈database〉 view" until you give it a name — after the database as it
+is named now, so renaming the database renames the page with it, and erasing
+the name you gave brings that name back. To a published page's
+visitor who can't open that database it has no name: its bar and the
+browser's tab say **Untitled**, a link's preview reads as an untitled page's,
+and the site's search, links, a visitor's copy and the address a new site is
+given carry none of the database's name. Name the page and visitors see that
+name.
+
 ## Lock a database
 
 A locked database keeps its views and properties as they are: the controls
@@ -171,6 +187,11 @@ alone works the same way.
    for you; the toolbar then shows **Re-lock**) or
    **Unlock for everyone**.
 
+**Unlock for me** lasts in that browser tab: wherever the tab shows the
+database — on its page, in a side peek, opened alone — it reads unlocked
+until **Re-lock** or a reload. A locked database's name is a link that opens
+it alone.
+
 On a linked view the setting is **Lock views**: it locks that view, while the
 original data source's properties stay editable.
 
@@ -185,6 +206,11 @@ original data source's properties stay editable.
 
 **Move to Trash** moves the database, with all its rows, to the trash, from
 which it can be restored.
+
+**Merge with CSV**, and **Import here** under **More** › **Import**, add the
+file's rows to the data source of the view on screen. In a database of several
+data sources, the window's **Import location** names the database and that
+data source, and lists its other data sources to choose instead.
 
 ## Names, limits and defaults
 

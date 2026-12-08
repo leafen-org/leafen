@@ -18,6 +18,7 @@
   "commandSearchHelp": "Ett snabbkommando öppnar sökningen i Leafen även när appen är stängd.",
   "commandSearchShortcut": "Snabbkommando för kommandosökning",
   "commandSearchShortcutHelp": "Ange snabbkommandot som öppnar kommandosökningen.",
+  "commandSearchShortcutShared": "Om en annan app (till exempel Notion) använder samma snabbkommando får den appen det – krockar de, välj ett annat snabbkommando.",
   "menuBarIcon": "Visa Leafen i menyfältet",
   "menuBarIconHelp": "En ikon högst upp till höger på skärmen tar dig snabbt till Leafen.",
   "shortcutModifierMac": "Snabbkommandot måste innehålla Option, Control eller Command",

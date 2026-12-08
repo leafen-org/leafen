@@ -13,6 +13,7 @@ import { PhoneSelectOptionEditor } from "./PhoneSelectOptionEditor";
 import { DescribeButton } from "./describeButton";
 import { useSidebarLayout } from "@/components/shell/AppShell";
 import styles from "./databaseSheet";
+import groupStyles from "./OptionGroupList.module.css";
 import { focusedOpener } from "@/lib/lastPress";
 import { fieldEnter, fieldEscape, imeComposing } from "@/lib/fieldKeyBoundary";
 import { dropOptionNameCommas } from "./optionNameText";
@@ -288,9 +289,11 @@ function OptionGroupRow({ group }: { group: OptionGroupChoice }) {
     <button ref={row} type="button" className={styles.optionEditorRow} aria-haspopup="menu" aria-expanded={open} data-option-group
       onClick={() => setOpen((shown) => !shown)}>
       <CheckboxIcon size="regular" aria-hidden="true" />
-      <span>{t("optionGroup")}</span><span className={styles.optionEditorMeta}>{current}</span><ChevronRight size="small" aria-hidden="true" />
+      <span>{t("optionGroup")}</span><span className={styles.optionEditorMeta}>{current}</span>
+      <ChevronRight size="small" aria-hidden="true" className={open ? groupStyles.turned : undefined} />
     </button>
-    {open ? <CellMenuPortal beside triggerRef={row} onClose={() => setOpen(false)} ariaLabel={t("optionGroup")} width={200} className={styles.optionEditor}
+    {open ? <CellMenuPortal triggerRef={row} gap={0} align="end" onClose={() => setOpen(false)} ariaLabel={t("optionGroup")} width={250}
+      className={`${styles.optionEditor} ${groupStyles.list}`}
       // Escape closes it alone, back on its row: the editor holding it keeps
       // Escape from the menus under it (OptionEditorPopover).
       onKeyDown={(event) => {

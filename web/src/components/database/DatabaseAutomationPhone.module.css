@@ -303,17 +303,21 @@
   gap: 6px;
 }
 
-/* A recurring trigger's "주기 ⌄" chip, as Notion's: the head chips' tint, 20px, 14px words. */
+/* A recurring trigger's "주기 ⌄" chip, as Notion's phone (seen 2026-12-08 on the A90 in two tabs): the head chips' tint,
+   20px, 14px words 6 in and 2 before a whole grey 16px "⌄", 4 short of its end; "주기" grey while it asks its frequency. */
 .scheduleChip {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
   height: 20px;
-  padding: 0 4px;
+  padding-block: 0;
+  padding-inline: 6px 4px;
   border-radius: 4px;
   background: var(--border-subtle);
   font-weight: 400;
 }
+.scheduleChip svg { color: var(--icon-secondary); }
+.scheduleChip[data-asks] { color: var(--text-secondary); }
 
 /* Where it applies: one line across the sheet over a line, 12px in, grey
    16/24 words (Notion's, seen 2026-11-15 at 402pt in iOS Safari: a 49px band). */

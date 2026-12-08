@@ -18,6 +18,7 @@
   "commandSearchHelp": "ਐਪ ਬੰਦ ਹੋਣ 'ਤੇ ਵੀ ਇੱਕ ਸ਼ਾਰਟਕੱਟ Leafen ਦੀ ਖੋਜ ਖੋਲ੍ਹਦਾ ਹੈ।",
   "commandSearchShortcut": "ਕਮਾਂਡ ਖੋਜ ਸ਼ਾਰਟਕੱਟ",
   "commandSearchShortcutHelp": "ਕਮਾਂਡ ਖੋਜ ਖੋਲ੍ਹਣ ਵਾਲਾ ਸ਼ਾਰਟਕੱਟ ਸੈੱਟ ਕਰੋ।",
+  "commandSearchShortcutShared": "ਜੇ ਕੋਈ ਹੋਰ ਐਪ (ਜਿਵੇਂ Notion) ਉਹੀ ਸ਼ਾਰਟਕੱਟ ਵਰਤਦੀ ਹੈ, ਤਾਂ ਉਹ ਸ਼ਾਰਟਕੱਟ ਉਸੇ ਐਪ ਨੂੰ ਮਿਲਦਾ ਹੈ — ਟਕਰਾਅ ਹੋਣ ’ਤੇ ਕੋਈ ਹੋਰ ਸ਼ਾਰਟਕੱਟ ਚੁਣੋ।",
   "menuBarIcon": "ਮੀਨੂ ਬਾਰ ਵਿੱਚ Leafen ਦਿਖਾਓ",
   "menuBarIconHelp": "ਸਕਰੀਨ ਦੇ ਉੱਪਰ ਸੱਜੇ ਆਈਕਨ ਨਾਲ Leafen ਜਲਦੀ ਖੁੱਲ੍ਹਦਾ ਹੈ।",
   "shortcutModifierMac": "ਸ਼ਾਰਟਕੱਟ ਵਿੱਚ Option, Control ਜਾਂ Command ਵਿੱਚੋਂ ਇੱਕ ਹੋਣਾ ਲਾਜ਼ਮੀ ਹੈ।",

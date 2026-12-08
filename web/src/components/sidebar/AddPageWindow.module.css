@@ -17,7 +17,8 @@
   --add-close-hover: rgba(0, 0, 0, 0.1);
   --add-close-glyph: var(--text-tertiary);
   --add-picked: rgb(255, 255, 255);
-  --add-picked-ring: inset 0 0 0 1px rgba(35, 131, 226, 0.35), 0 0 0 1px rgba(35, 131, 226, 0.12);
+  --add-picked-ring: inset 0 0 0 0.75px rgb(182, 212, 243), 0 0 0 0.75px rgb(182, 212, 243);
+  --add-row-edge: #d4d3cf;
   position: fixed;
   inset: 0;
   display: flex;
@@ -34,6 +35,7 @@
   --add-close-glyph: rgb(173, 169, 163);
   --add-picked: rgb(32, 32, 32);
   --add-picked-ring: inset 0 0 0 0.75px rgb(53, 95, 139), 0 0 0 0.75px rgb(53, 95, 139);
+  --add-row-edge: #5f5e59;
 }
 
 .backdrop {
@@ -116,15 +118,27 @@
   white-space: nowrap;
 }
 
-/* The place is 102px in a 751px window and 160px from 810px, as Notion's,
-   and shorter where its column is (Notion's shrinks, 101.9 at 606). */
+/* "추가 대상" and the place 2 apart in at most 240px, as Notion's (seen
+   2026-12-08 in Chrome, dark, dpr 1, its add window and an empty page's
+   database start window alike: a teamspace's 17-letter name 177.58 at
+   1440; "개인 페이지" 109.11 at 1440 and 101.88 at 800 and 606, where its
+   190px column cuts it). */
+.placeGroup {
+  display: flex;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 240px;
+  align-items: center;
+  gap: 2px;
+  overflow: hidden;
+}
+
 .place {
   display: inline-flex;
   flex: 0 1 auto;
   min-width: 0;
   align-items: center;
   gap: 4px;
-  max-width: clamp(100px, calc(100vw - 650px), 160px);
   height: 24px;
   padding: 0 4px;
   border-radius: 6px;
@@ -142,7 +156,22 @@
 
 .place > svg:last-child {
   flex: 0 0 auto;
-  color: var(--icon-secondary);
+  color: var(--icon-tertiary);
+}
+
+/* The place's mark, on its button and its chooser's rows, in a 20px box, as Notion's (seen 2026-12-08 in Chrome,
+   dark, dpr 1, both windows, two tabs): the lock 20, a teamspace's letter
+   13.75 in a 20 tile rounded 3.5; its ⌄ the filled small chevron 8.88 × 14
+   in the tertiary icon colour. */
+.place > .placeGlyph,
+.chooserLabel > .placeGlyph {
+  width: 20px;
+  height: 20px;
+  border-radius: 3.5px;
+  background: var(--teamspace-letter-bg);
+  font-size: 13.75px;
+  font-weight: 400;
+  text-transform: uppercase;
 }
 
 .placeGlyph {
@@ -191,10 +220,13 @@
   outline: none;
 }
 
+/* Its scroller keeps the scroll bar's room when nothing scrolls, as Notion's (scrollbar-gutter: stable, seen 2026-12-08),
+   so a short list stands where the cards do. */
 .body {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  scrollbar-gutter: stable;
   padding: 16px 0 24px;
 }
 
@@ -204,7 +236,8 @@
   margin: 0 auto;
 }
 
-/* "빈 페이지" and "빈 데이터베이스": 81px cards, two to a row, the mark above the name. */
+/* "빈 페이지" and "빈 데이터베이스": 81px cards, two to a row, the mark above the name, Notion's 20-unit
+   mark drawn 19 high and 8 over the name (seen 2026-12-08 in Chrome, dark, dpr 1). */
 .cards {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -219,7 +252,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 7px;
+  gap: 8px;
   height: 81px;
   padding-block: 17px 16px;
   padding-inline: 19px 18px;
@@ -232,6 +265,8 @@
 }
 
 .card > svg {
+  width: 19px;
+  height: 19px;
   color: var(--text-secondary);
 }
 
@@ -241,11 +276,22 @@
   outline: none;
 }
 
-/* "추가 옵션": 44px rows 8px apart, the picked one white with a blue ring and ↵. */
+/* The list typed words turn the window into (AddPageSearchList), as Notion's (seen 2026-12-08 in Chrome at 1440, dark,
+   dpr 2, two tabs): its groups one under another, each a head over rows 8 apart and 8 over the next group's head, which
+   stands 16 down; a head a 16px mark 6 before its 14/20 words in 500 in the secondary colour, 4 over its first row; a row
+   12 round in a half-pixel edge (Notion's borStr), 12 in at top and foot and 22 in from its start, its mark 12 before
+   its 14/20 name in 500 and a second line 12/16 in the secondary colour 4 under it (a template's line, a source's
+   place); the picked one on the window's ground with a blue ring and ↵, 30 from its end. */
 .options {
   display: flex;
   flex-direction: column;
+}
+
+.optionsGroup {
+  display: flex;
+  flex-direction: column;
   gap: 8px;
+  padding-bottom: 8px;
 }
 
 .optionsHead {
@@ -259,23 +305,64 @@
   font-weight: 500;
 }
 
+.optionsGroup + .optionsGroup > .optionsHead {
+  box-sizing: content-box;
+  padding-top: 16px;
+}
+
 .option {
   display: flex;
   align-items: center;
-  gap: 10px;
-  height: 44px;
-  padding-block: 0;
+  gap: 12px;
+  min-height: 44px;
+  padding-block: 12px;
   padding-inline: 22px 30px;
   border-radius: 12px;
   color: var(--text-default);
   font-size: 14px;
   font-weight: 500;
+  line-height: 20px;
   text-align: start;
-  box-shadow: inset 0 0 0 1px var(--border-default);
+  box-shadow: inset 0 0 0 0.5px var(--add-row-edge);
 }
 
-.option > svg:first-child {
+/* A row of two lines: its mark 2 down by its name, its ↵ in its middle. */
+.option[data-two-lines] {
+  align-items: flex-start;
+}
+
+.option[data-two-lines] > .optionIcon {
+  margin-block-start: 2px;
+}
+
+.option[data-two-lines] > .optionEnter {
+  align-self: center;
+}
+
+.optionIcon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  color: var(--icon-secondary);
+}
+
+.optionText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.optionLine {
+  overflow: hidden;
   color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .option[data-picked="true"] {
@@ -296,8 +383,6 @@
 }
 
 .optionLabel {
-  flex: 1;
-  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -351,6 +436,10 @@
   outline: none;
 }
 
+/* A place's row, as Notion's in both windows (seen 2026-12-08 in Chrome,
+   dark, dpr 1): 8 in, its mark and name 10 further in and 12 short of the
+   row's ✓, which stands 8 after them at the row's end; the mark 20, the name
+   10 after it (mark at 18, name at 48 of a 244 row). */
 .chooserItem {
   display: flex;
   align-items: center;
@@ -364,8 +453,17 @@
   text-align: start;
 }
 
-.chooserItem > svg:last-child:not(:first-child) {
-  margin-inline-start: auto;
+.chooserLabel {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  margin-inline: 10px 12px;
+}
+
+.chooserItem > svg {
+  flex: 0 0 auto;
 }
 
 .chooserItem:hover,

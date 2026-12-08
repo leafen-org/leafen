@@ -18,6 +18,7 @@
   "commandSearchHelp": "ॲप बंद असतानाही शॉर्टकटने Leafenमधील शोध उघडतो.",
   "commandSearchShortcut": "कमांड शोध शॉर्टकट",
   "commandSearchShortcutHelp": "कमांड शोध उघडणारा शॉर्टकट सेट करा.",
+  "commandSearchShortcutShared": "दुसरे अ‍ॅप (उदा. Notion) तोच शॉर्टकट वापरत असेल, तर तो शॉर्टकट त्या अ‍ॅपकडे जातो — दोघांत टक्कर झाल्यास वेगळा शॉर्टकट निवडा.",
   "menuBarIcon": "मेनू बारमध्ये Leafen दाखवा",
   "menuBarIconHelp": "वरच्या उजव्या कोपऱ्यातील आयकॉनमुळे Leafen पटकन उघडता येतो.",
   "shortcutModifierMac": "शॉर्टकटमध्ये Option, Control किंवा Command यापैकी एक असणे आवश्यक आहे",

@@ -1,18 +1,22 @@
 {
   "partial": "මෙහි ඇති සමහර ලේඛන කොටස් වශයෙන් පමණක් සොයනු ලැබේ",
   "searchPlaceholder": "{{workspace}} තුළ සොයන්න…",
+  "scope": {
+    "label": "සියලු වැඩ අවකාශ",
+    "tip": "ඔබ අයත් සෑම වැඩ අවකාශයකම සොයන්න",
+    "narrowed": "පෙරහනක් නිසා මෙම සෙවීම මෙම වැඩ අවකාශයට සීමා වේ",
+    "placeholder": "සියලු වැඩ අවකාශවල සොයන්න…"
+  },
   "quickFind": "Leafen සොයන්න",
   "closeSearch": "සෙවීම වසන්න",
   "phoneCancel": "අවලංගු කරන්න",
   "sections": {
     "recentlyViewed": "මෑතකදී බැලූ",
-    "recentSearches": "මෑත සෙවීම්",
     "pages": "පිටු",
     "favorites": "ප්‍රියතම",
     "results": "ප්‍රතිඵල"
   },
   "searchingDetail": "සොයමින්…",
-  "searchAgain": "නැවත සොයන්න",
   "searchingPageContent": "පිටු අන්තර්ගතය සොයමින්…",
   "indexBacklog": "සමහර මෑත වෙනස්කම් තවමත් දර්ශකගත වෙමින් පවතින අතර ඒවා තවම නොපෙනිය හැක.",
   "noPagesFound": "පිටු හමු නොවීය",
@@ -63,7 +67,7 @@
     "created_asc": "සාදන ලද: පැරණිතම මුලින්"
   },
   "databaseBadge": "දත්ත සමුදාය",
-  "templateBadge": "අච්චුව",
+  "templateBadge": "ටෙම්ප්ලේටය",
   "currentPage": "වත්මන් පිටුව",
   "resultsHead": "සෙවුම් ප්‍රතිඵල",
   "resultsCount": "සෙවුම් ප්‍රතිඵල ({{count}})",

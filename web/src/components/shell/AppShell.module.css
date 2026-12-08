@@ -254,12 +254,29 @@
   background: transparent;
 }
 
+/* It stacks on its own, so the browser keeps the page's painting as one
+   piece while anything outside it changes — a menu, a toast, a hover in the
+   sidebar, a first run's moving guide over it: each block of a page is a
+   piece of the stacking of its own, and in the window's the browser went
+   through them all at every such paint (2026-12-07, a 30,000-line page at
+   CPU ×4: Paint 110–130 ms each, a guide's step under the first run's screen
+   114–193; under 2 ms so). The page's own paints cost as before. What it
+   draws to float out over the sidebar, the band above it or what is drawn on
+   the body holds it in the window's own stacking meanwhile (pageFloats.ts).
+   Skipping the page's painting under a whole-window screen instead cost more:
+   transparent, the "나중에" that closes the first run's painted the whole page
+   afresh; skipped by content-visibility, the browser looked through the
+   whole page at every frame for a caret it kept there. */
 .main {
   flex: 1 1 auto;
   min-width: 0;
   height: var(--app-height, 100vh);
   background: var(--bg-app);
   position: relative;
+  z-index: 0;
+}
+:global(body[data-page-floats]) .main {
+  z-index: auto;
 }
 /* A page fills the window under its top bar and whatever bars stand over it
    (a published site's, a button template's): its scroll takes what they

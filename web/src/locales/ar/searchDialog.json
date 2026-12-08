@@ -1,18 +1,22 @@
 {
   "partial": "يتم البحث في بعض المستندات هنا جزئياً فقط",
   "searchPlaceholder": "البحث في {{workspace}}...",
+  "scope": {
+    "label": "كل مساحات العمل",
+    "tip": "البحث في كل مساحة عمل تنتمي إليها",
+    "narrowed": "عامل تصفية يحصر هذا البحث في مساحة العمل هذه",
+    "placeholder": "البحث في كل مساحات العمل..."
+  },
   "quickFind": "البحث في Leafen",
   "closeSearch": "إغلاق البحث",
   "phoneCancel": "إلغاء",
   "sections": {
     "recentlyViewed": "تمت مشاهدتها مؤخراً",
-    "recentSearches": "عمليات البحث الأخيرة",
     "pages": "الصفحات",
     "favorites": "المفضلات",
     "results": "النتائج"
   },
   "searchingDetail": "جارٍ البحث...",
-  "searchAgain": "البحث مرة أخرى",
   "searchingPageContent": "جارٍ البحث في محتوى الصفحات...",
   "indexBacklog": "لا تزال بعض التغييرات الأخيرة قيد الفهرسة وقد لا تظهر بعد.",
   "noPagesFound": "لم يتم العثور على صفحات",

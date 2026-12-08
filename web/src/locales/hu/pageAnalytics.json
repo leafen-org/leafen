@@ -6,7 +6,7 @@
     "analytics": "Elemzések"
   },
   "updates": {
-    "description": "Tekintse át az oldal részletes szerkesztéseit és tevékenységét a verzióelőzményekben.",
+    "description": "Tekintsd át az oldal részletes szerkesztéseit és tevékenységét a verzióelőzményekben.",
     "now": "Most",
     "minutesAgo": "{{minutes}} perce",
     "hoursAgo": "{{hours}} órája",

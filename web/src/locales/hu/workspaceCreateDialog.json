@@ -12,20 +12,20 @@
     },
     "notion": {
       "title": "Importálás a Notionból",
-      "body": "Hozza létre a munkaterületet, majd importáljon bele egy Notion-munkaterületet."
+      "body": "Hozd létre a munkaterületet, majd importálj bele egy Notion-munkaterületet."
     },
     "leafen": {
       "title": "Importálás egy másik Leafenből",
-      "body": "Hozza létre a munkaterületet, majd importáljon egy munkaterületet egy másik Leafen-szerverről vagy fájlból."
+      "body": "Hozd létre a munkaterületet, majd importálj egy munkaterületet egy másik Leafen-szerverről vagy fájlból."
     },
     "move": {
       "title": "Áthelyezés egy másik szerverről",
-      "body": "Hozzon létre egy üres munkaterületet, és kapjon egy áthelyezési kódot."
+      "body": "Hozz létre egy üres munkaterületet, és kapj egy áthelyezési kódot."
     }
   },
   "create": "Munkaterület létrehozása",
   "creating": "Létrehozás…",
-  "restricted": "A szervezete csak a tulajdonosainak és rendszergazdáinak engedélyezi, hogy új munkaterületeket hozzanak létre az e-mail-címe domainjével. Kérjen meg egy rendszergazdát, hogy hívjon meg egy munkaterületre.",
+  "restricted": "A szervezeted csak a tulajdonosainak és rendszergazdáinak engedélyezi, hogy új munkaterületeket hozzanak létre az e-mail-címed domainjével. Kérj meg egy rendszergazdát, hogy hívjon meg egy munkaterületre.",
   "join": {
     "title": "Csatlakozható munkaterületek",
     "members_one": "{{count}} tag",
@@ -33,7 +33,7 @@
     "join": "Csatlakozás",
     "joining": "Csatlakozás…",
     "disabled": "A szerver házirendje miatt nem lehet tagokat hozzáadni a munkaterületekhez.",
-    "failed": "Nem sikerült csatlakozni a munkaterülethez. Próbálja újra.",
+    "failed": "Nem sikerült csatlakozni a munkaterülethez. Próbáld újra.",
     "loadFailed": "Nem sikerült betölteni a csatlakozható munkaterületeket."
   }
 }

@@ -269,7 +269,7 @@ function CrumbMenuPanel({ at, list, pages, currentId, onPath, onStay, onLeave, o
                 <span className={menuStyles.icon} aria-hidden="true">
                   {row.teamspace
                     ? <span className={menuStyles.glyph}>{teamspaceGlyph(row.teamspace)}</span>
-                    : <PageIconGlyph page={row.page!} size={18} />}
+                    : <PageIconGlyph emojiBox={20} page={row.page!} size={18} />}
                 </span>
                 <span className={menuStyles.label} {...ownWords()}>{row.teamspace ? row.teamspace.name : <PageTitleText page={row.page!} />}</span>
               </>}

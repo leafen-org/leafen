@@ -18,6 +18,7 @@
   "commandSearchHelp": "Njia ya mkato hufungua utafutaji wa Leafen hata programu ikiwa imefungwa.",
   "commandSearchShortcut": "Njia ya mkato ya Utafutaji wa Amri",
   "commandSearchShortcutHelp": "Weka njia ya mkato inayofungua Utafutaji wa Amri.",
+  "commandSearchShortcutShared": "Ikiwa programu nyingine (kama Notion) inatumia njia hiyo hiyo ya mkato, programu hiyo ndiyo inaipata — zikigongana, chagua njia nyingine ya mkato.",
   "menuBarIcon": "Onyesha Leafen kwenye upau wa menyu",
   "menuBarIconHelp": "Aikoni juu kulia mwa skrini hukufikisha Leafen haraka.",
   "shortcutModifierMac": "Njia ya mkato inahitaji Option, Control au Command ndani yake",

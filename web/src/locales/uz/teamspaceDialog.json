@@ -134,7 +134,8 @@
     "joined": "Qo‘shildingiz",
     "rename": "Nomini o‘zgartirish",
     "changeIcon": "Belgini o‘zgartirish",
-    "closedTip": "Xususiy jamoa maydoniga qo‘shilish uchun tasdiqlash kerak."
+    "closedTip": "Xususiy jamoa maydoniga qo‘shilish uchun tasdiqlash kerak.",
+    "privateTip": "Yopiq jamoa maydonini faqat taklif qilinganlar ko‘ra oladi va unga qo‘shila oladi."
   },
   "general": {
     "descriptionEmpty": "Tavsif yo‘q"

@@ -138,7 +138,8 @@
     "joined": "Připojeno",
     "rename": "Přejmenovat",
     "changeIcon": "Změnit ikonu",
-    "closedTip": "Připojení k soukromému týmovému prostoru vyžaduje schválení."
+    "closedTip": "Připojení k soukromému týmovému prostoru vyžaduje schválení.",
+    "privateTip": "Soukromý týmový prostor mohou vidět nebo se do něj připojit pouze pozvaní lidé."
   },
   "general": {
     "descriptionEmpty": "Bez popisu"

@@ -132,12 +132,20 @@ func publicMutationActionRefusal(input publicMutationInput) error {
 	case publicMutationActionRotateShareToken, publicMutationActionUnpublishSite:
 		return nil
 	case publicMutationActionGrantPermission:
+		// Whom it's shared with is needed by this action alone, and told
+		// whole: a grant naming no one hears of both its fields at once.
+		whom := []apiErrorField{}
+		if !validPublicMutationPrincipal(input.PrincipalType) {
+			whom = append(whom, apiErrorField{Name: publicMutationFieldPrincipalType,
+				Problem: fmt.Sprintf("principalType is user, email, group, integration or workspace, not %q", input.PrincipalType)})
+		}
+		if input.PrincipalID == "" {
+			whom = append(whom, apiErrorField{Name: publicMutationFieldPrincipalID, Problem: "principalId is empty: it names whom the page is shared with"})
+		}
+		if len(whom) > 0 {
+			return refuseFields(errPublicMutationInvalid, whom...)
+		}
 		switch {
-		case !validPublicMutationPrincipal(input.PrincipalType):
-			return publicMutationFieldRefused(publicMutationFieldPrincipalType,
-				"principalType is user, email, group, integration or workspace, not %q", input.PrincipalType)
-		case input.PrincipalID == "":
-			return publicMutationFieldRefused(publicMutationFieldPrincipalID, "principalId is empty: it names whom the page is shared with")
 		case !validPublicMutationRole(input.Role):
 			return publicMutationFieldRefused(publicMutationFieldRole, "role is %s", publicMutationRoles)
 		case input.PrincipalType != publicMutationPrincipalWorkspace && input.HideFromSearch != nil:

@@ -1,6 +1,9 @@
 /* An inline database opened alone: its icon and name as the page's title,
    with "아이콘 추가" over it on hover, as a page's header controls — always
-   on a touch screen, as those of Notion's iPad (seen 2026-11-12). */
+   on a touch screen, as those of Notion's iPad (seen 2026-11-12); not for
+   the caret in its name, as a page's (PageHeader.module.css) and Notion's
+   database name in a side peek (seen 2026-12-07 in Chrome, its own and a
+   linked one's), but while the focus is in the row itself. */
 /* 36px under the top bar, as a full-page database's title (Notion's, seen
    2026-10-01); the options' 28px row takes 32px of it, 4px under the bar
    and 4px over the name (Notion's inline database opened alone and its
@@ -27,7 +30,7 @@
   transition: opacity 0.12s;
 }
 .title:hover .controls,
-.title:focus-within .controls,
+.controls:focus-within,
 :global([data-touch="true"]) .controls {
   opacity: 1;
   pointer-events: auto;
@@ -80,7 +83,7 @@
   background: transparent;
   color: var(--text-default);
   font-family: var(--page-font-family);
-  font-size: var(--page-title-size);
+  font-size: var(--page-title-size, 40px);
   font-weight: 700;
   line-height: 1.2;
   outline: none;
@@ -146,4 +149,31 @@
 }
 :global([data-touch="true"]) .name {
   font-size: 28px;
+}
+/* A linked database's page heads itself so in a peek too (PagePeek), its
+   body under its head with no line between and 9px of room, as a full-page
+   database's peek leaves under its title (PageView.module.css): its "↗
+   〈source〉" where it stands on its full page, as Notion's side peek (seen
+   2026-12-07 at 1440: the source's name about 108px down the window, 107 on
+   the full page). */
+.title + :global([data-page-peek-body]) {
+  padding-top: 9px;
+  border-top: 0;
+}
+/* Its name 32px in a side peek, as a page's title there (PageHeader's
+   compact head; Notion's side peek title, seen 2026-12-07: 32px), 40px
+   elsewhere, as a page's. */
+:global([data-peek-mode="side"]) > .title {
+  --page-title-size: 32px;
+}
+/* An unnamed linked database's name waiting for the caret its peek opens
+   with (nameAsked): its field there to take it, unseen and taking no room
+   till it has it, as Notion's side peek shows none before. */
+.title[data-name-waiting="true"] .name {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

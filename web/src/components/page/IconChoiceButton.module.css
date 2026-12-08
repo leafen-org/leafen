@@ -18,11 +18,14 @@
   color: var(--icon-tertiary);
 }
 
-/* An emoji at 0.7 of its 24 place, its glyph from the box's start as Notion's (16.8, 5.6 in). */
+/* An emoji at its share (typography.css) of its 24 place, its glyph from the box's start as Notion's (16.8, 5.6 in). */
 .emoji {
   display: block;
-  width: 16.8px;
-  height: 16.8px;
-  font-size: 16.8px;
-  line-height: 16.8px;
+  width: calc(24px * var(--emoji-share));
+  height: calc(24px * var(--emoji-share));
+  font-size: calc(24px * var(--emoji-share));
+  line-height: calc(24px * var(--emoji-share));
+}
+.emoji > [data-emoji-glyph] {
+  display: block;
 }

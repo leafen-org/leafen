@@ -62,6 +62,7 @@ func (*WindowTabs) Report(ctx context.Context, report tabReport) bool {
 		// the tab's page and drawn it there.
 		if tab.going != "" {
 			if report.Went != tab.going {
+				spareWent(tab, report.Path)
 				return
 			}
 			tab.going = ""

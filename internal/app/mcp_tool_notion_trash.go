@@ -27,7 +27,7 @@ const mcpTrashMovedNote = "Moved to the trash; notion-restore-pages, or the tras
 
 type notionMCPDeletePagesInput struct {
 	PageIDs       []string `json:"page_ids" jsonschema:"IDs of the pages to move to the trash, 1 to 20; database pages are pages. A repeated ID counts once"`
-	UserConfirmed bool     `json:"user_confirmed,omitempty" jsonschema:"true only after the person asked to delete these exact pages, or confirmed the list a call without it gave. Without it nothing moves to the trash and the refusal lists what would"`
+	UserConfirmed bool     `json:"user_confirmed,omitempty" jsonschema:"true only after the person asked to delete these exact pages, or confirmed the list a call without it gave"`
 }
 
 type notionMCPRestorePagesInput struct {
@@ -35,8 +35,8 @@ type notionMCPRestorePagesInput struct {
 }
 
 type notionMCPDeleteDatabasesInput struct {
-	DatabaseIDs   []string `json:"database_ids" jsonschema:"IDs of the databases to move to the trash, 1 to 20: full-page or inline databases that own their data, not linked views. A repeated ID counts once"`
-	UserConfirmed bool     `json:"user_confirmed,omitempty" jsonschema:"true only after the person asked to delete these exact databases, or confirmed the list a call without it gave. Without it nothing moves to the trash and the refusal lists what would"`
+	DatabaseIDs   []string `json:"database_ids" jsonschema:"IDs of the databases to move to the trash, 1 to 20. A repeated ID counts once"`
+	UserConfirmed bool     `json:"user_confirmed,omitempty" jsonschema:"true only after the person asked to delete these exact databases, or confirmed the list a call without it gave"`
 }
 
 type notionMCPTrashResult struct {
@@ -79,7 +79,7 @@ func registerMCPNotionTrashTools(server *mcp.Server, app core.App) {
 	})
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "notion-delete-databases", Title: "Move Leafen databases to the trash",
-		Description: "Move databases to the trash with all their rows; notion-restore-pages or the trash in Leafen brings them back. Name a full-page or inline database that owns its data, not a linked view; a page or database page goes with notion-delete-pages. Use it only when the person asks to delete these databases, never on your own to clean up. Without user_confirmed: true nothing moves and the refusal lists what would: show it to the person and call again only when they confirm.",
+		Description: "Move databases to the trash with all their rows; notion-restore-pages or the trash in Leafen brings them back. Name a full-page or inline database, or a linked view on a page of its own, which goes with its page while the database it shows keeps its rows; a linked view in a page is taken off it with notion-update-page, and a page or database page goes with notion-delete-pages. Use it only when the person asks to delete these databases, never on your own to clean up. Without user_confirmed: true nothing moves and the refusal lists what would: show it to the person and call again only when they confirm.",
 		Annotations: &mcp.ToolAnnotations{DestructiveHint: boolPointer(true), IdempotentHint: true},
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, input notionMCPDeleteDatabasesInput) (*mcp.CallToolResult, notionMCPTrashOutput, error) {
 		if result, output, err := trashMCPNotionItems(ctx, app, input.DatabaseIDs, input.UserConfirmed, true); err != nil || !input.UserConfirmed {
@@ -137,19 +137,7 @@ func trashMCPNotionItems(ctx context.Context, app core.App, raw []string, confir
 		items = append(items, item)
 	}
 	if !confirmed {
-		lines := []string{}
-		for _, item := range items {
-			// An untitled page as fetch calls it, as its person reads it; the answer's title stays "", as Notion's.
-			name := mcpNamedOrCalled(item.Title, func() string {
-				page, _ := app.FindRecordById(pagesCollection, item.ID) // dropped read: the line's words only; unread, it is called untitled
-				return mcpUntitledPageName(app, authority.PrincipalID, page)
-			})
-			line := fmt.Sprintf("- %s: %q (id: %s)", kind, name, item.ID)
-			if databases {
-				line += fmt.Sprintf(", %d row(s)", item.Rows)
-			}
-			lines = append(lines, line)
-		}
+		lines := mcpTrashConfirmLines(app, authority, items, kind, databases)
 		for _, template := range templates {
 			lines = append(lines, fmt.Sprintf("- template: %q (id: %s)", template.Name, template.ID))
 		}
@@ -375,11 +363,16 @@ func mcpTrashNamesDatabase(app core.App, id string) bool {
 func mcpFindTrashItem(app core.App, authority mcpAuthority, id string, database, trashed bool) (mcpTrashItem, error) {
 	kind := map[bool]string{false: "page", true: "database"}[database]
 	missing := mcpNotFound(kind, id)
-	if !database && mcpTrashNamesDatabase(app, id) {
-		return mcpTrashItem{}, mcpInvalid("%s is a database, not a page: notion-delete-databases moves a database to the trash.", id)
-	}
 	item := mcpTrashItem{ID: id}
 	pageID := id
+	if !database {
+		// A linked view on a page of its own goes as its page too (mcp_trash_linked_views.go).
+		if linked, found := mcpTrashLinkedViewPage(app, id); found {
+			item.ID, pageID = linked, linked
+		} else if mcpTrashNamesDatabase(app, id) {
+			return mcpTrashItem{}, mcpInvalid("%s is a database, not a page: notion-delete-databases moves a database to the trash.", id)
+		}
+	}
 	if database {
 		containerID, found := resolveMCPDatabaseID(app, id)
 		if !found {
@@ -397,11 +390,13 @@ func mcpFindTrashItem(app core.App, authority mcpAuthority, id string, database,
 		if err != nil {
 			return mcpTrashItem{}, mcpRefusedUnlessStorage(missing, err)
 		}
-		if location.Kind != "source" {
-			return mcpTrashItem{}, mcpInvalid("%s is a linked view of another database, not one that owns its data: take its block off the page with notion-update-page, or name the database it shows", id)
+		// A linked one on a page of its own goes with its page, the database it shows keeping its rows.
+		fullPage := mcpFullPageDatabaseContainer(app, location.PageID) == containerID
+		if location.Kind != databaseContainerKindSource && !fullPage {
+			return mcpTrashItem{}, mcpInvalid("%s is a linked view in a page, not a database that owns its data: take its block off the page with notion-update-page, or name the database it shows", id)
 		}
 		item.ID, item.Database, pageID = containerID, &location, location.PageID
-		if mcpFullPageDatabaseContainer(app, location.PageID) == containerID {
+		if fullPage {
 			item.PageID = location.PageID
 		} else {
 			item.InTrash = !mcpDatabaseContainerExists(app, containerID)

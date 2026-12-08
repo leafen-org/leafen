@@ -41,11 +41,14 @@ func main() {
 		os.Exit(code)
 	}
 	// The updater's helper is this executable started again to switch
-	// versions once the app has ended (update_helper.go); only the Mac app
-	// switches versions itself.
+	// versions once the app has ended (update_helper.go): the Mac app's and
+	// the Windows zip's, not a store's app.
 	if len(os.Args) > 1 && os.Args[1] == "apply-update" {
 		os.Exit(runUpdateHelper(os.Args[2:]))
 	}
+	// Started while the app on the same data ends, it waits for that one to
+	// end and goes on as the app (window_tabs_start_again.go).
+	waitForAppBefore()
 	updater := newUpdater()
 	// A newer version made ready earlier starts now, through the helper, as
 	// this start was asked: behind its window when opened at login, which
@@ -60,7 +63,6 @@ func main() {
 	local := newLocalServer()
 	firstRun := newFirstRun(local)
 	local.idle = firstRun.idleState
-	fit := &windowFit{}
 	notices := newDesktopNotices()
 	instance := singleInstance()
 	desktop := application.New(application.Options{
@@ -79,7 +81,6 @@ func main() {
 			application.NewService(newServerKeys()),
 			application.NewService(newSignInReturn()),
 			application.NewService(newAppearance()),
-			application.NewService(fit),
 			application.NewService(notices),
 			application.NewService(links),
 			application.NewService(&ServerRestarter{local: local}),
@@ -151,17 +152,18 @@ func main() {
 	// A Mac's and Windows' windows hold tabs and open as the app last left
 	// them (window_tabs_frames.go); a phone's one window opens on the start
 	// page.
+	var window *application.WebviewWindow
 	if tabsInWindows {
-		fit.window = firstWindow(desktop)
+		window = firstWindow(desktop, !handOff)
 	} else {
 		options := appWindowOptions("/")
 		options.Hidden = windowWaitsForLaunch || openedAtLogin()
-		fit.window = desktop.Window.NewWithOptions(options)
+		window = desktop.Window.NewWithOptions(options)
 		// What its page asks to open in a new window or tab goes by the
 		// app's rule (new_window.go).
-		routeNewWindows(fit.window)
+		routeNewWindows(window)
 	}
-	notices.window = fit.window
+	notices.window = window
 	// While this computer serves, closing the window leaves the app running.
 	if handOff {
 		// macOS: the window stays hidden while the new version takes over,
@@ -175,15 +177,13 @@ func main() {
 				firstRun.startLocal()
 			}
 			if !openedAtLogin() {
-				application.InvokeAsync(func() { fit.window.Show() })
+				application.InvokeAsync(func() { window.Show() })
 			}
 		})
-	} else {
-		showUnlessOpenedAtLogin(fit.window)
 	}
-	startBackground(desktop, fit.window, local, openedAtLogin)
+	startBackground(desktop, window, local, openedAtLogin)
 	if instance != nil {
-		links.window = fit.window
+		links.window = window
 	}
 	desktop.Event.OnApplicationEvent(events.Common.ApplicationLaunchedWithUrl, launchedWithLink)
 	err := desktop.Run()

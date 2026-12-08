@@ -10,6 +10,18 @@
   background: var(--bg-hover);
 }
 
+/* A bar's page icon is Notion's record icon in a 20px box 2px in and 6px
+   before the title (seen 2026-12-08 in Chrome at 1440 on a 2x screen: 18 in
+   20), past the label's 10px gap: an emoji its share of the box (typography.css). */
+.timelineBarLabel > .cardTitleIcon {
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  margin-inline: 2px -4px;
+  font-size: calc(20px * var(--emoji-share));
+}
+
 /* Wrapper that lets a narrow bar's title run beyond the bar. A bar whose
    start lies past the shown days' start, or under the table, keeps its
    title 27px past that edge, after the arrow there, as Notion's (seen

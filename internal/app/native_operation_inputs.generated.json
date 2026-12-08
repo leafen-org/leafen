@@ -3561,7 +3561,8 @@
       "1y",
       "30d",
       "7d",
-      "90d"
+      "90d",
+      "never"
      ],
      "closed": true
     }
@@ -3585,7 +3586,8 @@
       "1y",
       "30d",
       "7d",
-      "90d"
+      "90d",
+      "never"
      ],
      "closed": true
     }
@@ -4250,7 +4252,8 @@
       "1y",
       "30d",
       "7d",
-      "90d"
+      "90d",
+      "never"
      ],
      "closed": true
     }
@@ -6179,7 +6182,8 @@
       "1y",
       "30d",
       "7d",
-      "90d"
+      "90d",
+      "never"
      ],
      "closed": true
     }
@@ -7069,8 +7073,11 @@
    "mcpOwnCodeInput": [
     {
      "name": "code",
-     "type": "string",
-     "required": true
+     "type": "string"
+    },
+    {
+     "name": "device_code",
+     "type": "string"
     }
    ]
   },
@@ -8004,7 +8011,8 @@
       "1y",
       "30d",
       "7d",
-      "90d"
+      "90d",
+      "never"
      ],
      "closed": true
     }
@@ -8318,13 +8326,11 @@
       "user",
       "workspace"
      ],
-     "required": true,
      "closed": true
     },
     {
      "name": "principalId",
-     "type": "string",
-     "required": true
+     "type": "string"
     },
     {
      "name": "role",
@@ -9008,13 +9014,11 @@
       "user",
       "workspace"
      ],
-     "required": true,
      "closed": true
     },
     {
      "name": "principalId",
-     "type": "string",
-     "required": true
+     "type": "string"
     },
     {
      "name": "role",
@@ -9758,6 +9762,10 @@
     },
     {
      "name": "githubSupportOpened",
+     "type": "bool"
+    },
+    {
+     "name": "searchAllWorkspaces",
      "type": "bool"
     }
    ]
@@ -16248,7 +16256,8 @@
       "1y",
       "30d",
       "7d",
-      "90d"
+      "90d",
+      "never"
      ],
      "closed": true
     }
@@ -16306,7 +16315,8 @@
       "1y",
       "30d",
       "7d",
-      "90d"
+      "90d",
+      "never"
      ],
      "closed": true
     }
@@ -16319,8 +16329,11 @@
    "mcpOwnCodeInput": [
     {
      "name": "code",
-     "type": "string",
-     "required": true
+     "type": "string"
+    },
+    {
+     "name": "device_code",
+     "type": "string"
     }
    ]
   }
@@ -16377,7 +16390,8 @@
       "1y",
       "30d",
       "7d",
-      "90d"
+      "90d",
+      "never"
      ],
      "closed": true
     }
@@ -16404,7 +16418,8 @@
       "1y",
       "30d",
       "7d",
-      "90d"
+      "90d",
+      "never"
      ],
      "closed": true
     }
@@ -19957,8 +19972,7 @@
     },
     {
      "name": "settings",
-     "type": "DatabaseSprintSettings",
-     "required": true
+     "type": "DatabaseSprintSettings"
     },
     {
      "name": "incompleteTasks",
@@ -19984,8 +19998,7 @@
     },
     {
      "name": "viewId",
-     "type": "string",
-     "required": true
+     "type": "string"
     }
    ],
    "DatabaseSprintSettings": [
@@ -20691,13 +20704,11 @@
       "user",
       "workspace"
      ],
-     "required": true,
      "closed": true
     },
     {
      "name": "principalId",
-     "type": "string",
-     "required": true
+     "type": "string"
     },
     {
      "name": "role",
@@ -27348,6 +27359,13 @@
     "type": "string"
    },
    {
+    "name": "lead",
+    "type": "string",
+    "values": [
+     "held"
+    ]
+   },
+   {
     "name": "limit",
     "type": "string"
    },
@@ -29760,6 +29778,10 @@
     {
      "name": "githubSupportOpened",
      "type": "bool"
+    },
+    {
+     "name": "searchAllWorkspaces",
+     "type": "bool"
     }
    ]
   },
@@ -30738,6 +30760,18 @@
    ]
   }
  },
+ "searchEveryWorkspace": {
+  "query": [
+   {
+    "name": "cursor",
+    "type": "string"
+   },
+   {
+    "name": "indexCursor",
+    "type": "string"
+   }
+  ]
+ },
  "searchOrganizationPeople": {
   "query": [
    {
@@ -30776,6 +30810,15 @@
     "type": "string"
    },
    {
+    "name": "everywhere",
+    "type": "string",
+    "values": [
+     "true"
+    ],
+    "required": true,
+    "closed": true
+   },
+   {
     "name": "indexCursor",
     "type": "string"
    },
@@ -30789,6 +30832,19 @@
    }
   ],
   "answer": "WorkspaceSearchResponse"
+ },
+ "searchesEveryWorkspace": {
+  "query": [
+   {
+    "name": "everywhere",
+    "type": "string",
+    "values": [
+     "true"
+    ],
+    "required": true,
+    "closed": true
+   }
+  ]
  },
  "sendAdministratorSMTPTest": {
   "record": "AdministratorSMTPTestInput",

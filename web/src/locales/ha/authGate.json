@@ -126,6 +126,7 @@
     "loading": "Ana loda buƙatar haɗin…",
     "loadFailed": "Ba a iya karanta buƙatar haɗin ba. Sake farawa daga manhajar da kuke haɗawa.",
     "notAllowed": "Ba za a iya haɗa manhajoji da wannan wurin aiki ko shafukan da aka zaɓa ba.",
+    "keysOff": "Ƙungiyar wannan wurin aiki ba ta yarda da maɓallai ba, don haka ba za a iya haɗa aikace-aikace da ita ba. Ka tambayi mai gudanar da ƙungiyar.",
     "approveFailed": "Ba a iya ba da izinin haɗin ba. Sake gwadawa."
   },
   "consentOrigin": {
@@ -162,7 +163,7 @@
     "appTitle": "Amince da manhaja",
     "appAccess": {
       "read": "Zai iya karanta shafuka, database da sharhi a cikin wuraren aikin da aka zaɓa, a matsayinku.",
-      "content": "Zai iya karantawa da gyara shafuka, blocks, sharhi, fayiloli da layukan database a cikin wuraren aikin da aka zaɓa, a matsayinku.",
+      "content": "Zai iya karantawa da gyara shafuka, tubalai, sharhi, fayiloli da layukan database a cikin wuraren aikin da aka zaɓa, a matsayinku.",
       "structure": "Hakanan zai iya canza database, ra'ayoyi, ayyukan atomatik, gefen gefe da rabawa a cikin wuraren aikin da aka zaɓa, a matsayinku.",
       "admin": "Hakanan zai iya gudanar da membobi da saitunan wuraren aikin da aka zaɓa, a matsayinku."
     },
@@ -172,7 +173,7 @@
     "integrationMember": "Memba — yana ganin abin da membobi ke gani",
     "integrationAccess": {
       "read": "Asusunsa zai iya karanta shafuka, database da sharhin da aka ba shi a cikin wurin aiki.",
-      "content": "Asusunsa zai iya karantawa da gyara shafuka, blocks, sharhi, fayiloli da layukan database da aka ba shi a cikin wurin aiki.",
+      "content": "Asusunsa zai iya karantawa da gyara shafuka, tubalai, sharhi, fayiloli da layukan database da aka ba shi a cikin wurin aiki.",
       "structure": "Asusunsa kuma zai iya canza database, ra'ayoyi, ayyukan atomatik da rabawa na abin da aka ba shi.",
       "admin": "Asusunsa kuma zai iya gudanar da abin da aka ba shi, gwargwadon rawar da yake da ita a wurin aiki.",
       "mcp": "Asusunsa zai iya karantawa, gyara da gudanar da abin da aka ba shi a cikin wurin aiki, gwargwadon rawar da yake da ita."

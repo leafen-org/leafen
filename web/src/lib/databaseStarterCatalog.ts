@@ -2,6 +2,7 @@ import catalog from "../../../internal/app/database_starter_templates.json";
 import starterWords from "@/locales/en/databaseStarters.json";
 import { i18next } from "@/i18n";
 import type { GraphProperty, GraphRow, GraphView } from "@/contentGraph";
+import { inRegionCurrency } from "./databaseStarterRegionCurrency";
 
 export type DatabaseStarterSelection = { templateId: string; features: string[]; views: string[] };
 export type DatabaseStarterAuthor = { id: string; name: string };
@@ -13,6 +14,8 @@ export type DatabaseStarterTemplate = {
   features: DatabaseStarterFeature[]; viewChoices: DatabaseStarterViewChoice[];
   properties: GraphProperty[]; views: GraphView[]; rows: GraphRow[];
   previewPropertyIds?: string[];
+  /** A template of Leafen's own, which none of Notion's starters matches: its words take the catalogs' own words first (database_starter_own_defaults.go). */
+  own?: boolean;
 };
 // A hidden template (the scoped "Memory" database agents make) isn't offered
 // in the add window.
@@ -47,10 +50,14 @@ const starterWordKeys = new Map<string, string>();
     else if (value && typeof value === "object") index(value as Record<string, unknown>, `${prefix}${key}.`);
   }
 })(starterWords, "");
+// The words a language says otherwise in Leafen's own templates than in
+// Notion's ("ownWords": the Korean "완료" where the starters keep "Done").
+const ownWordKeys = new Map(Object.entries((starterWords as { ownWords?: Record<string, string> }).ownWords ?? {})
+  .map(([key, value]) => [value, `ownWords.${key}`]));
 
-/** A template's word in the screen's language: its catalog's, else as written (English). */
-export function databaseStarterLabel(value: string) {
-  const key = starterWordKeys.get(value);
+/** A template's word in the screen's language: its catalog's (its own words first for a template of Leafen's own), else as written (English). */
+export function databaseStarterLabel(value: string, own = false) {
+  const key = (own ? ownWordKeys.get(value) : undefined) ?? starterWordKeys.get(value);
   return key ? i18next.t(`databaseStarters:${key}`, { defaultValue: value }) : value;
 }
 export function defaultDatabaseStarterSelection(template: DatabaseStarterTemplate): DatabaseStarterSelection {
@@ -67,17 +74,39 @@ export function defaultDatabaseStarterSelection(template: DatabaseStarterTemplat
 export function databaseStarterMadeAtOnce(template: DatabaseStarterTemplate): DatabaseStarterSelection | null {
   return template.features.length || template.viewChoices.length > 1 ? null : defaultDatabaseStarterSelection(template);
 }
+/**
+ * The data source a template's view shows, its first view's without one: a
+ * template of several sources (the CRM's companies and tasks) is previewed
+ * a source at a time, as its views each show one.
+ */
+function previewedSource(template: DatabaseStarterTemplate, viewId?: string) {
+  return (template.views.find(v => v.id === viewId) ?? template.views[0])?.dataSourceId;
+}
 export function databaseStarterProperties(template: DatabaseStarterTemplate, features: readonly string[], viewId?: string) {
   const removed = new Set(template.features.filter(f => !features.includes(f.key)).flatMap(f => f.properties));
   for (const id of template.viewChoices.find(v => v.id === viewId)?.retainedProperties ?? []) removed.delete(id);
-  return template.properties.filter(p => !removed.has(p.id));
+  const source = previewedSource(template, viewId);
+  return inRegionCurrency(template.properties.filter(p => !removed.has(p.id) && (!source || p.dataSourceId === source)), template.own);
 }
 
 /** Notion's customization preview clears disabled feature examples even when
  * the current view retains the schema. Applying selected views keeps the data. */
-export function databaseStarterPreviewRows(template: DatabaseStarterTemplate, features: readonly string[]) {
+export function databaseStarterPreviewRows(template: DatabaseStarterTemplate, features: readonly string[], viewId?: string) {
   const removed = new Set(template.features.filter(f => !features.includes(f.key)).flatMap(f => f.properties));
-  return template.rows.map(row => ({ ...row, values: Object.fromEntries(Object.entries(row.values).filter(([id]) => !removed.has(id))) }));
+  const source = previewedSource(template, viewId);
+  return template.rows.filter(row => !source || row.dataSourceId === source)
+    .map(row => ({ ...row, values: Object.fromEntries(Object.entries(row.values).filter(([id]) => !removed.has(id))) }));
+}
+
+/**
+ * Whether a view chosen in the customizer can be left out: one of its
+ * source's others is chosen too, so the database keeps a view of each of its
+ * sources and of its one (database_starter_refusals.go).
+ */
+export function databaseStarterViewOptional(template: DatabaseStarterTemplate, chosen: readonly string[], key: string) {
+  const sourceOf = (choiceKey: string) => template.views.find(v => v.id === template.viewChoices.find(c => c.key === choiceKey)?.id)?.dataSourceId;
+  const source = sourceOf(key);
+  return chosen.some(other => other !== key && sourceOf(other) === source);
 }
 
 /** Project an exported view onto the current preview schema. */

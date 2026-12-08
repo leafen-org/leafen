@@ -79,15 +79,16 @@ top: ticking a group ticks its options, and the trigger reads like
 
 - presets **Day**, **Weekday**, **Week**, **2 Weeks**, **Month**,
   **3 Months**, **6 Months** and **Year**, or **Every** a number of days (up
-  to 365), weeks (up to 52, on chosen weekdays), months (up to 24, on a day
-  of the month or a weekday of a week such as "2nd") or years (up to 10);
+  to 365), weeks (up to 99, on chosen weekdays), months (up to 99, on a day
+  of the month or a weekday of a week such as "2nd") or years (up to 99);
 - **At** a time, or **Around midnight** (between 12 and 3 AM), and
   **Timezone**;
 - **Starting** a date, and **Ending**: **Never**, a **Specific date**, or
   after a **Number of runs** (at most 999).
 
 **Next occurrence:** shows when it runs next. A schedule that can never run says "This
-automation will never run".
+automation will never run", its chip goes back to **frequency** (a preset picked
+from it starts the schedule afresh), and **Enable** waits until it can run.
 
 ## Actions
 
@@ -189,7 +190,7 @@ button shows the column's name.
 | Automation name | up to 200 characters | Left empty: "〈your name〉's automation". |
 | Webhook actions in an automation | 5 | |
 | People named in one notification | 20 | A Person property sends to everyone in it. |
-| Schedule interval | 365 days, 52 weeks, 24 months, 10 years | |
+| Schedule interval | 365 days, 99 weeks, 99 months, 99 years | |
 | Scheduled runs | at most 999 | |
 | Delivery tries | 5 | 30 seconds to 30 minutes apart. |
 | Trigger values | 100 per condition | |

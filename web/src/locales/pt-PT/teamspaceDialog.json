@@ -136,7 +136,8 @@
     "joined": "Aderiu",
     "rename": "Renomear",
     "changeIcon": "Alterar ícone",
-    "closedTip": "É necessária aprovação para aderir a um espaço de equipa privado."
+    "closedTip": "É necessária aprovação para aderir a um espaço de equipa privado.",
+    "privateTip": "Só as pessoas convidadas podem ver ou entrar num espaço de equipa privado."
   },
   "general": {
     "descriptionEmpty": "Sem descrição"

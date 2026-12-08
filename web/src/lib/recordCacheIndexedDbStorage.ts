@@ -6,11 +6,16 @@ import {
   RECORD_CACHE_RECORD_STORE,
 } from "./recordCacheIndexedDbSchema";
 import type {
-  RecordCacheRecord,
   RecordCacheStorageAdapter,
-  RecordCacheTablePage,
   RecordCacheTableStepInput,
 } from "./recordCacheStorageModel";
+import {
+  collectStoredStep,
+  collectTablePage,
+  storageKey,
+  type StoredRecordCacheRecord,
+  tableKeys,
+} from "./recordCacheIndexedDbSteps";
 import {
   createRecordCacheTableWrites,
   type RecordCacheTableWrite,
@@ -58,13 +63,6 @@ export interface RecordCacheIndexedDbStorage extends RecordCacheStorageAdapter {
   listStoredMeta(afterKey: string | null, limit: number): Promise<RecordCacheStoredStep<RecordCacheStoredEntry>>;
   listStoredRecords(afterKey: string | null, limit: number): Promise<RecordCacheStoredStep<RecordCacheStoredRecord>>;
   rewriteStored(rewrite: RecordCacheStoredRewrite): Promise<void>;
-}
-
-interface StoredRecordCacheRecord extends RecordCacheRecord {
-  key: string;
-  table: string;
-  /** The table write that put it, which writes after it check (recordCacheTableWrites.ts). */
-  writer?: string;
 }
 
 function requestResult<T>(request: IDBRequest<T>): Promise<T> {
@@ -136,86 +134,6 @@ function resolveKeyRange(): typeof IDBKeyRange | null {
   }
 }
 
-function storageKey(table: string, id: string): string {
-  return `${encodeURIComponent(table)} ${encodeURIComponent(id)}`;
-}
-
-function publicRecord(stored: StoredRecordCacheRecord): RecordCacheRecord {
-  return { id: stored.id, value: stored.value };
-}
-
-function collectTablePage(
-  request: IDBRequest<IDBCursorWithValue | null>,
-  table: string,
-  afterId: string | null,
-  limit: number,
-): Promise<RecordCacheTablePage> {
-  return new Promise((resolve, reject) => {
-    const values: RecordCacheRecord[] = [];
-    const afterKey = afterId === null ? null : storageKey(table, afterId);
-    let positioned = afterKey === null;
-    request.onerror = () => reject(
-      request.error ?? new Error("Browser record-cache cursor failed."),
-    );
-    request.onsuccess = () => {
-      const cursor = request.result;
-      if (!cursor) {
-        resolve({ nextAfterId: null, records: values });
-        return;
-      }
-      if (!positioned && afterKey !== null) {
-        positioned = true;
-        if (String(cursor.primaryKey) <= afterKey) {
-          cursor.continuePrimaryKey(table, `${afterKey}\u0000`);
-          return;
-        }
-      }
-      if (values.length >= limit) {
-        resolve({
-          nextAfterId: values.length > 0 ? values[values.length - 1].id : null,
-          records: values,
-        });
-        return;
-      }
-      values.push(publicRecord(cursor.value as StoredRecordCacheRecord));
-      cursor.continue();
-    };
-  });
-}
-
-// A step walks `limit` keys, whether or not each gives an entry, so the next
-// one starts after the last key walked.
-function collectStoredStep<Entry>(
-  request: IDBRequest<IDBCursorWithValue | null>,
-  limit: number,
-  entry: (cursor: IDBCursorWithValue) => Entry | null,
-): Promise<RecordCacheStoredStep<Entry>> {
-  return new Promise((resolve, reject) => {
-    const entries: Entry[] = [];
-    let walked = 0;
-    let lastKey: string | null = null;
-    request.onerror = () => reject(
-      request.error ?? new Error("Browser record-cache cursor failed."),
-    );
-    request.onsuccess = () => {
-      const cursor = request.result;
-      if (!cursor) {
-        resolve({ entries, nextAfterKey: null });
-        return;
-      }
-      if (walked >= limit) {
-        resolve({ entries, nextAfterKey: lastKey });
-        return;
-      }
-      walked += 1;
-      if (typeof cursor.primaryKey === "string") lastKey = cursor.primaryKey;
-      const next = entry(cursor);
-      if (next) entries.push(next);
-      cursor.continue();
-    };
-  });
-}
-
 // Whether a table holds what this store last wrote it with: as many records,
 // and one that write put still carries its mark.
 async function writtenAsBefore(
@@ -238,28 +156,6 @@ async function writeMetaEntries(
     if (entry.value === undefined) await requestResult(store.delete(entry.key));
     else await requestResult(store.put(entry.value, entry.key));
   }
-}
-
-function deleteTableRecords(
-  request: IDBRequest<IDBCursorWithValue | null>,
-): Promise<void> {
-  return new Promise((resolve, reject) => {
-    request.onerror = () => reject(
-      request.error ?? new Error("Browser record-cache cursor failed."),
-    );
-    request.onsuccess = () => {
-      const cursor = request.result;
-      if (!cursor) {
-        resolve();
-        return;
-      }
-      const deletion = cursor.delete();
-      deletion.onerror = () => reject(
-        deletion.error ?? new Error("Browser record-cache deletion failed."),
-      );
-      deletion.onsuccess = () => cursor.continue();
-    };
-  });
 }
 
 export function createIndexedDbRecordCacheStorage(
@@ -466,25 +362,33 @@ export function createIndexedDbRecordCacheStorage(
         const byTable = store.index(RECORD_CACHE_BY_TABLE_INDEX);
         const kept = before && await writtenAsBefore(store, byTable.count(keyRange.only(table)), table, before)
           ? before : null;
-        if (kept) {
-          const ids = new Set(records.map(({ id }) => id));
-          for (const id of kept.values.keys()) {
-            if (!ids.has(id)) await requestResult(store.delete(storageKey(table, id)));
-          }
-        } else {
-          await deleteTableRecords(byTable.openCursor(keyRange.only(table)));
-        }
+        // Every deletion and write asked for at once, in order, the last awaited, the transaction
+        // failing with any: one after another, each waited for this tab's thread, and a page of
+        // 30,000 lines just reloaded, drawing, kept the device's store for its copy up to two
+        // minutes at a time, every other tab's steps waiting (2026-12-08, the Windows app).
+        // A table not known as last written, or more of it going than coming back, goes whole
+        // in one range and every record is written again: deleted one by one, the 30,000
+        // lines a large undo took away held the browser's storage — the outbox's database
+        // too — twelve to twenty seconds, the undo's next part waiting for it to be sent
+        // (2026-12-08, the Windows app; in one range, about a second).
+        let last: IDBRequest | undefined;
+        const ids = new Set(records.map(({ id }) => id));
+        const gone = kept ? [...kept.values.keys()].filter((id) => !ids.has(id)) : null;
+        const whole = gone === null || gone.length > records.length;
+        if (whole) last = store.delete(tableKeys(keyRange, table));
+        else for (const id of gone) last = store.delete(storageKey(table, id));
         for (const record of records) {
-          if (kept && wroteValue(kept, record.id, record.value)) continue;
+          if (!whole && kept && wroteValue(kept, record.id, record.value)) continue;
           checkId ??= record.id;
-          await requestResult(store.put({
+          last = store.put({
             id: record.id,
             key: storageKey(table, record.id),
             table,
             value: record.value,
             writer,
-          } satisfies StoredRecordCacheRecord));
+          } satisfies StoredRecordCacheRecord);
         }
+        if (last) await requestResult(last);
       });
       tableWrites.remember(table, { values: writtenValues(records), writer, checkId });
     },

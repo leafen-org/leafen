@@ -4,10 +4,11 @@ import type { Page as ModelPage } from "./modelTypes/page";
 import type { TextSpan } from "@/lib/types";
 import { databaseDisplayTitle, listedPageDisplayTitle, pageDisplayTitle } from "./pageTitle";
 import {
-  flushPageNames, followPageName, followPageNames, newerPageName, notePageName, pageNameChangesSince, pageNameVersion, pageNamesVersion,
-  sameName, setListedPages, typedPageTitle, typingPageTitle,
+  flushPageNames, followPageName, followPageNames, newerPageName, notePageName, pageNameChangesSince, pageNameVersion,
+  pageNamesVersion, sameName, setListedPages, sourceNameShown, typedPageTitle, typingPageTitle,
   type HeldPageName, type PageNameFields,
 } from "./pageNameRecords";
+import { dropTypedName, setListedDatabases, showTypedDatabaseName, showTypedSourceName, typedNameSaved, typedNamesListed } from "./typedSourceNames";
 
 /*
  * How a place names a page: by the owner of pages' names (pageNameRecords.ts),
@@ -19,6 +20,7 @@ import {
  */
 
 export { dropTypedPageTitle, knownPageName, showTypedPageTitle, typedPageTitle, followPageName, type HeldPageName } from "./pageNameRecords";
+export { dropTypedName } from "./typedSourceNames";
 // What an untitled page of a kind is called, with no page to name.
 export { untitledPageDisplayTitle } from "./pageTitle";
 
@@ -99,6 +101,79 @@ export function useTypedPageTitle(id: string | null | undefined, over: string): 
   return useSyncExternalStore(follow, () => (id ? typedPageTitle(id, over) : undefined), () => undefined);
 }
 
+/**
+ * A data source's name where a place holds it — a view's "↗ 〈원본〉" — as
+ * the screen names it now: a full-page database page's whose title it is, a
+ * name typed there or in an inline database's name at each key
+ * (sourceNameShown); else as held. Drawn again as it changes, the place alone.
+ */
+export function useSourceName(source: { id: string; title: string }): string {
+  useSourceNamesFollowed([source.id]);
+  return sourceNameNow(source);
+}
+
+/**
+ * A data source as the screen names it now (useSourceName): a name typed for
+ * it in another copy of it in this tab — an inline database's name on its
+ * page and in its peek — shows here at each key, as Notion's (seen
+ * 2026-12-08 in Chrome at 1440 in two tabs: a letter typed in a side peek's
+ * database name was in the page's same name when read right after the key),
+ * plain until its own copy holds it with its formatting.
+ */
+export function useNamedSource<T extends { id: string; title: string; titleSpans?: unknown }>(source: T): T {
+  const title = useSourceName(source);
+  return title === source.title ? source : { ...source, title, titleSpans: undefined } as T;
+}
+
+/** A data source's name as the screen names it now (sourceNameShown), else as held: at a press, or where useSourceNamesFollowed draws it. */
+export function sourceNameNow(source: { id: string; title: string }): string {
+  return sourceNameShown(source.id, source.title) ?? source.title;
+}
+
+/** Draws the place again as a source whose name it reads (sourceNameNow) is renamed or typed. */
+export function useSourceNamesFollowed(ids: readonly string[]) {
+  const key = [...new Set(ids)].join(" ");
+  const follow = useCallback((listener: () => void) => {
+    const stops = key ? key.split(" ").map((id) => followPageName(id, listener)) : [];
+    return () => { for (const stop of stops) stop(); };
+  }, [key]);
+  useSyncExternalStore(follow, () => (key ? key.split(" ").reduce((sum, id) => sum + pageNameVersion(id), 0) : 0), () => 0);
+}
+
+/**
+ * A source's name typed — a graph's own change of it, which `save` writes —
+ * named so at once wherever the screen names the source (showTypedSourceName),
+ * the sidebar rows of the `databases` it alone names too, until the list has
+ * it once saved, and as held again if the server refuses it. A `save` that
+ * answers nothing (the rename box writing its words itself) counts as saved.
+ */
+export function typeSourceName(source: { id: string; title: string }, title: string, save: () => void | Promise<boolean>, databases: readonly string[] = []) {
+  showTypedSourceName(source.id, title, source.title, databases);
+  return savedTyped(source.id, title, save);
+}
+
+/**
+ * A database's name of its own typed — one of several sources', its block's
+ * (pageTitleSpans), which `save` writes — named so at once in its sidebar
+ * rows (showTypedDatabaseName), as its page's window and path name it from
+ * its block, until the list has it once saved; as held again if refused.
+ */
+export function typeDatabaseName(block: { id: string; content: Record<string, unknown> }, spans: readonly { text: string }[] | undefined, save: () => void | Promise<boolean>) {
+  const spelled = (given: unknown) => (Array.isArray(given) ? given as { text?: unknown }[] : []).map(({ text }) => (typeof text === "string" ? text : "")).join("");
+  const title = spelled(spans);
+  showTypedDatabaseName(block.id, title, spelled(block.content.pageTitleSpans));
+  return savedTyped(block.id, title, save);
+}
+
+/** The name typed for `id` saved: it goes once the list has it, at once if refused. */
+function savedTyped(id: string, title: string, save: () => void | Promise<boolean>) {
+  const saved = save();
+  const drop = () => dropTypedName(id);
+  if (saved instanceof Promise) void saved.then((written) => (written ? typedNameSaved(id, title) : drop()), drop);
+  else typedNameSaved(id, title);
+  return saved;
+}
+
 /** The page's name as every place shows it (pageDisplayTitle), drawn again as it changes; "" for none. */
 export function usePageName(held: NamedPage | null | undefined): string {
   const named = useNamedPage(held as (NamedPage & HeldPageName) | null | undefined);
@@ -150,11 +225,17 @@ export function useMentionedPageNames(spans: readonly { mention?: string; pageId
  * before what it draws reads them, and the places naming them told once it
  * is drawn. A list made from the last one by new records of a few pages has
  * only those noted again (listEditsOf), as a 44,000-page workspace's list
- * changes at each title saved.
+ * changes at each title saved. A source's name typed and saved goes once
+ * the list drawn has it, its inline databases' names too (typedSourceNames.ts):
+ * after the sidebar's rows are handed the list, as they are drawn before this.
  */
-export function useListedPageNames(pages: readonly Page[]) {
+export function useListedPageNames(pages: readonly Page[], databases?: readonly { containerId: string; title: string }[]) {
   useMemo(() => setListedPages(pages), [pages]);
-  useLayoutEffect(() => flushPageNames(), [pages]);
+  useMemo(() => setListedDatabases(databases), [databases]);
+  useLayoutEffect(() => {
+    typedNamesListed();
+    flushPageNames();
+  }, [pages, databases]);
 }
 
 /**

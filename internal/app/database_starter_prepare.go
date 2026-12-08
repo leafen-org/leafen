@@ -8,9 +8,12 @@ import (
 )
 
 type preparedDatabaseStarter struct {
-	Operations   []graphOperation
-	Bodies       map[string][]newRowPageBlock
-	Templates    []databaseToolbarConfigMutationOperation
+	Operations []graphOperation
+	Bodies     map[string][]newRowPageBlock
+	Templates  []databaseToolbarConfigMutationOperation
+	// DataSourceID is its first source's, which its untitled name, row
+	// templates, page layout and origin are kept on; a template of several
+	// sources holds none of the first three.
 	DataSourceID string
 	ViewID       string
 	TaskRoles    json.RawMessage
@@ -79,7 +82,12 @@ func prepareDatabaseStarter(template databaseStarterTemplate, pageID string, inp
 		}
 	}
 	template.Views = views
-	if len(views) == 0 || len(template.Sources) != 1 || len(template.Blocks) != 1 {
+	// One database block, of one data source or of several (the CRM's
+	// companies and tasks, related both ways).
+	if len(views) == 0 || len(template.Sources) == 0 || len(template.Blocks) != 1 {
+		return result, databaseStarterInvalid()
+	}
+	if len(template.Sources) > 1 && (template.UntitledName != "" || len(template.Templates) > 0 || len(template.PageLayout) > 0) {
 		return result, databaseStarterInvalid()
 	}
 	for index := range template.Rows {
@@ -98,6 +106,12 @@ func prepareDatabaseStarter(template databaseStarterTemplate, pageID string, inp
 	}
 	if input.TaskDatabase {
 		if err := prepareDatabaseStarterTaskDatabase(&template); err != nil {
+			return result, err
+		}
+	}
+	if template.Own {
+		labels = databaseStarterOwnWords(labels)
+		if err := localizeDatabaseStarterCurrency(&template, input.Language); err != nil {
 			return result, err
 		}
 	}

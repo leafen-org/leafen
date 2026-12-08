@@ -1,18 +1,22 @@
 {
   "partial": "החיפוש בחלק מהמסמכים כאן הוא חלקי בלבד",
   "searchPlaceholder": "חיפוש ב-{{workspace}}…",
+  "scope": {
+    "label": "מכל סביבות העבודה",
+    "tip": "חיפוש בכל סביבות העבודה שאתם חברים בהן",
+    "narrowed": "מסנן מגביל את החיפוש הזה לסביבת העבודה הזו",
+    "placeholder": "חיפוש בכל סביבות העבודה…"
+  },
   "quickFind": "חיפוש ב-Leafen",
   "closeSearch": "סגירת החיפוש",
   "phoneCancel": "ביטול",
   "sections": {
     "recentlyViewed": "נצפו לאחרונה",
-    "recentSearches": "חיפושים אחרונים",
     "pages": "דפים",
     "favorites": "מועדפים",
     "results": "תוצאות"
   },
   "searchingDetail": "מחפש...",
-  "searchAgain": "חיפוש חוזר",
   "searchingPageContent": "מחפש בתוכן הדפים...",
   "indexBacklog": "חלק מהשינויים האחרונים עוברים אינדוקס כעת וייתכן שעדיין לא יופיעו.",
   "noPagesFound": "לא נמצאו דפים",

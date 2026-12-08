@@ -2,14 +2,16 @@
    phone sheet "날짜" (seen 2026-11-15 at 402pt in iOS Safari, dark): four
    groups 16 apart — the date field (16 round it, a 28px field of 16px words
    8 in on a faint ground inside its faint line, as the window's), the
-   calendar (a week's seven 44px squares centred under a 32px head 16 down:
-   its month 16px/500 4 down in a 28px box, its words 2 in from the box's
-   edge and then 4% of the squares' width further, Notion's phone rule
-   `padding-inline-start: 4%` on its caption read at 411 on the A90; "‹ ›"
-   two 24px buttons side by side 4 before the squares' end, at the top of a
-   27px line centred in the head; 14px weekdays in a 44px row in the other
-   months' days' grey, 36px days of 16px numbers each in its square, 16
-   under the last week; the same at 411 on the A90), the settings (45px
+   calendar (a week's seven 44px squares centred under a head 16 down, as
+   tall as its month's box: the month 16px/500 on a 24px line in a clear 2px
+   edge 4 down, its words 4% of the squares' width in from that edge,
+   Notion's phone rule `padding-inline-start: 4%` on its caption read at 411
+   on the A90 — the edge drawn on whole screen pixels, so the head is 31.81
+   at dpr 2.625 and 32 at 2 or 3 (read again 2026-12-08); "‹ ›"
+   two 24px buttons side by side 4 before the squares' end, on a 16px/24px
+   line of the device's face centred in the head; 14px weekdays in a 44px row in the other
+   months' days' grey, 36px days of 16px numbers each in its square, today
+   a 32px red circle, 16 under the last week; the same at 411 on the A90), the settings (45px
    rows of 17px words 16 in, a value 16px grey) and "삭제". */
 .sheet {
   display: flex;
@@ -71,25 +73,53 @@
 }
 .sheet > :not([data-date-inputs], [data-date-options], [role="group"]) > :first-child {
   box-sizing: border-box;
-  align-items: flex-start;
+  align-items: center;
   gap: 0;
   width: calc(7 * 44px);
-  height: 32px;
+  height: auto;
   margin-inline: auto;
-  padding-block: 0;
-  padding-inline: 0 4px;
+  padding: 0;
 }
 .sheet > :not([data-date-inputs], [data-date-options], [role="group"]) > :first-child > span {
   margin-top: 4px;
-  padding-block: 2px;
-  padding-inline-start: calc(2px + 0.04 * 7 * 44px);
+  border: 2px solid transparent;
+  padding-inline-start: calc(0.04 * 7 * 44px);
   font-size: 16px;
   line-height: 24px;
 }
-.sheet > :not([data-date-inputs], [data-date-options], [role="group"]) > :first-child > button {
+/* "‹ ›" stand on the baseline of a 16px/24px line in the device's own face,
+   4 from the squares' end, that line in the head's middle, as a filter's
+   month on a phone (DateFilterPhoneCalendar.module.css .nav; Notion's phone
+   month's nav, seen 2026-12-08 on the A90 at 411 in two tabs: its line
+   26.857 in a 31.81 head, the arrows 2.476 under its top — an iPhone's face
+   draws its own line). A window draws no such box (display: contents), its
+   arrows standing in the head beside "오늘". */
+.calendarNav {
+  display: contents;
+}
+.sheet > :not([data-date-inputs], [data-date-options], [role="group"]) > :first-child > .calendarNav {
+  display: block;
+  padding-inline-end: 4px;
+  font: 16px/24px ui-sans-serif, -apple-system, system-ui, "Segoe UI Variable Display", "Segoe UI", Helvetica, Arial, sans-serif;
+  white-space: nowrap;
+}
+/* Each a phone month's, the same as a filter's on a phone, not a computer's
+   date window's: 24px square, 3 round, in the date window's older ink in
+   either theme (--calendar-shift-text), its mark in Notion's 12 by 16 box 6
+   in and 4 down, drawn as large as Notion's chevron
+   (nativeDateCalendar.module.css; seen 2026-12-08 on the A90 at 411, a date
+   cell's sheet and a filter's month alike, light and dark, in two tabs at
+   different times). */
+.sheet > :not([data-date-inputs], [data-date-options], [role="group"]) > :first-child > .calendarNav > button {
   width: 24px;
-  margin-top: 2.5px;
+  height: 24px;
   padding: 0;
+  border-radius: 3px;
+  color: var(--calendar-shift-text);
+}
+.sheet > :not([data-date-inputs], [data-date-options], [role="group"]) > :first-child > .calendarNav > button > svg {
+  width: 12px;
+  height: 16px;
 }
 .sheet [data-date-now] {
   display: none;
@@ -113,6 +143,14 @@
   height: 36px;
   margin: 0;
   font-size: 16px;
+}
+/* Today's red circle is a phone's, 32 on the 36px day, as a filter's month
+   on a phone: Notion sets a phone's cell, day and today together (44, 36,
+   32) where a computer's are 32, 28, 24 (seen 2026-12-08 on the A90 at 411,
+   light and dark, two tabs). */
+.sheet [role="grid"] [role="rowgroup"] button[data-today="true"]::after {
+  width: 32px;
+  height: 32px;
 }
 .sheet > [data-date-options] {
   display: flex;

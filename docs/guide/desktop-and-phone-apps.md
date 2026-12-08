@@ -107,7 +107,13 @@ on Windows, with **Quit Leafen** in its menu. Settings → **Server accounts** �
   doesn't sleep while it serves, though the display turns off. **Also on
   battery** is off by default.
 - **Use Command Search** and **Command Search shortcut**: a shortcut opens
-  Leafen's search even when the app is closed.
+  Leafen's search even when the app is closed. On Windows, when another app
+  already uses the shortcut, Command Search stays on — the tray still opens
+  it — and the shortcut's row says so; choose another shortcut there. macOS
+  lets two apps hold the same shortcut and may give the press to the other
+  app without telling Leafen (the Notion app uses ⇧⌘K too), so on a Mac the
+  shortcut's row always reminds you to choose another shortcut if they
+  clash; the menu bar icon still opens Command Search.
 
 ## Notifications
 

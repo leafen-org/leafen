@@ -33,8 +33,8 @@ const notionDatabaseTypeMeetingNotes, databaseStarterMeetings = "meeting_notes",
 // A wiki's database and data source are of Notion's type "wiki".
 const notionDatabaseTypeWiki = "wiki"
 
-// The docs hub template's key, whose database Notion's API gives no type.
-const databaseStarterDocs = "docs"
+// The docs hub's and the goal tracker's template keys, whose databases Notion's API gives no type.
+const databaseStarterDocs, databaseStarterGoals = "docs", "goals"
 
 var notionDatabaseTypeSchemas = map[string]notionDatabaseTypeSchema{
 	notionDatabaseTypeTasks: {
@@ -178,8 +178,9 @@ func finishNotionDatabaseType(app core.App, actorID string, authority databaseTo
 // from that template reads "+ 새 프로젝트", seen 2026-11-11), which as
 // meeting notes, from that template (Notion's reads "+ 새 회의" and calls an
 // untitled row "신규 회의", seen 2026-11-11), and which from the docs hub
-// template (Notion's table reads "+ 새 문서", seen 2026-11-11): their new
-// rows are called so on screen. A task database is marked too (Notion's reads
+// template (Notion's table reads "+ 새 문서", seen 2026-11-11), and which
+// from the goal tracker template (Notion's reads "+ 새 목표", seen 2026-12-07
+// in two tabs): their new rows are called so on screen. A task database is marked too (Notion's reads
 // "+ 새 작업"), as its settings say, so a copy kept for reading offline,
 // where those settings aren't read, calls its rows so as well (2026-11-11:
 // offline it read "+ 새 페이지").
@@ -211,6 +212,9 @@ func markProjectDatabases(app core.App, items []graphReadItem) error {
 		}
 		if origin == databaseStarterDocs {
 			item.Value["docsDatabase"] = true
+		}
+		if origin == databaseStarterGoals {
+			item.Value["goalDatabase"] = true
 		}
 	}
 	return nil

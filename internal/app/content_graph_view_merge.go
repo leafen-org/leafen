@@ -89,6 +89,7 @@ func mergeGraphView(base, next graphDatabaseView, current databaseViewAuthority)
 		databaseViewConfigRead(baseConfig), databaseViewConfigRead(nextConfig), databaseViewConfigRead(current.Config),
 	}
 	config := map[string]any{}
+	looks := false
 	keys := map[string]struct{}{}
 	for _, values := range []map[string]any{baseConfig, nextConfig, current.Config} {
 		for key := range values {
@@ -104,10 +105,14 @@ func mergeGraphView(base, next graphDatabaseView, current databaseViewAuthority)
 		value := graphViewMergeValue(current.Config, key)
 		if takeNext {
 			value = graphViewMergeValue(nextConfig, key)
+			looks = looks || viewLookKey(key)
 		}
 		if _, missing := value.(graphViewMergeMissing); !missing {
 			config[key] = value
 		}
+	}
+	if looks {
+		dropOfficialViewGivenGroups(config)
 	}
 	if merged.Config, err = json.Marshal(config); err != nil {
 		return graphDatabaseView{}, err

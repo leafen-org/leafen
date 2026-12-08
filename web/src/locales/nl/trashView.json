@@ -16,8 +16,8 @@
     "deletePageForever": "{{title}} permanent verwijderen"
   },
   "confirm": {
-    "legalHoldError": "Een actieve bewaarplicht beschermt deze pagina, dus kan deze niet worden verwijderd. Zodra de bewaarplicht is opgeheven, kan de pagina worden verwijderd.",
-    "legalHoldErrorDatabase": "Een actieve bewaarplicht beschermt deze database, dus kan deze niet worden verwijderd. Zodra de bewaarplicht is opgeheven, kan de database wel worden verwijderd.",
+    "legalHoldError": "Een actieve wettelijke bewaarplicht beschermt deze pagina, dus kan deze niet worden verwijderd. Zodra de bewaarplicht is opgeheven, kan de pagina worden verwijderd.",
+    "legalHoldErrorDatabase": "Een actieve wettelijke bewaarplicht beschermt deze database, dus kan deze niet worden verwijderd. Zodra de bewaarplicht is opgeheven, kan de database wel worden verwijderd.",
     "deletePage": "Deze pagina voorgoed verwijderen?",
     "restoreToPrivate": "Deze pagina herstellen?",
     "restoreToPrivateDetail": "De bovenliggende pagina is verwijderd, dus deze pagina gaat naar je privépagina's en de oude machtigingen vervallen."
@@ -41,7 +41,7 @@
       "days_one": "{{count}} dag geleden",
       "days_other": "{{count}} dagen geleden"
     },
-    "keptByHold": "Een actieve bewaarplicht beschermt het, dus wordt het niet permanent verwijderd.",
+    "keptByHold": "Een actieve wettelijke bewaarplicht beschermt het, dus wordt het niet permanent verwijderd.",
     "restore": "Herstel pagina",
     "deleteForever": "Permanent verwijderen"
   },
@@ -56,7 +56,7 @@
     "searchPages": "Pagina’s doorzoeken"
   },
   "retention": "Pagina's worden na 30 dagen in de prullenbak automatisch verwijderd",
-  "retentionHeld": "— maar niet pagina's die onder een actieve bewaarplicht vallen; die blijven tot de bewaarplicht wordt opgeheven.",
+  "retentionHeld": "— maar niet pagina's die onder een actieve wettelijke bewaarplicht vallen; die blijven tot de bewaarplicht wordt opgeheven.",
   "phone": {
     "nothingToShow": "Geen resultaten om te tonen",
     "searchClear": "Zoekopdracht wissen",

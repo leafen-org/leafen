@@ -26,10 +26,11 @@
   vertical-align: -2px;
 }
 
-/* A page's own icon sits in a box (an emoji is bare text): a drawn one fills
-   it, so it lines up as the bare mark beside it does — inline, at the box's
-   top with no line of its own, as a block in it would break the sentence's
-   words in two where they are read or copied. */
+/* A page's own icon sits in a box: a drawn one fills it, so it lines up as
+   the bare mark beside it does — inline, at the box's top with no line of its
+   own, as a block in it would break the sentence's words in two where they
+   are read or copied. An emoji is its share of the box (typography.css, a
+   record icon's), in its middle as a workspace's letter is below. */
 .pageMarkIcon > svg,
 .pageMarkIcon > img {
   display: inline-block;
@@ -55,9 +56,22 @@
    where a page's drawn icon does: its baseline is its bottom edge, not its
    letter's, which sank it 6px below the icons of the other notices' lines;
    the letter stands in its middle whether the box lays out as a block in the
-   line (a sentence's first mark) or as a flex box. */
+   line (a sentence's first mark) or as a flex box. An emoji's box, a page's
+   or a workspace's, stands the same way. */
 .pageMarkIcon[data-workspace-letter]::before {
   content: attr(data-workspace-letter);
+}
+
+.pageMarkIcon:has(> [data-emoji-glyph]) {
+  overflow: hidden;
+  width: 14px;
+  height: 14px;
+}
+
+.pageMarkIcon > [data-emoji-glyph] {
+  --emoji-room: 14px;
+  display: block;
+  margin-block: calc((14px - 1em) / 2) 0;
 }
 
 .pageMarkIcon[data-workspace-letter] {

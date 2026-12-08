@@ -1,5 +1,5 @@
 import { writeDatabaseViewChoice } from "@/lib/databaseViewChoice";
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { memo, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type {
   GraphBlock,
   GraphDataSource,
@@ -33,12 +33,12 @@ import { inlineDatabaseTitleDisplay, linkedDatabaseName, untitledDataSourceTitle
 import { PageRenamePopover } from "../page/PageRenamePopover";
 import { ViewBlockNameEditor, viewBlockNameAt } from "./ViewBlockNameEditor";
 import { databaseNamingSourceTitles, inlineDatabaseFullPageHref, inlineDatabaseName, inlineDatabaseOpenedAlone, linkedDatabasePresentation } from "@/lib/inlineDatabaseFullPage";
-import { publishOpenedAloneDatabaseLock, withdrawOpenedAloneDatabaseLock } from "./openedAloneDatabaseLock";
+import { PeekedInlineDatabaseContext, publishOpenedAloneDatabaseLock, useOpenedAloneDatabaseLock, withdrawOpenedAloneDatabaseLock } from "./openedAloneDatabaseLock";
+import { setInlineDatabaseUnlockedForMe, useInlineDatabaseUnlockedForMe } from "./inlineDatabaseUnlockedForMe";
 import databaseStyles from "./database.module.css";
 import editorStyles from "../editor/editorStyles.generated.module.css";
 import formHeadStyles from "./InlineDatabaseFormHead.module.css";
 import { DatabaseArchivedContext } from "./databaseArchive";
-import { pushRoute } from "@/lib/router";
 import { layoutDefaults } from "./viewLayoutDefaults";
 import { InlineDatabaseLinkedTitle, useLinkedSourceHref } from "./InlineDatabaseLinkedTitle";
 import { POPOVER_MARGIN } from "@/lib/popoverPlacement";
@@ -46,10 +46,12 @@ import { chordLetter, primaryModifier } from "@/lib/keyboardShortcuts";
 import type { TextSpan } from "@/lib/types";
 import { DatabaseTitleField, DatabaseTitleText, respelledName } from "./DatabaseTitleField";
 import { DatabaseTitleToolsSlot } from "./DatabaseTitleTools";
+import { InlineDatabaseHeldName } from "./InlineDatabaseHeldName";
 import { cellValueFromSpans } from "./richTextCellModel";
 import type { RichTextCellHandle } from "./RichTextCellEditor";
 import { useDatabaseHolderMarks } from "./databaseBlockRowMarks";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
+import { NamedSource } from "./NamedSource";
 
 const styles = { ...databaseStyles, ...editorStyles };
 
@@ -135,10 +137,14 @@ function InlineDatabaseView({
   // A view block — linked, waiting for its source, or a dashboard — locks its
   // views, not a database, and is renamed in a box, as Notion's (databaseViewBlock).
   const viewBlock = databaseViewBlock(block, [...viewProps.views, ...(viewProps.dashboardWidgets ?? [])]);
-  const [unlockedForMe, setUnlockedForMe] = useState(false);
-  useEffect(() => { if (!blockLocked) setUnlockedForMe(false); }, [blockLocked]);
-  // Opened alone, its lock shows in the top bar, as Notion's (openedAloneDatabaseLock.ts).
-  const alone = !pageLock && inlineDatabaseOpenedAlone() === block.id;
+  // Unlocked for the reader in one copy, it is in every copy this tab draws (inlineDatabaseUnlockedForMe.ts).
+  const unlockedForMe = useInlineDatabaseUnlockedForMe(block.id);
+  useEffect(() => { if (!blockLocked) setInlineDatabaseUnlockedForMe(block.id, false); }, [block.id, blockLocked]);
+  // Opened alone or shown alone in a peek, its lock shows in the bar above it, as Notion's (openedAloneDatabaseLock.ts).
+  const peeked = useContext(PeekedInlineDatabaseContext) === block.id && ownPage;
+  const alone = !pageLock && (inlineDatabaseOpenedAlone() === block.id || peeked);
+  // The copy under a peek showing it alone (PagePeek) says so to its toolbar's chip.
+  const peekedBeside = useOpenedAloneDatabaseLock()?.blockId === block.id && !alone;
   // Its lock and its sources' surface are the same while what they show is,
   // so the views under them aren't drawn again as a row's values change.
   const lock = useMemo<DatabaseLockControls | null>(() => ownPage && pageLock ? (!readOnly ? {
@@ -153,12 +159,13 @@ function InlineDatabaseView({
     locked: blockLocked,
     views: viewBlock,
     topBar: alone,
+    peekedBeside,
     unlockedForMe,
     lock: readOnly ? undefined : () => databaseViewAdapter.setLocked(block, true),
     unlockForEveryone: unlockable ? () => databaseViewAdapter.setLocked(block, false) : undefined,
-    unlockForMe: unlockable ? () => setUnlockedForMe(true) : undefined,
-    relock: () => setUnlockedForMe(false),
-  }, [alone, block, blockLocked, databaseViewAdapter, ownPage, pageLock, readOnly, unlockable, unlockedForMe, viewBlock]);
+    unlockForMe: unlockable ? () => setInlineDatabaseUnlockedForMe(block.id, true) : undefined,
+    relock: () => setInlineDatabaseUnlockedForMe(block.id, false),
+  }, [alone, block, blockLocked, databaseViewAdapter, ownPage, pageLock, peekedBeside, readOnly, unlockable, unlockedForMe, viewBlock]);
   const latestLock = useRef(lock);
   latestLock.current = lock;
   useEffect(() => {
@@ -302,9 +309,9 @@ function InlineDatabaseView({
   const dashboardTitle = (viewBlock && !linkedBlock) || (ownPage && viewProps.activeView.type === "dashboard");
   const titleIcon = { icon: headSource.icon ?? "", iconType: headSource.iconType ?? "none", workspaceId: viewProps.workspaceId };
   const nameField = (
-    // Its name is rich text, as Notion's (seen 2026-11-07: ⌘B bolds, ⌘K opens the link box).
-    <DatabaseTitleField handleRef={titleField} className={styles.inlineDatabaseTitle} value={headSource.title}
-      spans={headSource.titleSpans as TextSpan[] | undefined} placeholder={untitledTitle}
+    // Its name is rich text, as Notion's (seen 2026-11-07: ⌘B bolds, ⌘K opens the link box), typed in its peek too at each key (NamedSource).
+    <NamedSource source={headSource}>{(named) => <DatabaseTitleField handleRef={titleField} className={styles.inlineDatabaseTitle} value={named.title}
+      spans={named.titleSpans as TextSpan[] | undefined} placeholder={untitledTitle}
       ariaLabel={i18next.t("databaseView:databaseTitle")} dataAttributes={{ "data-inline-database-title": "" }}
       onTitleChange={(title, spans) => {
         titleTyped({ title: headSource.title, spans: headSource.titleSpans as TextSpan[] | undefined }, { title, spans });
@@ -332,7 +339,7 @@ function InlineDatabaseView({
           return true;
         }
         return undefined;
-      }} />
+      }} />}</NamedSource>
   );
   // The view's "데이터 소스 제목 표시" switch hides the title, leaving its tabs first, as Notion's (seen 2026-09-30);
   // on its own page the page's title is the database's.
@@ -353,11 +360,13 @@ function InlineDatabaseView({
         <InlineDatabaseLinkedTitle source={source} containerId={linkedMember.sourceContainerId} className={styles.inlineDatabaseTitle}
           workspaceId={viewProps.workspaceId} field={editing === "title" ? nameField : undefined} />
       ) : readOnly || locked ? (
-        // Held by its own lock, its name opens it alone, as Notion's (seen 2026-11-18 in Chrome, two tabs); unnamed, faint as the field's.
-        <span className={styles.inlineDatabaseTitle} data-inline-database-title data-read-only="true" data-inline-database-placeholder={titleDisplay.isPlaceholder || undefined}
-          onClick={() => { if (blockLocked && !unlockedForMe && fullPageHref) pushRoute(fullPageHref); }}>
-          {linkedName ? titleDisplay.text : <DatabaseTitleText title={headSource.title} spans={headSource.titleSpans as TextSpan[] | undefined} fallback={titleDisplay.text} />}
-        </span>
+        // Held by its own lock, its page's or both, its name is a link that opens it alone (InlineDatabaseHeldName). Unnamed,
+        // it reads "새 데이터베이스" in the name's own color, no longer the field's faint hint — held by its own lock or by its
+        // page's alike, as Notion's (seen 2026-12-08 in Chrome, two tabs at two times); a page's own title keeps its hint (PageHeader).
+        <InlineDatabaseHeldName className={styles.inlineDatabaseTitle} href={(blockLocked && !unlockedForMe) || lockableUnderPageLock ? fullPageHref : null}>
+          {linkedName ? titleDisplay.text : <NamedSource source={headSource}>{(named) =>
+            <DatabaseTitleText title={named.title} spans={named.titleSpans as TextSpan[] | undefined} fallback={titleDisplay.text} />}</NamedSource>}
+        </InlineDatabaseHeldName>
       ) : nameField}
       <DatabaseTitleToolsSlot />
       {editing === "icon" && !readOnly && !locked && (!linkedMember || linkedBlock) ? (

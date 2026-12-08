@@ -7311,6 +7311,32 @@
    "type": "bool"
   }
  ],
+ "DatabaseVisit": [
+  {
+   "name": "visitedAt",
+   "type": "string"
+  },
+  {
+   "name": "title",
+   "type": "string"
+  },
+  {
+   "name": "icon",
+   "type": "string"
+  },
+  {
+   "name": "iconType",
+   "type": "string"
+  },
+  {
+   "name": "database",
+   "type": "WorkspaceSearchDatabaseResult"
+  },
+  {
+   "name": "viewBlock",
+   "type": "bool"
+  }
+ ],
  "DeadlineAcknowledgement": [
   {
    "name": "userId",
@@ -8677,6 +8703,10 @@
   {
    "name": "afterPageId",
    "type": "string"
+  },
+  {
+   "name": "archived",
+   "type": "bool"
   }
  ],
  "InstanceProductExportCurrentResult": [
@@ -8865,6 +8895,10 @@
   {
    "name": "peopleDatabase",
    "type": "LibraryRowPage"
+  },
+  {
+   "name": "database",
+   "type": "LibraryRowPage"
   }
  ],
  "LibraryPages": [
@@ -8932,6 +8966,14 @@
   },
   {
    "name": "databaseClosed",
+   "type": "bool"
+  },
+  {
+   "name": "sourceTitles",
+   "type": "databaseSourceTitle[]"
+  },
+  {
+   "name": "viewBlock",
    "type": "bool"
   }
  ],
@@ -9203,6 +9245,10 @@
   {
    "name": "blocked",
    "type": "bool"
+  },
+  {
+   "name": "keyRefusal",
+   "type": "string"
   }
  ],
  "MCPGovernanceApprovedClient": [
@@ -12524,6 +12570,18 @@
    "type": "bool"
   },
   {
+   "name": "madeName",
+   "type": "string"
+  },
+  {
+   "name": "madeNameSource",
+   "type": "string"
+  },
+  {
+   "name": "namingSource",
+   "type": "string"
+  },
+  {
    "name": "databaseContainerId",
    "type": "string"
   },
@@ -13977,12 +14035,20 @@
   {
    "name": "visitedAt",
    "type": "string"
+  },
+  {
+   "name": "database",
+   "type": "WorkspaceSearchDatabaseResult"
   }
  ],
  "PageVisits": [
   {
    "name": "visits",
    "type": "PageVisit[]"
+  },
+  {
+   "name": "databases",
+   "type": "DatabaseVisit[]"
   }
  ],
  "PageVisitsRemoved": [
@@ -14134,6 +14200,10 @@
    "values": [
     "database"
    ]
+  },
+  {
+   "name": "viewBlock",
+   "type": "bool"
   },
   {
    "name": "sourceTitles",
@@ -18720,6 +18790,10 @@
   {
    "name": "file",
    "type": "WorkspaceSearchFile"
+  },
+  {
+   "name": "tier",
+   "type": "string"
   }
  ],
  "WorkspaceSearchRowResult": [
@@ -18825,6 +18899,10 @@
   },
   {
    "name": "githubSupportOpened",
+   "type": "bool"
+  },
+  {
+   "name": "searchAllWorkspaces",
    "type": "bool"
   }
  ],
@@ -19575,6 +19653,10 @@
   },
   {
    "name": "previewProperties",
+   "type": "GraphProperty[]"
+  },
+  {
+   "name": "sketchProperties",
    "type": "GraphProperty[]"
   },
   {
@@ -20451,6 +20533,18 @@
   {
    "name": "secret",
    "type": "string"
+  },
+  {
+   "name": "keyRefusal",
+   "type": "string"
+  },
+  {
+   "name": "revokeLaterBy",
+   "type": "int64"
+  },
+  {
+   "name": "expiryHeld",
+   "type": "bool"
   }
  ],
  "internalConnectionWebhookResendResponse": [
@@ -21173,6 +21267,10 @@
   {
    "name": "key",
    "type": "string"
+  },
+  {
+   "name": "revokeLaterBy",
+   "type": "int64"
   }
  ],
  "mcpTokenToolGroupView": [
@@ -21452,6 +21550,10 @@
   },
   {
    "name": "scopes",
+   "type": "string[]"
+  },
+  {
+   "name": "keysOffWorkspaces",
    "type": "string[]"
   }
  ],
@@ -22610,6 +22712,10 @@
   {
    "name": "revokedAt",
    "type": "int64"
+  },
+  {
+   "name": "keyRefusal",
+   "type": "string"
   }
  ],
  "publicContentItem": [
@@ -23689,6 +23795,10 @@
   },
   {
    "name": "status",
+   "type": "string"
+  },
+  {
+   "name": "keyRefusal",
    "type": "string"
   }
  ],

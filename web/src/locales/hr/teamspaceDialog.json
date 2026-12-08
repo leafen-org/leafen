@@ -136,7 +136,8 @@
     "joined": "Pridruženi ste",
     "rename": "Preimenuj",
     "changeIcon": "Promijeni ikonu",
-    "closedTip": "Za pridruživanje privatnom timskom prostoru potrebno je odobrenje."
+    "closedTip": "Za pridruživanje privatnom timskom prostoru potrebno je odobrenje.",
+    "privateTip": "Samo pozvane osobe mogu vidjeti privatni timski prostor ili mu se pridružiti."
   },
   "general": {
     "descriptionEmpty": "Bez opisa"

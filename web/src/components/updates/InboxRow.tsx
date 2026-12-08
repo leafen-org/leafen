@@ -132,11 +132,12 @@ function PageMark({ activity, workspaceIcon, children }: { activity: Notificatio
   const { itemIcon, itemIconType } = activity.notification;
   const page = activity.page || !itemIconType ? activity.page
     : listedPageIcon(undefined, { icon: itemIcon ?? "", iconType: itemIconType, pageKind: "database" });
-  // An emoji icon is bare text; held in a box it keeps its gap before the title as an icon does (Notion's, seen 2026-11-06).
-  const icon = page ? <span className={markStyles.pageMarkIcon} aria-hidden="true"><PageIconGlyph page={page} size={14} /></span>
+  // An emoji icon is a record icon's, its share of the 14px box the drawn icons fill (typography.css), the box keeping
+  // its gap before the title as an icon does (Notion's, seen 2026-11-06).
+  const icon = page ? <span className={markStyles.pageMarkIcon} aria-hidden="true"><PageIconGlyph page={page} size={14} emojiBox={14} /></span>
     : isWorkspaceNotice(activity.notification) ? <span className={markStyles.pageMarkIcon} aria-hidden="true"
       data-workspace-letter={letter ? nameInitial(activity.notification.title, { asWritten: true }) : undefined}>
-      {letter ? null : <WorkspaceIconGlyph icon={workspaceIcon} size={14} fallback="" />}</span>
+      {letter ? null : <WorkspaceIconGlyph icon={workspaceIcon} size={14} emojiBox={14} fallback="" />}</span>
     : isPagelessNotice(activity.notification) ? null
       : <FileText size="tiny" aria-hidden="true" />;
   const emoji = page ? page.iconType === "emoji" && Boolean(page.icon)

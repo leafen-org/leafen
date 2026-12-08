@@ -47,7 +47,7 @@ export function PersonProfileWork({ profile }: { profile: PersonProfileData }) {
                   {t(activityVerb(row))}
                 </span>
                 <span className={styles.activityPage}>
-                  <PageIconGlyph page={listedPageIcon(pagesById[row.pageId], row.label)} size={16} />
+                  <PageIconGlyph page={listedPageIcon(pagesById[row.pageId], row.label)} size={16} emojiBox={18} />
                   <span className={styles.activityTitle}>{row.label.title || untitledPageDisplayTitle(listedPageNameKind(row.label))}</span>
                 </span>
                 <span className={styles.activityTime}>{shortAgo(row.at, t)}</span>
@@ -74,7 +74,7 @@ export function PersonProfileWork({ profile }: { profile: PersonProfileData }) {
             {pages.map((page) => (
               <button key={page.pageId} type="button" className={styles.galleryCard} data-person-page={page.pageId}
                 onClick={() => pushRoute(pageHref(page.pageId))}>
-                <span className={styles.galleryPreview}><PageIconGlyph page={listedPageIcon(pagesById[page.pageId], page)} size={22} /></span>
+                <span className={styles.galleryPreview}><PageIconGlyph page={listedPageIcon(pagesById[page.pageId], page)} size={22} emojiBox={24} /></span>
                 <span className={styles.galleryTitle}>{page.title || untitledPageDisplayTitle(listedPageNameKind(page))}</span>
                 <span className={styles.galleryFoot}>
                   <PersonAvatar userId={profile.userId} avatar={profile.avatar} name={profile.displayName} size={16} />

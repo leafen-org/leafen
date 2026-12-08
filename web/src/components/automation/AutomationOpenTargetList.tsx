@@ -147,7 +147,7 @@ export function AutomationOpenTargetList({
         return <button key={choice.page.id} type="button" role="option" aria-selected={action.type === "open_page" && action.pageId === choice.page.id}
           className={menuStyles.targetOption} data-open-target-page={choice.page.id} {...(choice.row ? { "data-open-target-row": "" } : {})}
           onClick={() => onChoose({ id, type: "open_page", pageId: choice.page.id }, choice.row ? choice.page : undefined)}>
-          <span className={menuStyles.targetMark}><PageIconGlyph page={choice.page} size={16} /></span>
+          <span className={menuStyles.targetMark}><PageIconGlyph emojiBox={20} page={choice.page} size={16} /></span>
           <span>
             <span className={menuStyles.targetTitle}><PageTitleText page={choice.page} /></span>
             {path.length ? <span className={menuStyles.targetPath}><PlaceLine place={path} /></span> : null}

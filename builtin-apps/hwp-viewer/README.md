@@ -49,18 +49,25 @@ It has no worker; its package lives in `internal/app/builtinapps/hwp-viewer`
   published (tarball SHA-256 `30e8a17400583570afec9169baeef3f0785e023e2a51344ed44eb8539a60e6a6`
   and `3cb59e9de066fd976578a465da4d31272433b5e1c70c8b2584a89aa11448b61c`).
 - `rhwp-studio-0.8.7/` is rhwp-studio built from the tag `v0.8.7` (commit
-  `1a76570e833917d15817415a53c09ad61ab3203f`) with `@rhwp/core`'s WebAssembly,
-  without hwpctrl, external web fonts, the service worker, the sample
+  `1a76570e833917d15817415a53c09ad61ab3203f`) with the WebAssembly built from
+  that tag too, as `@rhwp/core`'s is (`build-rhwp-wasm.mjs`:
+  `wasm-pack build --target web --release`) but with serde_json 1.0.157 and
+  zip 9.8.2 in place of the 1.0.151 and 8.6.0 its lockfile pins, which have
+  known vulnerabilities; zip 9 is a new major release, so the script also
+  changes the few lines of rhwp's source that read an entry's name, which
+  zip 9 hands back as a result. Its glue is `@rhwp/core`'s as published.
+  It is without hwpctrl, external web fonts, the service worker, the sample
   documents or the CanvasKit renderer, with stable file names (so the reader
-  and the editor share `assets/rhwp_bg.wasm`) and the SIL OFL 1.1 fonts the
-  HWP fallbacks name, and the bridge first in `index.html`. Leafen's changes
+  and the editor share `assets/rhwp_bg.wasm`) and the SIL OFL 1.1 fonts the HWP fallbacks name,
+  and the bridge first in `index.html`. Leafen's changes
   go into its source first: a save that renames the file refreshes the
   studio's status line, and its print, print preview, downloads and Save ask
   the bridge where it offers `window.leafenHost` (`studio-bridge.js` says
   more), where its embed profile keeps them; and its alert, confirm and
   prompt show as its own dialogs there. Its
-  licenses are `LICENSE`, `THIRD_PARTY_LICENSES.md` and
-  `fonts/LICENSE-OFL-1.1.txt`, with the fonts' list in `fonts/FONTS.md`.
+  licenses are `LICENSE`, `THIRD_PARTY_LICENSES.md` (its serde_json and zip
+  rows name the versions built) and `fonts/LICENSE-OFL-1.1.txt`, with the
+  fonts' list in `fonts/FONTS.md`.
 - rhwp files its security advisories in its own GitHub repository, which the
   known-vulnerability check reads (`scripts/vendored-libraries.json`'s
   `advisories`).

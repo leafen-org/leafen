@@ -26,8 +26,17 @@ var (
 	notionMarkdownTableCellPattern     = regexp.MustCompile(`^<td(?: color="([a-z_]+)")?>(.*)</td>$`)
 	notionMarkdownTableRowPattern      = regexp.MustCompile(`^<tr(?: color="([a-z_]+)")?>$`)
 	notionMarkdownColumnPattern        = regexp.MustCompile(`^<column(?:[ \t]+ratio="([0-9.]+)")?[ \t]*>$`)
-	notionMarkdownTabNamePattern       = regexp.MustCompile(`^<tab-name icon="([^"]*)">(.*)$`)
+	notionMarkdownTabNamePattern       = regexp.MustCompile(`^\x00tab-icon="([^"]*)"\x00(.*)$`)
 )
+
+// notionMarkdownTabIconLine is a tab's name line with its icon, as the tabs'
+// reading puts it (notionMarkdownGroup) for notionMarkdownTabNamePattern to
+// read. No line a person writes starts so: a line written as a tag around
+// the name, <tab-name icon="…">, is the name's text, as Notion keeps it
+// (seen 2026-12-08, both forms); a tab's icon is its <tab icon="…">.
+func notionMarkdownTabIconLine(icon, name string) string {
+	return "\x00tab-icon=\"" + icon + "\"\x00" + name
+}
 
 // notionMarkdownToggleHeadings are the toggle headings, by their Markdown
 // marks.

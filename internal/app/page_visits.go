@@ -42,6 +42,12 @@ func recordPageVisitRoute(event *core.RequestEvent) error {
 	if pageID == "" {
 		return apiError(event, http.StatusNotFound, errorCodePageVisitNotFound, "Page not found.")
 	}
+	// A database held in a page's body opened alone is a visit of its own (database_visits.go).
+	if holderID, inline, err := inlineDatabaseVisitHolder(event.App, pageID); err != nil {
+		return pageVisitFailure(event, err)
+	} else if inline {
+		return recordDatabaseVisit(event, user.Id, pageID, holderID)
+	}
 	workspaceID, _, _, err := pageVisitPlace(event.App, user.Id, pageID)
 	if isPermissionDenied(err) {
 		return apiError(event, http.StatusNotFound, errorCodePageVisitNotFound, "Page not found.")
@@ -142,6 +148,23 @@ func readPageVisitsRoute(event *core.RequestEvent) error {
 			PageID: row.PageID, VisitedAt: time.UnixMilli(row.VisitedAt).UTC().Format(time.RFC3339Nano),
 		})
 	}
+	// A full-page database of several sources says them, as a search result
+	// does: the search window's lead lists it by them (searchLead.ts).
+	listedIDs := make([]string, 0, len(visits.Visits))
+	for _, visit := range visits.Visits {
+		listedIDs = append(listedIDs, visit.PageID)
+	}
+	databases, err := visitedSearchDatabases(event.App, readerCloser(event.App, user.Id), listedIDs)
+	if err != nil {
+		return pageVisitFailure(event, err)
+	}
+	for index := range visits.Visits {
+		visits.Visits[index].Database = databases[visits.Visits[index].PageID]
+	}
+	// The databases they opened alone from a page's body, apart (database_visits.go).
+	if visits.Databases, err = readDatabaseVisits(event.App, user.Id, workspaceID); err != nil {
+		return pageVisitFailure(event, err)
+	}
 	return event.JSON(http.StatusOK, visits)
 }
 
@@ -196,7 +219,12 @@ func removePageVisits(app core.App, ownerID, workspaceID string, pageIDs []strin
 		return 0, err
 	}
 	removed, err := result.RowsAffected()
-	return int(removed), err
+	if err != nil {
+		return 0, err
+	}
+	// A database opened alone leaves "최근" as a page does (database_visits.go).
+	databases, err := removeDatabaseVisits(app, ownerID, workspaceID, ids)
+	return int(removed) + databases, err
 }
 
 // readLibraryPagesRoute gives the library's rows what the page list doesn't
@@ -230,12 +258,35 @@ func readLibraryPagesRoute(event *core.RequestEvent) error {
 	editorIDs := []string{}
 	names := map[string]string{}
 	seen := map[string]bool{}
+	listed := func(row libraryPageWire, creatorID, editorID string) {
+		for _, id := range []string{creatorID, editorID} {
+			if _, known := names[id]; id != "" && !known {
+				names[id] = ""
+			}
+		}
+		creatorIDs = append(creatorIDs, creatorID)
+		editorIDs = append(editorIDs, editorID)
+		result.Pages = append(result.Pages, row)
+	}
 	for _, raw := range input.PageIDs {
 		pageID := strings.TrimSpace(raw)
 		if pageID == "" || seen[pageID] {
 			continue
 		}
 		seen[pageID] = true
+		// A database a page's body holds that they opened alone (database_visits.go).
+		if holderID, inline, err := inlineDatabaseVisitHolder(event.App, pageID); err != nil {
+			return pageVisitFailure(event, err)
+		} else if inline {
+			row, creatorID, editorID, ok, err := libraryDatabaseVisit(event.App, user.Id, workspaceID, pageID, holderID)
+			if err != nil {
+				return pageVisitFailure(event, err)
+			}
+			if ok {
+				listed(row, creatorID, editorID)
+			}
+			continue
+		}
 		visitWorkspaceID, rowPage, err := pageVisitWorkspace(event.App, user.Id, pageID)
 		if isPermissionDenied(err) || (err == nil && visitWorkspaceID != workspaceID) {
 			continue
@@ -268,6 +319,7 @@ func readLibraryPagesRoute(event *core.RequestEvent) error {
 			// A database row's page tells the library what the page list
 			// doesn't carry for it: its title, icon and database.
 			authority, err := authorizeDatabaseRowOrTemplatePage(event.App, user.Id, pageID, permissionWorkspaceRead)
+			authority, err = rowPageVisitDespiteHold(event.App, user.Id, pageID, authority, err)
 			if err != nil {
 				return pageVisitFailure(event, err)
 			}
@@ -322,14 +374,7 @@ func readLibraryPagesRoute(event *core.RequestEvent) error {
 		if stored.VisitedAt > 0 {
 			row.VisitedAt = time.UnixMilli(stored.VisitedAt).UTC().Format(time.RFC3339Nano)
 		}
-		for _, id := range []string{stored.CreatedBy, stored.LastEditedBy} {
-			if _, known := names[id]; id != "" && !known {
-				names[id] = ""
-			}
-		}
-		creatorIDs = append(creatorIDs, stored.CreatedBy)
-		editorIDs = append(editorIDs, stored.LastEditedBy)
-		result.Pages = append(result.Pages, row)
+		listed(row, stored.CreatedBy, stored.LastEditedBy)
 	}
 	if len(names) > 0 {
 		ids := make([]string, 0, len(names))
@@ -406,6 +451,8 @@ func pageVisitPlace(app core.App, userID, pageID string) (string, bool, bool, er
 	}
 	if rowPage {
 		authority, _, err := authorizeDatabaseRowPageRead(app, userID, pageID)
+		// One whose database's page an operation holds a while is still the visitor's (page_visit_holds.go).
+		authority, err = rowPageVisitDespiteHold(app, userID, pageID, authority, err)
 		if errors.Is(err, errDatabaseRowPageNotFound) {
 			return "", true, false, permissionDenied()
 		}

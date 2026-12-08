@@ -7,8 +7,6 @@
     "ready": "Leafen {{version}} hazırdır. Tətbiqi yenidən başlatdığınızda qüvvəyə minəcək.",
     "securityReady": "Təhlükəsizlik yeniləməsi, Leafen {{version}}, hazırdır. Onu tətbiq etmək üçün tətbiqi yenidən başladın.",
     "restart": "İndi yenidən başlat",
-    "available": "Leafen {{version}} çıxıb. Onu Microsoft Store-dan yeniləyin və ya yeni zip faylını endirin.",
-    "securityAvailable": "Təhlükəsizlik yeniləməsi, Leafen {{version}}, çıxıb. Onu Microsoft Store-dan yeniləyin və ya yeni zip faylını endirin.",
     "openDownload": "Endirmə səhifəsini aç",
     "securityOut": "Leafen {{version}} təhlükəsizlik yeniləməsi çıxıb. Onu endirin, sonra yeniləməni tətbiq etmək üçün tətbiqi yenidən başladın.",
     "fetch": "İndi endir",
@@ -19,6 +17,7 @@
     "openStore": "{{store}}-u aç",
     "rolledBack": "Leafen {{version}} başlamadı, ona görə tətbiq əvvəlki versiyaya və yeniləmədən əvvəlki məlumatlara geri qayıtdı.",
     "moveToApplications": "Leafen {{version}} mövcuddur. Disk obrazından və ya yüklədiyi yerdən açılan Leafen özünü yeniləyə bilməz: onu Proqramlar qovluğuna köçürün və yenidən açın.",
+    "insideZip": "Leafen {{version}} versiyası çıxdı. zip-in içindən açılan Leafen özünü yeniləyə bilməz: zip faylını çıxarın, sonra Leafen-i çıxarılmış qovluqdan açın.",
     "folderLocked": "Leafen {{version}} mövcuddur. Bu istifadəçi Leafen-in yerləşdiyi qovluğu dəyişə bilmir, ona görə yeni versiyanı yükləyin və onunla əvəz edin.",
     "dismiss": "Bağla"
   },

@@ -4,6 +4,7 @@ package main
 
 import (
 	"errors"
+	"log"
 	"runtime"
 	"strings"
 
@@ -115,6 +116,50 @@ func takeCommandSearchKey(on bool, text string) error {
 		return errCommandSearchKeyTaken
 	}
 	return nil
+}
+
+// holdKey takes the command search's key as the settings say — the one rule
+// for the app's start, a change of the setting and each step after: a key
+// the system refused, another app holding it, leaves command search on (its
+// window, the menu bar icon and the tray still open it, as Notion's app,
+// whose switch a refused key never turns off), says so under the key
+// (BackgroundState.KeyRefused) and is asked for again at every step until
+// the other app lets it go (Notion's asks again each minute). Only a key the
+// person has just chosen is not kept when refused: errCommandSearchKeyTaken,
+// the key before still held.
+func (background *Background) holdKey(settings backgroundSettings, chosen bool) error {
+	background.keyMu.Lock()
+	defer background.keyMu.Unlock()
+	text := commandSearchKeyText(settings)
+	err := takeCommandSearchKey(settings.CommandSearch, text)
+	refused := errors.Is(err, errCommandSearchKeyTaken)
+	if refused {
+		log.Printf("command search: the system refused %s", text)
+		if chosen {
+			return err
+		}
+		err = nil
+	}
+	background.mu.Lock()
+	background.keyRefused = refused
+	background.mu.Unlock()
+	return err
+}
+
+// retakeKey asks for a refused key again.
+func (background *Background) retakeKey() {
+	background.keyMu.Lock()
+	defer background.keyMu.Unlock()
+	background.mu.Lock()
+	settings, refused := background.settings, background.keyRefused
+	background.mu.Unlock()
+	if !settings.CommandSearch || !refused || takeCommandSearchKey(true, commandSearchKeyText(settings)) != nil {
+		return
+	}
+	log.Printf("command search: took %s, let go by the other app", commandSearchKeyText(settings))
+	background.mu.Lock()
+	background.keyRefused = false
+	background.mu.Unlock()
 }
 
 // commandSearchPressed is the key or the icon pressed: one of the app's

@@ -26,9 +26,25 @@ template makes a database, ready to use:
 | --- | --- | --- |
 | **Tasks Tracker** | "Stay organized with tasks, your way." | **All Tasks**, **By Status**, **My Tasks** (and **Checklist** to add) |
 | **Projects** | "Run projects from kickoff to wrap-up." | **By Status**, **All Projects**, **Gantt** (and **My Projects**) |
+| **Meeting Notes** | "Turn meetings into action." | **Table** |
 | **Document Hub** | "One home for your team’s documents." | **All Docs**, **My Docs** (and **By Category**) |
 | **Brainstorm Session** | "Spark new ideas together." | **All Ideas**, **By category** (and **Top Ideas**) |
-| **Meeting Notes** | "Turn meetings into action." | **Table** |
+| **Goals Tracker** | "Set team goals and follow their progress." | **All Goals**, **By Status**, **My Goals** (and **By Team**) |
+| **CRM** | "Track companies, their contacts and the tasks for each." | **Pipeline**, **All companies**, **All contacts**, **All Tasks**, **My Tasks** |
+
+**CRM** makes one database of three data sources, **Companies**, **Contacts**
+and **Tasks**, each related to the companies both ways: a contact's or a
+task's **Company** and a company's **Contacts** and **Tasks** show each other,
+whichever side you set. A contact has a **Job title**, an **Email** and a
+**Phone**. Its views keep at least one of each source.
+The **Pipeline** board heads each stage with the sum of its companies'
+**Estimated value** in place of the count; press the sum to pick another
+calculation or the count.
+Made in your language, CRM reads as a database you set up yourself: its dates
+in the language's full form, its amounts in the currency of the language's
+region (won for Korean), its task statuses named as a new status property's.
+A company's logo goes in as its page icon (**Upload**), which its table shows
+beside the name.
 
 To use one:
 
@@ -41,11 +57,16 @@ To use one:
    choose **Done**.
 3. The database opens with a few sample pages, their dates set around today.
    **Get started** at its foot offers **Delete sample pages** and
-   **Customize**, and for Tasks Tracker **Tour** too (a short walk through
-   its buttons).
+   **Customize**, and for Tasks Tracker and Goals Tracker **Tour** too (a
+   short walk through its buttons).
 
 **Add to** at the top of the window chooses where the database goes, and the
-**Search** field filters the window.
+**Search** field filters the window. It lists the place the window opened at
+first, then **Private** and your teamspaces: **New** › **Database**
+opens at **Private**, a teamspace's **Add new** at that teamspace. A
+database for your team goes in a teamspace; a workspace without one offers
+**Private** alone (Settings › **Teamspaces** › **New teamspace**, see
+[Workspaces and members](workspaces-and-members.md)).
 
 ## Reuse a page of your own
 
@@ -77,7 +98,7 @@ does the same and more.
 
 | Name | Limit or default | Notes |
 | --- | --- | --- |
-| Templates in the add window | 5 | Each makes a database. |
+| Templates in the add window | 7 | Each makes a database; CRM's has three data sources. |
 | Sample pages | 3 in Tasks Tracker | **Delete sample pages** removes them. |
 | Template mentions | **Today**, **Now**, **Me** | Filled in when the template is used. |
 
@@ -94,7 +115,12 @@ does the same and more.
 ## Differences from Notion
 
 - The add window offers the database templates, but no template gallery.
+- Notion's own CRM template is one database of deals; Leafen's CRM keeps
+  companies, their contacts and their tasks as three related data sources.
 - A template's tour names the buttons as they are on the screen.
+- The templates Notion also has keep its forms in every language — dates as
+  12/24/2026, a budget in US dollars, the Korean task status "Done" — while
+  CRM, which Notion's add window lacks, follows your language.
 
 ## Related chapters
 

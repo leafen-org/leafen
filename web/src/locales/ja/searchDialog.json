@@ -1,18 +1,22 @@
 {
   "partial": "ここでは一部のドキュメントが部分的にしか検索されません",
   "searchPlaceholder": "{{workspace}}内を検索…",
+  "scope": {
+    "label": "すべてのワークスペース",
+    "tip": "所属しているすべてのワークスペースを検索します",
+    "narrowed": "フィルターにより、このワークスペース内のみを検索します",
+    "placeholder": "すべてのワークスペースを検索…"
+  },
   "quickFind": "Leafenを検索",
   "closeSearch": "検索を閉じる",
   "phoneCancel": "キャンセル",
   "sections": {
     "recentlyViewed": "最近見た項目",
-    "recentSearches": "最近の検索",
     "pages": "ページ",
     "favorites": "お気に入り",
     "results": "検索結果"
   },
   "searchingDetail": "検索中...",
-  "searchAgain": "再検索",
   "searchingPageContent": "ページコンテンツを検索中...",
   "indexBacklog": "最近の変更の一部はまだインデックス作成中で、表示されない場合があります。",
   "noPagesFound": "該当するページが見つかりません",

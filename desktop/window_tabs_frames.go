@@ -44,7 +44,8 @@ type savedTab struct {
 }
 
 // savedFrame is a window as kept: its tabs and where it was on the screen
-// (macOS's own frame, from the bottom left; on Windows its place when not
+// (macOS's own frame, from the bottom left, and whether it was zoomed — its
+// frame then the one it had before; on Windows its place when not
 // maximized, from the top left of the work area, and whether it was; one in
 // full screen as it was before it entered, keptPlace).
 type savedFrame struct {
@@ -87,9 +88,11 @@ type closedTabs struct {
 var tabsQuitting atomic.Bool
 
 // firstWindow opens the windows the app had when it last ended, with their
-// tabs, or one on the start page, and gives the one in front; each shows
-// itself once its strip is in place, the first on a Mac as the app shows it.
-func firstWindow(desktop *application.App) *application.WebviewWindow {
+// tabs, or one on the start page, and gives the one in front; they show
+// once their strips are in place, the one in front last (showAtStart).
+// Without showFirst the one in front waits for the app to show it: a Mac's
+// window while a new version may take over (main.go).
+func firstWindow(desktop *application.App, showFirst bool) *application.WebviewWindow {
 	t := desktopTabs
 	desktop.OnShutdown(t.ending)
 	saved, spaces := loadSavedFrames()
@@ -98,19 +101,16 @@ func firstWindow(desktop *application.App) *application.WebviewWindow {
 		saved = []*savedFrame{{Tabs: []savedTab{{Path: "/"}}}}
 	}
 	t.startUnloading()
-	var first *tabFrame
+	frames := make([]*tabFrame, 0, len(saved))
 	for index, kept := range saved {
-		// The first shows itself once its strip is in place, but on a Mac,
-		// whose app shows it as it finishes launching (login_launch_darwin.go).
-		frame := t.newFrame(kept, index > 0 || !windowWaitsForLaunch)
+		frame := t.newFrame(kept, index > 0 || showFirst)
 		frame.atStart = true
 		frame.focused = int64(len(saved) - index)
-		if first == nil {
-			first = frame
-		}
+		frames = append(frames, frame)
 	}
+	waitStartOrder(frames)
 	t.focus = int64(len(saved))
-	return first.window
+	return frames[0].window
 }
 
 func (t *windowTabs) tabsFrom(kept *savedFrame) ([]*appTab, *appTab) {
@@ -149,6 +149,8 @@ func (t *windowTabs) openFrame(tabs []*appTab, active *appTab, kept *savedFrame,
 		// opens from, as Notion's app hands a new window that sidebar.
 		if from := frame.beside; from != nil {
 			frame.sidebar = shownSidebar(from)
+		} else {
+			t.placeAtLastFront(kept)
 		}
 	}
 	t.focus++
@@ -175,28 +177,19 @@ func (t *windowTabs) openFrame(tabs []*appTab, active *appTab, kept *savedFrame,
 			}
 		})
 	})
-	// Its close button and ⌘⇧W close the window and its tabs, kept to open
-	// again; the last open one hides or ends the app (closeAsked).
-	frame.window.RegisterHook(events.Common.WindowClosing, func(event *application.WindowEvent) {
-		if frame.closing.Load() || tabsQuitting.Load() {
-			return
-		}
-		event.Cancel()
-		onMain(func() { t.closeAsked(frame) })
-	})
-	frame.window.OnWindowEvent(events.Common.WindowFocus, func(*application.WindowEvent) {
-		onMain(func() { t.frameFocused(frame) })
-	})
+	t.watchFrameEvents(frame)
 	return frame
 }
 
 // frameFocused is a frame taking the focus: it is the window in front, and
 // the keys go back to its shown page, or to the strip's menu left open over
 // it (Windows keeps it open behind other windows), or to the part of the
-// strip that held them as the window went behind (keysLeftOnStrip).
+// strip that held them as the window went behind (keysLeftOnStrip). Once
+// the app is asked to end, the windows' order and keys stay (cameInFront).
 func (t *windowTabs) frameFocused(frame *tabFrame) {
-	t.focus++
-	frame.focused = t.focus
+	if !t.cameInFront(frame) {
+		return
+	}
 	if menu := frame.menu; menu != nil && !menu.picking {
 		focusStrip(frame)
 	} else if keysLeftOnStrip(frame) {
@@ -215,18 +208,21 @@ func (t *windowTabs) frameFocused(frame *tabFrame) {
 // hidden window a start behind its windows makes is already the app's
 // active window, so showing and focusing it sends no such event, and the
 // keys stayed on the strip (the Windows VM 2026-11-28). A window brought
-// forward so is one asked for (asked).
+// forward so is one asked for (asked), and the window in front from now:
+// its own focus may come once another is (frameFocusCame).
 func (t *windowTabs) focusFrame(frame *tabFrame) {
 	t.asked = true
-	frame.window.Focus()
+	raiseFrame(frame.window)
 	if focusGivesStripKeys {
 		t.frameFocused(frame)
+	} else {
+		t.cameInFront(frame)
 	}
 }
 
 // adopt sets a frame's strip in place and shows its tab, once its strip's
 // page has come — and, opened beside a window yet to show, once that one
-// has shown (waitsBeside); a frame that shows itself shows then.
+// has shown (waitsBeside); then it shows (showAdopted).
 func (t *windowTabs) adopt(frame *tabFrame) {
 	if frame.adopted || !containsFrame(t.frames, frame) || t.waitsBeside(frame) {
 		return
@@ -238,6 +234,11 @@ func (t *windowTabs) adopt(frame *tabFrame) {
 	frame.lights = adoptFrameView(frame.window)
 	if kept := frame.saved; kept != nil {
 		placeFrame(frame.window, kept)
+		// Dragged out of a window, it takes that window's state once
+		// placed, as one beside it does (cascadeFrame).
+		if kept.At != nil && kept.From != nil {
+			takeFrontState(frame.window, kept.From)
+		}
 	}
 	if from := frame.beside; from != nil {
 		cascadeFrame(frame.window, from.window)
@@ -252,10 +253,7 @@ func (t *windowTabs) adopt(frame *tabFrame) {
 	if frame.active != nil {
 		t.selectTab(frame, frame.active)
 	}
-	if frame.show && !(frame.atStart && openedAtLogin()) {
-		frame.window.Show()
-		t.focusFrame(frame)
-	}
+	t.showAdopted(frame)
 	// Placed and shown: a window asked for beside it may follow now. Set
 	// with its place, the next one came on while this one still made its
 	// tab's page — Windows runs other work while it makes a window — and
@@ -344,6 +342,7 @@ func (t *windowTabs) closeFrame(frame *tabFrame) {
 
 // leaveFrame closes a window without keeping it: its tabs' pages end with it.
 func (t *windowTabs) leaveFrame(frame *tabFrame) {
+	t.noteLeaving(frame)
 	for i, each := range t.frames {
 		if each == frame {
 			t.frames = append(t.frames[:i], t.frames[i+1:]...)
@@ -369,22 +368,6 @@ func (t *windowTabs) savedFrameOf(frame *tabFrame) *savedFrame {
 		kept.Frame, kept.Maximized = frame.saved.Frame, frame.saved.Maximized
 	}
 	return kept
-}
-
-// keep writes the windows and tabs down a moment after they change, so an
-// app that ends without quitting still opens them again.
-var keepTimer struct {
-	mu    sync.Mutex
-	timer *time.Timer
-}
-
-func (t *windowTabs) keep() {
-	keepTimer.mu.Lock()
-	defer keepTimer.mu.Unlock()
-	if keepTimer.timer != nil {
-		keepTimer.timer.Stop()
-	}
-	keepTimer.timer = time.AfterFunc(time.Second, func() { onMain(t.keepNow) })
 }
 
 // keepNow writes the windows down at once, front first; a window hidden in
@@ -416,8 +399,10 @@ func (t *windowTabs) keepNow() {
 	}()
 }
 
-// ending keeps the tabs as the app ends — or none, quitting without them.
+// ending keeps the tabs as the app ends — or none, quitting without them —
+// then starts it again if it was opened again meanwhile (startAgainIfAsked).
 func (t *windowTabs) ending() {
+	defer startAgainIfAsked()
 	tabsQuitting.Store(true)
 	if t.keepNone {
 		if path, err := tabsPath(); err == nil {

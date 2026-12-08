@@ -1,0 +1,177 @@
+/* A date window's lists of choices and of zones (DateEditorChoices), their windows the date window's (choiceMenu,
+   zoneMenu, PropertyDateEditor.module.css). */
+/* Its rows stand 1px apart, as Notion's date lists (seen 2026-11-05: 4px in, 28px rows, 181 for six). */
+.choiceList {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+/* A row's words 14px on a 120% line, as Notion's date and schedule lists (seen 2026-12-08 in Chrome at 1440, dpr 1, in
+   two tabs at different times: "전체 날짜", "알림 없음", "일", "1일", "일요일" and "오전 3:15" 14px, 16.8 high). */
+.choiceOption {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-default);
+  font-size: 14px;
+  line-height: 120%;
+  text-align: start;
+  cursor: pointer;
+}
+.choiceOption > span:first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Two lines, as Notion's "자정 전후 / 자정~오전 3시" (seen 2026-10-25; 2026-12-08 at 1440, dpr 1, two tabs): 45px high, 4px
+   in at its top and foot, its 12px second line on the first's 16.8 line 2px under it, and its ✓ by the first line, 3px
+   under the row's inside top, not in the row's middle. */
+.choiceTwoLine {
+  min-height: 45px;
+  padding-block: 4px;
+}
+.choiceTwoLine > span:first-child {
+  display: flex;
+  flex-direction: column;
+}
+.choiceTwoLine small {
+  margin-top: 2px;
+  color: var(--text-tertiary);
+  font-size: 12px;
+}
+.choiceTwoLine > svg {
+  align-self: flex-start;
+  margin-top: 3px;
+}
+/* A line between two rows, 4px from each, as Notion's: the weekday list's "일" and "일요일" 37 apart (seen 2026-12-08
+   at 1440, dpr 1, two tabs) — the list's 1px between rows on either side of the line's 3. */
+.choiceRule {
+  height: 1px;
+  margin: 3px 8px;
+  background: var(--border-default);
+}
+.choiceOption:hover,
+.choiceOption:focus-visible {
+  background: var(--bg-hover);
+  outline: none;
+}
+/* A row the arrow keys moved to in a list whose search keeps the focus (the
+   zones') has the hovered ground and the keyboard's ring, and the search
+   lets its own ring go meanwhile, as Notion's (seen 2026-11-14: "lon", ↓ —
+   the first zone rgba(255,255,255,.055) ringed 2px #191919, 4px #2383e2,
+   the search field unringed). A row the typing alone lit shows nothing. */
+.choiceOption[data-active="true"][data-focus-visible="true"] {
+  background: var(--bg-hover);
+  box-shadow: var(--keyboard-focus-ring);
+}
+/* A list that lights a row as it opens (DateEditorChoices `lightFirst`)
+   shows its lit row on the pointer's ground, wherever the pointer or the
+   keys take it. */
+.choiceList[data-lights-row] .choiceOption[data-active="true"] {
+  background: var(--bg-hover);
+}
+/* The zones' search, a name field 12px in at its top and sides and 8px over the zones (their window zoneMenu). */
+.zoneHead {
+  flex: none;
+  padding: 12px 12px 8px;
+}
+.zoneSearch {
+  display: block;
+  width: 100%;
+  height: var(--name-field-height);
+  padding: var(--name-field-padding);
+  border: 0;
+  border-radius: 6px;
+  outline: none;
+  background: var(--name-field-bg);
+  box-shadow: var(--name-field-ring);
+  color: var(--text-default);
+  font-size: 14px;
+  line-height: 20px;
+}
+.zoneSearch:focus {
+  box-shadow: var(--name-field-ring-focus);
+}
+.zoneHead:has(~ .zoneList [data-focus-visible="true"]) .zoneSearch {
+  box-shadow: var(--name-field-ring);
+}
+/* Each group of zones a column 4px in at its top and bottom, its rows 1px
+   apart under a 12px label 6px under the group's top and 8px over its first
+   row; each zone a 45px row, its city over its offset 2px under it, the two
+   centred, each on one line cut short at its end, the offset in the
+   secondary grey, as Notion's (seen 2026-11-14: rows 8px in at 4px, the
+   city 14px and the offset 12px each 16.8px high — the row's 120% line
+   height — and the label's 14.4px on a 14.9px head, NotionSelect's
+   groupHeadLine). */
+.zoneList [role="group"] {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding-block: 4px;
+}
+.zoneList .choiceOption {
+  align-items: center;
+  gap: 8px;
+  min-height: 45px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 14px;
+  line-height: 120%;
+}
+.zoneText {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.zoneText > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* The chosen zone's check, 16px, at the row's end level with its city, as
+   Notion's (seen 2026-11-14: its box 3px under the row's padding). */
+.zoneCheck {
+  display: flex;
+  flex: none;
+  align-self: flex-start;
+  margin-block-start: 3px;
+}
+.zoneList {
+  max-height: calc(min(595px, 100vh - 2 * var(--popover-edge)) - 48px);
+  padding-inline: 4px;
+  overflow-y: auto;
+}
+.zoneGroupLabel {
+  composes: groupHeadLine from "./NotionSelect.module.css";
+  margin-block: 6px 8px;
+  padding-inline: 8px;
+  color: var(--text-secondary);
+}
+.zoneOffset {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+/* A search nothing answers: under the zones' head a 28px row, its words
+   14px further in, in the secondary grey, as Notion's (seen 2026-11-14). */
+.zoneEmpty {
+  display: flex;
+  align-items: center;
+  min-height: 28px;
+  padding-inline: 8px;
+  font-size: 14px;
+  line-height: 120%;
+}
+.zoneEmpty > span {
+  margin-inline-start: 14px;
+  color: var(--text-secondary);
+}

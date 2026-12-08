@@ -79,11 +79,15 @@ function builtInIconRule(page: MentionIconPage, selector = mentionSelector(page.
 
 /**
  * An emoji in a mention's icon slot: on the text's baseline as Notion's
- * emoji, its line a pixel taller than a plain one (seen 2026-11-01: 41 to 40).
+ * emoji, its line a pixel taller than a plain one (seen 2026-11-01: 41 to 40),
+ * its picture in the slot's middle — where the emoji font steps wider than it
+ * draws (Windows', lib/emojiFit.ts), the step's room before and after the
+ * picture is given back, as a page icon's glyph gives it (typography.css).
  */
 function emojiIconRule(selector: string, emoji: string) {
   return `${selector}{content:${cssString(emoji)};`
-    + "background:none;-webkit-mask:none;mask:none;font-size:1em;line-height:1.25em;text-align:center;vertical-align:-0.1875em}";
+    + "background:none;-webkit-mask:none;mask:none;font-size:1em;line-height:1.25em;text-align:center;vertical-align:-0.1875em;"
+    + "text-indent:calc(var(--emoji-lead, 0) * -1em);letter-spacing:calc(var(--emoji-tail, 0) * -1em)}";
 }
 
 /**

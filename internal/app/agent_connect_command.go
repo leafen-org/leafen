@@ -33,7 +33,8 @@ import (
 // here and again to its person on the token's page. A program that connects
 // by MCP's standard sign-in on its own (a chat app's connector) still asks in
 // the browser, as that standard has it. The run without --approved takes
-// nothing but the name, so it changes no settings: --add-to and --approved
+// nothing but the name — and the key's life, which its question says —, so
+// it changes no settings: --add-to and --approved
 // come only with the person's yes, and in the first run the person is asked
 // before any connect runs at all (agent_connect_first_run.go).
 
@@ -60,25 +61,31 @@ type agentConnectPlan struct {
 	// be kept instead (agent_connect_reuse.go).
 	EntryNames []string
 	Reach      agentEntryReach
+	// Lifetime is how long its key lasts, as --expires-in chose it ("": a
+	// year; "never": until its person disconnects it), which the question
+	// says and the command to run next names again (mcp_token_lifetime.go).
+	Lifetime string
 }
 
 func connectCommand(pb *pocketbase.PocketBase) *cobra.Command {
-	var name, email, account, address string
+	var name, email, account, address, lifetime string
 	// Flags of a command run before a connection reached all its person's
 	// workspaces with their rights, taken and left aside.
 	var scope, defaultWorkspace string
 	var workspaces []string
-	var approved, asJSON bool
+	var approved, asJSON, keepEntry bool
 	way := agentConnectWay{}
 	command := &cobra.Command{
 		Use:   "connect",
 		Short: "Connect an agent on this computer to Leafen, once its person says yes in the conversation",
 		Long: "Connects the agent named with --name to Leafen's MCP for the server's first administrator (or the account with --email " +
 			"or --account), in all of that account's workspaces, with everything the account may do. First " + agentConnectFirstRun() + ". Only once they say yes, run it again with --approved: it " +
-			"makes the connection. With --approved, Claude Code adds --add-to claude-code: Leafen adds itself to Claude Code's " +
+			"makes the connection, whose key lasts a year unless --expires-in chooses 7d, 30d, 90d, 180d or never (no expiry: it works " +
+			"until its person disconnects it), within what the account's organizations allow. With --approved, Claude Code adds --add-to claude-code: Leafen adds itself to Claude Code's " +
 			"settings, for every folder (--this-folder: the folder it runs in alone), and the key never shows. Where Claude Code " +
 			"isn't, as in Docker, this command (and setup status, in the first run) gives instead one line to run where Claude Code " +
-			"runs, as it is given: it keeps an entry at this Leafen that works already, else hands Claude Code the entry " +
+			"runs, as it is given: it keeps an entry at this Leafen that works already — its key taking the life the question said, its " +
+			"header sent to this command's --approved --keep-entry —, else hands Claude Code the entry " +
 			"--claude-code-json prints alone under the first free name of Leafen's entry below — … mcp add-json --scope user \"$N\" " +
 			"\"$(docker compose exec -T leafen leafen connect --name 'Claude Code' --approved --claude-code-json)\"; in a container that " +
 			"can't tell the port its host publishes it on, with no public address, the entry names the address on its network an administrator " +
@@ -91,9 +98,16 @@ func connectCommand(pb *pocketbase.PocketBase) *cobra.Command {
 		Args:         cobra.NoArgs,
 		SilenceUsage: true,
 		RunE: func(cmd *cobra.Command, _ []string) error {
+			if !mcpTokenLifetimeKnown(lifetime) {
+				return errors.New("give --expires-in as 7d, 30d, 90d, 180d, 1y or never (no expiry), or leave it out for a year")
+			}
 			plan, err := planAgentConnection(pb, name, email, account)
 			if err != nil {
 				return err
+			}
+			if lifetime != "" {
+				plan.Lifetime = lifetime
+				plan.Ask = agentConnectAsk(pb, plan)
 			}
 			reaches, err := placeAgentConnection(pb, &plan, address)
 			if err != nil {
@@ -110,6 +124,8 @@ func connectCommand(pb *pocketbase.PocketBase) *cobra.Command {
 			switch {
 			case !approved:
 				return writeAgentConnectAsk(out, pb, plan, way, asJSON)
+			case keepEntry:
+				return keepAgentEntry(out, cmd.InOrStdin(), pb, plan, asJSON)
 			case way.ClaudeCodeJSON:
 				return printClaudeCodeEntry(out, cmd.ErrOrStderr(), pb, plan, way)
 			case way.AddTo == agentAddToClaudeCode:
@@ -127,18 +143,25 @@ func connectCommand(pb *pocketbase.PocketBase) *cobra.Command {
 	for _, kept := range []string{"scope", "workspace", "default-workspace"} {
 		_ = command.Flags().MarkDeprecated(kept, "an agent connection reaches all of the account's workspaces with everything it may do")
 	}
+	command.Flags().StringVar(&lifetime, "expires-in", "",
+		"how long its key lasts: 7d, 30d, 90d, 180d, 1y (when left out) or never — no expiry, until its person disconnects it in Leafen")
 	command.Flags().StringVar(&address, "url", "",
 		"the address Leafen is opened at, for the agent to reach it by (needed in a container that can't tell the port its host publishes)")
 	command.Flags().BoolVar(&approved, "approved", false, "the person said yes in the conversation to the question this command asked")
 	command.Flags().BoolVar(&asJSON, "json", false, "print the question, or the connection, as JSON")
 	command.Flags().StringVar(&way.AddTo, "add-to", "", "claude-code: add Leafen to Claude Code's settings here, so the key never shows")
 	command.Flags().BoolVar(&way.ThisFolder, "this-folder", false, "with --add-to claude-code, for the folder it runs in alone, not every folder")
+	command.Flags().BoolVar(&keepEntry, "keep-entry", false, "with --approved, keep the connection whose header (Authorization: Bearer …) "+
+		"comes on standard input — one the agent's settings hold that works already — rather than make one; its key takes the life "+
+		"the question said")
 	command.Flags().BoolVar(&way.ClaudeCodeJSON, "claude-code-json", false,
 		"print only Leafen's entry, key inside, for the line this command gives where Claude Code isn't (as with Docker) to hand on")
 	_ = command.MarkFlagRequired("name")
 	command.MarkFlagsMutuallyExclusive("email", "account")
 	command.MarkFlagsMutuallyExclusive("claude-code-json", "add-to")
 	command.MarkFlagsMutuallyExclusive("claude-code-json", "json")
+	command.MarkFlagsMutuallyExclusive("keep-entry", "claude-code-json")
+	command.MarkFlagsMutuallyExclusive("keep-entry", "add-to")
 	return command
 }
 
@@ -196,6 +219,8 @@ var (
 	agentConnectAskDoesGuest = mcpWords{"게스트인 내 이름으로, 나에게 공유된 페이지에서만 내가 할 수 있는 만큼 읽고 편집할 수 있습니다.", "It works as you, a guest: only on the pages shared with you, reading and editing as far as you may there."}
 	// Its key's end, as the key's life sets it (mcp_token_lifetime.go), and where it is ended sooner.
 	agentConnectAskLasts = mcpWords{"%s까지, 또는 그 전에 리펜의 %s에서 끊을 때까지 이어집니다.", "It stays connected until %s, unless you disconnect it sooner in Leafen’s %s."}
+	// A key of no end lasts until it is disconnected there.
+	agentConnectAskLastsAlways = mcpWords{"만료 없이, 리펜의 %s에서 끊을 때까지 이어집니다.", "It has no expiry: it stays connected until you disconnect it in Leafen’s %s."}
 	// The settings list where a person sees and disconnects their agents.
 	agentConnectConnectedScreen = []string{"settings", "features", "agents", "agentsConnected"}
 )
@@ -218,7 +243,7 @@ func agentConnectAsk(app core.App, plan agentConnectPlan) personAsk {
 		workspaceIDs = append(workspaceIDs, workspace.ID)
 	}
 	return personAsk{Question: fmt.Sprintf(agentConnectAskQuestion.in(language), plan.Name, appOneLine(account, 80)),
-		Effect: agentConnectEffect(app, plan.OwnerID, workspaceIDs, "", language), Language: language}
+		Effect: agentConnectEffect(app, plan.OwnerID, workspaceIDs, plan.Lifetime, language), Language: language}
 }
 
 // agentConnectEffect is what allowing an agent's connection gives, in the
@@ -238,12 +263,15 @@ func agentConnectEffect(app core.App, ownerID string, workspaceIDs []string, lif
 	if err != nil {
 		ends = personalAccessTokenLifetimes[mcpTokenDefaultLifetime](now).UnixMilli()
 	}
-	day := mcpKeyEndDate(time.UnixMilli(ends).In(accountLocation(app, ownerID)), language)
 	does := agentConnectAskDoes
 	// dropped read: words only; unread, the whole reach is said, the wider side
 	if guestOnly, err := agentConnectGuestOnly(app, ownerID, workspaceIDs); err == nil && guestOnly {
 		does = agentConnectAskDoesGuest
 	}
+	if ends == 0 {
+		return does.in(language) + " " + fmt.Sprintf(agentConnectAskLastsAlways.in(language), disconnect)
+	}
+	day := mcpKeyEndDate(time.UnixMilli(ends).In(accountLocation(app, ownerID)), language)
 	return does.in(language) + " " + fmt.Sprintf(agentConnectAskLasts.in(language), day, disconnect)
 }
 
@@ -253,7 +281,7 @@ func agentConnectEffect(app core.App, ownerID string, workspaceIDs []string, lif
 // asked or made (agent_connect_reuse.go).
 func writeAgentConnectAsk(out io.Writer, app core.App, plan agentConnectPlan, way agentConnectWay, asJSON bool) error {
 	if kept := keptClaudeCodeEntry(plan, way); kept != "" {
-		return writeAgentEntryKept(out, app, plan, kept, asJSON)
+		return writeAgentEntryKept(out, app, plan, kept, "", asJSON)
 	}
 	words := plan.Ask.Question + " " + plan.Ask.Effect
 	message := "Left to do before connecting: one question to your person in this conversation, in their language, carrying all " +
@@ -310,7 +338,8 @@ func makeAgentConnection(app core.App, plan agentConnectPlan, listName string) (
 	if err != nil {
 		return agentConnection{}, err
 	}
-	input := mcpConnectionInput{RequestID: "command:" + security.RandomString(15), ClientName: firstNonempty(listName, plan.Name)}
+	input := mcpConnectionInput{RequestID: "command:" + security.RandomString(15), ClientName: firstNonempty(listName, plan.Name),
+		ExpiresIn: plan.Lifetime}
 	requestHash, err := mcpManualCompletionRequestHash(input)
 	if err != nil {
 		return agentConnection{}, err

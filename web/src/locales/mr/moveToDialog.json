@@ -36,6 +36,9 @@
     "movedCountTo_one": "{{count}} पेज {{place}} मध्ये हलवले",
     "movedCountTo_other": "{{count}} पेज {{place}} मध्ये हलवले",
     "movedTo": "{{title}} ला {{place}} मध्ये हलवले",
+    "movedOne": "{{title}} हलवले",
+    "movedCount_one": "{{count}} पान हलवले",
+    "movedCount_other": "{{count}} पाने हलवली",
     "go": "उघडा",
     "undo": "पूर्ववत करा"
   },

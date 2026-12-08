@@ -122,7 +122,7 @@ func mcpCommentMarkdownSpans(
 	if utf8.RuneCountInString(markdown) > mcpCommentMaximumTextRunes {
 		return nil, mcpInvalid("a comment has at most %d characters", mcpCommentMaximumTextRunes)
 	}
-	site := notionCommentMarkdownSite(mcpSitePages(authority), notionMarkdownVersion2)
+	site := notionCommentMarkdownSite(mcpSitePages(authority).knowingHere(app), notionMarkdownVersion2)
 	markdown, tagged := mcpInlineMarkdownTags(markdown)
 	words, read := notionCommentMarkdownRead(notionCommentMarkdown{Text: markdown, Version: notionMarkdownVersion2, Site: site})
 	// A piece its reading refuses refuses the comment in Notion's words, as

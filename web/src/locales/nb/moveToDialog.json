@@ -36,6 +36,9 @@
     "movedCountTo_one": "Flyttet {{count}} side til {{place}}",
     "movedCountTo_other": "Flyttet {{count}} sider til {{place}}",
     "movedTo": "Flyttet {{title}} til {{place}}",
+    "movedOne": "{{title}} flyttet",
+    "movedCount_one": "{{count}} side flyttet",
+    "movedCount_other": "{{count}} sider flyttet",
     "go": "Besøk",
     "undo": "Angre"
   },

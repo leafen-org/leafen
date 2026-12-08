@@ -1,18 +1,22 @@
 {
   "partial": "Itt néhány dokumentum csak részben kereshető.",
   "searchPlaceholder": "Keresés: {{workspace}}…",
+  "scope": {
+    "label": "Minden munkaterület",
+    "tip": "Keresés minden munkaterületen, amelynek tagja vagy",
+    "narrowed": "Egy szűrő miatt a keresés csak erre a munkaterületre korlátozódik",
+    "placeholder": "Keresés minden munkaterületen…"
+  },
   "quickFind": "Leafen keresése",
   "closeSearch": "Keresés bezárása",
   "phoneCancel": "Mégse",
   "sections": {
     "recentlyViewed": "Nemrég megtekintett",
-    "recentSearches": "Legutóbbi keresések",
     "pages": "Oldalak",
     "favorites": "Kedvencek",
     "results": "Találatok"
   },
   "searchingDetail": "Keresés…",
-  "searchAgain": "Új keresés",
   "searchingPageContent": "Oldaltartalom keresése…",
   "indexBacklog": "Előfordulhat, hogy néhány legutóbbi módosítás még nem jelenik meg, mert az indexelésük folyamatban van.",
   "noPagesFound": "Nem található oldal",
@@ -87,9 +91,9 @@
     "openInNewTab": "Megnyitás új lapon",
     "copyLink": "Hivatkozás másolása",
     "commandSearch": "Parancskeresés",
-    "commandSearchEdit": "Kattintson a gyorsbillentyű szerkesztéséhez",
-    "commandSearchTipHeader": "Keressen bárhol",
-    "commandSearchTip": "Bármikor kereshet, akkor is, ha a Leafen minimalizálva van: nyomja meg a {{shortcut}} billentyűt, vagy kattintson a menüsor <icon></icon> ikonjára."
+    "commandSearchEdit": "Kattints a gyorsbillentyű szerkesztéséhez",
+    "commandSearchTipHeader": "Keress bárhol",
+    "commandSearchTip": "Bármikor kereshetsz, akkor is, ha a Leafen minimalizálva van: nyomd meg a {{shortcut}} billentyűt, vagy kattints a menüsor <icon></icon> ikonjára."
   },
   "settings": {
     "label": "Keresési beállítások",

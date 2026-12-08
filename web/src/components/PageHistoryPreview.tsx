@@ -18,7 +18,7 @@ import type { Page } from "@/types";
 import { calloutGlyphSize, storedBlockIcon } from "./editor/blockIconModel";
 import { blockColorStyle } from "./editor/blockHandleModel";
 import { fileKindIcon, fileRowKindOf } from "./editor/fileKindIcon";
-import { PageIconGlyph } from "./page/PageIcon";
+import { EmojiGlyph, PageIconGlyph } from "./page/PageIcon";
 import { PageHistoryDatabaseName, PageHistoryDatabaseTools, PageHistoryInlineDatabaseTable, severalSources, viewTabsShown } from "./PageHistoryInlineDatabase";
 import { PageHistoryDatabasePage } from "./PageHistoryDatabasePage";
 import { historyMediaShown, PageHistoryMedia } from "./PageHistoryMedia";
@@ -221,7 +221,7 @@ export function PageHistoryPreview({
         <div key={block.id} className={`${styles.historyPreviewBlock} ${mediaStyles.media}`} data-history-block={block.id}
           data-type={block.type} data-history-media="true" data-history-changed={changed ? "true" : undefined}
           style={{ ...placeOf(block.id, base), ...(changed ? colorVar(marks?.color({ block: block.id })) : {}) }}>
-          <PageHistoryMedia block={block} />
+          <PageHistoryMedia block={block} blocks={preview?.blocks ?? []} pageId={preview?.pageId ?? ""} workspaceId={workspaceId ?? ""} />
         </div>
       );
     }
@@ -236,7 +236,7 @@ export function PageHistoryPreview({
           data-history-changed={changed ? "true" : undefined}
           style={{ ...placeOf(block.id, base), ...(changed ? colorVar(marks?.color({ block: block.id })) : {}) }}>
           <span className={styles.historyPreviewButton}>
-            {icon ? <PageIconGlyph page={{ ...icon, workspaceId }} size={16} fallback="" /> : null}
+            {icon ? <PageIconGlyph page={{ ...icon, workspaceId }} size={16} emojiBox={18} fallback="" /> : null}
             <span className={styles.historyPreviewButtonName}>{name || t("blockItem:button.newButton")}</span>
           </span>
         </div>
@@ -296,7 +296,7 @@ export function PageHistoryPreview({
               Notion's preview: the icon 1px in, the name 5px past it. */}
           {(pageBlock && !database) || database?.fullPage ? (
             <span className={styles.historyPreviewPageIcon} aria-hidden="true" data-history-page-icon>
-              <PageIconGlyph page={page ?? { icon: "", iconType: "none", kind: database?.fullPage ? "database" : undefined }} size={18} />
+              <PageIconGlyph page={page ?? { icon: "", iconType: "none", kind: database?.fullPage ? "database" : undefined }} size={18} emojiBox={22} />
             </span>
           ) : null}
           {FileIcon ? (
@@ -390,7 +390,7 @@ export function PageHistoryPreview({
         {block.content.iconType === "none" ? null : (
           <span className={styles.historyPreviewCalloutIcon} aria-hidden="true"
             data-emoji={!icon || icon.iconType === "emoji" ? "true" : undefined}>
-            {icon ? <PageIconGlyph page={{ ...icon, workspaceId }} {...calloutGlyphSize(icon.iconType)} fallback="💡" /> : <span data-emoji-glyph="">💡</span>}
+            {icon ? <PageIconGlyph page={{ ...icon, workspaceId }} {...calloutGlyphSize(icon.iconType)} fallback="💡" /> : <EmojiGlyph emoji="💡" />}
           </span>
         )}
         <div className={styles.historyPreviewCalloutBody}>

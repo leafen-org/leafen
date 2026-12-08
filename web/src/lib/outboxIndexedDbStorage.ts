@@ -1,5 +1,6 @@
 import {
   collectCursorPage,
+  collectPage,
   collectKeyCursorPage,
   requestResult,
   runIndexedDbTransaction,
@@ -203,48 +204,65 @@ export function createIndexedDbOutboxStorage(
       [OUTBOX_ENTRY_STORE, OUTBOX_META_STORE],
       "readwrite",
     );
+    // What each entry holds and the sequence are asked for at once, then
+    // every write in order, the last awaited, the transaction failing with
+    // any: one after another, each waited for this tab's thread, and a page
+    // of 30,000 lines just reloaded, drawing, kept the device's store 15–40
+    // seconds moving in the thirty parts its paste left (2026-12-08, the
+    // Windows app). A later change of the batch to the same entry finds it
+    // as the earlier one left it.
     return inTransaction(transaction, async () => {
       const store = transaction.objectStore(OUTBOX_ENTRY_STORE);
       const meta = transaction.objectStore(OUTBOX_META_STORE);
+      const keys = [...new Set(mutations.map((mutation) => outboxCompositeKey(mutation.tabId, mutation.entryKey)))];
+      const [stored, current] = await Promise.all([
+        Promise.all(keys.map((key) => requestResult(store.get(key) as IDBRequest<StoredOutboxEntry | undefined>))),
+        requestResult(meta.get(OUTBOX_META_SEQUENCE_KEY) as IDBRequest<number | undefined>),
+      ]);
+      const now = new Map(keys.map((key, at) => [key, stored[at]]));
+      let sequence: number | null = null;
+      let last: IDBRequest | undefined;
       const results: OutboxStorageMutationResult[] = [];
       for (const mutation of mutations) {
         const storageKey = outboxCompositeKey(mutation.tabId, mutation.entryKey);
-        const existing = await requestResult(
-          store.get(storageKey) as IDBRequest<StoredOutboxEntry | undefined>,
-        );
+        const existing = now.get(storageKey);
         if (!outboxMutationMatches(existing, mutation.ifUpdatedAt)) {
           results.push({ applied: false });
           continue;
         }
         if (mutation.kind === "remove") {
-          if (existing) await requestResult(store.delete(storageKey));
+          if (existing) {
+            last = store.delete(storageKey);
+            now.set(storageKey, undefined);
+          }
           results.push({ applied: existing !== undefined });
           continue;
         }
         let seq = existing?.seq;
         if (seq === undefined) {
-          const current = await requestResult(
-            meta.get(OUTBOX_META_SEQUENCE_KEY) as IDBRequest<number | undefined>,
-          );
-          if (current !== undefined && (!Number.isSafeInteger(current) || current < 0)) {
+          if (sequence === null && current !== undefined && (!Number.isSafeInteger(current) || current < 0)) {
             throw new Error("Browser outbox sequence metadata is invalid.");
           }
-          if (current === Number.MAX_SAFE_INTEGER) {
+          sequence ??= current ?? 0;
+          if (sequence === Number.MAX_SAFE_INTEGER) {
             throw new RangeError("Browser outbox sequence space is exhausted.");
           }
-          seq = (current ?? 0) + 1;
-          await requestResult(meta.put(seq, OUTBOX_META_SEQUENCE_KEY));
+          seq = sequence += 1;
         }
-        await requestResult(store.put({
+        const entry: StoredOutboxEntry = {
           entryKey: mutation.entryKey,
           seq,
           storageKey,
           tabId: mutation.tabId,
           updatedAt: mutation.updatedAt,
           value: mutation.value,
-        }));
+        };
+        last = store.put(entry);
+        now.set(storageKey, entry);
         results.push({ applied: true });
       }
+      if (sequence !== null) last = meta.put(sequence, OUTBOX_META_SEQUENCE_KEY);
+      if (last) await requestResult(last);
       return results;
     });
   }
@@ -333,10 +351,7 @@ export function createIndexedDbOutboxStorage(
         const range = tabId === undefined
           ? sequenceRange(keyRange, afterSeq)
           : groupedSequenceRange(keyRange, tabId, afterSeq);
-        return entryPage(await collectCursorPage<StoredOutboxEntry>(
-          index.openCursor(range),
-          limit,
-        ));
+        return entryPage(await collectPage<StoredOutboxEntry>(index, range, limit));
       });
     },
 
@@ -346,10 +361,9 @@ export function createIndexedDbOutboxStorage(
       const database = await open();
       const transaction = database.transaction(OUTBOX_ENTRY_STORE, "readonly");
       return inTransaction(transaction, async () => entryPage(
-        await collectCursorPage<StoredOutboxEntry>(
-          transaction.objectStore(OUTBOX_ENTRY_STORE)
-            .index(OUTBOX_BY_ENTRY_KEY_SEQUENCE_INDEX)
-            .openCursor(groupedSequenceRange(keyRange, entryKey, afterSeq)),
+        await collectPage<StoredOutboxEntry>(
+          transaction.objectStore(OUTBOX_ENTRY_STORE).index(OUTBOX_BY_ENTRY_KEY_SEQUENCE_INDEX),
+          groupedSequenceRange(keyRange, entryKey, afterSeq),
           limit,
         ),
       ));

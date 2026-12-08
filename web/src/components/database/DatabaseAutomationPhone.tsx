@@ -6,7 +6,7 @@ import { SwitchInput } from "@/components/Switch";
 import { useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import { useTranslation } from "react-i18next";
 import {
-  ArrowLeft, ChevronDown, Copy, DotsHorizontal, LightningIcon, PauseIcon, Pencil, Plus, RepeatIcon, Trash, XCircleIcon,
+  ArrowLeft, ChevronDown, Copy, CountChevronDown, DotsHorizontal, LightningIcon, PauseIcon, Pencil, Plus, RepeatIcon, Trash, XCircleIcon,
 } from "@/icons/leafen";
 import { WarningFillIcon } from "@/icons/leafen/automationIcons";
 import { confirmAction } from "@/components/ConfirmActionDialog";
@@ -24,9 +24,10 @@ import { PhoneChoiceSheet } from "./DatabasePhonePickers";
 import { PropertyIcon } from "./PropertyIcon";
 import { viewDisplayName } from "./databaseViewShared";
 import { defaultTriggerCondition, settledTriggerCondition, triggerConditionKind } from "./automationTriggerConditions";
-import { scheduleChipAround, scheduleChipLabel, withSchedulePreset } from "./automationScheduleModel";
+import { scheduleAsksFrequency, scheduleChipAround, scheduleChipLabel, scheduleFromPreset } from "./automationScheduleModel";
 import { PhoneTriggerConditionScreen, TriggerConditionSentence, type TriggerConditionValue } from "./PhoneAutomationCondition";
 import { PhoneSchedulePresets, PhoneScheduleSheet } from "./PhoneAutomationSchedule";
+import { AutomationSearchNone } from "@/components/automation/AutomationSearchNone";
 import { hasTriggerCondition, modeHeadWords, triggerConditions, triggerNamesProperties, withAnyPropertyEdited, withoutTriggerCondition,
   triggerSaysMode, withConditionValue, withTriggerCondition, type ConditionKind } from "./automationConditionEditing";
 import { PhoneAutomationScopeScreen } from "./PhoneAutomationScope";
@@ -336,12 +337,12 @@ export function PhoneAutomationEditor({ isNew, changed, readOnly, broken, busy, 
           {draftTrigger.type === "schedule"
             ? card("schedule", <RepeatIcon size="small" />, (
               <span className={styles.scheduleTitle}>{chipAround.before ? <span>{chipAround.before}</span> : null}
-                <span className={styles.scheduleChip} data-phone-schedule-open>
-                  {scheduleChipLabel(t, draftTrigger)}<ChevronDown size="tiny" aria-hidden="true" />
+                <span className={styles.scheduleChip} data-phone-schedule-open data-asks={scheduleAsksFrequency(draftTrigger) || undefined}>
+                  {scheduleChipLabel(t, draftTrigger, true)}<CountChevronDown size="small" aria-hidden="true" />
                 </span>
                 {chipAround.after ? <span>{chipAround.after}</span> : null}
               </span>
-            ), () => setPicking({ kind: draftTrigger.pending ? "presets" : "schedule" }))
+            ), () => setPicking({ kind: scheduleAsksFrequency(draftTrigger) ? "presets" : "schedule" }))
             : conditions.map((condition) => condition.type === "row_added"
               ? card(condition.id, <Plus size="small" />, t("databaseView:automationSummary.pageAdded"))
               : !condition.propertyId ? card(condition.id, <Pencil size="small" />, t("databaseView:automationSummary.anyPropertyEdited"))
@@ -383,6 +384,7 @@ export function PhoneAutomationEditor({ isNew, changed, readOnly, broken, busy, 
             <PhoneSheetRow key={choice.key} icon={choiceMark(choice.icon, choice.key)} label={choice.label} more={choice.more} onPress={() => void pick(choice.key)}
               data={{ "data-phone-automation-choice": choice.key }} />
           ))}
+          {!choices.length ? <AutomationSearchNone phone>{t("databaseView:noSearchResults")}</AutomationSearchNone> : null}
         </PhoneSheetMenu>
       ) : null}
       {picking?.kind === "gone" ? (
@@ -416,7 +418,7 @@ export function PhoneAutomationEditor({ isNew, changed, readOnly, broken, busy, 
       ) : null}
       {picking?.kind === "presets" && draftTrigger.type === "schedule" ? (
         <PhoneSchedulePresets onClose={close} onPick={(preset) => {
-          setDraftTrigger(withSchedulePreset(draftTrigger, preset));
+          setDraftTrigger(scheduleFromPreset(draftTrigger, preset));
           setPicking({ kind: "schedule" });
         }} />
       ) : null}

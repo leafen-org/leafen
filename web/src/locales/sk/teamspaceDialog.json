@@ -138,7 +138,8 @@
     "joined": "Ste členom",
     "rename": "Premenovať",
     "changeIcon": "Zmeniť ikonu",
-    "closedTip": "Na pripojenie k súkromnému tímovému priestoru je potrebné schválenie."
+    "closedTip": "Na pripojenie k súkromnému tímovému priestoru je potrebné schválenie.",
+    "privateTip": "Súkromný tímový priestor môžu vidieť alebo sa doň pridať len pozvaní ľudia."
   },
   "general": {
     "descriptionEmpty": "Bez popisu"

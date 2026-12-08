@@ -100,7 +100,7 @@ func instanceProductExportPolicyDefinitions() map[string]instanceProductExportTa
 		"leafen_database_analytics_opt_outs",
 		"leafen_workspace_analytics_member_daily", "leafen_workspace_allowed_email_domains", "leafen_workspace_sidebar_presets",
 		"leafen_workspace_search_daily",
-		"leafen_page_favorites", "leafen_database_favorites", "leafen_sidebar_layouts", "leafen_my_task_sources", "leafen_form_favorites", "leafen_my_task_views", "leafen_workspace_people_databases", "leafen_workspace_people_rows", "leafen_people_database_moves", "leafen_page_visits", "leafen_page_lock_unlocks", "leafen_page_lock_records", "leafen_page_history_checkpoints", "leafen_page_history_events", "leafen_page_history_versions",
+		"leafen_page_favorites", "leafen_database_favorites", "leafen_sidebar_layouts", "leafen_my_task_sources", "leafen_form_favorites", "leafen_my_task_views", "leafen_workspace_people_databases", "leafen_workspace_people_rows", "leafen_people_database_moves", "leafen_page_visits", "leafen_database_visits", "leafen_page_lock_unlocks", "leafen_page_lock_records", "leafen_page_history_checkpoints", "leafen_page_history_events", "leafen_page_history_versions",
 		"leafen_page_history_bookmarks",
 		"leafen_page_permissions", "leafen_database_shares", "leafen_page_share_unlinks", "leafen_page_teamspace_roles", "leafen_database_row_page_permissions", "leafen_public_mutation_states",
 		// The tables areas were kept in are carried where a server holds

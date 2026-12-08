@@ -1,6 +1,7 @@
 import type { LeavingPageChange, NativePageLeavingChanges } from "./nativePageMutationLeaving";
 import type { NativeGraphLaneEvent, NativeGraphMutationDelivery } from "./nativePageMutationOutbox";
 import { pageLeaving } from "./pageLeaving";
+import { pageSendingHold } from "./pageSending";
 
 // A change made while another tab keeps this device's store (deviceStoreLock.ts)
 // and the server can't take it is kept all the same: written down beside the
@@ -88,6 +89,10 @@ export function createNativePageMutationPastStore(options: {
   // after this tab looked at it.
   let ownWritten = false;
   let leftSince: number | null = null;
+  // While what tabs left waits here to be taken or sent, the Mac app keeps this page going though no window shows it
+  // (pageSending.ts): heard as a tab goes, its first look a second later waited far longer behind other windows.
+  const hold = pageSendingHold();
+  const holdWhileWaiting = () => hold(!disposed && (timer !== undefined || trying !== null));
   const mayGoPast = () => {
     leftSince ??= Date.now();
     return ownWritten || Date.now() - leftSince >= LEFT_PAST_STORE_AFTER_MS;
@@ -120,18 +125,20 @@ export function createNativePageMutationPastStore(options: {
         }
         wait = Math.min(wait * 2, AGAIN_MOST_MS);
         later(wait);
-      });
+      }).finally(holdWhileWaiting);
     }, after);
+    holdWhileWaiting();
   };
   const online = () => {
     wait = AGAIN_FIRST_MS;
-    void tryAgain().then(() => { if (options.leaving.hasKept()) later(wait); });
+    void tryAgain().then(() => { if (options.leaving.hasKept()) later(wait); }).finally(holdWhileWaiting);
   };
   if (typeof window !== "undefined") window.addEventListener("online", online);
   // What an earlier page left written down goes too, and what another tab writes down.
   if (options.leaving.hasKept()) later(AGAIN_FIRST_MS);
   const stopHearing = options.leaving.onWrittenElsewhere((tabWent) => {
     if (disposed || pageLeaving()) return;
+    hold(true);
     went ||= tabWent;
     clearTimeout(timer);
     timer = undefined;
@@ -166,6 +173,7 @@ export function createNativePageMutationPastStore(options: {
     dispose() {
       disposed = true;
       clearTimeout(timer);
+      hold(false);
       stopHearing();
       if (typeof window !== "undefined") window.removeEventListener("online", online);
     },

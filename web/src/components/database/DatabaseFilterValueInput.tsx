@@ -275,8 +275,8 @@ export function pagePicks(property: DbProperty, snapshot: DatabaseFilterSnapshot
       page: Boolean(own?.chipIcon), note: own?.template ? i18next.t("databaseView:filterThisTemplate") : undefined }] : [];
   // A page chosen is a chip of its icon and name, as Notion's (seen 2026-11-12).
   const picks = (rows ?? snapshot.rowsByDatabase[target] ?? []).map((page) => ({
-    id: page.id, label: names.title(page), icon: <PageIconGlyph page={pageIconSource(page)} size={20} />,
-    chipIcon: <PageIconGlyph page={pageIconSource(page)} size={FILTER_PAGE_CHIP_ICON} />, page: true,
+    id: page.id, label: names.title(page), icon: <PageIconGlyph emojiBox={20} page={pageIconSource(page)} size={20} />,
+    chipIcon: <PageIconGlyph page={pageIconSource(page)} size={FILTER_PAGE_CHIP_ICON} emojiBox={16} />, page: true,
   }));
   return { leads, picks };
 }

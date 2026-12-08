@@ -1,18 +1,22 @@
 {
   "partial": "Bu yerdagi ba’zi hujjatlar qisman qidiriladi",
   "searchPlaceholder": "{{workspace}} ichida qidirish…",
+  "scope": {
+    "label": "Barcha ish maydonlari",
+    "tip": "A’zo bo‘lgan barcha ish maydonlaridan qidirish",
+    "narrowed": "Filtr tufayli qidiruv faqat shu ish maydoni bilan cheklangan",
+    "placeholder": "Barcha ish maydonlaridan qidirish…"
+  },
   "quickFind": "Leafen qidirish",
   "closeSearch": "Qidiruvni yopish",
   "phoneCancel": "Bekor qilish",
   "sections": {
     "recentlyViewed": "Yaqinda ko‘rilgan",
-    "recentSearches": "So‘nggi qidiruvlar",
     "pages": "Sahifalar",
     "favorites": "Sevimlilar",
     "results": "Natijalar"
   },
   "searchingDetail": "Qidirilmoqda...",
-  "searchAgain": "Qayta qidirish",
   "searchingPageContent": "Sahifa mazmuni qidirilmoqda...",
   "indexBacklog": "Ba’zi so‘nggi o‘zgarishlar hali indekslanmoqda va hozircha ko‘rinmasligi mumkin.",
   "noPagesFound": "Sahifalar topilmadi",

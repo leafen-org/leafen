@@ -177,7 +177,7 @@ export function FormReferencePicker({
           ? <span className={styles.pageIcon} aria-hidden="true">
           <PageIconGlyph page={{ icon: option.icon ?? "", iconType: (option.iconType || "none") as "none",
             hasContent: option.hasContent === true }}
-            size={18} />
+            size={18} emojiBox={20} />
           </span>
           : <PersonAvatar userId={option.id} avatar={option.avatar} name={name(option)} size={20} />}
         <span className={styles.name}>{name(option)}</span>
@@ -212,7 +212,8 @@ export function FormReferencePicker({
         <div className={styles.pickedPages}>
           {chosen.map((option) => (
             <span key={option.id} className={styles.pickedPage} data-form-reference-chip={option.id}>
-              <span className={styles.pageIcon} aria-hidden="true"><PageIconGlyph page={{ icon: option.icon ?? "", iconType: (option.iconType || "none") as "none", hasContent: option.hasContent === true }} size={16} /></span>
+              <span className={styles.pageIcon} aria-hidden="true"><PageIconGlyph page={{ icon: option.icon ?? "", iconType: (option.iconType || "none") as "none",
+                hasContent: option.hasContent === true }} size={16} emojiBox={18} /></span>
               {name(option)}
               <button type="button" className={styles.pickedRemove} aria-label={t("formView:dropdownRemove", { name: name(option) })}
                 disabled={disabled} onClick={() => remove(option.id)}><X size="micro" aria-hidden="true" /></button>

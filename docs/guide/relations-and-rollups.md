@@ -25,7 +25,8 @@ calculating within a row is in [Formulas](formulas.md).
 2. Under **Related to**, choose the data source to link to: the field
    "Connect a data source" searches, and **Existing data sources** lists
    them. The data source the property is in is listed first, by its name,
-   with an ⓘ that reads "This database".
+   with an ⓘ that reads "This database". Before you type, the databases in
+   the pages you visited most recently come next, the latest first.
 3. The **New relation** window has:
    - the property's name;
    - **Related to**, the data source you chose;
@@ -56,6 +57,8 @@ page…"), a filter button and **Search in 〈data source〉**, and lists the
 related data source's rows under **Select a page**. Press a row to link it.
 Linked rows are listed first, under "1 selected" (or how many), each with a
 **−** button that unlinks it; the others follow under **Select more**.
+Pressing a linked row opens it, and so does Enter on it (over the window,
+which stays open under it); only its **−** unlinks it.
 Typing a name no row has offers **New 〈name〉 in 〈data source〉**, which makes
 that row and links it.
 

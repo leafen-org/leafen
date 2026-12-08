@@ -1,18 +1,22 @@
 {
   "partial": "Sommige dokumente hier word net gedeeltelik deursoek",
   "searchPlaceholder": "Soek in {{workspace}}…",
+  "scope": {
+    "label": "Alle werkruimtes",
+    "tip": "Soek in elke werkruimte waarby jy hoort",
+    "narrowed": "’n Filter beperk hierdie soektog tot hierdie werkruimte",
+    "placeholder": "Soek in alle werkruimtes…"
+  },
   "quickFind": "Deursoek Leafen",
   "closeSearch": "Sluit soektog",
   "phoneCancel": "Kanselleer",
   "sections": {
     "recentlyViewed": "Onlangs bekyk",
-    "recentSearches": "Onlangse soektogte",
     "pages": "Bladsye",
     "favorites": "Gunstelinge",
     "results": "Resultate"
   },
   "searchingDetail": "Soek tans...",
-  "searchAgain": "Soek weer",
   "searchingPageContent": "Soek tans bladsyinhoud...",
   "indexBacklog": "Sommige onlangse veranderinge word nog geïndekseer en wys dalk nog nie.",
   "noPagesFound": "Geen bladsye gevind nie",

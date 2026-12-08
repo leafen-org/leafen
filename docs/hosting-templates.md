@@ -67,7 +67,7 @@ variable is changed, the links Leafen makes still name the old address; its
 screens and the administrators' inbox say so.
 
 Nothing else is required. Leafen's thanks in the app (the workspace menu's GitHub line, and the sponsor list and the row at
-the bottom of Home that come in an early update after the first release) stay on by default; the server's administrator
+the bottom of Home that come in a later update) stay on by default; the server's administrator
 turns them off in Settings → Server → Updates, and a host may set `LEAFEN_SPONSOR_CREDIT=off` to keep them off.
 
 ## The first administrator on each platform

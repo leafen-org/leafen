@@ -3,7 +3,7 @@ import { useSubmenuHover } from "./PageMenu";
 import { RowMenuBesideSubmenu, RowMenuSubmenuRow } from "./RowMenuSubmenus";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ArchiveIcon, ComposeIcon, Copy, LinkIcon, LogOutIcon, MoveIcon, OpenInNew, RepeatIcon, SidePeekIcon, Star, StarFilled, Trash } from "@/icons/leafen";
+import { ArchiveIcon, ComposeIcon, Copy, EyeSlashIcon, LinkIcon, LogOutIcon, MoveIcon, OpenInNew, RepeatIcon, SidePeekIcon, Star, StarFilled, Trash } from "@/icons/leafen";
 import type { Page } from "@/types";
 import type { GuestSidebarRows } from "./useGuestRowMenu";
 import { RowMenuEditedFoot } from "./RowMenuEditedFoot";
@@ -16,6 +16,7 @@ import { menuKeyHint } from "@/lib/menuKeyHint";
 import { keepLayerKeys } from "@/lib/overlayLayer";
 import { archivesPages } from "@/lib/pageReaderChrome";
 import { type DimmedRowTip, type PageMoveRow, usePageMenuDimmedTips } from "@/lib/dimmedRowTips";
+import { useRecentPageRemoval } from "./sidebar/useRecentsRemoval";
 
 /**
  * A sidebar page's own short menu, as Notion's "삭제, 복제 등…" (seen
@@ -24,7 +25,9 @@ import { type DimmedRowTip, type PageMoveRow, usePageMenuDimmedTips } from "@/li
  * tab and open in side peek (⌥Click) — over who edited the page last and when, with the keys
  * Leafen has: ⌘⇧R renames from a page's title and ⌘⇧↵ opens a focused row in
  * a new tab, as Notion's (seen 2026-10-02). A favorite's row in the
- * favorites lists leaves out duplicate and trash but keeps archive. Someone who can't edit the
+ * favorites lists leaves out duplicate and trash but keeps archive. A row
+ * among the recent pages has "최근 항목에서 제거" under favorite (Notion,
+ * seen 2026-12-08 in Chrome, two tabs at different times). Someone who can't edit the
  * page sees only favorite, copy link and the two opens, over a line saying so
  * (Notion's for comment and read access, seen 2026-10-08). A locked page's
  * keeps favorite, copy link, a dimmed trash and the opens (Notion, seen
@@ -117,7 +120,9 @@ export function RowMenuSidebarActions({
   /** Turning it into a teamspace of its own, for an owner of its teamspace (usePageTeamspaceConversion). */
   onTeamspace?: () => void;
 }) {
-  const { t } = useTranslation(["rowMenu", "topBar", "common", "blockHandle"]);
+  const { t } = useTranslation(["rowMenu", "topBar", "common", "blockHandle", "library"]);
+  // Its copy among the recent pages leaves them (useRecentsRemoval).
+  const removeRecent = useRecentPageRemoval(page.id);
   const wikiRoot = page.isWiki && page.wikiRootId === page.id;
   const database = page.kind === "database";
   // A database's "복제 ›" row, its two rows open beside it.
@@ -144,6 +149,7 @@ export function RowMenuSidebarActions({
       <NativeActionMenu aria-label={t("rowMenu:aria.pageActionsFor", { title: titleWithClosedMentions(page.title, page.titleSpans) || untitledPageDisplayTitle(page) })} autoFocus>
       {item("favorite", favorite ? <StarFilled size="regular" aria-hidden="true" /> : <Star size="regular" aria-hidden="true" />,
         favorite ? t("rowMenu:actions.unfavorite") : t("rowMenu:actions.addToFavorites"), onFavorite)}
+      {removeRecent ? item("remove-recent", <EyeSlashIcon size="regular" weight="regular" aria-hidden="true" />, t("library:selection.removeRecent"), removeRecent) : null}
       {onLeave ? item("leave", <LogOutIcon size="regular" aria-hidden="true" />, t("rowMenu:actions.leave"), onLeave) : null}
       {divider}
       {item("copy-link", <LinkIcon size="regular" aria-hidden="true" />, t("rowMenu:actions.copyLink"), onCopyLink)}

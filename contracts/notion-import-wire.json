@@ -677,7 +677,7 @@
       "goName": "notionMigrationFormatsLeftKind",
       "tsName": "NativeNotionMigrationFormatsLeftKind",
       "fields": [
-        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"page\" | \"rows\" | \"template\" | \"database\" | \"board\" | \"groups\" | \"wrap\" | \"form\" | \"view_template\" | \"row_order\"" },
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"page\" | \"rows\" | \"template\" | \"database\" | \"board\" | \"groups\" | \"group_calculation\" | \"wrap\" | \"calculations\" | \"form\" | \"view_template\" | \"row_order\"" },
         { "goName": "Count", "jsonName": "count", "goType": "int", "tsType": "number" }
       ]
     },

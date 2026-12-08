@@ -6,6 +6,7 @@ import { tiptapUniqueIdDuplicates } from "./scripts/tiptap-unique-id-duplicates.
 import { prosemirrorUnfocusedSelection } from "./scripts/prosemirror-unfocused-selection.mjs";
 import { reactEditorSelection } from "./scripts/react-editor-selection.mjs";
 import { prismStartScriptLookup } from "./scripts/prism-start-script-lookup.mjs";
+import { yjsRootTypeKeyLookup } from "./scripts/yjs-root-type-key-lookup.mjs";
 import react from "@vitejs/plugin-react";
 import { resolve } from "node:path";
 import { defineConfig, type Plugin } from "vite";
@@ -71,7 +72,7 @@ function stylesAfterBootScreen(): Plugin {
 
 export default defineConfig({
   plugins: [tiptapSelectionCache(), tiptapDeleteSelectionMarks(), prosemirrorUnfocusedSelection(), reactEditorSelection(),
-    prismStartScriptLookup(), tiptapUniqueIdDuplicates(),
+    prismStartScriptLookup(), yjsRootTypeKeyLookup(), tiptapUniqueIdDuplicates(),
     tiptapNodeViewPortals(), portalsIntoOverlayRoot(), react(), serviceWorkerPrecache(), organizationModuleEntry(),
     stylesAfterBootScreen(),
     // The face every first screen draws in, asked for as the page is read (first-screen-font-preload.mjs).

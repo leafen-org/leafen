@@ -5,6 +5,7 @@ import type { LibraryPage, PageVisit } from "@/workspaceMembershipWire.generated
 import { rootTreePages, sharedTreePages } from "@/components/sidebar/pageTreeModel";
 import { sortSidebarPages } from "@/components/sidebar/sidebarLayoutModel";
 import { pageHref } from "@/lib/navigation";
+import { inlineDatabaseFullPageHref } from "@/lib/inlineDatabaseFullPage";
 import { isPeopleDatabasePage } from "@/lib/peopleDatabasePage";
 import { PEOPLE_DIRECTORY_HREF, personPageHref, personProfileHref } from "@/lib/peopleProfiles";
 import { TEMPLATE_PAGE_PARAM, templateAddress } from "@/components/database/useTemplateAddress";
@@ -340,21 +341,25 @@ export function searchLibraryPages(pages: readonly Page[], query: string): Page[
 /**
  * A database row's page as the library lists it, from what the server
  * read of it: its title, icon, times and people, under the page holding
- * its database, which is its "출처".
+ * its database, which is its "출처". A database a page's body holds that
+ * the reader opened alone lists so too, under that page (database_visits.go).
  */
 export function libraryRowPage(detail: LibraryPage, workspaceId: string): Page | null {
   // People's own database page lists as a row's page does, a database by Leafen that opens as People (isPeopleDatabasePage).
-  const people = !detail.row && Boolean(detail.peopleDatabase);
-  const row = detail.row ?? detail.peopleDatabase;
+  const database = !detail.row && (Boolean(detail.peopleDatabase) || Boolean(detail.database));
+  const row = detail.row ?? detail.peopleDatabase ?? detail.database;
   if (!row) return null;
   return {
     id: detail.pageId, workspaceId, teamspaceId: "", title: row.title, untitledName: row.untitledName, content: "", revision: 0, cursor: 0,
     ...(row.titleSpans?.length ? { titleSpans: row.titleSpans } : {}),
+    // One of several sources without a name of its own is called by theirs, a view block "제목 없음" (untitledPageDisplayTitle).
+    ...(row.sourceTitles?.length ? { sourceTitles: row.sourceTitles } : {}),
+    ...(database && row.viewBlock ? { viewBlock: true } : {}),
     // An empty one is the empty document, as the sidebar's pages are (PageIcon).
     ...(row.hasContent === undefined ? {} : { hasContent: row.hasContent }),
     parentId: row.containerPageId, position: 0, isLocked: false, inTrash: false,
     icon: row.icon, iconType: row.iconType || "none", cover: "", coverPosition: 50,
-    kind: people ? "database" : "page", createdAt: row.createdAt, updatedAt: row.updatedAt, createdBy: row.createdBy, lastEditedBy: row.lastEditedBy,
+    kind: database ? "database" : "page", createdAt: row.createdAt, updatedAt: row.updatedAt, createdBy: row.createdBy, lastEditedBy: row.lastEditedBy,
   } as Page;
 }
 
@@ -371,6 +376,8 @@ export function libraryRowPage(detail: LibraryPage, workspaceId: string): Page |
  */
 export function libraryRowHref(detail: LibraryPage, templateFull = false): string {
   if (detail.peopleDatabase) return PEOPLE_DIRECTORY_HREF;
+  // A database a page's body holds opens alone, as it was.
+  if (detail.database && !detail.row) return inlineDatabaseFullPageHref(detail.database.containerPageId, detail.pageId);
   const row = detail.row;
   if (row?.person && !row.template) return personProfileHref(row.person);
   // One whose database the reader doesn't open, shared with them alone, at its own address.

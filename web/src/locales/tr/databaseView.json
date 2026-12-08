@@ -1318,6 +1318,7 @@
     "year": "Yıl"
   },
   "scheduleNeverRuns": "Bu otomasyon hiçbir zaman çalışmayacak",
+  "scheduleMissingField": "Zorunlu alanlar eksik",
   "scheduleChipTitle": "Her {{chip}}",
   "scheduleChip": {
     "pending": "sıklık",
@@ -1448,6 +1449,7 @@
   "newProject": "Yeni proje",
   "newMeeting": "Yeni toplantı",
   "newDoc": "Yeni belge",
+  "newGoal": "Yeni hedef",
   "untitledMeeting": "Yeni toplantı",
   "dependencyShifted_one": "{{count}} bağımlı görevin tarihleri kaydırıldı.",
   "dependencyShifted_other": "{{count}} bağımlı görevin tarihleri kaydırıldı.",
@@ -1494,6 +1496,10 @@
       "title": "Yeni görev ekle",
       "body": "Bu görünüme öğe eklemek için Yeni’ye tıklayın."
     },
+    "newGoal": {
+      "title": "Yeni hedef ekle",
+      "body": "Bu görünüme bir öğe eklemek için Yeni'ye tıklayın."
+    },
     "views": {
       "title": "Görünümleri keşfedin ve oluşturun",
       "body": "Aynı sayfaları işinize uygun düzende gösterin."
@@ -1522,5 +1528,6 @@
   "multiSourceRemoveSource": "Kaynağı kaldır",
   "multiSourceChangeIcon": "Simgeyi değiştir",
   "multiSourceName": "Filtre adı",
-  "multiSourceEmptyPill": "Filtre"
+  "multiSourceEmptyPill": "Filtre",
+  "pasteLinesStayOut": "Bu tür bir hücreye birden fazla satır konulamadığı için hiçbir şey yapıştırılmadı. Elektronik tablodan kopyalanan bir sütun, her satırı sırayla altındaki hücrelere yerleştirir."
 }

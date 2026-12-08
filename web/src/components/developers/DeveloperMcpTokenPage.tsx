@@ -24,6 +24,8 @@ import { McpTokenWorkspaces } from "./DeveloperMcpTokenWorkspaces";
 import { ConnectionIconEdit } from "./ConnectionIcon";
 import { askDeveloperDelete, askTokenRefresh, dateAndTime } from "./DeveloperQuestions";
 import { DeveloperDangerZone } from "./DeveloperDangerZone";
+import { KeyRefusalNotice, KeyRowFailure } from "@/components/settings/KeyRefusalNotice";
+import { isKeyPolicyRefusal } from "@/lib/keyRefusal";
 import styles from "./DeveloperTools.module.css";
 import { ownWords } from "@/lib/textDirection";
 import own from "./InternalConnection.module.css";
@@ -32,6 +34,9 @@ import token from "./McpToken.module.css";
 type Tab = "config" | "access";
 
 const longDate = (value: number) => new Intl.DateTimeFormat(activeDateLocale(), { dateStyle: "long" }).format(value);
+// Whether the organizations of every workspace the key reaches allow no keys, where it isn't made again.
+const keysOffEverywhere = (settings: McpTokenSettings) =>
+  settings.workspaces.length > 0 && settings.workspaces.every((place) => place.keyRefusal === "keysOff");
 
 /**
  * An MCP token's own page, as Notion's /developers/mcp-tokens/〈id〉: the
@@ -57,6 +62,10 @@ export function DeveloperMcpTokenPage({ session, connectionId }: { session: Sess
   const [notKept, setNotKept] = useState(false);
   const [tab, setTab] = useState<Tab>("config");
   const [error, setError] = useState("");
+  // What a press on the key's row met, said there: a refresh keys turned off
+  // refuse, or another failure of the row's.
+  const [refreshRefused, setRefreshRefused] = useState(false);
+  const [tokenError, setTokenError] = useState("");
   const copy = useCopyNotice();
   useEffect(() => {
     const controller = new AbortController();
@@ -79,18 +88,33 @@ export function DeveloperMcpTokenPage({ session, connectionId }: { session: Sess
       setError(settingsErrorMessage(failure, t("appFailed")));
     }
   }
+  // Where the organizations of every workspace it reaches allow no keys it
+  // isn't made again: refused at the press with why, beside the key and with
+  // nothing asked, as the server refuses it — the page read again behind it,
+  // so a policy changed since clears the refusal and the next press asks.
   async function refresh() {
     if (!settings) return;
-    const answer = await askTokenRefresh("mcpToken");
+    setTokenError("");
+    const reread = () => void readMcpToken(session, settings.id).then((read) => {
+      setSettings(read);
+      if (!keysOffEverywhere(read)) setRefreshRefused(false);
+    }, () => undefined);
+    if (keysOffEverywhere(settings)) {
+      setRefreshRefused(true);
+      return reread();
+    }
+    setRefreshRefused(false);
+    const answer = await askTokenRefresh("mcpToken", settings.revokeLaterBy);
     if (!answer) return;
-    setError("");
     try {
       const made = await refreshMcpToken(session, settings.id, answer);
       setKey(made.key ?? "");
       setNotKept(false);
       setSettings({ ...made, key: undefined });
     } catch (failure) {
-      setError(settingsErrorMessage(failure, t("appFailed")));
+      if (!isKeyPolicyRefusal(failure)) return setTokenError(settingsErrorMessage(failure, t("appFailed")));
+      setRefreshRefused(true);
+      reread();
     }
   }
   // revealed is its key, asked of the server the first time it is shown or
@@ -103,7 +127,7 @@ export function DeveloperMcpTokenPage({ session, connectionId }: { session: Sess
       return value;
     } catch (failure) {
       if (failure instanceof LeafenApiError && failure.status === 404) setNotKept(true);
-      else setError(settingsErrorMessage(failure, t("appFailed")));
+      else setTokenError(settingsErrorMessage(failure, t("appFailed")));
       return "";
     }
   }
@@ -190,6 +214,16 @@ export function DeveloperMcpTokenPage({ session, connectionId }: { session: Sess
                     </span>
                   )}
                   {settings.oauth || kept ? null : <small className={own.note} data-mcp-token-not-kept>{t("developerTools.mcpToken.notKept")}</small>}
+                  <KeyRowFailure message={tokenError} />
+                  {/* Where its organizations' key policy refuses its key, as its list says: past their days a key made
+                      here by refreshing it is within them; an OAuth connection's comes by connecting again; a refresh
+                      keys turned off refused, that it can't be made again until they are allowed. */}
+                  {(["keysOff", "keyDays"] as const).map((refusal) => {
+                    const names = settings.workspaces.filter((place) => place.keyRefusal === refusal).map((place) => place.name || place.id).join(", ");
+                    const refused = refusal === "keysOff" && refreshRefused;
+                    return names || refused ? <KeyRefusalNotice key={refusal} refusal={refusal} next={refused ? "refresh" : settings.oauth ? "connect" : "here"}
+                      workspaces={names || settings.workspaces.map((place) => place.name || place.id).join(", ")} alert={refused} /> : null;
+                  })}
                 </div>
               </div>
               {settings.oauth ? null : <div className={styles.fieldGrid}>
@@ -201,12 +235,12 @@ export function DeveloperMcpTokenPage({ session, connectionId }: { session: Sess
                       onClick={() => void copy(currentMCPServerUrl())}><Copy size="small" aria-hidden="true" /></button>
                   </span>
                 </div>
-                {/* A key ends on its day; an OAuth connection renews itself and says none. */}
-                {settings.expiresAt ? <div className={styles.cardField}>
+                {/* A key ends on its day, or says it has no expiry; an OAuth connection renews itself and says none. */}
+                <div className={styles.cardField}>
                   <span>{t("developerTools.mcpToken.expires")}</span>
-                  <span className={`${styles.secretRow} ${token.oneLine}`} data-mcp-token-expiry>
-                    {t("developerTools.mcpToken.expiresOn", { date: longDate(settings.expiresAt) })}</span>
-                </div> : null}
+                  <span className={`${styles.secretRow} ${token.oneLine}`} data-mcp-token-expiry={settings.expiresAt ? "date" : "never"}>
+                    {settings.expiresAt ? t("developerTools.mcpToken.expiresOn", { date: longDate(settings.expiresAt) }) : t("keyNoExpiry")}</span>
+                </div>
               </div>}
               {settings.previousUntil ? <p className={own.note} data-mcp-token-previous>
                 {t("developerTools.mcpToken.previousUntil", { date: dateAndTime(settings.previousUntil) })}</p> : null}

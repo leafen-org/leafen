@@ -2,6 +2,8 @@ import type { GraphProperty, GraphRow, GraphRowValue, GraphView } from "@/conten
 import { copyTextWithMime, LEAFEN_TABLE_ROWS_MIME } from "@/lib/clipboard";
 import type { Page, TextSpan } from "@/lib/types";
 import { dateOnWritersClock } from "@/lib/writerClock";
+import { appToastStack } from "@/lib/productToast";
+import { i18next } from "@/i18n";
 import type { PropertyValueReadContext } from "./PropValue";
 import { tableCellFromText, tableCellText, tableColumnTakesPaste } from "./tableCellClipboard";
 import { serializeTableClipboard, TABLE_CLIPBOARD_BOUNDS, tableClipboardCellKept, tableClipboardCellSpans, tableClipboardCopiedDate,
@@ -55,15 +57,23 @@ export function pastedLines(paste: TablePaste, columns: readonly GraphProperty[]
   const dayFirst = columns.map((property, delta) => property?.type === "date" && pastedDateColumnDayFirst(
     paste.lines.flatMap((cells, line) => read(line, delta) ? [cells[delta]] : []),
     (property.config as { dateFormat?: string } | undefined)?.dateFormat));
-  return paste.lines.map((cells, line) => {
+  let linesLeft = false;
+  const lines = paste.lines.map((cells, line) => {
     const values: Record<string, GraphRowValue> = {};
     cells.forEach((value, delta) => {
       const property = columns[delta];
-      if (!property || !tableColumnTakesPaste(property) || (!copied[line][delta] && !read(line, delta))) return;
+      if (!property || !tableColumnTakesPaste(property)) return;
+      if (!copied[line][delta] && !read(line, delta)) { linesLeft = true; return; }
       values[property.id] = onWritersClock(copied[line][delta] ?? tableCellFromText(property, value, { pagesById }, dayFirst[delta]));
     });
     return values;
   });
+  // A paste that writes nothing for its lines says so, where Notion's says
+  // nothing: a column copied as plain lines onto a number cell left the
+  // person wondering, a spreadsheet's copy of it filling the cells below
+  // (tableCellPaste.ts spreadsheetCells).
+  if (linesLeft && lines.every((values) => !Object.keys(values).length)) appToastStack()?.notify(i18next.t("databaseView:pasteLinesStayOut"));
+  return lines;
 }
 
 /**
@@ -75,6 +85,10 @@ export function pastedLines(paste: TablePaste, columns: readonly GraphProperty[]
  * as it was, where one line was read as its kind and a word no date reads
  * emptied a date). Read as that kind they made one up: a day in 2001 from
  * two days, a number, a choice or a box emptied, a link holding two lines.
+ * Lines of digits alone Notion's number cell took as one number, their
+ * breaks dropped ("4500000", "2000000", "3000000" made 450000020000003000000,
+ * seen 2026-12-07), which this does not follow: such a paste writes nothing
+ * and says so (pastedLines).
  */
 function multiLineCell(property: GraphProperty) {
   return property.type === "title" || property.type === "rich_text";

@@ -593,13 +593,6 @@
   height: 18px;
 }
 
-.phoneNoActions {
-  margin: 0;
-  padding: 12px 20px;
-  color: var(--text-secondary);
-  font-size: 15px;
-}
-
 /* A card that is its sentence ("Stage 속성을 [Won] 값으로 설정"), pressed to
    set it; "⇕" folds a card's fields (Notion's, seen 2026-10-24). */
 .card header .actionSentence {

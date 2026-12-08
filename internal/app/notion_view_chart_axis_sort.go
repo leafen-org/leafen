@@ -42,7 +42,13 @@ func (scope notionViewFilterScope) applyOfficialViewChartAxisSort(value any, con
 
 // notionViewAxisSort is a group's sort as Notion's API reads it back for its
 // type or a formula's result family: a person's and a box's by hand, a
-// number's and a date's by value.
+// number's and a date's by value — a chart's X axis and stacked groups
+// alike, and one given as another type than its property's by the type it
+// was given (seen 2026-12-08 in Notion's views API: stacked numbers, dates
+// and created times given "manual" read "ascending", stacked people, boxes
+// and creators given either way "manual", a text's axis or stacked groups
+// given as numbers or dates "manual" read "ascending", as people
+// "manual"; options and words as given).
 func notionViewAxisSort(groupType, sort string) string {
 	switch groupType {
 	case "person", "created_by", "last_edited_by", "checkbox":

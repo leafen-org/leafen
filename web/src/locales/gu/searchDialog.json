@@ -1,18 +1,22 @@
 {
   "partial": "અહીંના કેટલાક દસ્તાવેજો ફક્ત આંશિક રીતે શોધાય છે.",
   "searchPlaceholder": "{{workspace}}માં શોધો…",
+  "scope": {
+    "label": "બધા વર્કસ્પેસ",
+    "tip": "તમે જે વર્કસ્પેસમાં સભ્ય છો તે દરેકમાં શોધો.",
+    "narrowed": "ફિલ્ટરને કારણે આ શોધ ફક્ત આ વર્કસ્પેસમાં થાય છે.",
+    "placeholder": "બધા વર્કસ્પેસમાં શોધો…"
+  },
   "quickFind": "Leafen શોધો",
   "closeSearch": "શોધ બંધ કરો",
   "phoneCancel": "રદ કરો",
   "sections": {
     "recentlyViewed": "તાજેતરમાં જોયેલા",
-    "recentSearches": "તાજેતરની શોધો",
     "pages": "પેજ",
     "favorites": "મનપસંદ",
     "results": "પરિણામો"
   },
   "searchingDetail": "શોધ ચાલુ છે...",
-  "searchAgain": "ફરી શોધો",
   "searchingPageContent": "પેજની સામગ્રીમાં શોધ ચાલુ છે...",
   "indexBacklog": "કેટલાક તાજેતરના ફેરફારો હજી ઇન્ડેક્સ થઈ રહ્યા છે અને કદાચ હજી ન દેખાય.",
   "noPagesFound": "કોઈ પેજ મળ્યા નથી",

@@ -134,7 +134,8 @@
     "joined": "An shiga",
     "rename": "Sake suna",
     "changeIcon": "Canza alama",
-    "closedTip": "Shiga teamspace na sirri yana buƙatar izini."
+    "closedTip": "Shiga teamspace na sirri yana buƙatar izini.",
+    "privateTip": "Mutane da aka gayyata ne kawai za su iya ganin ko shiga sararin ƙungiya na sirri."
   },
   "general": {
     "descriptionEmpty": "Babu bayani"

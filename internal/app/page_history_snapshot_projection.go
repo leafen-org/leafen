@@ -110,7 +110,7 @@ func beginPageHistoryGraphCapture(
 			if err != nil {
 				return nil, err
 			}
-			ids, collectErr := collectStructuralSubtree(whole, operation.Deletion.BlockID)
+			ids, collectErr := metadata.subtree(operation.Deletion.BlockID)
 			if collectErr != nil {
 				return nil, collectErr
 			}

@@ -31,6 +31,16 @@ var (
 	graphReaderPageLinkKeys = []string{"childPageTitle", "childPageIcon", "childPageIconType"}
 )
 
+// graphPageAsRead is a page's graph read as its reader reads it
+// (graphItemsAsRead), the name the page was made with gone where they read
+// it without one, its source's name now where they read it
+// (graphMadeNameAsRead).
+func graphPageAsRead(app core.App, readerID, pageID string, items []graphReadItem) []graphReadItem {
+	items = graphItemsAsRead(app, readerID, items)
+	graphMadeNameAsRead(app, readerCloser(app, readerID), pageID, items)
+	return items
+}
+
 // graphItemsAsRead puts a page's graph items as their reader reads them. The
 // pages they name are worked out together first (mention_closer_learning.go).
 func graphItemsAsRead(app core.App, readerID string, items []graphReadItem) []graphReadItem {

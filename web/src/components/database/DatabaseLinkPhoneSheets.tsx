@@ -41,7 +41,9 @@ export function PhoneLinkSourceSheet({ busy, failed, load, own, blank = true, ex
   const { t } = useTranslation(["databaseView", "editor", "propertyTypeConfig"]);
   const [query, setQuery] = useState("");
   const name = query.trim();
-  const { sources, cursor, loading, failed: loadFailed, more: readMore } = useLinkableSources(load, query, own, existing ? EXISTING_COUNTED : LINK_MOST_SHOWN, existing);
+  // "기존 데이터 소스 연결하기", unsearched, leads with those held in the pages the reader visited, as the desktop's (SourceList).
+  const { sources, cursor, loading, failed: loadFailed, more: readMore } = useLinkableSources(load, query, own,
+    existing ? EXISTING_COUNTED : LINK_MOST_SHOWN, existing, Boolean(existing));
   // "새 데이터베이스" shows three, then five, a search three again (Notion's, seen 2026-11-11); "기존 데이터 소스
   // 연결하기" every source window's reach (useSourceListLimit).
   const [all, setAll] = useState(false), reach = useSourceListLimit(query);

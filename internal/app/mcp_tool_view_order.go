@@ -28,11 +28,11 @@ func checkMCPViewPosition(position *notionMCPViewPosition) error {
 			return nil
 		}
 	case "after_view":
-		if _, ok := parseMCPViewIdentifier(position.ViewID); ok {
+		if _, ok := mcpViewReference(position.ViewID); ok {
 			return nil
 		}
 	}
-	return mcpInvalid("position is {\"type\": \"start\"}, {\"type\": \"end\"} or {\"type\": \"after_view\", \"view_id\": …}")
+	return mcpInvalid("position is {\"type\": \"start\"}, {\"type\": \"end\"} or {\"type\": \"after_view\", \"view_id\": …}, its view_id naming a view as %s", mcpViewForms)
 }
 
 // placedMCPView adds a new view where its position puts it among all its
@@ -48,8 +48,8 @@ func placedMCPView(
 		placement.kind = position.Type
 	}
 	if placement.kind == "after_view" {
-		anchorID, _ = parseMCPViewIdentifier(position.ViewID)
-		if anchor, err := loadMCPViewLocation(app, mcpLocalID(app, anchorID)); err == nil {
+		anchorID, _ = mcpViewReference(position.ViewID)
+		if anchor, err := loadMCPViewLocation(app, mcpLocalViewID(app, anchorID)); err == nil {
 			placement.anchorID = anchor.ID
 		}
 	}
@@ -75,7 +75,7 @@ func mcpViewWithTitleShown(raw json.RawMessage, shown bool) (json.RawMessage, er
 }
 
 type leafenMCPDeleteViewInput struct {
-	ViewID string `json:"view_id" jsonschema:"The view:// URL or ID of the view to take away, as fetch gives it"`
+	ViewID string `json:"view_id" jsonschema:"The view to take away: its view:// URL as notion-fetch gives it, its ID, or a page address with ?v=ID"`
 }
 
 type leafenMCPDeleteViewOutput struct {
@@ -102,11 +102,11 @@ func deleteMCPView(ctx context.Context, app core.App, input leafenMCPDeleteViewI
 	if err != nil {
 		return nil, leafenMCPDeleteViewOutput{}, err
 	}
-	viewID, ok := parseMCPViewIdentifier(input.ViewID)
-	if !ok {
-		return nil, leafenMCPDeleteViewOutput{}, mcpInvalid("view_id as notion-fetch gives it")
+	viewID, err := mcpViewID(app, "view_id", input.ViewID)
+	if err != nil {
+		return nil, leafenMCPDeleteViewOutput{}, err
 	}
-	location, err := loadMCPViewLocation(app, mcpLocalID(app, viewID))
+	location, err := loadMCPViewLocation(app, viewID)
 	if err != nil {
 		return nil, leafenMCPDeleteViewOutput{}, mcpDataSourceQueryError(err)
 	}

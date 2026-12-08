@@ -15,6 +15,4 @@ func watchLoginLaunch() {}
 
 func openedAtLogin() bool { return len(os.Args) > 1 && os.Args[1] == "--background" }
 
-func showUnlessOpenedAtLogin(*application.WebviewWindow) {}
-
 func windowsOptions() application.WindowsOptions { return application.WindowsOptions{} }

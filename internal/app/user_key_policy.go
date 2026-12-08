@@ -53,14 +53,19 @@ func loadOrganizationUserKeyPolicy(app core.App, organizationID string) (organiz
 
 // userKeyPolicyDenial says why the organizations of the workspaces a call
 // acts in refuse this key now, or nothing: keys may be turned off or held
-// to a shorter life after a key was made. A lower scope doesn't refuse the
-// key; it holds what the key does (userKeyPolicyCap).
+// to a shorter life after a key was made, its life counted from when it
+// was last made (organization_key_policy_reach.go). A lower scope doesn't
+// refuse the key; it holds what the key does (userKeyPolicyCap).
 func userKeyPolicyDenial(app core.App, key userKeyAuthority, required userKeyScope, workspaceIDs []string) (string, error) {
 	// An organization decides on apps through their grants, not its key policy.
-	if key.AppInstallID != "" {
+	if key.AppInstallID != "" || len(workspaceIDs) == 0 {
 		return "", nil
 	}
-	return organizationKeyDenialOf(app, workspaceIDs, key.Created, key.ExpiresAt)
+	madeAt, endsAt, err := userKeyLife(app, key)
+	if err != nil {
+		return "", err
+	}
+	return organizationKeyDenialOf(app, workspaceIDs, madeAt, endsAt)
 }
 
 // organizationKeysOffDenial is the denial of an organization that allows no keys.
@@ -71,9 +76,14 @@ func organizationUserKeyDenial(policy organizationUserKeyPolicy, created int64, 
 		return organizationKeysOffDenial
 	}
 	if policy.MaxDays > 0 && (expiresAt == 0 || expiresAt-created > int64(policy.MaxDays)*24*int64(time.Hour/time.Millisecond)) {
-		return fmt.Sprintf("This workspace's organization requires keys to expire within %d days.", policy.MaxDays)
+		return organizationKeyDaysDenial(policy.MaxDays)
 	}
 	return ""
+}
+
+// organizationKeyDaysDenial is the denial of an organization that holds keys to days.
+func organizationKeyDaysDenial(days int) string {
+	return fmt.Sprintf("This workspace's organization requires keys to expire within %d days.", days)
 }
 
 func registerOrganizationUserKeyPolicyRoutes(event *core.ServeEvent) {

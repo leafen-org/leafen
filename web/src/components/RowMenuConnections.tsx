@@ -369,7 +369,7 @@ export function ConnectionSource({ notion, className, mark = 12, onOpen }: {
     icon: notion.sourceIcon ?? "", iconType: notion.sourceIconType ?? "none", hasContent: notion.sourceHasContent === true,
   } as const;
   const named = <>
-    <PageIconGlyph page={source} size={mark} />
+    <PageIconGlyph page={source} size={mark} emojiBox={mark + 2} />
     <strong>{pageNames.title(source)}</strong>
   </>;
   const pageId = notion.sourceId;

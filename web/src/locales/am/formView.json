@@ -24,7 +24,7 @@
   "noSelectionLimit": "ያልተገደበ",
   "selectionHint_one": "(ምላሽ ሰጪዎች እስከ {{count}} አማራጭ መምረጥ ይችላሉ)",
   "selectionHint_other": "(ምላሽ ሰጪዎች እስከ {{count}} አማራጮች መምረጥ ይችላሉ)",
-  "selectionHintAny": "(ምንም ያህል ምርጫዎች መምረጥ ይቻላል)",
+  "selectionHintAny": "(ምላሽ ሰጪዎች የፈለጉትን ቁጥር መምረጥ ይችላሉ)",
   "desktopOnlyEditing": "ቅጽን ማርትዕ በዴስክቶፕ ላይ ብቻ ይሰራል።",
   "moveDown": "ወደ ታች አንቀሳቅስ",
   "moveUp": "ወደ ላይ አንቀሳቅስ",

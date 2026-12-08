@@ -1,53 +1,124 @@
 .gallery { width: min(576px, calc(100% - 48px)); margin: 32px auto 0; color: var(--text-default); }
 /* Its tags held apart by :first-of-type, not `a + b`: a sibling rule between bare tags made the browser restyle the page at every element put in or taken out anywhere (2026-11-13, a table row 65 ms). */
 :where(.gallery) section:not(section:first-of-type) { margin-top: 28px; }
-.gallery h2 { margin: 0 0 18px; color: var(--text-secondary); font-size: 14px; font-weight: 500; }
+/* A group's head, as Notion's (seen 2026-12-08 in Chrome at 1440, dark, dpr 1, two tabs): its 16px mark — "↗" (Notion's
+   arrowDiagonalUpRightSmall, the list's "상위 검색 결과" one) over the existing sources, the templates' over the templates —
+   6 before its 14/20 words in 500, both in the secondary colour, 18 over the cards. */
+.gallery h2 { display: flex; align-items: center; gap: 6px; margin: 0 0 18px; color: var(--text-secondary); font-size: 14px; line-height: 20px; font-weight: 500; }
+.gallery h2 > svg { flex: none; }
 .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+/* A card (a template's or an existing source's), as Notion's (seen 2026-12-08 in Chrome at 1440, dark, dpr 2, two tabs): 174
+   tall and 12 round in its 1px edge; inside it, 20 in, its 14/20 name in 500 and its 12/16 line 2 under it, 10 over its sketch,
+   which stands 22 in from the edge's start to its end, 6 round at its start's top. Everything takes its colour (data-tone: a
+   template's, an existing source's built-in icon's, else grey), as Notion's one card rule does (read 2026-12-08 in Chrome, both
+   themes, two tabs): a see-through ground (--c-card-tint-*) twice as thick under the pointer within 0.2s and three times
+   pressed, an opaque edge (--c-card-edge-*) round it and its sketch, the sketch on the colour's opaque card ground
+   (--c-card-bg-*), the name and its line in the colour's words (--c-chip-text-*), the line at 0.6. */
 .card {
-  --starter-tint: var(--bg-soft);
+  --starter-tint: var(--c-card-tint-gray);
+  --starter-edge: var(--c-card-edge-gray);
+  --starter-sketch: var(--c-card-bg-gray);
+  --starter-words: var(--c-chip-text-gray);
   display: flex;
   flex-direction: column;
   min-width: 0;
-  height: 190px;
+  height: 174px;
   overflow: hidden;
-  /* Its words and picture 1px down and 6px in from its sides, as it has always been drawn. */
-  padding: 1px 6px;
+  padding: 1px;
   border-radius: 12px;
+  color: var(--starter-words);
   text-align: start;
   background: var(--starter-tint);
-  box-shadow: inset 0 0 0 1px var(--border-default);
+  box-shadow: inset 0 0 0 1px var(--starter-edge);
+  transition: background-color .2s;
 }
-.card[data-tone="green"] { --starter-tint: color-mix(in srgb, var(--c-accent-green) 9%, var(--add-ground)); }
-.card[data-tone="blue"] { --starter-tint: color-mix(in srgb, var(--c-accent-blue) 9%, var(--add-ground)); }
-.card[data-tone="red"] { --starter-tint: color-mix(in srgb, var(--c-accent-red) 9%, var(--add-ground)); }
-.card[data-tone="orange"] { --starter-tint: color-mix(in srgb, var(--c-accent-orange) 9%, var(--add-ground)); }
-.card[data-tone="yellow"] { --starter-tint: color-mix(in srgb, var(--c-accent-yellow) 9%, var(--add-ground)); }
-.card[data-starter-source] { height: 174px; }
-.card:hover { box-shadow: inset 0 0 0 1px var(--text-tertiary); }
+.card[data-tone="brown"] { --starter-tint: var(--c-card-tint-brown); --starter-edge: var(--c-card-edge-brown); --starter-sketch: var(--c-card-bg-brown); --starter-words: var(--c-chip-text-brown); }
+.card[data-tone="orange"] { --starter-tint: var(--c-card-tint-orange); --starter-edge: var(--c-card-edge-orange); --starter-sketch: var(--c-card-bg-orange); --starter-words: var(--c-chip-text-orange); }
+.card[data-tone="yellow"] { --starter-tint: var(--c-card-tint-yellow); --starter-edge: var(--c-card-edge-yellow); --starter-sketch: var(--c-card-bg-yellow); --starter-words: var(--c-chip-text-yellow); }
+.card[data-tone="green"] { --starter-tint: var(--c-card-tint-green); --starter-edge: var(--c-card-edge-green); --starter-sketch: var(--c-card-bg-green); --starter-words: var(--c-chip-text-green); }
+.card[data-tone="blue"] { --starter-tint: var(--c-card-tint-blue); --starter-edge: var(--c-card-edge-blue); --starter-sketch: var(--c-card-bg-blue); --starter-words: var(--c-chip-text-blue); }
+.card[data-tone="purple"] { --starter-tint: var(--c-card-tint-purple); --starter-edge: var(--c-card-edge-purple); --starter-sketch: var(--c-card-bg-purple); --starter-words: var(--c-chip-text-purple); }
+.card[data-tone="pink"] { --starter-tint: var(--c-card-tint-pink); --starter-edge: var(--c-card-edge-pink); --starter-sketch: var(--c-card-bg-pink); --starter-words: var(--c-chip-text-pink); }
+.card[data-tone="red"] { --starter-tint: var(--c-card-tint-red); --starter-edge: var(--c-card-edge-red); --starter-sketch: var(--c-card-bg-red); --starter-words: var(--c-chip-text-red); }
+.card:hover { background: rgb(from var(--starter-tint) r g b / calc(alpha * 2)); }
+.card:active:not(:disabled) { background: rgb(from var(--starter-tint) r g b / calc(alpha * 3)); }
 .card:focus-visible { outline: none; box-shadow: var(--keyboard-focus-ring); }
 .card:disabled { opacity: .6; }
-.cardText { display: flex; flex-direction: column; flex-shrink: 0; gap: 6px; padding: 21px 20px 14px; }
-.cardText > strong { font-size: 14px; font-weight: 600; }
-.cardText > small { color: var(--text-secondary); font-size: 12px; line-height: 16px; }
+.cardText { display: flex; flex-direction: column; flex-shrink: 0; gap: 2px; padding: 20px 20px 10px; }
+.cardText > strong { overflow: hidden; font-size: 14px; font-weight: 500; line-height: 20px; text-overflow: ellipsis; white-space: nowrap; }
+.cardText > small { opacity: .6; font-size: 12px; line-height: 16px; }
 .card .preview {
-  width: 320px;
-  margin-inline-start: 20px;
-  padding: 12px 10px;
-  background: color-mix(in srgb, var(--starter-tint) 88%, var(--text-default) 4%);
-  border-start-start-radius: 8px;
+  flex: none;
+  height: 108px;
+  line-height: 0;
+  margin-inline-start: 22px;
+  background: var(--starter-sketch);
+  border-start-start-radius: 6px;
   border-start-end-radius: 0;
   border-end-end-radius: 0;
   border-end-start-radius: 0;
-  box-shadow: inset 0 0 0 1px var(--border-default);
+  box-shadow: 0 0 0 1px var(--starter-edge);
 }
 .preview { color: var(--text-default); padding: 24px; min-width: 0; }
 .preview > strong { display: block; font-size: 24px; font-weight: 600; margin-bottom: 18px; }
 .previewScroll { overflow-x: auto; }
-.preview[data-thumbnail] > strong { font-size: 11px; margin-bottom: 6px; }
-.preview[data-thumbnail] table { border-collapse: collapse; font-size: 9px; min-width: 100%; }
+/* A sketch (a template's or an existing source's, a card's and a suggestion's tip's alike), as Notion's (seen 2026-12-08 in
+   Chrome at 1440, dark, dpr 2, two tabs, the add window's cards and a suggestion's tip, one sketch): 12 in from its box's top and start,
+   its title line (sketchTitle), then its view's first three properties in three even columns, 20px a row with a line under
+   it, each cell's words 4 in and 8 short of its end; the heads 9/16 in the secondary colour; bars 5 high, 6 round; pills 12 high, 6 round, their 8px
+   words 5 in and 7 short of the end, a status's 5px dot 2 before them; a person a 12px face in a 1px ring 4 before a bar. A
+   board's columns a third of it less their 6px gaps, 8 down and 4 in, each its group's pill on a line of the place's words
+   over its cards 6 under it, a card a 4-round box 6 in its 1px edge, its bars 3 apart (BOARD_SKETCH_CARDS). The card's sketch has lines
+   of no height (Notion's 0), the tip's its 12/16.8. */
+.preview[data-thumbnail] { box-sizing: border-box; padding-block: 12px 0; padding-inline: 12px 0; overflow: hidden; }
+/* Its title line: 4 in, the template's icon in a 12px place (its record box 14.4, StarterTemplateIcon) or an existing
+   source's mark (SketchSourceMark), the name 12/16 in 500 4 after it. */
+.sketchTitle { display: flex; align-items: center; gap: 4px; block-size: 16px; margin-inline: 4px; font-size: 12px; font-weight: 500; line-height: 16px; white-space: nowrap; }
+.sketchTitle > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* Its cells flow in three even columns whatever the properties, as Notion's grid does: a source of one property shows its
+   name and its three rows' bars as a line of three and a line of one. */
+.preview[data-thumbnail] table { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; font-size: 9px; line-height: 16px; }
+.preview[data-thumbnail] :is(thead, tbody, tr) { display: contents; }
 .preview[data-thumbnail] th { font-weight: 400; color: var(--text-secondary); text-align: start; }
-.preview[data-thumbnail] th, .preview[data-thumbnail] td { min-width: 82px; max-width: 82px; padding: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.preview[data-thumbnail] th:first-child, .preview[data-thumbnail] td:first-child { min-width: 94px; }
+.preview[data-thumbnail] :is(th, td) {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-width: 0;
+  height: 20px;
+  padding-block: 1px 0;
+  padding-inline: 4px 8px;
+  overflow: hidden;
+  white-space: nowrap;
+  box-shadow: 0 1px var(--border-secondary);
+}
+.preview[data-thumbnail] th > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* A bar is its sample row's (DatabaseStarterPreview's firstSample): 65% of its cell, the second sample's 60%; a date's or a
+   time's 70% in every row. */
+.preview[data-thumbnail] .skeleton { width: 65%; height: 5px; border-radius: 6px; }
+.preview[data-thumbnail] tr[data-sample="1"] .skeleton { width: 60%; }
+.preview[data-thumbnail] tr .skeleton[data-date] { width: 70%; }
+.preview[data-thumbnail] .person { display: flex; flex: 1; gap: 4px; min-width: 0; }
+.preview[data-thumbnail] .person > .skeleton { flex: none; }
+/* A sample person's face, as Notion's (seen 2026-12-08 in Chrome at 1440, dark, two tabs): a 12px round picture in a 1px
+   ring of borSec, the picture filling it — here the sample's own picture (SKETCH_FACES) as a person's picture is drawn. */
+.preview[data-thumbnail] .avatar {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  box-sizing: content-box;
+  width: 12px;
+  height: 12px;
+  overflow: hidden;
+  border: 1px solid var(--border-secondary);
+  background: var(--avatar-bg);
+  color: var(--avatar-icon-fg);
+  opacity: 1;
+}
+.preview[data-thumbnail] .avatar > svg { width: 86%; height: 86%; }
+.preview[data-thumbnail] .tag { display: inline-flex; align-items: center; gap: 2px; height: 12px; padding-block: 0; padding-inline: 5px 7px; border-radius: 6px; font-size: 8px; line-height: 12px; }
+.preview[data-thumbnail] .statusDot { width: 5px; height: 5px; }
 /* The customizer's table is drawn as the made table, as Notion's preview is its table (seen 2026-11-28 in Chrome at 1440,
    dark, dpr 2, two tabs): 36px heads, their 14px names in the secondary colour 32 in after the property's mark, a line under
    the heads and none between them; rows the made table's 37, its line under within (.cell), a line after each cell and none before the first, their words
@@ -186,16 +257,36 @@
 .timelineRow > span { width: 160px; flex-shrink: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding-inline-end: 12px; }
 .timelineRow > div { position: relative; height: 100%; min-width: 180px; flex: 1; background: repeating-linear-gradient(90deg, transparent 0 39px, var(--border-default) 39px 40px); }
 .timelineRow i { position: absolute; top: 10px; height: 20px; border-radius: 4px; background: var(--accent-blue); }
-.preview[data-thumbnail] .board { gap: 6px; }
-.preview[data-thumbnail] .board > div { min-width: 80px; padding: 4px; border-radius: 4px; font-size: 9px; }
-.preview[data-thumbnail] .boardCard { padding: 5px; margin-top: 5px; font-size: 9px; gap: 4px; }
+/* A sketch's board is cut at its box's edge, never scrolled: the CRM's pipeline has six columns. */
+.preview[data-thumbnail] .board { gap: 6px; padding-block: 8px 0; padding-inline: 4px 8px; overflow: hidden; }
+.preview[data-thumbnail] .board > div {
+  display: flex;
+  flex: 0 0 calc((100% - 12px) / 3);
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 0;
+  background: none;
+}
+.preview[data-thumbnail] .boardCard {
+  align-self: stretch;
+  gap: 3px;
+  margin: 0;
+  padding: 6px;
+  border: 1px solid var(--border-secondary);
+  border-radius: 4px;
+  box-shadow: none;
+  line-height: 0;
+}
+/* Its cards 4 apart, each its bars (BOARD_SKETCH_CARDS); one 30 tall. */
+.preview[data-thumbnail] .boardCards { display: flex; flex-direction: column; gap: 4px; }
+.preview[data-thumbnail] .boardCard[data-tall] { block-size: 30px; }
+/* A column's head is a line of its place's words holding the pill: the card's none (12, the pill's), the tip's 16.8. */
+.boardHead { white-space: nowrap; }
 /* A sketch's person: a face before a bar. */
 .person { display: inline-flex; align-items: center; gap: 5px; vertical-align: middle; }
 /* A suggestion's tip (useStarterTip), as Notion's (seen 2026-11-28 in Chrome at 1440, dark, dpr 2, two tabs): the dark tip 246
-   wide, 9 by 8 in; the template's sketch in a 230×100 box 4 round on the template's card colour, 6 over its 12px line. In
-   the box, 12 in from its top and start: the mark in a 20px place and the name 12/500 on a 16px line; then 20px rows, the
-   heads 9px in the secondary colour, the columns 72.6 wide from 4 further in; bars 5 high, faces 12; pills 12 high, their
-   8px words 5 in, a status's 5px dot 2 before them. */
+   wide, 9 by 8 in; the template's sketch (above) in a 230×100 box 4 round on the template's card colour, 6 over its 12px line. */
 .starterTip { --sketch-ground: var(--c-card-bg-gray); }
 /* Wider and roomier than a tip of words (IconTipButton's), over which it is drawn. */
 .starterTip[role="tooltip"] { width: 246px; max-width: none; padding: 9px 8px; white-space: normal; }
@@ -204,24 +295,14 @@
 .starterTip[data-tone="red"] { --sketch-ground: var(--c-card-bg-red); }
 .starterTip[data-tone="orange"] { --sketch-ground: var(--c-card-bg-orange); }
 .starterTip[data-tone="yellow"] { --sketch-ground: var(--c-card-bg-yellow); }
+.starterTip[data-tone="purple"] { --sketch-ground: var(--c-card-bg-purple); }
 .starterTip > p { margin: 0; }
 .starterTip .preview {
-  box-sizing: border-box;
   height: 100px;
   margin-block-end: 6px;
-  padding-block: 12px 0;
-  padding-inline: 12px 0;
-  overflow: hidden;
   border-radius: 4px;
   background: var(--sketch-ground);
 }
-.starterTip .preview > strong { display: flex; align-items: center; margin: 0; font-size: 12px; font-weight: 500; line-height: 16px; }
-.sketchMark { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 20px; }
-.starterTip .preview[data-thumbnail] table { width: 218px; min-width: 0; margin-inline-start: 4px; table-layout: fixed; font-size: 9px; }
-.starterTip .preview[data-thumbnail] :is(th, td) { min-width: 0; max-width: none; height: 20px; padding: 0; }
-.starterTip .tag { display: inline-flex; align-items: center; gap: 2px; height: 12px; padding-block: 0; padding-inline: 5px 7px; border-radius: 6px; font-size: 8px; line-height: 12px; }
-.starterTip .statusDot { width: 5px; height: 5px; }
-.starterTip .skeleton { width: 38px; height: 5px; border-radius: 6px; }
-.starterTip .avatar { width: 12px; height: 12px; }
-.starterTip .preview[data-thumbnail] .board { gap: 0; margin-inline-start: 4px; }
-.starterTip .preview[data-thumbnail] .board > div { width: 72px; min-width: 0; padding: 0; background: none; }
+/* A template's icon in its place's size, its record box centred on it (StarterTemplateIcon). */
+.templateIcon { display: inline-flex; flex: none; align-items: center; justify-content: center; vertical-align: middle; }
+.templateIcon > * { flex: none; }

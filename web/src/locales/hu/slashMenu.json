@@ -17,7 +17,7 @@
     "BackgroundColor": "Háttérszín",
     "Apps": "Alkalmazások"
   },
-  "itemStatus": "{{label}}, {{position}} / {{total}}. Nyomja meg az Entert a beszúráshoz.",
+  "itemStatus": "{{label}}, {{position}} / {{total}}. Nyomd meg az Entert a beszúráshoz.",
   "listStatus_one": "{{count}} blokkparancs érhető el",
   "listStatus_other": "{{count}} blokkparancs érhető el",
   "noBlocks": "Nem található blokk",

@@ -351,7 +351,7 @@
     "failed": "An kasa gayyatar {{users}}",
     "invited": "An yi nasarar gayyatar {{address}}",
     "notPlaced": "An gayyata, amma an kasa saka su a nan.",
-    "blockRefused": "Wannan block ɗin ba zai iya samun izinin kansa ba.",
+    "blockRefused": "Wannan tubalin ba zai iya samun izinin kansa ba.",
     "blockRefusedOk": "To"
   },
   "goBack": "Baya",

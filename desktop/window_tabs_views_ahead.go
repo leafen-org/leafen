@@ -5,6 +5,8 @@ package main
 import (
 	"runtime"
 	"time"
+
+	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
 // On Windows a tab's page is a WebView2 the app's window thread makes and
@@ -22,7 +24,7 @@ import (
 // turn, one at a time, once the keyboard and pointer have rested as for the
 // page started ahead (spareInputRest) and the page made before has drawn its
 // first screen (window_tabs_start.go); a new page's tab chosen with none
-// started ahead is made once the typing rests (makeTyped); a tab chosen
+// started ahead is made once the keys rest so too (makeTyped); a tab chosen
 // otherwise has its page made at once (selectTab). A Mac's pages start in
 // views of the app's own, made at once.
 
@@ -55,6 +57,9 @@ var (
 // (window_tabs_new_page.go); another chosen has its page made as it is
 // chosen (selectTab).
 func (t *windowTabs) openedView(frame *tabFrame, tab *appTab, spare, active bool) {
+	if active {
+		keepOpenerInView(tab)
+	}
 	switch {
 	case spare:
 		t.goSpare(frame, tab)
@@ -67,11 +72,10 @@ func (t *windowTabs) openedView(frame *tabFrame, tab *appTab, spare, active bool
 	}
 }
 
-// typedView is a chosen tab's page waiting for the keys to rest: since the
-// press that opened it, and whether keys or the pointer moved after it.
+// typedView is a chosen tab's page waiting for the keys to rest, since the
+// press that opened it.
 type typedView struct {
-	since  time.Time
-	typing bool
+	since time.Time
 }
 
 // tabViewsTyped are the chosen tabs whose pages wait for the keys to rest
@@ -86,19 +90,25 @@ func (t *windowTabs) lookTyped(frame *tabFrame, tab *appTab) {
 	time.AfterFunc(keysHandBeat, func() { onMain(func() { t.makeTyped(frame, tab) }) })
 }
 
-// makeTyped makes the page of a chosen tab once the keys rest: keysHandRest
-// after the press that opened it when nothing came after it, else once the
-// typing has rested as for the page started ahead (spareInputRest) — a
-// second ⌘N's page made in the typing's first pause held the window's thread
-// as the third ⌘N came — or keysHandAtMost after the press. It shows as its
-// choosing would have; chosen away meanwhile, it is made in turn.
+// makeTyped makes the page of a chosen tab once the keyboard and pointer
+// have rested as for the page started ahead (spareInputRest), or
+// keysHandAtMost after the press that opened it. Made after a rest of
+// keysHandRest, a second quick ⌘N's page was made in the pause before a
+// third ⌘N, and its first load — Wails showing and hiding its web view, the
+// app placing it — held the window's thread in the middle of the title
+// typed after the third: its keys came out of their order or short (the
+// Windows VM, 2026-12-07: 3 of 25 titles typed at once after three quick
+// Ctrl+N; made after the longer rest, 20 of 20, and 12 of 12 after two).
+// The page it was opened from holds what is typed meanwhile, so the new
+// page showing later loses nothing. It shows as its choosing would have;
+// chosen away meanwhile, it is made in turn.
 func (t *windowTabs) makeTyped(frame *tabFrame, tab *appTab) {
 	waiting := tabViewsTyped[tab]
 	if waiting == nil {
 		return
 	}
 	gone := t.quitting || tabsQuitting.Load() || tab.window != nil || !containsFrame(t.frames, frame) || frame.index(tab) < 0
-	if !gone && frame.active == tab && time.Since(waiting.since) < keysHandAtMost && !typingRested(waiting) {
+	if !gone && frame.active == tab && time.Since(waiting.since) < keysHandAtMost && !inputRested(spareInputRest) {
 		t.lookTyped(frame, tab)
 		return
 	}
@@ -113,20 +123,6 @@ func (t *windowTabs) makeTyped(frame *tabFrame, tab *appTab) {
 			titleWindow(frame)
 		}
 	}
-}
-
-// typingRested says whether the keys rest for a page waiting: input within
-// keysHandRest of a look past that time came after the press, so the
-// typing goes on and spareInputRest is waited for.
-func typingRested(waiting *typedView) bool {
-	if time.Since(waiting.since) < keysHandRest {
-		return false
-	}
-	if !waiting.typing && inputRested(keysHandRest) {
-		return true
-	}
-	waiting.typing = true
-	return inputRested(spareInputRest)
 }
 
 // viewBehind makes the page of a tab opened behind the shown one: now on a
@@ -214,4 +210,121 @@ func (t *windowTabs) pageStarting() bool {
 		}
 	}
 	return false
+}
+
+// A tab's page let go — its tab or window closed, the tab put away — goes
+// at once: it hears that it goes and writes down what it has not sent
+// (letPageGo). On a Mac its web view leaves its frame then, and its own
+// window closes once the page has gone. On Windows that waits for the keys
+// to rest too, as a page's making does: taking a WebView2 out of its frame
+// (releaseTabView) waits on its browser, busy with the pages left, and held
+// the window's thread 0.3–6.4 s, the keys typed meanwhile with it (the
+// Windows VM, 2026-12-07: 52 keys typed 0.1 s after a Ctrl+W reached the
+// page shown then out of their order or short in 6 tries of 10). Till then
+// the page stays in its frame under the page shown, which covers it, and
+// the views let go leave one at a time. A frame that closes takes its
+// pages' web views out first, at once: it is out of the frames by then
+// (leaveFrame).
+
+// leavingView is a page let go whose web view waits to leave its frame,
+// and whether the page has gone.
+type leavingView struct {
+	tab    *appTab
+	window *application.WebviewWindow
+	frame  *tabFrame
+	gone   bool
+}
+
+var (
+	// viewsLeaving are the pages let go whose web views wait to leave, oldest
+	// first; leavingLook says a look is planned.
+	viewsLeaving []*leavingView
+	leavingLook  bool
+)
+
+// letViewGo has the page of a tab let go go, its web view leaving its frame
+// and its own window closing as the note above says.
+func (t *windowTabs) letViewGo(frame *tabFrame, tab *appTab, window *application.WebviewWindow) {
+	if !tabViewsInTurn || frame == nil || !containsFrame(t.frames, frame) {
+		t.viewsLeave(frame)
+		releaseTabView(window)
+		letPageGo(window, pageLeaveWait, func() { endTabWindow(tab, window) })
+		return
+	}
+	leaving := &leavingView{tab: tab, window: window, frame: frame}
+	viewsLeaving = append(viewsLeaving, leaving)
+	letPageGo(window, pageLeaveWait, func() {
+		leaving.gone = true
+		t.lookLeaving()
+	})
+}
+
+// endTabWindow closes the own window of a page let go.
+func endTabWindow(tab *appTab, window *application.WebviewWindow) {
+	tab.closing.Store(true)
+	window.Close()
+}
+
+// viewsLeave takes the web views waiting to leave a frame closing out of it
+// at once, before it goes; their windows close once their pages have gone.
+func (t *windowTabs) viewsLeave(frame *tabFrame) {
+	if frame == nil {
+		return
+	}
+	waiting := viewsLeaving[:0]
+	for _, leaving := range viewsLeaving {
+		if leaving.frame != frame {
+			waiting = append(waiting, leaving)
+			continue
+		}
+		releaseTabView(leaving.window)
+		leaving.frame = nil
+		if leaving.gone {
+			endTabWindow(leaving.tab, leaving.window)
+		} else {
+			waiting = append(waiting, leaving)
+		}
+	}
+	clear(viewsLeaving[len(waiting):])
+	viewsLeaving = waiting
+}
+
+// lookLeaving plans the next look at the web views waiting to leave.
+func (t *windowTabs) lookLeaving() {
+	if leavingLook || len(viewsLeaving) == 0 {
+		return
+	}
+	leavingLook = true
+	time.AfterFunc(behindViewBeat, func() { onMain(t.leaveRested) })
+}
+
+// leaveRested takes the oldest web view whose page has gone out of its
+// frame and closes its window, once the keyboard and pointer rest; the app
+// ending takes them all with it.
+func (t *windowTabs) leaveRested() {
+	leavingLook = false
+	if t.quitting || tabsQuitting.Load() {
+		return
+	}
+	at := -1
+	for i, leaving := range viewsLeaving {
+		if leaving.gone {
+			at = i
+			break
+		}
+	}
+	if at < 0 {
+		return
+	}
+	if !inputRested(spareInputRest) {
+		t.lookLeaving()
+		return
+	}
+	leaving := viewsLeaving[at]
+	viewsLeaving = append(viewsLeaving[:at], viewsLeaving[at+1:]...)
+	if leaving.frame != nil {
+		releaseTabView(leaving.window)
+	}
+	endTabWindow(leaving.tab, leaving.window)
+	t.lookLeaving()
 }

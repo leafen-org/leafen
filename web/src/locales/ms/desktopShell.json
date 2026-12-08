@@ -81,9 +81,9 @@
     "latest": "Salinan Leafen ini ialah versi terbaharu.",
     "downloading": "Leafen yang lebih baharu sedang dimuat turun di latar belakang. Apabila sedia, menu aplikasi menawarkan untuk memulakan semula ke versi itu.",
     "moveToApplications": "Leafen yang dibuka daripada imej cakera atau tempat ia dimuat turun tidak boleh mengemas kini sendiri. Pindahkannya ke folder Applications dan buka semula.",
+    "insideZip": "Leafen yang dibuka dari dalam zipnya tidak boleh mengemas kini dirinya sendiri. Ekstrak zip itu, kemudian buka Leafen daripada folder yang diekstrak.",
     "folderLocked": "Pengguna ini tidak boleh menukar folder tempat Leafen berada, jadi aplikasi tidak dapat mengemas kini sendiri. Muat turun versi baharu dan gantikan Leafen dalam Applications dengannya.",
-    "available": "Versi baharu Leafen tersedia. Kemas kini melalui Microsoft Store, atau muat turun zip baharu.",
-    "openDownloadPage": "Buka halaman muat turun?"
+    "folderLockedWindows": "Pengguna ini tidak boleh mengubah folder tempat Leafen berada, jadi aplikasi tidak boleh mengemas kini dirinya sendiri. Muat turun zip baharu dan letakkan foldernya menggantikan folder Leafen."
   },
   "tray": {
     "serving": "Menghidangkan ruang kerja ini",

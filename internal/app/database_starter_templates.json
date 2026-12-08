@@ -2416,6 +2416,140 @@
    ]
   },
   {
+   "key": "meetings",
+   "name": "Meeting Notes",
+   "untitledName": "New meeting",
+   "icon": "calendar:yellow",
+   "tone": "yellow",
+   "description": "Turn meetings into action.",
+   "features": [],
+   "viewChoices": [
+    {
+     "key": "table",
+     "name": "Table",
+     "defaultOn": true,
+     "id": "view-table",
+     "retainedProperties": []
+    }
+   ],
+   "blocks": [
+    {
+     "id": "block-0",
+     "parentId": null,
+     "position": "p0000000000",
+     "type": "inline_database",
+     "content": {
+      "dataSourceId": "source",
+      "viewId": "view-table"
+     }
+    }
+   ],
+   "sources": [
+    {
+     "id": "source",
+     "title": "Meeting Notes",
+     "icon": "calendar:yellow",
+     "iconType": "icon"
+    }
+   ],
+   "properties": [
+    {
+     "id": "property-name",
+     "dataSourceId": "source",
+     "type": "title",
+     "name": "Meeting name",
+     "position": "a00000000",
+     "config": {}
+    },
+    {
+     "id": "property-date",
+     "dataSourceId": "source",
+     "type": "date",
+     "name": "Date",
+     "position": "a00000001",
+     "config": {
+      "dateFormat": "relative",
+      "timeFormat": "hidden",
+      "icon": "clock:gray"
+     }
+    },
+    {
+     "id": "property-attendees",
+     "dataSourceId": "source",
+     "type": "person",
+     "name": "Attendees",
+     "position": "a00000002",
+     "config": {}
+    }
+   ],
+   "views": [
+    {
+     "id": "view-table",
+     "dataSourceId": "source",
+     "type": "table",
+     "name": "Table",
+     "position": "a00000000",
+     "config": {
+      "propertyOrder": [
+       "property-name",
+       "property-date",
+       "property-attendees"
+      ],
+      "sorts": [
+       {
+        "direction": "desc",
+        "propertyId": "property-date"
+       }
+      ],
+      "filterBarHidden": true
+     }
+    }
+   ],
+   "rows": [],
+   "rowBodies": [],
+   "templates": [],
+   "previewPropertyIds": [
+    "property-name"
+   ],
+   "pageLayout": {
+    "heading": {
+     "pinned": [
+      "property-date",
+      "property-attendees"
+     ],
+     "labels": true,
+     "backlinks": ""
+    },
+    "page": [
+     {
+      "id": "comments",
+      "kind": "comments"
+     },
+     {
+      "id": "content",
+      "kind": "content"
+     }
+    ],
+    "panel": [
+     {
+      "id": "properties",
+      "kind": "properties"
+     }
+    ],
+    "panelOpen": false,
+    "propertyGroup": [],
+    "structure": "simple",
+    "tabs": [],
+    "options": {
+     "inlineComments": "default",
+     "pageComments": false,
+     "propertyIcons": true,
+     "fullWidth": false,
+     "templates": true
+    }
+   }
+  },
+  {
    "key": "docs",
    "name": "Document Hub",
    "untitledName": "New doc",
@@ -4209,20 +4343,98 @@
    }
   },
   {
-   "key": "meetings",
-   "name": "Meeting Notes",
-   "untitledName": "New meeting",
-   "icon": "calendar:yellow",
-   "tone": "yellow",
-   "description": "Turn meetings into action.",
-   "features": [],
+   "key": "goals",
+   "name": "Goals Tracker",
+   "untitledName": "New goal",
+   "icon": "flag-checkered:blue",
+   "tone": "blue",
+   "description": "Set team goals and follow their progress.",
+   "features": [
+    {
+     "key": "due",
+     "name": "Due date",
+     "defaultOn": true,
+     "properties": [
+      "property-due"
+     ]
+    },
+    {
+     "key": "priority",
+     "name": "Priority",
+     "defaultOn": true,
+     "properties": [
+      "property-priority"
+     ]
+    },
+    {
+     "key": "team",
+     "name": "Team",
+     "defaultOn": true,
+     "properties": [
+      "property-team"
+     ]
+    },
+    {
+     "key": "quarter",
+     "name": "Quarter",
+     "defaultOn": false,
+     "properties": [
+      "property-quarter"
+     ]
+    },
+    {
+     "key": "progress",
+     "name": "Progress",
+     "defaultOn": false,
+     "properties": [
+      "property-startValue",
+      "property-endValue",
+      "property-progress"
+     ],
+     "icon": "chart-line"
+    },
+    {
+     "key": "daysLeft",
+     "name": "Days until due",
+     "defaultOn": false,
+     "properties": [
+      "property-daysLeft"
+     ],
+     "icon": "calendar"
+    }
+   ],
    "viewChoices": [
     {
-     "key": "table",
-     "name": "Table",
+     "key": "all",
+     "name": "All Goals",
      "defaultOn": true,
-     "id": "view-table",
+     "id": "view-all",
      "retainedProperties": []
+    },
+    {
+     "key": "status",
+     "name": "By Status",
+     "defaultOn": true,
+     "id": "view-status",
+     "retainedProperties": []
+    },
+    {
+     "key": "mine",
+     "name": "My Goals",
+     "defaultOn": true,
+     "id": "view-mine",
+     "retainedProperties": [
+      "property-owner"
+     ]
+    },
+    {
+     "key": "team",
+     "name": "By Team",
+     "defaultOn": false,
+     "id": "view-team",
+     "retainedProperties": [
+      "property-team"
+     ]
     }
    ],
    "blocks": [
@@ -4233,16 +4445,18 @@
      "type": "inline_database",
      "content": {
       "dataSourceId": "source",
-      "viewId": "view-table"
+      "viewId": "view-all"
      }
     }
    ],
    "sources": [
     {
      "id": "source",
-     "title": "Meeting Notes",
-     "icon": "calendar:yellow",
-     "iconType": "icon"
+     "title": "Goals Tracker",
+     "icon": "flag-checkered:blue",
+     "iconType": "icon",
+     "description": "Line up your team’s goals and keep an eye on how they are going.",
+     "descriptionHidden": false
     }
    ],
    "properties": [
@@ -4250,65 +4464,1275 @@
      "id": "property-name",
      "dataSourceId": "source",
      "type": "title",
-     "name": "Meeting name",
+     "name": "Goal name",
      "position": "a00000000",
      "config": {}
     },
     {
-     "id": "property-date",
+     "id": "property-owner",
      "dataSourceId": "source",
-     "type": "date",
-     "name": "Date",
+     "type": "person",
+     "name": "Owner",
      "position": "a00000001",
+     "config": {}
+    },
+    {
+     "id": "property-status",
+     "dataSourceId": "source",
+     "type": "status",
+     "name": "Status",
+     "position": "a00000002",
      "config": {
-      "dateFormat": "relative",
-      "timeFormat": "hidden",
-      "icon": "clock:gray"
+      "options": [
+       {
+        "color": "gray",
+        "colorFromGroup": true,
+        "group": "To-do",
+        "id": "todo",
+        "name": "Not started"
+       },
+       {
+        "color": "blue",
+        "group": "In progress",
+        "id": "doing",
+        "name": "In progress"
+       },
+       {
+        "color": "green",
+        "group": "Complete",
+        "id": "done",
+        "name": "Done"
+       }
+      ],
+      "statusGroups": [
+       {
+        "color": "gray",
+        "id": "group-todo",
+        "name": "To-do",
+        "optionIds": [
+         "todo"
+        ]
+       },
+       {
+        "color": "blue",
+        "id": "group-doing",
+        "name": "In progress",
+        "optionIds": [
+         "doing"
+        ]
+       },
+       {
+        "color": "green",
+        "id": "group-done",
+        "name": "Complete",
+        "optionIds": [
+         "done"
+        ]
+       }
+      ]
      }
     },
     {
-     "id": "property-attendees",
+     "id": "property-due",
      "dataSourceId": "source",
-     "type": "person",
-     "name": "Attendees",
-     "position": "a00000002",
+     "type": "date",
+     "name": "Due date",
+     "position": "a00000003",
+     "config": {
+      "dateFormat": "month_day_year"
+     }
+    },
+    {
+     "id": "property-daysLeft",
+     "dataSourceId": "source",
+     "type": "formula",
+     "name": "Days until due",
+     "position": "a00000004",
+     "config": {
+      "formula": "if(dateBetween(prop(\"Due date\"), now(), \"days\") > 0, dateBetween(prop(\"Due date\"), now(), \"days\"), \"Overdue\")",
+      "icon": "calendar:gray"
+     }
+    },
+    {
+     "id": "property-priority",
+     "dataSourceId": "source",
+     "type": "select",
+     "name": "Priority",
+     "position": "a00000005",
+     "config": {
+      "options": [
+       {
+        "color": "red",
+        "id": "option-0",
+        "name": "High"
+       },
+       {
+        "color": "yellow",
+        "id": "option-1",
+        "name": "Medium"
+       },
+       {
+        "color": "green",
+        "id": "option-2",
+        "name": "Low"
+       }
+      ]
+     }
+    },
+    {
+     "id": "property-quarter",
+     "dataSourceId": "source",
+     "type": "multi_select",
+     "name": "Quarter",
+     "position": "a00000006",
+     "config": {
+      "options": [
+       {
+        "color": "yellow",
+        "id": "option-0",
+        "name": "Q1"
+       },
+       {
+        "color": "pink",
+        "id": "option-1",
+        "name": "Q2"
+       },
+       {
+        "color": "green",
+        "id": "option-2",
+        "name": "Q3"
+       },
+       {
+        "color": "gray",
+        "id": "option-3",
+        "name": "Q4"
+       }
+      ]
+     }
+    },
+    {
+     "id": "property-team",
+     "dataSourceId": "source",
+     "type": "multi_select",
+     "name": "Team",
+     "position": "a00000007",
+     "config": {
+      "options": [
+       {
+        "color": "default",
+        "id": "option-0",
+        "name": "Account Management"
+       },
+       {
+        "color": "blue",
+        "id": "option-1",
+        "name": "Business Development"
+       },
+       {
+        "color": "green",
+        "id": "option-2",
+        "name": "Product Design"
+       },
+       {
+        "color": "purple",
+        "id": "option-3",
+        "name": "Human Resources"
+       }
+      ]
+     }
+    },
+    {
+     "id": "property-startValue",
+     "dataSourceId": "source",
+     "type": "number",
+     "name": "Start value",
+     "position": "a00000008",
      "config": {}
+    },
+    {
+     "id": "property-endValue",
+     "dataSourceId": "source",
+     "type": "number",
+     "name": "End value",
+     "position": "a00000009",
+     "config": {}
+    },
+    {
+     "id": "property-progress",
+     "dataSourceId": "source",
+     "type": "formula",
+     "name": "Progress",
+     "position": "a00000010",
+     "config": {
+      "formula": "prop(\"Start value\") / prop(\"End value\")",
+      "numberDisplay": "bar",
+      "numberDivideBy": 1,
+      "numberFormat": "percent",
+      "icon": "activity:gray",
+      "description": "Calculated as start value divided by end value"
+     }
     }
    ],
    "views": [
     {
-     "id": "view-table",
+     "id": "view-all",
      "dataSourceId": "source",
      "type": "table",
-     "name": "Table",
+     "name": "All Goals",
      "position": "a00000000",
      "config": {
+      "icon": "star:gray",
       "propertyOrder": [
        "property-name",
-       "property-date",
-       "property-attendees"
+       "property-owner",
+       "property-status",
+       "property-due",
+       "property-daysLeft",
+       "property-priority",
+       "property-quarter",
+       "property-team",
+       "property-startValue",
+       "property-endValue",
+       "property-progress"
       ],
-      "sorts": [
+      "showPageIcons": false
+     }
+    },
+    {
+     "id": "view-status",
+     "dataSourceId": "source",
+     "type": "board",
+     "name": "By Status",
+     "position": "a00000001",
+     "config": {
+      "boardColumnColors": false,
+      "groupBy": "property-status",
+      "groupByMode": "option",
+      "icon": "arrow-right:gray",
+      "propertyOrder": [
+       "property-name",
+       "property-priority",
+       "property-status",
+       "property-progress",
+       "property-daysLeft",
+       "property-due",
+       "property-quarter",
+       "property-owner",
+       "property-startValue",
+       "property-endValue",
+       "property-team"
+      ],
+      "visibleProperties": [
+       "property-name",
+       "property-priority",
+       "property-status",
+       "property-progress"
+      ]
+     }
+    },
+    {
+     "id": "view-mine",
+     "dataSourceId": "source",
+     "type": "table",
+     "name": "My Goals",
+     "position": "a00000002",
+     "config": {
+      "filters": [
        {
-        "direction": "desc",
-        "propertyId": "property-date"
+        "operator": "contains",
+        "propertyId": "property-owner",
+        "value": {
+         "kind": "leafen.current_user"
+        }
        }
       ],
-      "filterBarHidden": true
+      "icon": "user:gray",
+      "hiddenProperties": [
+       "property-due",
+       "property-daysLeft",
+       "property-startValue",
+       "property-endValue",
+       "property-progress"
+      ],
+      "propertyOrder": [
+       "property-name",
+       "property-owner",
+       "property-priority",
+       "property-quarter",
+       "property-status",
+       "property-team",
+       "property-due",
+       "property-daysLeft",
+       "property-startValue",
+       "property-endValue",
+       "property-progress"
+      ]
+     }
+    },
+    {
+     "id": "view-team",
+     "dataSourceId": "source",
+     "type": "table",
+     "name": "By Team",
+     "position": "a00000003",
+     "config": {
+      "groupBy": "property-team",
+      "hiddenProperties": [
+       "property-due",
+       "property-daysLeft",
+       "property-startValue",
+       "property-endValue",
+       "property-progress"
+      ],
+      "hideEmptyGroups": false,
+      "icon": "groups:gray",
+      "propertyOrder": [
+       "property-name",
+       "property-status",
+       "property-owner",
+       "property-team",
+       "property-priority",
+       "property-quarter",
+       "property-due",
+       "property-daysLeft",
+       "property-startValue",
+       "property-endValue",
+       "property-progress"
+      ],
+      "showGroupCounts": true
      }
     }
    ],
-   "rows": [],
-   "rowBodies": [],
-   "templates": [],
-   "previewPropertyIds": [
-    "property-name"
+   "rows": [
+    {
+     "id": "row-0",
+     "dataSourceId": "source",
+     "position": "a00000000",
+     "subitemParentId": null,
+     "values": {
+      "property-name": {
+       "type": "title",
+       "value": "Grow revenue 20%"
+      },
+      "property-status": {
+       "type": "status",
+       "value": "doing"
+      },
+      "property-due": {
+       "type": "date",
+       "value": {
+        "start": "2025-02-26"
+       }
+      },
+      "property-priority": {
+       "type": "select",
+       "value": "option-0"
+      },
+      "property-quarter": {
+       "type": "multi_select",
+       "value": [
+        "option-1"
+       ]
+      },
+      "property-team": {
+       "type": "multi_select",
+       "value": [
+        "option-1"
+       ]
+      },
+      "property-startValue": {
+       "type": "number",
+       "value": 15
+      },
+      "property-endValue": {
+       "type": "number",
+       "value": 20
+      }
+     },
+     "icon": "phone-speaker:blue",
+     "iconType": "icon"
+    },
+    {
+     "id": "row-1",
+     "dataSourceId": "source",
+     "position": "a00000001",
+     "subitemParentId": null,
+     "values": {
+      "property-name": {
+       "type": "title",
+       "value": "Launch three new products"
+      },
+      "property-status": {
+       "type": "status",
+       "value": "todo"
+      },
+      "property-due": {
+       "type": "date",
+       "value": {
+        "start": "2025-04-16"
+       }
+      },
+      "property-priority": {
+       "type": "select",
+       "value": "option-1"
+      },
+      "property-quarter": {
+       "type": "multi_select",
+       "value": [
+        "option-2",
+        "option-3"
+       ]
+      },
+      "property-team": {
+       "type": "multi_select",
+       "value": [
+        "option-0"
+       ]
+      },
+      "property-startValue": {
+       "type": "number",
+       "value": 0
+      },
+      "property-endValue": {
+       "type": "number",
+       "value": 3
+      }
+     },
+     "icon": "rocket:blue",
+     "iconType": "icon"
+    },
+    {
+     "id": "row-2",
+     "dataSourceId": "source",
+     "position": "a00000002",
+     "subitemParentId": null,
+     "values": {
+      "property-name": {
+       "type": "title",
+       "value": "Win 20,000 new users"
+      },
+      "property-status": {
+       "type": "status",
+       "value": "done"
+      },
+      "property-due": {
+       "type": "date",
+       "value": {
+        "start": "2025-02-03"
+       }
+      },
+      "property-priority": {
+       "type": "select",
+       "value": "option-1"
+      },
+      "property-quarter": {
+       "type": "multi_select",
+       "value": [
+        "option-0"
+       ]
+      },
+      "property-team": {
+       "type": "multi_select",
+       "value": [
+        "option-1"
+       ]
+      },
+      "property-startValue": {
+       "type": "number",
+       "value": 25
+      },
+      "property-endValue": {
+       "type": "number",
+       "value": 20
+      }
+     },
+     "icon": "friends:blue",
+     "iconType": "icon"
+    }
+   ],
+   "rowBodies": [
+    {
+     "id": "rowPageBlock-row-0-head-0",
+     "rowId": "row-0",
+     "parentId": "",
+     "position": "p0000000000",
+     "type": "heading_1",
+     "content": {
+      "notionRichTextSpans": [
+       {
+        "text": "Details"
+       }
+      ],
+      "text": "Details"
+     }
+    },
+    {
+     "id": "rowPageBlock-row-0-text-0-0",
+     "rowId": "row-0",
+     "parentId": "",
+     "position": "p0000000001",
+     "type": "paragraph",
+     "content": {
+      "notionRichTextSpans": [
+       {
+        "text": "Write down what you want to achieve and why, as plainly as you can."
+       }
+      ],
+      "text": "Write down what you want to achieve and why, as plainly as you can."
+     }
+    },
+    {
+     "id": "rowPageBlock-row-0-gap-1",
+     "rowId": "row-0",
+     "parentId": "",
+     "position": "p0000000002",
+     "type": "paragraph",
+     "content": {}
+    },
+    {
+     "id": "rowPageBlock-row-0-head-1",
+     "rowId": "row-0",
+     "parentId": "",
+     "position": "p0000000003",
+     "type": "heading_1",
+     "content": {
+      "notionRichTextSpans": [
+       {
+        "text": "Success metrics"
+       }
+      ],
+      "text": "Success metrics"
+     }
+    },
+    {
+     "id": "rowPageBlock-row-0-text-1-0",
+     "rowId": "row-0",
+     "parentId": "",
+     "position": "p0000000004",
+     "type": "paragraph",
+     "content": {
+      "notionRichTextSpans": [
+       {
+        "text": "Decide what will show the goal is met and how you’ll track it."
+       }
+      ],
+      "text": "Decide what will show the goal is met and how you’ll track it."
+     }
+    },
+    {
+     "id": "rowPageBlock-row-0-gap-2",
+     "rowId": "row-0",
+     "parentId": "",
+     "position": "p0000000005",
+     "type": "paragraph",
+     "content": {}
+    },
+    {
+     "id": "rowPageBlock-row-0-head-2",
+     "rowId": "row-0",
+     "parentId": "",
+     "position": "p0000000006",
+     "type": "heading_1",
+     "content": {
+      "notionRichTextSpans": [
+       {
+        "text": "Timeline"
+       }
+      ],
+      "text": "Timeline"
+     }
+    },
+    {
+     "id": "rowPageBlock-row-0-text-2-0",
+     "rowId": "row-0",
+     "parentId": "",
+     "position": "p0000000007",
+     "type": "paragraph",
+     "content": {
+      "notionRichTextSpans": [
+       {
+        "text": "Set the due date and the milestones along the way."
+       }
+      ],
+      "text": "Set the due date and the milestones along the way."
+     }
+    },
+    {
+     "id": "rowPageBlock-row-0-gap-3",
+     "rowId": "row-0",
+     "parentId": "",
+     "position": "p0000000008",
+     "type": "paragraph",
+     "content": {}
+    },
+    {
+     "id": "rowPageBlock-row-0-head-3",
+     "rowId": "row-0",
+     "parentId": "",
+     "position": "p0000000009",
+     "type": "heading_1",
+     "content": {
+      "notionRichTextSpans": [
+       {
+        "text": "Action plan"
+       }
+      ],
+      "text": "Action plan"
+     }
+    },
+    {
+     "id": "rowPageBlock-row-0-todo-0",
+     "rowId": "row-0",
+     "parentId": "",
+     "position": "p0000000010",
+     "type": "to_do",
+     "content": {}
+    },
+    {
+     "id": "rowPageBlock-row-0-todo-1",
+     "rowId": "row-0",
+     "parentId": "",
+     "position": "p0000000011",
+     "type": "to_do",
+     "content": {}
+    },
+    {
+     "id": "rowPageBlock-row-0-todo-2",
+     "rowId": "row-0",
+     "parentId": "",
+     "position": "p0000000012",
+     "type": "to_do",
+     "content": {}
+    },
+    {
+     "id": "rowPageBlock-row-0-gap-4",
+     "rowId": "row-0",
+     "parentId": "",
+     "position": "p0000000013",
+     "type": "paragraph",
+     "content": {}
+    },
+    {
+     "id": "rowPageBlock-row-0-head-4",
+     "rowId": "row-0",
+     "parentId": "",
+     "position": "p0000000014",
+     "type": "heading_1",
+     "content": {
+      "notionRichTextSpans": [
+       {
+        "text": "Related files"
+       }
+      ],
+      "text": "Related files"
+     }
+    },
+    {
+     "id": "rowPageBlock-row-0-drive",
+     "rowId": "row-0",
+     "parentId": "",
+     "position": "p0000000015",
+     "type": "embed",
+     "content": {
+      "service": "google_drive"
+     }
+    },
+    {
+     "id": "rowPageBlock-row-0-pdf",
+     "rowId": "row-0",
+     "parentId": "",
+     "position": "p0000000016",
+     "type": "pdf",
+     "content": {}
+    },
+    {
+     "id": "rowPageBlock-row-1-head-0",
+     "rowId": "row-1",
+     "parentId": "",
+     "position": "p0000000000",
+     "type": "heading_1",
+     "content": {
+      "notionRichTextSpans": [
+       {
+        "text": "Details"
+       }
+      ],
+      "text": "Details"
+     }
+    },
+    {
+     "id": "rowPageBlock-row-1-text-0-0",
+     "rowId": "row-1",
+     "parentId": "",
+     "position": "p0000000001",
+     "type": "paragraph",
+     "content": {
+      "notionRichTextSpans": [
+       {
+        "text": "Write down what you want to achieve and why, as plainly as you can."
+       }
+      ],
+      "text": "Write down what you want to achieve and why, as plainly as you can."
+     }
+    },
+    {
+     "id": "rowPageBlock-row-1-gap-1",
+     "rowId": "row-1",
+     "parentId": "",
+     "position": "p0000000002",
+     "type": "paragraph",
+     "content": {}
+    },
+    {
+     "id": "rowPageBlock-row-1-head-1",
+     "rowId": "row-1",
+     "parentId": "",
+     "position": "p0000000003",
+     "type": "heading_1",
+     "content": {
+      "notionRichTextSpans": [
+       {
+        "text": "Success metrics"
+       }
+      ],
+      "text": "Success metrics"
+     }
+    },
+    {
+     "id": "rowPageBlock-row-1-text-1-0",
+     "rowId": "row-1",
+     "parentId": "",
+     "position": "p0000000004",
+     "type": "paragraph",
+     "content": {
+      "notionRichTextSpans": [
+       {
+        "text": "Decide what will show the goal is met and how you’ll track it."
+       }
+      ],
+      "text": "Decide what will show the goal is met and how you’ll track it."
+     }
+    },
+    {
+     "id": "rowPageBlock-row-1-gap-2",
+     "rowId": "row-1",
+     "parentId": "",
+     "position": "p0000000005",
+     "type": "paragraph",
+     "content": {}
+    },
+    {
+     "id": "rowPageBlock-row-1-head-2",
+     "rowId": "row-1",
+     "parentId": "",
+     "position": "p0000000006",
+     "type": "heading_1",
+     "content": {
+      "notionRichTextSpans": [
+       {
+        "text": "Timeline"
+       }
+      ],
+      "text": "Timeline"
+     }
+    },
+    {
+     "id": "rowPageBlock-row-1-text-2-0",
+     "rowId": "row-1",
+     "parentId": "",
+     "position": "p0000000007",
+     "type": "paragraph",
+     "content": {
+      "notionRichTextSpans": [
+       {
+        "text": "Set the due date and the milestones along the way."
+       }
+      ],
+      "text": "Set the due date and the milestones along the way."
+     }
+    },
+    {
+     "id": "rowPageBlock-row-1-gap-3",
+     "rowId": "row-1",
+     "parentId": "",
+     "position": "p0000000008",
+     "type": "paragraph",
+     "content": {}
+    },
+    {
+     "id": "rowPageBlock-row-1-head-3",
+     "rowId": "row-1",
+     "parentId": "",
+     "position": "p0000000009",
+     "type": "heading_1",
+     "content": {
+      "notionRichTextSpans": [
+       {
+        "text": "Action plan"
+       }
+      ],
+      "text": "Action plan"
+     }
+    },
+    {
+     "id": "rowPageBlock-row-1-todo-0",
+     "rowId": "row-1",
+     "parentId": "",
+     "position": "p0000000010",
+     "type": "to_do",
+     "content": {}
+    },
+    {
+     "id": "rowPageBlock-row-1-todo-1",
+     "rowId": "row-1",
+     "parentId": "",
+     "position": "p0000000011",
+     "type": "to_do",
+     "content": {}
+    },
+    {
+     "id": "rowPageBlock-row-1-todo-2",
+     "rowId": "row-1",
+     "parentId": "",
+     "position": "p0000000012",
+     "type": "to_do",
+     "content": {}
+    },
+    {
+     "id": "rowPageBlock-row-1-gap-4",
+     "rowId": "row-1",
+     "parentId": "",
+     "position": "p0000000013",
+     "type": "paragraph",
+     "content": {}
+    },
+    {
+     "id": "rowPageBlock-row-1-head-4",
+     "rowId": "row-1",
+     "parentId": "",
+     "position": "p0000000014",
+     "type": "heading_1",
+     "content": {
+      "notionRichTextSpans": [
+       {
+        "text": "Related files"
+       }
+      ],
+      "text": "Related files"
+     }
+    },
+    {
+     "id": "rowPageBlock-row-1-drive",
+     "rowId": "row-1",
+     "parentId": "",
+     "position": "p0000000015",
+     "type": "embed",
+     "content": {
+      "service": "google_drive"
+     }
+    },
+    {
+     "id": "rowPageBlock-row-1-pdf",
+     "rowId": "row-1",
+     "parentId": "",
+     "position": "p0000000016",
+     "type": "pdf",
+     "content": {}
+    },
+    {
+     "id": "rowPageBlock-row-2-head-0",
+     "rowId": "row-2",
+     "parentId": "",
+     "position": "p0000000000",
+     "type": "heading_1",
+     "content": {
+      "notionRichTextSpans": [
+       {
+        "text": "Details"
+       }
+      ],
+      "text": "Details"
+     }
+    },
+    {
+     "id": "rowPageBlock-row-2-text-0-0",
+     "rowId": "row-2",
+     "parentId": "",
+     "position": "p0000000001",
+     "type": "paragraph",
+     "content": {
+      "notionRichTextSpans": [
+       {
+        "text": "Write down what you want to achieve and why, as plainly as you can."
+       }
+      ],
+      "text": "Write down what you want to achieve and why, as plainly as you can."
+     }
+    },
+    {
+     "id": "rowPageBlock-row-2-gap-1",
+     "rowId": "row-2",
+     "parentId": "",
+     "position": "p0000000002",
+     "type": "paragraph",
+     "content": {}
+    },
+    {
+     "id": "rowPageBlock-row-2-head-1",
+     "rowId": "row-2",
+     "parentId": "",
+     "position": "p0000000003",
+     "type": "heading_1",
+     "content": {
+      "notionRichTextSpans": [
+       {
+        "text": "Success metrics"
+       }
+      ],
+      "text": "Success metrics"
+     }
+    },
+    {
+     "id": "rowPageBlock-row-2-text-1-0",
+     "rowId": "row-2",
+     "parentId": "",
+     "position": "p0000000004",
+     "type": "paragraph",
+     "content": {
+      "notionRichTextSpans": [
+       {
+        "text": "Decide what will show the goal is met and how you’ll track it."
+       }
+      ],
+      "text": "Decide what will show the goal is met and how you’ll track it."
+     }
+    },
+    {
+     "id": "rowPageBlock-row-2-gap-2",
+     "rowId": "row-2",
+     "parentId": "",
+     "position": "p0000000005",
+     "type": "paragraph",
+     "content": {}
+    },
+    {
+     "id": "rowPageBlock-row-2-head-2",
+     "rowId": "row-2",
+     "parentId": "",
+     "position": "p0000000006",
+     "type": "heading_1",
+     "content": {
+      "notionRichTextSpans": [
+       {
+        "text": "Timeline"
+       }
+      ],
+      "text": "Timeline"
+     }
+    },
+    {
+     "id": "rowPageBlock-row-2-text-2-0",
+     "rowId": "row-2",
+     "parentId": "",
+     "position": "p0000000007",
+     "type": "paragraph",
+     "content": {
+      "notionRichTextSpans": [
+       {
+        "text": "Set the due date and the milestones along the way."
+       }
+      ],
+      "text": "Set the due date and the milestones along the way."
+     }
+    },
+    {
+     "id": "rowPageBlock-row-2-gap-3",
+     "rowId": "row-2",
+     "parentId": "",
+     "position": "p0000000008",
+     "type": "paragraph",
+     "content": {}
+    },
+    {
+     "id": "rowPageBlock-row-2-head-3",
+     "rowId": "row-2",
+     "parentId": "",
+     "position": "p0000000009",
+     "type": "heading_1",
+     "content": {
+      "notionRichTextSpans": [
+       {
+        "text": "Action plan"
+       }
+      ],
+      "text": "Action plan"
+     }
+    },
+    {
+     "id": "rowPageBlock-row-2-todo-0",
+     "rowId": "row-2",
+     "parentId": "",
+     "position": "p0000000010",
+     "type": "to_do",
+     "content": {}
+    },
+    {
+     "id": "rowPageBlock-row-2-todo-1",
+     "rowId": "row-2",
+     "parentId": "",
+     "position": "p0000000011",
+     "type": "to_do",
+     "content": {}
+    },
+    {
+     "id": "rowPageBlock-row-2-todo-2",
+     "rowId": "row-2",
+     "parentId": "",
+     "position": "p0000000012",
+     "type": "to_do",
+     "content": {}
+    },
+    {
+     "id": "rowPageBlock-row-2-gap-4",
+     "rowId": "row-2",
+     "parentId": "",
+     "position": "p0000000013",
+     "type": "paragraph",
+     "content": {}
+    },
+    {
+     "id": "rowPageBlock-row-2-head-4",
+     "rowId": "row-2",
+     "parentId": "",
+     "position": "p0000000014",
+     "type": "heading_1",
+     "content": {
+      "notionRichTextSpans": [
+       {
+        "text": "Related files"
+       }
+      ],
+      "text": "Related files"
+     }
+    },
+    {
+     "id": "rowPageBlock-row-2-drive",
+     "rowId": "row-2",
+     "parentId": "",
+     "position": "p0000000015",
+     "type": "embed",
+     "content": {
+      "service": "google_drive"
+     }
+    },
+    {
+     "id": "rowPageBlock-row-2-pdf",
+     "rowId": "row-2",
+     "parentId": "",
+     "position": "p0000000016",
+     "type": "pdf",
+     "content": {}
+    }
+   ],
+   "templates": [
+    {
+     "id": "template-0",
+     "dataSourceId": "source",
+     "name": "New goal",
+     "icon": "flag-checkered:blue",
+     "title": "",
+     "properties": {},
+     "propertySpans": {},
+     "blocks": [
+      {
+       "content": {
+        "rich": [
+         {
+          "text": "Details"
+         }
+        ],
+        "text": "Details"
+       },
+       "id": "templateBody-head-0",
+       "parentId": null,
+       "position": "p0000000000",
+       "type": "heading_1"
+      },
+      {
+       "content": {
+        "rich": [
+         {
+          "text": "Write down what you want to achieve and why, as plainly as you can."
+         }
+        ],
+        "text": "Write down what you want to achieve and why, as plainly as you can."
+       },
+       "id": "templateBody-text-0-0",
+       "parentId": null,
+       "position": "p0000000001",
+       "type": "paragraph"
+      },
+      {
+       "content": {},
+       "id": "templateBody-gap-1",
+       "parentId": null,
+       "position": "p0000000002",
+       "type": "paragraph"
+      },
+      {
+       "content": {
+        "rich": [
+         {
+          "text": "Success metrics"
+         }
+        ],
+        "text": "Success metrics"
+       },
+       "id": "templateBody-head-1",
+       "parentId": null,
+       "position": "p0000000003",
+       "type": "heading_1"
+      },
+      {
+       "content": {
+        "rich": [
+         {
+          "text": "Decide what will show the goal is met and how you’ll track it."
+         }
+        ],
+        "text": "Decide what will show the goal is met and how you’ll track it."
+       },
+       "id": "templateBody-text-1-0",
+       "parentId": null,
+       "position": "p0000000004",
+       "type": "paragraph"
+      },
+      {
+       "content": {},
+       "id": "templateBody-gap-2",
+       "parentId": null,
+       "position": "p0000000005",
+       "type": "paragraph"
+      },
+      {
+       "content": {
+        "rich": [
+         {
+          "text": "Timeline"
+         }
+        ],
+        "text": "Timeline"
+       },
+       "id": "templateBody-head-2",
+       "parentId": null,
+       "position": "p0000000006",
+       "type": "heading_1"
+      },
+      {
+       "content": {
+        "rich": [
+         {
+          "text": "Set the due date and the milestones along the way."
+         }
+        ],
+        "text": "Set the due date and the milestones along the way."
+       },
+       "id": "templateBody-text-2-0",
+       "parentId": null,
+       "position": "p0000000007",
+       "type": "paragraph"
+      },
+      {
+       "content": {},
+       "id": "templateBody-gap-3",
+       "parentId": null,
+       "position": "p0000000008",
+       "type": "paragraph"
+      },
+      {
+       "content": {
+        "rich": [
+         {
+          "text": "Action plan"
+         }
+        ],
+        "text": "Action plan"
+       },
+       "id": "templateBody-head-3",
+       "parentId": null,
+       "position": "p0000000009",
+       "type": "heading_1"
+      },
+      {
+       "content": {},
+       "id": "templateBody-todo-0",
+       "parentId": null,
+       "position": "p0000000010",
+       "type": "to_do"
+      },
+      {
+       "content": {},
+       "id": "templateBody-todo-1",
+       "parentId": null,
+       "position": "p0000000011",
+       "type": "to_do"
+      },
+      {
+       "content": {},
+       "id": "templateBody-todo-2",
+       "parentId": null,
+       "position": "p0000000012",
+       "type": "to_do"
+      },
+      {
+       "content": {},
+       "id": "templateBody-gap-4",
+       "parentId": null,
+       "position": "p0000000013",
+       "type": "paragraph"
+      },
+      {
+       "content": {
+        "rich": [
+         {
+          "text": "Related files"
+         }
+        ],
+        "text": "Related files"
+       },
+       "id": "templateBody-head-4",
+       "parentId": null,
+       "position": "p0000000014",
+       "type": "heading_1"
+      },
+      {
+       "content": {
+        "service": "google_drive"
+       },
+       "id": "templateBody-drive",
+       "parentId": null,
+       "position": "p0000000015",
+       "type": "embed"
+      },
+      {
+       "content": {},
+       "id": "templateBody-pdf",
+       "parentId": null,
+       "position": "p0000000016",
+       "type": "pdf"
+      }
+     ],
+     "isDefault": true,
+     "position": "a00000000"
+    }
    ],
    "pageLayout": {
     "heading": {
      "pinned": [
-      "property-date",
-      "property-attendees"
+      "property-status",
+      "property-owner",
+      "property-priority",
+      "property-due"
      ],
      "labels": true,
      "backlinks": ""
@@ -4330,17 +5754,1127 @@
      }
     ],
     "panelOpen": false,
-    "propertyGroup": [],
+    "propertyGroup": [
+     {
+      "kind": "property",
+      "propertyId": "property-startValue"
+     },
+     {
+      "kind": "property",
+      "propertyId": "property-endValue"
+     },
+     {
+      "kind": "property",
+      "propertyId": "property-progress"
+     },
+     {
+      "kind": "property",
+      "propertyId": "property-daysLeft"
+     },
+     {
+      "kind": "property",
+      "propertyId": "property-team"
+     },
+     {
+      "kind": "property",
+      "propertyId": "property-quarter"
+     }
+    ],
     "structure": "simple",
     "tabs": [],
     "options": {
      "inlineComments": "default",
-     "pageComments": false,
+     "pageComments": true,
      "propertyIcons": true,
      "fullWidth": false,
      "templates": true
     }
    }
+  },
+  {
+   "key": "crm",
+   "name": "CRM",
+   "own": true,
+   "icon": "briefcase:purple",
+   "tone": "purple",
+   "description": "Track companies, their contacts and the tasks for each.",
+   "features": [
+    {
+     "key": "priority",
+     "name": "Priority",
+     "defaultOn": true,
+     "properties": [
+      "property-company-priority",
+      "property-task-priority"
+     ]
+    },
+    {
+     "key": "value",
+     "name": "Estimated value",
+     "defaultOn": true,
+     "properties": [
+      "property-company-value"
+     ]
+    },
+    {
+     "key": "contact",
+     "name": "Contact details",
+     "defaultOn": true,
+     "properties": [
+      "property-company-email",
+      "property-company-phone"
+     ]
+    },
+    {
+     "key": "close",
+     "name": "Expected close",
+     "defaultOn": true,
+     "properties": [
+      "property-company-close"
+     ]
+    },
+    {
+     "key": "contacted",
+     "name": "Last contact",
+     "defaultOn": true,
+     "properties": [
+      "property-company-contacted"
+     ]
+    }
+   ],
+   "viewChoices": [
+    {
+     "key": "pipeline",
+     "name": "Pipeline",
+     "defaultOn": true,
+     "id": "view-pipeline",
+     "retainedProperties": []
+    },
+    {
+     "key": "companies",
+     "name": "All companies",
+     "defaultOn": true,
+     "id": "view-companies",
+     "retainedProperties": []
+    },
+    {
+     "key": "contacts",
+     "name": "All contacts",
+     "defaultOn": true,
+     "id": "view-contacts",
+     "retainedProperties": []
+    },
+    {
+     "key": "tasks",
+     "name": "All Tasks",
+     "defaultOn": true,
+     "id": "view-tasks",
+     "retainedProperties": []
+    },
+    {
+     "key": "mine",
+     "name": "My Tasks",
+     "defaultOn": true,
+     "id": "view-mine",
+     "retainedProperties": []
+    }
+   ],
+   "blocks": [
+    {
+     "id": "block-0",
+     "parentId": null,
+     "position": "p0000000000",
+     "type": "inline_database",
+     "content": {
+      "dataSourceId": "source-companies",
+      "additionalDataSourceIds": [
+       "source-contacts",
+       "source-tasks"
+      ],
+      "viewId": "view-pipeline"
+     }
+    }
+   ],
+   "sources": [
+    {
+     "id": "source-companies",
+     "title": "Companies",
+     "icon": "city:purple",
+     "iconType": "icon"
+    },
+    {
+     "id": "source-contacts",
+     "title": "Contacts",
+     "icon": "user-circle:blue",
+     "iconType": "icon"
+    },
+    {
+     "id": "source-tasks",
+     "title": "Tasks",
+     "icon": "checkmark:green",
+     "iconType": "icon"
+    }
+   ],
+   "properties": [
+    {
+     "id": "property-company-name",
+     "dataSourceId": "source-companies",
+     "type": "title",
+     "name": "Company name",
+     "position": "a00000000",
+     "config": {}
+    },
+    {
+     "id": "property-company-status",
+     "dataSourceId": "source-companies",
+     "type": "select",
+     "name": "Status",
+     "position": "a00000001",
+     "config": {
+      "options": [
+       {
+        "color": "red",
+        "id": "option-lead",
+        "name": "Lead"
+       },
+       {
+        "color": "orange",
+        "id": "option-prospect",
+        "name": "Prospect"
+       },
+       {
+        "color": "blue",
+        "id": "option-proposal",
+        "name": "Proposal"
+       },
+       {
+        "color": "purple",
+        "id": "option-negotiation",
+        "name": "Negotiation"
+       },
+       {
+        "color": "green",
+        "id": "option-won",
+        "name": "Won"
+       },
+       {
+        "color": "gray",
+        "id": "option-lost",
+        "name": "Lost"
+       }
+      ],
+      "pagePosition": "a00000000"
+     }
+    },
+    {
+     "id": "property-company-owner",
+     "dataSourceId": "source-companies",
+     "type": "person",
+     "name": "Account owner",
+     "position": "a00000002",
+     "config": {
+      "pagePosition": "a00000001"
+     }
+    },
+    {
+     "id": "property-company-value",
+     "dataSourceId": "source-companies",
+     "type": "number",
+     "name": "Estimated value",
+     "position": "a00000003",
+     "config": {
+      "numberFormat": "dollar",
+      "pagePosition": "a00000003"
+     }
+    },
+    {
+     "id": "property-company-priority",
+     "dataSourceId": "source-companies",
+     "type": "select",
+     "name": "Priority",
+     "position": "a00000004",
+     "config": {
+      "options": [
+       {
+        "color": "red",
+        "id": "option-0",
+        "name": "High"
+       },
+       {
+        "color": "yellow",
+        "id": "option-1",
+        "name": "Medium"
+       },
+       {
+        "color": "green",
+        "id": "option-2",
+        "name": "Low"
+       }
+      ],
+      "pagePosition": "a00000002"
+     }
+    },
+    {
+     "id": "property-company-website",
+     "dataSourceId": "source-companies",
+     "type": "url",
+     "name": "Website",
+     "position": "a00000005",
+     "config": {
+      "pagePosition": "a00000004"
+     }
+    },
+    {
+     "id": "property-company-email",
+     "dataSourceId": "source-companies",
+     "type": "email",
+     "name": "Email",
+     "position": "a00000006",
+     "config": {
+      "pagePosition": "a00000005"
+     }
+    },
+    {
+     "id": "property-company-phone",
+     "dataSourceId": "source-companies",
+     "type": "phone",
+     "name": "Phone",
+     "position": "a00000007",
+     "config": {
+      "pagePosition": "a00000006"
+     }
+    },
+    {
+     "id": "property-company-close",
+     "dataSourceId": "source-companies",
+     "type": "date",
+     "name": "Expected close",
+     "position": "a00000008",
+     "config": {
+      "pagePosition": "a00000008"
+     }
+    },
+    {
+     "id": "property-company-contacted",
+     "dataSourceId": "source-companies",
+     "type": "date",
+     "name": "Last contact",
+     "position": "a00000009",
+     "config": {
+      "pagePosition": "a00000007"
+     }
+    },
+    {
+     "id": "property-company-tasks",
+     "dataSourceId": "source-companies",
+     "type": "relation",
+     "name": "Tasks",
+     "position": "a00000010",
+     "config": {
+      "relationDatabaseId": "source-tasks",
+      "relatedPropertyId": "property-task-company",
+      "pagePosition": "a00000009"
+     }
+    },
+    {
+     "id": "property-company-contacts",
+     "dataSourceId": "source-companies",
+     "type": "relation",
+     "name": "Contacts",
+     "position": "a00000011",
+     "config": {
+      "relationDatabaseId": "source-contacts",
+      "relatedPropertyId": "property-contact-company",
+      "pagePosition": "a00000010"
+     }
+    },
+    {
+     "id": "property-contact-name",
+     "dataSourceId": "source-contacts",
+     "type": "title",
+     "name": "Name",
+     "position": "a00000000",
+     "config": {}
+    },
+    {
+     "id": "property-contact-company",
+     "dataSourceId": "source-contacts",
+     "type": "relation",
+     "name": "Company",
+     "position": "a00000001",
+     "config": {
+      "relationDatabaseId": "source-companies",
+      "relatedPropertyId": "property-company-contacts",
+      "limit": 1,
+      "pagePosition": "a00000000"
+     }
+    },
+    {
+     "id": "property-contact-title",
+     "dataSourceId": "source-contacts",
+     "type": "rich_text",
+     "name": "Job title",
+     "position": "a00000002",
+     "config": {
+      "pagePosition": "a00000001"
+     }
+    },
+    {
+     "id": "property-contact-email",
+     "dataSourceId": "source-contacts",
+     "type": "email",
+     "name": "Email",
+     "position": "a00000003",
+     "config": {
+      "pagePosition": "a00000002"
+     }
+    },
+    {
+     "id": "property-contact-phone",
+     "dataSourceId": "source-contacts",
+     "type": "phone",
+     "name": "Phone",
+     "position": "a00000004",
+     "config": {
+      "pagePosition": "a00000003"
+     }
+    },
+    {
+     "id": "property-task-name",
+     "dataSourceId": "source-tasks",
+     "type": "title",
+     "name": "Task name",
+     "position": "a00000000",
+     "config": {}
+    },
+    {
+     "id": "property-task-status",
+     "dataSourceId": "source-tasks",
+     "type": "status",
+     "name": "Status",
+     "position": "a00000001",
+     "config": {
+      "options": [
+       {
+        "color": "gray",
+        "colorFromGroup": true,
+        "group": "To-do",
+        "id": "todo",
+        "name": "Not started"
+       },
+       {
+        "color": "blue",
+        "group": "In progress",
+        "id": "doing",
+        "name": "In progress"
+       },
+       {
+        "color": "green",
+        "group": "Complete",
+        "id": "done",
+        "name": "Done"
+       }
+      ],
+      "statusGroups": [
+       {
+        "color": "gray",
+        "id": "group-todo",
+        "name": "To-do",
+        "optionIds": [
+         "todo"
+        ]
+       },
+       {
+        "color": "blue",
+        "id": "group-doing",
+        "name": "In progress",
+        "optionIds": [
+         "doing"
+        ]
+       },
+       {
+        "color": "green",
+        "id": "group-done",
+        "name": "Complete",
+        "optionIds": [
+         "done"
+        ]
+       }
+      ],
+      "pagePosition": "a00000000"
+     }
+    },
+    {
+     "id": "property-task-assignee",
+     "dataSourceId": "source-tasks",
+     "type": "person",
+     "name": "Assignee",
+     "position": "a00000002",
+     "config": {
+      "pagePosition": "a00000001"
+     }
+    },
+    {
+     "id": "property-task-due",
+     "dataSourceId": "source-tasks",
+     "type": "date",
+     "name": "Due date",
+     "position": "a00000003",
+     "config": {
+      "pagePosition": "a00000002"
+     }
+    },
+    {
+     "id": "property-task-company",
+     "dataSourceId": "source-tasks",
+     "type": "relation",
+     "name": "Company",
+     "position": "a00000004",
+     "config": {
+      "relationDatabaseId": "source-companies",
+      "relatedPropertyId": "property-company-tasks",
+      "limit": 1,
+      "pagePosition": "a00000004"
+     }
+    },
+    {
+     "id": "property-task-priority",
+     "dataSourceId": "source-tasks",
+     "type": "select",
+     "name": "Priority",
+     "position": "a00000005",
+     "config": {
+      "options": [
+       {
+        "color": "red",
+        "id": "option-0",
+        "name": "High"
+       },
+       {
+        "color": "yellow",
+        "id": "option-1",
+        "name": "Medium"
+       },
+       {
+        "color": "green",
+        "id": "option-2",
+        "name": "Low"
+       }
+      ],
+      "pagePosition": "a00000003"
+     }
+    }
+   ],
+   "views": [
+    {
+     "id": "view-pipeline",
+     "dataSourceId": "source-companies",
+     "type": "board",
+     "name": "Pipeline",
+     "position": "a00000000",
+     "config": {
+      "groupBy": "property-company-status",
+      "groupByMode": "option",
+      "groupCalculation": {
+       "calculation": "sum",
+       "propertyId": "property-company-value"
+      },
+      "groupOrder": [
+       "option-lead",
+       "option-prospect",
+       "option-proposal",
+       "option-negotiation",
+       "option-won",
+       "option-lost",
+       "__none"
+      ],
+      "propertyOrder": [
+       "property-company-name",
+       "property-company-status",
+       "property-company-owner",
+       "property-company-value",
+       "property-company-priority",
+       "property-company-website",
+       "property-company-email",
+       "property-company-phone",
+       "property-company-close",
+       "property-company-contacted",
+       "property-company-tasks",
+       "property-company-contacts"
+      ],
+      "visibleProperties": [
+       "property-company-name",
+       "property-company-owner",
+       "property-company-value",
+       "property-company-tasks"
+      ]
+     }
+    },
+    {
+     "id": "view-companies",
+     "dataSourceId": "source-companies",
+     "type": "table",
+     "name": "All companies",
+     "position": "a00000001",
+     "config": {
+      "propertyOrder": [
+       "property-company-name",
+       "property-company-status",
+       "property-company-owner",
+       "property-company-value",
+       "property-company-priority",
+       "property-company-website",
+       "property-company-email",
+       "property-company-phone",
+       "property-company-close",
+       "property-company-contacted",
+       "property-company-tasks",
+       "property-company-contacts"
+      ],
+      "propertyWidths": {
+       "property-company-name": 220,
+       "property-company-website": 180,
+       "property-company-email": 200
+      }
+     }
+    },
+    {
+     "id": "view-contacts",
+     "dataSourceId": "source-contacts",
+     "type": "table",
+     "name": "All contacts",
+     "position": "a00000002",
+     "config": {
+      "propertyOrder": [
+       "property-contact-name",
+       "property-contact-company",
+       "property-contact-title",
+       "property-contact-email",
+       "property-contact-phone"
+      ],
+      "propertyWidths": {
+       "property-contact-name": 220,
+       "property-contact-company": 180,
+       "property-contact-email": 200
+      }
+     }
+    },
+    {
+     "id": "view-tasks",
+     "dataSourceId": "source-tasks",
+     "type": "table",
+     "name": "All Tasks",
+     "position": "a00000003",
+     "config": {
+      "propertyOrder": [
+       "property-task-name",
+       "property-task-status",
+       "property-task-assignee",
+       "property-task-due",
+       "property-task-company",
+       "property-task-priority"
+      ],
+      "propertyWidths": {
+       "property-task-name": 260,
+       "property-task-status": 130,
+       "property-task-company": 180
+      }
+     }
+    },
+    {
+     "id": "view-mine",
+     "dataSourceId": "source-tasks",
+     "type": "table",
+     "name": "My Tasks",
+     "position": "a00000004",
+     "config": {
+      "filters": [
+       {
+        "operator": "contains",
+        "propertyId": "property-task-assignee",
+        "value": {
+         "kind": "leafen.current_user"
+        }
+       }
+      ],
+      "icon": "user:gray",
+      "propertyOrder": [
+       "property-task-name",
+       "property-task-status",
+       "property-task-assignee",
+       "property-task-due",
+       "property-task-company",
+       "property-task-priority"
+      ],
+      "propertyWidths": {
+       "property-task-name": 260,
+       "property-task-status": 130,
+       "property-task-company": 180
+      }
+     }
+    }
+   ],
+   "rows": [
+    {
+     "id": "row-company-0",
+     "dataSourceId": "source-companies",
+     "position": "a00000000",
+     "subitemParentId": null,
+     "values": {
+      "property-company-name": {
+       "type": "title",
+       "value": "Acme Corp"
+      },
+      "property-company-status": {
+       "type": "select",
+       "value": "option-proposal"
+      },
+      "property-company-value": {
+       "type": "number",
+       "value": 24000
+      },
+      "property-company-priority": {
+       "type": "select",
+       "value": "option-0"
+      },
+      "property-company-website": {
+       "type": "url",
+       "value": "https://example.com"
+      },
+      "property-company-email": {
+       "type": "email",
+       "value": "hello@example.com"
+      },
+      "property-company-phone": {
+       "type": "phone",
+       "value": "555-0100"
+      },
+      "property-company-close": {
+       "type": "date",
+       "value": {
+        "start": "2025-05-20"
+       }
+      },
+      "property-company-contacted": {
+       "type": "date",
+       "value": {
+        "start": "2025-05-01"
+       }
+      },
+      "property-company-tasks": {
+       "type": "relation",
+       "value": [
+        "row-task-0",
+        "row-task-1"
+       ]
+      },
+      "property-company-contacts": {
+       "type": "relation",
+       "value": [
+        "row-contact-0",
+        "row-contact-1"
+       ]
+      }
+     },
+     "icon": "",
+     "iconType": "none"
+    },
+    {
+     "id": "row-company-1",
+     "dataSourceId": "source-companies",
+     "position": "a00000001",
+     "subitemParentId": null,
+     "values": {
+      "property-company-name": {
+       "type": "title",
+       "value": "Example Labs"
+      },
+      "property-company-status": {
+       "type": "select",
+       "value": "option-lead"
+      },
+      "property-company-value": {
+       "type": "number",
+       "value": 8000
+      },
+      "property-company-priority": {
+       "type": "select",
+       "value": "option-1"
+      },
+      "property-company-website": {
+       "type": "url",
+       "value": "https://example.org"
+      },
+      "property-company-email": {
+       "type": "email",
+       "value": "team@example.org"
+      },
+      "property-company-phone": {
+       "type": "phone",
+       "value": "555-0101"
+      },
+      "property-company-close": {
+       "type": "date",
+       "value": {
+        "start": "2025-06-05"
+       }
+      },
+      "property-company-contacted": {
+       "type": "date",
+       "value": {
+        "start": "2025-05-02"
+       }
+      },
+      "property-company-tasks": {
+       "type": "relation",
+       "value": [
+        "row-task-2"
+       ]
+      },
+      "property-company-contacts": {
+       "type": "relation",
+       "value": [
+        "row-contact-2"
+       ]
+      }
+     },
+     "icon": "",
+     "iconType": "none"
+    },
+    {
+     "id": "row-company-2",
+     "dataSourceId": "source-companies",
+     "position": "a00000002",
+     "subitemParentId": null,
+     "values": {
+      "property-company-name": {
+       "type": "title",
+       "value": "Sample Studio"
+      },
+      "property-company-status": {
+       "type": "select",
+       "value": "option-prospect"
+      },
+      "property-company-value": {
+       "type": "number",
+       "value": 15000
+      },
+      "property-company-priority": {
+       "type": "select",
+       "value": "option-2"
+      },
+      "property-company-website": {
+       "type": "url",
+       "value": "https://example.net"
+      },
+      "property-company-email": {
+       "type": "email",
+       "value": "contact@example.net"
+      },
+      "property-company-phone": {
+       "type": "phone",
+       "value": "555-0102"
+      },
+      "property-company-close": {
+       "type": "date",
+       "value": {
+        "start": "2025-05-27"
+       }
+      },
+      "property-company-contacted": {
+       "type": "date",
+       "value": {
+        "start": "2025-05-03"
+       }
+      },
+      "property-company-tasks": {
+       "type": "relation",
+       "value": [
+        "row-task-3"
+       ]
+      },
+      "property-company-contacts": {
+       "type": "relation",
+       "value": [
+        "row-contact-3"
+       ]
+      }
+     },
+     "icon": "",
+     "iconType": "none"
+    },
+    {
+     "id": "row-contact-0",
+     "dataSourceId": "source-contacts",
+     "position": "a00000000",
+     "subitemParentId": null,
+     "values": {
+      "property-contact-name": {
+       "type": "title",
+       "value": "Alex Example"
+      },
+      "property-contact-company": {
+       "type": "relation",
+       "value": [
+        "row-company-0"
+       ]
+      },
+      "property-contact-title": {
+       "type": "rich_text",
+       "value": "Founder"
+      },
+      "property-contact-email": {
+       "type": "email",
+       "value": "alex@example.com"
+      },
+      "property-contact-phone": {
+       "type": "phone",
+       "value": "555-0110"
+      }
+     },
+     "icon": "",
+     "iconType": "none"
+    },
+    {
+     "id": "row-contact-1",
+     "dataSourceId": "source-contacts",
+     "position": "a00000001",
+     "subitemParentId": null,
+     "values": {
+      "property-contact-name": {
+       "type": "title",
+       "value": "Morgan Example"
+      },
+      "property-contact-company": {
+       "type": "relation",
+       "value": [
+        "row-company-0"
+       ]
+      },
+      "property-contact-title": {
+       "type": "rich_text",
+       "value": "Head of marketing"
+      },
+      "property-contact-email": {
+       "type": "email",
+       "value": "morgan@example.com"
+      },
+      "property-contact-phone": {
+       "type": "phone",
+       "value": "555-0111"
+      }
+     },
+     "icon": "",
+     "iconType": "none"
+    },
+    {
+     "id": "row-contact-2",
+     "dataSourceId": "source-contacts",
+     "position": "a00000002",
+     "subitemParentId": null,
+     "values": {
+      "property-contact-name": {
+       "type": "title",
+       "value": "Sam Sample"
+      },
+      "property-contact-company": {
+       "type": "relation",
+       "value": [
+        "row-company-1"
+       ]
+      },
+      "property-contact-title": {
+       "type": "rich_text",
+       "value": "Partnerships lead"
+      },
+      "property-contact-email": {
+       "type": "email",
+       "value": "sam@example.org"
+      },
+      "property-contact-phone": {
+       "type": "phone",
+       "value": "555-0112"
+      }
+     },
+     "icon": "",
+     "iconType": "none"
+    },
+    {
+     "id": "row-contact-3",
+     "dataSourceId": "source-contacts",
+     "position": "a00000003",
+     "subitemParentId": null,
+     "values": {
+      "property-contact-name": {
+       "type": "title",
+       "value": "Taylor Demo"
+      },
+      "property-contact-company": {
+       "type": "relation",
+       "value": [
+        "row-company-2"
+       ]
+      },
+      "property-contact-title": {
+       "type": "rich_text",
+       "value": "Operations manager"
+      },
+      "property-contact-email": {
+       "type": "email",
+       "value": "taylor@example.net"
+      },
+      "property-contact-phone": {
+       "type": "phone",
+       "value": "555-0113"
+      }
+     },
+     "icon": "",
+     "iconType": "none"
+    },
+    {
+     "id": "row-task-0",
+     "dataSourceId": "source-tasks",
+     "position": "a00000000",
+     "subitemParentId": null,
+     "values": {
+      "property-task-name": {
+       "type": "title",
+       "value": "Send the quote"
+      },
+      "property-task-status": {
+       "type": "status",
+       "value": "doing"
+      },
+      "property-task-due": {
+       "type": "date",
+       "value": {
+        "start": "2025-05-05"
+       }
+      },
+      "property-task-company": {
+       "type": "relation",
+       "value": [
+        "row-company-0"
+       ]
+      },
+      "property-task-priority": {
+       "type": "select",
+       "value": "option-0"
+      }
+     },
+     "icon": "",
+     "iconType": "none"
+    },
+    {
+     "id": "row-task-1",
+     "dataSourceId": "source-tasks",
+     "position": "a00000001",
+     "subitemParentId": null,
+     "values": {
+      "property-task-name": {
+       "type": "title",
+       "value": "Book a product demo"
+      },
+      "property-task-status": {
+       "type": "status",
+       "value": "todo"
+      },
+      "property-task-due": {
+       "type": "date",
+       "value": {
+        "start": "2025-05-09"
+       }
+      },
+      "property-task-company": {
+       "type": "relation",
+       "value": [
+        "row-company-0"
+       ]
+      },
+      "property-task-priority": {
+       "type": "select",
+       "value": "option-1"
+      }
+     },
+     "icon": "",
+     "iconType": "none"
+    },
+    {
+     "id": "row-task-2",
+     "dataSourceId": "source-tasks",
+     "position": "a00000002",
+     "subitemParentId": null,
+     "values": {
+      "property-task-name": {
+       "type": "title",
+       "value": "Schedule a first call"
+      },
+      "property-task-status": {
+       "type": "status",
+       "value": "todo"
+      },
+      "property-task-due": {
+       "type": "date",
+       "value": {
+        "start": "2025-05-06"
+       }
+      },
+      "property-task-company": {
+       "type": "relation",
+       "value": [
+        "row-company-1"
+       ]
+      },
+      "property-task-priority": {
+       "type": "select",
+       "value": "option-1"
+      }
+     },
+     "icon": "",
+     "iconType": "none"
+    },
+    {
+     "id": "row-task-3",
+     "dataSourceId": "source-tasks",
+     "position": "a00000003",
+     "subitemParentId": null,
+     "values": {
+      "property-task-name": {
+       "type": "title",
+       "value": "Review the contract"
+      },
+      "property-task-status": {
+       "type": "status",
+       "value": "doing"
+      },
+      "property-task-due": {
+       "type": "date",
+       "value": {
+        "start": "2025-05-08"
+       }
+      },
+      "property-task-company": {
+       "type": "relation",
+       "value": [
+        "row-company-2"
+       ]
+      },
+      "property-task-priority": {
+       "type": "select",
+       "value": "option-0"
+      }
+     },
+     "icon": "",
+     "iconType": "none"
+    }
+   ],
+   "rowBodies": [],
+   "templates": [],
+   "previewPropertyIds": [
+    "property-company-name",
+    "property-company-owner",
+    "property-company-status"
+   ]
   },
   {
    "key": "memory",

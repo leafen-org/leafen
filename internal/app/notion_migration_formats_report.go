@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -21,40 +22,46 @@ import (
 
 var notionMigrationFormatsReportText = map[string]map[string]string{
 	accountLanguageKo: {
-		"head":          "Notion이 연결에 주지 않는 꾸밈 중 맞추지 못한 것 %d개:",
-		"tables":        "간단한 표 블록의 색·열 너비: Notion이 연결에 주지 않아 기본값으로 두었습니다.",
-		"page":          "페이지",
-		"rows":          "데이터베이스 행 %d개",
-		"template":      "데이터베이스 템플릿",
-		"database":      "데이터베이스 페이지 레이아웃",
-		"board":         "보드 열의 순서·숨김",
-		"groups":        "보기 그룹의 순서·숨김",
-		"wrap":          "표 보기의 줄바꿈",
-		"form":          "폼 질문·응답 받기",
-		"view_template": "이 보기에만 정한 기본 템플릿",
-		"row_order":     "보기의 행 순서",
-		"not_read":      "Notion에서 읽지 못함",
-		"not_matched":   "읽었지만 맞추지 못함",
-		"not_saved":     "읽었지만 그 보기를 저장하지 못함 — 그 사이 보기가 바뀌었거나 리펜이 받지 않음",
-		"untitled":      "새 페이지",
+		"head":              "Notion이 연결에 주지 않는 꾸밈 중 맞추지 못한 것 %d개:",
+		"tables":            "간단한 표 블록의 색·열 너비: Notion이 연결에 주지 않아 기본값으로 두었습니다.",
+		"page":              "페이지",
+		"rows":              "데이터베이스 행 %d개",
+		"template":          "데이터베이스 템플릿",
+		"database":          "데이터베이스 페이지 레이아웃",
+		"board":             "보드 열의 순서·숨김",
+		"groups":            "보기 그룹의 순서·숨김",
+		"group_calculation": "보드 그룹 머리의 계산",
+		"wrap":              "표 보기의 줄바꿈",
+		"wrap+calculations": "표 보기의 줄바꿈·바닥 계산",
+		"calculations":      "표·타임라인 보기 바닥의 계산",
+		"form":              "폼 질문·응답 받기",
+		"view_template":     "이 보기에만 정한 기본 템플릿",
+		"row_order":         "보기의 행 순서",
+		"not_read":          "Notion에서 읽지 못함",
+		"not_matched":       "읽었지만 맞추지 못함",
+		"not_saved":         "읽었지만 그 보기를 저장하지 못함 — 그 사이 보기가 바뀌었거나 리펜이 받지 않음",
+		"untitled":          "새 페이지",
 	},
 	accountLanguageEn: {
-		"head":          "%d things Notion doesn’t give a connection that the run couldn’t match:",
-		"tables":        "A simple table block’s colors and column widths: Notion doesn’t give them to a connection, so they are at their defaults.",
-		"page":          "Page",
-		"rows":          "%d database rows",
-		"template":      "Database template",
-		"database":      "Database page layout",
-		"board":         "Board columns’ order and hiding",
-		"groups":        "View groups’ order and hiding",
-		"wrap":          "Table view’s wrap",
-		"form":          "Form questions and who may answer",
-		"view_template": "Default template set for this view only",
-		"row_order":     "View’s row order",
-		"not_read":      "not read from Notion",
-		"not_matched":   "read, but couldn’t be matched",
-		"not_saved":     "read, but its view couldn’t be saved — it changed meanwhile, or Leafen refused it",
-		"untitled":      "New page",
+		"head":              "%d things Notion doesn’t give a connection that the run couldn’t match:",
+		"tables":            "A simple table block’s colors and column widths: Notion doesn’t give them to a connection, so they are at their defaults.",
+		"page":              "Page",
+		"rows":              "%d database rows",
+		"template":          "Database template",
+		"database":          "Database page layout",
+		"board":             "Board columns’ order and hiding",
+		"groups":            "View groups’ order and hiding",
+		"group_calculation": "Board group heads’ calculation",
+		"wrap":              "Table view’s wrap",
+		"wrap+calculations": "Table view’s wrap and foot calculations",
+		"calculations":      "Table or timeline view’s foot calculations",
+		"form":              "Form questions and who may answer",
+		"view_template":     "Default template set for this view only",
+		"row_order":         "View’s row order",
+		"not_read":          "not read from Notion",
+		"not_matched":       "read, but couldn’t be matched",
+		"not_saved":         "read, but its view couldn’t be saved — it changed meanwhile, or Leafen refused it",
+		"untitled":          "New page",
 	},
 }
 
@@ -69,14 +76,19 @@ var notionMigrationFormatsLeftGroupText = map[string]map[string]string{
 		"database":                      "행 페이지 레이아웃을 %s 데이터베이스 %d개",
 		"board":                         "열 순서·숨김을 %s 보드 보기 %d개",
 		"groups":                        "그룹 순서·숨김을 %s 보기 %d개",
+		"group_calculation":             "그룹 머리 계산을 %s 보드 보기 %d개",
 		"wrap":                          "줄바꿈을 %s 표 보기 %d개",
+		"wrap+calculations":             "줄바꿈·바닥 계산을 %s 표 보기 %d개",
+		"calculations":                  "바닥 계산을 %s 표·타임라인 보기 %d개",
 		"form":                          "질문·응답 받기를 %s 폼 %d개",
 		notionMigrationViewTemplateLeft: "그 보기에만 정한 기본 템플릿을 %s 보기 %d개",
 		"row_order":                     "손으로 정한 행 순서를 %s 보기 %d개",
-		"not_read":                      "Notion에서 읽지 못한",
-		"not_matched":                   "읽었지만 맞추지 못한",
-		notionMigrationViewUnsaved:      "읽었지만 그 보기를 저장하지 못한(그 사이 보기가 바뀌었거나 리펜이 받지 않음)",
-		"rowsItem":                      "%s (행 %d개)",
+		// What a reading left that has no words of its own here, by its name.
+		"other":                    "%[3]s을(를) %[1]s 보기 %[2]d개",
+		"not_read":                 "Notion에서 읽지 못한",
+		"not_matched":              "읽었지만 맞추지 못한",
+		notionMigrationViewUnsaved: "읽었지만 그 보기를 저장하지 못한(그 사이 보기가 바뀌었거나 리펜이 받지 않음)",
+		"rowsItem":                 "%s (행 %d개)",
 	},
 	accountLanguageEn: {
 		"page":                          "%[2]d pages with width and font %[1]s",
@@ -85,10 +97,14 @@ var notionMigrationFormatsLeftGroupText = map[string]map[string]string{
 		"database":                      "%[2]d databases with row page layout %[1]s",
 		"board":                         "%[2]d board views with columns’ order and hiding %[1]s",
 		"groups":                        "%[2]d views with groups’ order and hiding %[1]s",
+		"group_calculation":             "%[2]d board views with the group heads’ calculation %[1]s",
 		"wrap":                          "%[2]d table views with wrap %[1]s",
+		"wrap+calculations":             "%[2]d table views with wrap and foot calculations %[1]s",
+		"calculations":                  "%[2]d table and timeline views with foot calculations %[1]s",
 		"form":                          "%[2]d forms with questions and who may answer %[1]s",
 		notionMigrationViewTemplateLeft: "%[2]d views with a default template of their own %[1]s",
 		"row_order":                     "%[2]d views with rows put in order by hand %[1]s",
+		"other":                         "%[2]d views with %[3]s %[1]s",
 		"not_read":                      "not read from Notion",
 		"not_matched":                   "read but not matched",
 		notionMigrationViewUnsaved:      "read in a view Leafen couldn’t save (it changed meanwhile, or Leafen refused it)",
@@ -96,15 +112,11 @@ var notionMigrationFormatsLeftGroupText = map[string]map[string]string{
 	},
 }
 
-// notionMigrationFormatsLeftKindOrder and notionMigrationFormatsLeftReasonOrder
-// order the groups: by kind as the import screen counts them
-// (notionMigrationFormatsLeftKinds), and under a kind what was read and still
-// didn't come before what wasn't read.
-var (
-	notionMigrationFormatsLeftKindOrder = []string{"page", "rows", "template", "database", graphViewTypeBoard, "groups", "wrap",
-		graphViewTypeForm, notionMigrationViewTemplateLeft, "row_order"}
-	notionMigrationFormatsLeftReasonOrder = []string{notionMigrationViewUnsaved, "not_matched", "not_read"}
-)
+// notionMigrationFormatsLeftReasonOrder orders the groups under a kind, the
+// kinds in the order the import screen counts them
+// (notionMigrationFormatsLeftKindsIn): what was read and still didn't come
+// before what wasn't read.
+var notionMigrationFormatsLeftReasonOrder = []string{notionMigrationViewUnsaved, "not_matched", "not_read"}
 
 // notionMigrationFormatsLeftGroups are them by kind and reason, as the report
 // and the agent's status say them.
@@ -117,7 +129,7 @@ func notionMigrationFormatsLeftGroups(language string, left []leafenMCPNotionFor
 	// An untitled page or template is Notion's "New page", a database its
 	// "New database", a view its layout's name.
 	untitled := cmpOr(notionMigrationReportText[language]["untitled"], notionMigrationReportText[accountLanguageEn]["untitled"])
-	grouping, lines := newNotionMigrationReportGrouping(), map[string]string{}
+	grouping, lines, joined := newNotionMigrationReportGrouping(), map[string]string{}, map[string][]string{}
 	for _, item := range left {
 		fallback := untitled
 		if item.Kind == "page" || item.Kind == "template" {
@@ -125,28 +137,49 @@ func notionMigrationFormatsLeftGroups(language string, left []leafenMCPNotionFor
 		}
 		// Named where it is (notion_migration_formats_left_place.go).
 		title := notionMigrationFormatsLeftNamed(language, item, fallback)
-		kind, named, weight := text[item.Kind], title, 1
+		// A line said for another kind too has words of its own (a table no reading read: "wrap+calculations").
+		words := notionMigrationFormatsLeftWords(item)
+		kind, named, weight := cmpOr(text[words], cmpOr(text[item.Kind], item.Kind)), title, 1
 		if item.Kind == "rows" {
 			kind = strings.Replace(kind, "%d", strconv.Itoa(item.Count), 1)
 			named, weight = fmt.Sprintf(grouped["rowsItem"], title, item.Count), item.Count
 		}
-		key := item.Kind + "\x00" + item.Reason
+		key := item.Kind + "\x00" + item.Reason + "\x00" + words
 		grouping.add(key, named, weight)
 		lines[key] = fmt.Sprintf("%s: %s (%s)", kind, title, text[item.Reason])
+		if words != item.Kind && !slices.Contains(joined[item.Kind], words) {
+			joined[item.Kind] = append(joined[item.Kind], words)
+		}
 	}
 	keys := []string{}
-	for _, kind := range notionMigrationFormatsLeftKindOrder {
+	for _, kind := range notionMigrationFormatsLeftKindsIn(left) {
 		for _, reason := range notionMigrationFormatsLeftReasonOrder {
-			keys = append(keys, kind+"\x00"+reason)
+			for _, words := range append([]string{kind}, joined[kind]...) {
+				keys = append(keys, kind+"\x00"+reason+"\x00"+words)
+			}
 		}
 	}
 	return grouping.list(keys, func(group *notionMigrationReportGroup) {
-		kind, reason, _ := strings.Cut(group.Key, "\x00")
-		group.Say = fmt.Sprintf(grouped[kind], cmpOr(grouped[reason], reason), group.Count)
+		kind, reason, words := notionMigrationFormatsLeftGroupKey(group.Key)
+		if said, known := grouped[words]; known {
+			group.Say = fmt.Sprintf(said, cmpOr(grouped[reason], reason), group.Count)
+		} else if said, known := grouped[kind]; known {
+			group.Say = fmt.Sprintf(said, cmpOr(grouped[reason], reason), group.Count)
+		} else {
+			group.Say = fmt.Sprintf(grouped["other"], cmpOr(grouped[reason], reason), group.Count, kind)
+		}
 		if group.Total == 1 {
 			group.One = lines[group.Key]
 		}
 	})
+}
+
+// notionMigrationFormatsLeftGroupKey reads a group's key: its kind, why, and
+// the name of the words it is said in (notionMigrationFormatsLeftWords).
+func notionMigrationFormatsLeftGroupKey(key string) (kind, reason, words string) {
+	kind, rest, _ := strings.Cut(key, "\x00")
+	reason, words, _ = strings.Cut(rest, "\x00")
+	return kind, reason, cmpOr(words, kind)
 }
 
 // renderNotionMigrationFormatsLeft writes the report's lines on them: how

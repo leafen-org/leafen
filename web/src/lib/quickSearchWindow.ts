@@ -1,6 +1,7 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import { requestSettingsWindow } from "@/components/settings/settingsWindowRequest";
-import { onDesktopWindowEvent, packagedComputer } from "./desktopMenuCommands";
+import { onDesktopMenuCommand, onDesktopWindowEvent, packagedComputer, packagedWindows } from "./desktopMenuCommands";
+import { openSearch } from "./searchOpen";
 
 // The desktop app's command search window (desktop/quick_search_desktop.go),
 // as Notion's app's /quick-search: the app's page opened with
@@ -18,6 +19,43 @@ let inWindow = false;
 let choosing = false;
 let pending: string | null = null;
 let ready = false;
+
+// On Windows the window's page goes on drawing while the window is hidden
+// (desktop/quick_search_windows.go) and its search opens again as the window
+// goes away, so the window comes up with it drawn, as Notion's shows its
+// search once drawn: opened as the window came up, the window showed white
+// and then empty first, 0.5–1.1 s (the Windows VM, 2026-12-07). Away, the
+// search holds the pages it had, going through none as they change, as a
+// shut one does; as the window comes up it takes them again and reads again
+// what an opening reads (its visits, earlier searches, the server's answer).
+let away = false;
+let comings = 0;
+const awayListeners = new Set<() => void>();
+
+function setAway(next: boolean) {
+  if (away === next) return;
+  away = next;
+  if (!next) comings += 1;
+  for (const listener of [...awayListeners]) listener();
+}
+
+function subscribeAway(listener: () => void) {
+  awayListeners.add(listener);
+  return () => { awayListeners.delete(listener); };
+}
+
+/** How many times the window came up with its search held open: each is an opening, for what the search reads as it opens. */
+export function useQuickSearchComing(): number {
+  return useSyncExternalStore(subscribeAway, () => comings, () => 0);
+}
+
+/** `value` as it was when the window went away with its search held open, while it is away; else `value`. */
+export function useHeldWhileAway<T>(value: T): T {
+  const isAway = useSyncExternalStore(subscribeAway, () => away, () => false);
+  const held = useRef(value);
+  if (!isAway) held.current = value;
+  return held.current;
+}
 
 /** Marks the page as the command search window's, from its first address (main.tsx). */
 export function markQuickSearchWindow(): void {
@@ -56,35 +94,69 @@ export function forwardFromQuickSearch(path: string, kind: string): boolean {
   return true;
 }
 
-/** Takes the window away: its search closed without opening anything (Esc). */
-export function hideQuickSearch(): void {
-  if (!inWindow) return;
-  choosing = false;
-  void call("Hide").catch(() => undefined);
+// The window is going away: its search closes once it is away (the hidden event).
+let leaving = false;
+
+/**
+ * Whether the window's search waits to close till the window is away: in
+ * the window, its search left (Esc) asks the app to take the window away —
+ * a result opened takes it away itself (Open) — and stays drawn till then,
+ * as the window comes up only once its search is drawn. Closed at once, the
+ * window stood with its ground alone till the app took it away: 16 of 20
+ * times, for 0.03–0.8 s (the Windows VM, 2026-12-07).
+ */
+export function leaveQuickSearch(opened: boolean): boolean {
+  if (!inWindow || leaving) return false;
+  leaving = true;
+  if (!opened) {
+    choosing = false;
+    void call("Hide").catch(() => undefined);
+  }
+  return true;
 }
 
 /**
  * The search's own part in the window: once open it may send what it
- * chooses on and tells the app it is ready to show; the window going away
- * closes it, so it opens anew the next time.
+ * chooses on and tells the app it is ready to show, once drawn; the window
+ * going away closes it, so it opens anew the next time — on Windows at once,
+ * held open while the window is away, and said ready again each time it is
+ * drawn so (desktop/quick_search_desktop.go tellHidden).
  */
 export function useQuickSearchWindow(open: boolean, close: () => void): void {
   const closeRef = useRef(close);
   closeRef.current = close;
-  useEffect(() => {
-    if (!inWindow || !open) return;
-    choosing = true;
-    if (!ready) {
-      ready = true;
-      void call("Ready").catch(() => undefined);
-    }
-  }, [open]);
+  const isAway = useSyncExternalStore(subscribeAway, () => away, () => false);
   useEffect(() => {
     if (!inWindow) return;
-    return onDesktopWindowEvent(HIDDEN_EVENT, () => {
-      choosing = false;
-      closeRef.current();
+    if (open) choosing = !isAway;
+    else if (isAway) openSearch();
+    if (!open || (ready && !isAway)) return;
+    // The frame after the one that drew it.
+    const held = isAway;
+    let frame = window.requestAnimationFrame(() => {
+      frame = window.requestAnimationFrame(() => {
+        ready = true;
+        void call("Ready", held).catch(() => undefined);
+      });
     });
+    return () => window.cancelAnimationFrame(frame);
+  }, [open, isAway]);
+  useEffect(() => {
+    if (!inWindow) return;
+    const stopHidden = onDesktopWindowEvent(HIDDEN_EVENT, () => {
+      choosing = false;
+      if (packagedWindows()) setAway(true);
+      leaving = true;
+      closeRef.current();
+      leaving = false;
+    });
+    // The window came up: its search, opened or held open, may choose.
+    const stopShown = onDesktopMenuCommand("openSearch", () => {
+      choosing = true;
+      leaving = false;
+      setAway(false);
+    });
+    return () => { stopHidden(); stopShown(); };
   }, []);
 }
 

@@ -24,7 +24,7 @@
   "noSelectionLimit": "Ubegrænset",
   "selectionHint_one": "(Respondenter kan vælge op til {{count}})",
   "selectionHint_other": "(Respondenter kan vælge op til {{count}})",
-  "selectionHintAny": "(Ethvert antal valg er tilladt)",
+  "selectionHintAny": "(Respondenter kan vælge et vilkårligt antal)",
   "desktopOnlyEditing": "Formularer kan kun redigeres på computeren.",
   "moveDown": "Flyt ned",
   "moveUp": "Flyt op",

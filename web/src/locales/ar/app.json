@@ -7,8 +7,6 @@
     "ready": "Leafen {{version}} جاهز. سيُطبَّق عند إعادة تشغيل التطبيق.",
     "securityReady": "تحديث أمني، Leafen {{version}}، جاهز. أعد تشغيل التطبيق لتطبيقه.",
     "restart": "إعادة التشغيل الآن",
-    "available": "صدر Leafen {{version}}. حدّثه من Microsoft Store أو نزّل ملف ZIP الجديد.",
-    "securityAvailable": "صدر تحديث أمني لـ Leafen {{version}}. حدّثه من Microsoft Store أو نزّل ملف ZIP الجديد.",
     "openDownload": "فتح صفحة التنزيل",
     "securityOut": "صدر تحديث أمني، Leafen {{version}}. نزّله ثم أعد تشغيل التطبيق لتطبيقه.",
     "fetch": "تنزيل الآن",
@@ -19,6 +17,7 @@
     "openStore": "فتح {{store}}",
     "rolledBack": "لم يبدأ Leafen {{version}}، لذلك عاد التطبيق إلى الإصدار السابق وإلى البيانات التي كانت قبل التحديث.",
     "moveToApplications": "صدر Leafen {{version}}. لا يستطيع Leafen الذي فُتح من صورة القرص أو من مكان تنزيله تحديث نفسه: انقله إلى مجلد التطبيقات ثم افتحه مرة أخرى.",
+    "insideZip": "صدر Leafen {{version}}. لا يمكن لـ Leafen الذي فُتح من داخل ملفه المضغوط أن يحدّث نفسه: استخرج الملف المضغوط، ثم افتح Leafen من المجلد المستخرج.",
     "folderLocked": "صدر Leafen {{version}}. لا يستطيع هذا المستخدم تغيير المجلد الذي يوجد فيه Leafen، لذا نزّل الإصدار الجديد واستبدل به Leafen.",
     "dismiss": "تجاهل"
   },

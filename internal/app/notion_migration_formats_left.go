@@ -17,8 +17,11 @@ import (
 // that came from Notion (the same; notionMigrationReportRowsSQL — a row made
 // in Leafen has no Notion look to match), each database template the run made (the same,
 // notion_migration_formats_left_templates.go), each database's page layout
-// and the title its block keeps of its own, each board's columns as set by hand (their order, hiding, colors and counts), each
-// other view's groups as set by hand and their counts, each table's wrap, each form's title,
+// and the title its block keeps of its own, each board's columns as set by hand (their order, hiding, colors and counts or the calculation shown in their place), each
+// other view's groups as set by hand and their counts, each table's wrap, a
+// board's heads' calculation a reading read and couldn't keep, each table's
+// or timeline's foot calculations (a table's in its wrap line until read,
+// then those a reading read and couldn't keep), each form's title,
 // description, questions and who may answer, a form's checkbox labels, which
 // Leafen's form has no place for, each view's own default template (a view
 // of a database with templates, until a reading says it has none), and each
@@ -44,8 +47,12 @@ var notionMigrationFormatSettings = map[string][]string{
 	"database": {"page_layout", "own_title"},
 	"board":    {"group_order", "hidden_groups", "column_colors", "group_counts"},
 	// A view other than a board that groups its rows.
-	"groups":                        {"group_order", "hidden_groups", "group_counts"},
-	"wrap":                          {"wrap"},
+	"groups": {"group_order", "hidden_groups", "group_counts"},
+	"wrap":   {"wrap"},
+	// The calculation a board's heads show in place of their counts, and a
+	// table's or a timeline's foot's, as a reading read them.
+	"group_calculation":             {"group_calculation"},
+	"calculations":                  {"calculations"},
 	"form":                          {"questions"},
 	notionMigrationViewTemplateLeft: {"default_template"},
 	"row_order":                     {"row_order"},
@@ -53,9 +60,13 @@ var notionMigrationFormatSettings = map[string][]string{
 
 type leafenMCPNotionFormatLeft struct {
 	// page, rows (a database's row pages), template (a database template),
-	// database, board, groups (another view's groups), wrap (a table's),
-	// form, view_template (a view's own default template) or row_order (a
-	// view whose rows' order set by hand Notion didn't give).
+	// database, board, groups (another view's groups), group_calculation (a
+	// board's heads'), wrap (a table's; its settings name its foot
+	// calculations too until a reading), calculations (a table's or a
+	// timeline's foot's), form, view_template (a view's own default template)
+	// or row_order (a view whose rows' order set by hand Notion didn't give);
+	// what else a reading leaves goes by its own name
+	// (notionMigrationViewLeftKinds).
 	Kind string `json:"kind"`
 	// The Leafen page or template, or the view.
 	ID string `json:"id"`
@@ -80,32 +91,66 @@ type leafenMCPNotionFormatLeft struct {
 const notionMigrationViewUnsaved = "not_saved"
 
 // notionMigrationViewUnsavedLeft is what a view the run couldn't save leaves:
-// all it read, a form's questions with the rest.
+// all it read, a form's questions and the calculations it had with the rest.
 func notionMigrationViewUnsavedLeft(format notionMigrationViewFormat) []string {
 	left := []string{"groups", "wrap", "rows"}
 	if format.Form != nil {
 		left = append(left, "questions")
 	}
+	// A board's heads' calculation, when they showed one in place of their
+	// count (groupCounts), and a table's or a timeline's foot's: the view's
+	// layout says which it had.
+	heads := format.Aggregation
+	if heads == nil && len(format.Aggregations) > 0 {
+		heads = &format.Aggregations[0]
+	}
+	if heads != nil && heads.Aggregator != "" && heads.Aggregator != "count" && format.Counts != nil && *format.Counts {
+		left = append(left, "group_counts")
+	}
+	if len(format.Aggregations) > 0 {
+		left = append(left, "calculations")
+	}
 	return left
 }
 
+// notionMigrationFormatsLeftKindOrder is the order the import screen, the
+// report and the check count them in: pages, row pages, templates,
+// databases, boards, other grouped views, boards' heads' calculations,
+// tables' wraps, tables' and timelines' foot calculations, forms, views' own
+// default templates and views' row orders; what else a reading leaves
+// follows, as it came (notionMigrationFormatsLeftKindsIn).
+var notionMigrationFormatsLeftKindOrder = []string{"page", "rows", "template", "database", graphViewTypeBoard, "groups",
+	"group_calculation", "wrap", "calculations", graphViewTypeForm, notionMigrationViewTemplateLeft, "row_order"}
+
+// notionMigrationFormatsLeftKindsIn is that order, with any other kind among
+// them after it (one said in another's line too).
+func notionMigrationFormatsLeftKindsIn(left []leafenMCPNotionFormatLeft) []string {
+	kinds := slices.Clone(notionMigrationFormatsLeftKindOrder)
+	for _, item := range left {
+		for _, kind := range notionMigrationFormatsLeftKindsOf(item) {
+			if !slices.Contains(kinds, kind) {
+				kinds = append(kinds, kind)
+			}
+		}
+	}
+	return kinds
+}
+
 // notionMigrationFormatsLeftKinds counts them by kind, for the end of the
-// import screen's own run: how many pages, row pages, templates, databases,
-// boards, other grouped views, tables' wraps, forms, views' own default
-// templates and views' row orders Leafen left at its defaults, which an
-// agent can match from Notion; a
-// form's checkbox labels no reading brings.
+// import screen's own run: how many of each kind Leafen left at its
+// defaults, which an agent can match from Notion, a line said for two kinds
+// under each (a table no reading read: its wrap, and its foot calculations
+// with the timelines'); a form's checkbox labels no reading brings.
 func notionMigrationFormatsLeftKinds(app core.App, jobID string) ([]notionMigrationFormatsLeftKind, error) {
 	left, err := notionMigrationFormatsLeftAll(app, jobID)
 	if err != nil {
 		return nil, err
 	}
 	kinds := []notionMigrationFormatsLeftKind{}
-	for _, kind := range []string{"page", "rows", "template", "database", graphViewTypeBoard, "groups", "wrap",
-		graphViewTypeForm, notionMigrationViewTemplateLeft, "row_order"} {
+	for _, kind := range notionMigrationFormatsLeftKindsIn(left) {
 		count := 0
 		for _, item := range left {
-			if item.Kind != kind {
+			if !slices.Contains(notionMigrationFormatsLeftKindsOf(item), kind) {
 				continue
 			}
 			if kind == "rows" {
@@ -184,7 +229,7 @@ func notionMigrationFormatsLeftAll(app core.App, jobID string) ([]leafenMCPNotio
 	place, layout := "", ""
 	add := func(kind, id, notionID, title string, count int) {
 		reason, done := read.left(kind, notionID)
-		if done {
+		if done || reason == "not_read" && !notionMigrationLeftWhenUnread(kind) {
 			return
 		}
 		settings := notionMigrationFormatSettings[kind]
@@ -223,19 +268,26 @@ func notionMigrationFormatsLeftAll(app core.App, jobID string) ([]leafenMCPNotio
 		case "view":
 			// A view's source ID is its database's and the view's: "…:view:<id>".
 			databaseID, viewID, found := strings.Cut(row.SourceID, ":view:")
-			if found && (row.ViewType == graphViewTypeBoard || row.ViewType == graphViewTypeForm) {
-				add(row.ViewType, row.NativeID, viewID, row.Title, 0)
-			}
 			config := struct {
 				GroupBy         string `json:"groupBy"`
 				DefaultTemplate string `json:"defaultTemplateId"`
 			}{}
 			_ = json.Unmarshal([]byte(row.Config), &config)
-			if found && row.ViewType != graphViewTypeBoard && config.GroupBy != "" {
-				add("groups", row.NativeID, viewID, row.Title, 0)
+			own := len(left)
+			for _, kind := range notionMigrationViewLeftKinds {
+				if found && kind.of != nil && kind.of(row.ViewType, config.GroupBy != "") {
+					add(kind.kind, row.NativeID, viewID, row.Title, 0)
+				}
 			}
-			if found && row.ViewType == graphViewTypeTable {
-				add("wrap", row.NativeID, viewID, row.Title, 0)
+			left = append(left[:own], notionMigrationJoinUnread(left[own:])...)
+			// What its reading left that the table doesn't name, by its own name.
+			if other := read.others[canonicalNotionID(viewID)]; found {
+				for _, name := range other.names {
+					left = append(left, leafenMCPNotionFormatLeft{
+						Kind: name, ID: row.NativeID, NotionID: viewID, Title: row.Title, Place: place, Layout: layout,
+						Settings: []string{name}, Reason: other.reason,
+					})
+				}
 			}
 			if found && notionMigrationViewTakesTemplates(row.ViewType) {
 				reason, done := read.viewTemplateLeft(viewID, config.DefaultTemplate, row.Source, templates)
@@ -279,10 +331,37 @@ type notionMigrationFormatsMatched struct {
 	items map[string]string
 	// The Notion template each view read names as its own default.
 	viewTemplates map[string]string
+	// What each view's reading left that notionMigrationViewLeftKinds
+	// doesn't name, and why.
+	others map[string]notionMigrationViewLeftOthers
+}
+
+type notionMigrationViewLeftOthers struct {
+	names  []string
+	reason string
+}
+
+// notionMigrationViewRead is what a view's reading holds, as kept
+// (notionMigrationViewFormat).
+type notionMigrationViewRead struct {
+	Rows   []string `json:"rows"`
+	Groups []any    `json:"groups"`
+	Wrap   *bool    `json:"wrap"`
+	Left   []string `json:"left"`
+	// A view's rows' order as kept once, or that Leafen didn't take it
+	// (notion_migration_formats_parts.go).
+	RowsOf       string `json:"rowsOf"`
+	RowsNotTaken bool   `json:"rowsNotTaken"`
+	// A view's own default template, when it has one.
+	DefaultTemplate string `json:"defaultTemplate"`
+	// A form's questions, when the reading read them.
+	Form    json.RawMessage `json:"form"`
+	Unsaved bool            `json:"unsaved"`
 }
 
 func loadNotionMigrationFormatsMatched(app core.App, jobID string) (notionMigrationFormatsMatched, error) {
-	matched := notionMigrationFormatsMatched{items: map[string]string{}, viewTemplates: map[string]string{}}
+	matched := notionMigrationFormatsMatched{items: map[string]string{}, viewTemplates: map[string]string{},
+		others: map[string]notionMigrationViewLeftOthers{}}
 	rows := []struct {
 		Kind     string `db:"kind"`
 		NotionID string `db:"notion_id"`
@@ -297,20 +376,8 @@ func loadNotionMigrationFormatsMatched(app core.App, jobID string) (notionMigrat
 	}
 	for _, row := range rows {
 		state := struct {
-			Matched bool     `json:"matched"`
-			Rows    []string `json:"rows"`
-			Groups  []any    `json:"groups"`
-			Wrap    *bool    `json:"wrap"`
-			Left    []string `json:"left"`
-			// A view's rows' order as kept once, or that Leafen didn't take it
-			// (notion_migration_formats_parts.go).
-			RowsOf       string `json:"rowsOf"`
-			RowsNotTaken bool   `json:"rowsNotTaken"`
-			// A view's own default template, when it has one.
-			DefaultTemplate string `json:"defaultTemplate"`
-			// A form's questions, when the reading read them.
-			Form    json.RawMessage `json:"form"`
-			Unsaved bool            `json:"unsaved"`
+			Matched bool `json:"matched"`
+			notionMigrationViewRead
 		}{}
 		if json.Unmarshal([]byte(row.Value), &state) != nil {
 			continue
@@ -323,28 +390,29 @@ func loadNotionMigrationFormatsMatched(app core.App, jobID string) (notionMigrat
 			if state.Unsaved {
 				missed = notionMigrationViewUnsaved
 			}
-			// A view Notion keeps no groups, wrap or order of has none to match.
-			for setting, kinds := range map[string][]string{"groups": {"board", "groups"}, "wrap": {"wrap"}, "rows": {"row_order"}} {
-				done := !slices.Contains(state.Left, setting)
-				if setting == "rows" && state.Rows == nil && state.RowsOf == "" && !state.RowsNotTaken || setting == "groups" && state.Groups == nil || setting == "wrap" && state.Wrap == nil {
-					done = true
+			// Each kind it can leave, by the one table: a view Notion keeps no
+			// groups, wrap or order of has none to match, and a form whose
+			// questions weren't read is still not read.
+			id, known := canonicalNotionID(row.NotionID), []string{}
+			for _, kind := range notionMigrationViewLeftKinds {
+				known = append(known, kind.left)
+				if kind.unknown != nil && kind.unknown(state.notionMigrationViewRead) {
+					continue
 				}
-				for _, kind := range kinds {
-					matched.items[kind+":"+canonicalNotionID(row.NotionID)] = map[bool]string{true: "matched", false: missed}[done]
+				done := !slices.Contains(state.Left, kind.left) || kind.none != nil && kind.none(state.notionMigrationViewRead)
+				matched.items[kind.kind+":"+id] = map[bool]string{true: "matched", false: missed}[done]
+			}
+			for _, name := range state.Left {
+				if other := matched.others[id]; !slices.Contains(known, name) && !slices.Contains(other.names, name) {
+					matched.others[id] = notionMigrationViewLeftOthers{names: append(other.names, name), reason: missed}
 				}
 			}
 			// One with no default template of its own has none to match; one
 			// with its own is matched once the view names the template the
 			// run made of it, which the run makes last (viewTemplateLeft).
-			matched.items[notionMigrationViewTemplateLeft+":"+canonicalNotionID(row.NotionID)] = map[bool]string{true: "matched", false: missed}[state.DefaultTemplate == ""]
+			matched.items[notionMigrationViewTemplateLeft+":"+id] = map[bool]string{true: "matched", false: missed}[state.DefaultTemplate == ""]
 			if state.DefaultTemplate != "" {
-				matched.viewTemplates[canonicalNotionID(row.NotionID)] = canonicalNotionID(state.DefaultTemplate)
-			}
-			// A form read has its questions matched, or not, its checkbox
-			// labels with them.
-			if len(state.Form) > 0 && string(state.Form) != "null" {
-				done := !slices.Contains(state.Left, "questions")
-				matched.items[graphViewTypeForm+":"+canonicalNotionID(row.NotionID)] = map[bool]string{true: "matched", false: missed}[done]
+				matched.viewTemplates[id] = canonicalNotionID(state.DefaultTemplate)
 			}
 		default:
 			matched.items[key] = map[bool]string{true: "matched", false: "not_matched"}[state.Matched]

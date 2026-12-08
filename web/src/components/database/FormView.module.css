@@ -320,7 +320,7 @@
   border: 1px solid var(--title-discussion-divider);
   border-radius: 4px;
   background: var(--menu-field-bg);
-  color: var(--text-default);
+  color: var(--icon-secondary); /* grey for every row, as Notion's (seen 2026-12-08 in Chrome, dpr 1, two tabs) */
 }
 .addMenuIcon svg { width: 20px; height: 20px; }
 

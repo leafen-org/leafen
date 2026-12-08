@@ -13,7 +13,7 @@ import (
 const tabsInWindows = false
 
 // firstWindow isn't asked for where windows hold no tabs.
-func firstWindow(*application.App) *application.WebviewWindow { return nil }
+func firstWindow(*application.App, bool) *application.WebviewWindow { return nil }
 
 // windowMessage: no page here speaks to the app this way.
 func windowMessage(application.Window, string, *application.OriginInfo) {}
@@ -32,3 +32,9 @@ func tabStripFiles() http.Handler { return nil }
 
 // pagesLeaveFirst: no tabs, so nothing to wait for as the app ends.
 func pagesLeaveFirst() bool { return true }
+
+// waitForAppBefore, startAgainOnceEnded: a phone's app ends with its one
+// window; nothing starts it as it ends.
+func waitForAppBefore() {}
+
+func startAgainOnceEnded([]string) bool { return false }

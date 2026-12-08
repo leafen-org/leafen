@@ -1318,6 +1318,7 @@
     "year": "वर्ष"
   },
   "scheduleNeverRuns": "यह ऑटोमेशन कभी नहीं चलेगा",
+  "scheduleMissingField": "आवश्यक फ़ील्ड गायब हैं",
   "scheduleChipTitle": "हर {{chip}}",
   "scheduleChip": {
     "pending": "आवृत्ति",
@@ -1448,6 +1449,7 @@
   "newProject": "नया प्रोजेक्ट",
   "newMeeting": "नई मीटिंग",
   "newDoc": "नया डॉक",
+  "newGoal": "नया लक्ष्य",
   "untitledMeeting": "नई मीटिंग",
   "dependencyShifted_one": "{{count}} डिपेंडेंट कार्य की तारीखें शिफ़्ट की गईं",
   "dependencyShifted_other": "{{count}} डिपेंडेंट कार्यों की तारीखें शिफ़्ट की गईं",
@@ -1494,6 +1496,10 @@
       "title": "नया कार्य जोड़ें",
       "body": "इस व्यू में आइटम जोड़ने के लिए ‘नया’ पर क्लिक करें।"
     },
+    "newGoal": {
+      "title": "नया लक्ष्य जोड़ें",
+      "body": "इस व्यू में आइटम जोड़ने के लिए 'नया' पर क्लिक करें।"
+    },
     "views": {
       "title": "व्यू देखें और बनाएँ",
       "body": "काम के अनुकूल लेआउट में वही पेज दिखाएँ।"
@@ -1522,5 +1528,6 @@
   "multiSourceRemoveSource": "स्रोत हटाएँ",
   "multiSourceChangeIcon": "आइकन बदलें",
   "multiSourceName": "फ़िल्टर का नाम",
-  "multiSourceEmptyPill": "फ़िल्टर"
+  "multiSourceEmptyPill": "फ़िल्टर",
+  "pasteLinesStayOut": "इस तरह के एक सेल में कई पंक्तियाँ नहीं डाली जा सकतीं, इसलिए कुछ भी पेस्ट नहीं किया गया। स्प्रेडशीट से कॉपी किया गया कॉलम नीचे के सेलों में एक-एक पंक्ति भरता है।"
 }

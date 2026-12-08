@@ -134,7 +134,8 @@
     "joined": "Tilmeldt",
     "rename": "Omdøb",
     "changeIcon": "Skift ikon",
-    "closedTip": "Deltagelse i et privat teamområde kræver godkendelse."
+    "closedTip": "Deltagelse i et privat teamområde kræver godkendelse.",
+    "privateTip": "Kun personer, der er inviteret, kan se eller blive en del af et privat teamområde."
   },
   "general": {
     "descriptionEmpty": "Ingen beskrivelse"

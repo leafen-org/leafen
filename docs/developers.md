@@ -66,7 +66,18 @@ server settings) — an MCP token's tools turned off hold its key to what the
 tools left on need. A registered app asks for one of these scopes. An
 organization can turn keys off, hold what they may do lower and require them
 to expire — its workspaces' Notion-compatible tokens too, which are then made
-with an expiry within its days. A Notion-compatible internal integration token (`/v1`) is a bot
+with an expiry within its days. Where it refuses a key made before — keys
+turned off, or one that lasts longer than its days — the key's row says so
+in Settings → Connections (**Installed**, and **All connections**, **All
+personal access tokens** and **All agent keys** under **Manage**) and in the
+developer tools: it works again once keys are allowed — its page refuses to
+refresh it until then, saying why beside it —; past the days, an API
+token connection's or an MCP token's key is made again on its page — which
+says the same beside its refresh button — a personal access token as a new
+one, and an integration or an agent connection connects again. A key made
+again with the old one left working for seven days holds that old key to its
+own life: one the policy refused stays refused, and one it took works no
+longer than the policy's days from when it was made. A Notion-compatible internal integration token (`/v1`) is a bot
 of its own — only the pages shared with it, its name in history — and
 Leafen's MCP doesn't take it.
 

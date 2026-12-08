@@ -17,7 +17,10 @@ import (
 // connected again, before work stops; an
 // agent connection hears it makes its key again itself.
 // Both come a week before its end; a key made for a week or less hears a day
-// before. A key made again is told of again before its new end. An OAuth
+// before, its life counted as its key made again takes it (mcpKeyLifeFrom) —
+// its agent's answers counted it from its connection's making, a week's key
+// made again on its 20th day hearing a week ahead. A key made again is told
+// of again before its new end. An OAuth
 // connection renews itself (mcp_oauth_tokens.go) and isn't told of.
 
 const (
@@ -84,7 +87,7 @@ func noticeEndingMCPTokens(app core.App, now time.Time) error {
 			AND [[token_expires_at]] > {:now} AND [[token_expires_at]] <= {:week}
 			AND [[expiry_notice_for]] <> [[token_expires_at]]
 			AND [[token_expires_at]] - {:dayMillis} <= {:now} + CASE
-				WHEN [[token_expires_at]] - MAX([[created]], [[token_made_at]]) <= {:shortLife} THEN 0 ELSE {:weekMillis} - {:dayMillis} END
+				WHEN [[token_expires_at]] - ` + mcpKeyLifeFromSQL + ` <= {:shortLife} THEN 0 ELSE {:weekMillis} - {:dayMillis} END
 		ORDER BY [[token_expires_at]], [[id]] LIMIT {:limit}
 	`).Bind(dbx.Params{
 		"now": now.UnixMilli(), "week": now.Add(mcpKeyEndNoticeWeek).UnixMilli(),
@@ -161,7 +164,7 @@ func mcpKeyEndInResponses(app core.App) mcp.Middleware {
 			}
 			now := time.Now()
 			ends := time.UnixMilli(authority.CredentialExpiresAt)
-			if ends.Sub(now) > mcpKeyEndNoticeWindow(ends.Sub(time.UnixMilli(authority.Created))) || !ends.After(now) {
+			if ends.Sub(now) > mcpKeyEndNoticeWindow(ends.Sub(time.UnixMilli(authority.LifeFrom))) || !ends.After(now) {
 				return result, err
 			}
 			key := authority.ConnectionID + "\x00" + fmt.Sprint(authority.CredentialExpiresAt)

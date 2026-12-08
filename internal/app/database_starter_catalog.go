@@ -40,15 +40,22 @@ type databaseStarterTemplate struct {
 	// brainstorm "신규  아이디어", its item name " 아이디어" written with a
 	// space before it, which a title's place shows and a button's folds, seen
 	// 2026-11-12).
-	UntitledName string                      `json:"untitledName,omitempty"`
-	Features     []databaseStarterFeature    `json:"features"`
-	ViewChoices  []databaseStarterViewChoice `json:"viewChoices"`
-	Blocks       []graphBlock                `json:"blocks"`
-	Sources      []graphDataSource           `json:"sources"`
-	Properties   []graphProperty             `json:"properties"`
-	Views        []graphDatabaseView         `json:"views"`
-	Rows         []graphDatabaseRow          `json:"rows"`
-	RowBodies    []struct {
+	UntitledName string `json:"untitledName,omitempty"`
+	// Icon is the template's own, a built-in "name:color" or an emoji: the
+	// icon of a database of several sources, which none of them names.
+	Icon string `json:"icon,omitempty"`
+	// Own is a template of Leafen's own, which none of Notion's starters
+	// matches (the CRM): made, it reads as a database made by hand in the
+	// person's language (database_starter_own_defaults.go).
+	Own         bool                        `json:"own,omitempty"`
+	Features    []databaseStarterFeature    `json:"features"`
+	ViewChoices []databaseStarterViewChoice `json:"viewChoices"`
+	Blocks      []graphBlock                `json:"blocks"`
+	Sources     []graphDataSource           `json:"sources"`
+	Properties  []graphProperty             `json:"properties"`
+	Views       []graphDatabaseView         `json:"views"`
+	Rows        []graphDatabaseRow          `json:"rows"`
+	RowBodies   []struct {
 		ID       string         `json:"id"`
 		RowID    string         `json:"rowId"`
 		ParentID string         `json:"parentId"`
@@ -139,6 +146,10 @@ func databaseStarterLanguage(language string) map[string]string {
 			labels[databaseStarterItemNameLabel+source] = word
 			continue
 		}
+		if name, own := strings.CutPrefix(key, databaseStarterOwnWordsKey); own && name != "" {
+			labels[databaseStarterOwnLabelPrefix+source] = word
+			continue
+		}
 		labels[source] = word
 	}
 	return labels
@@ -146,6 +157,10 @@ func databaseStarterLanguage(language string) map[string]string {
 
 // databaseStarterItemNameKey is the catalogs' group of item names.
 const databaseStarterItemNameKey = "itemName."
+
+// databaseStarterOwnWordsKey is the catalogs' group of the words Leafen's own
+// templates say otherwise in a language (databaseStarterOwnWords).
+const databaseStarterOwnWordsKey = "ownWords."
 
 // databaseStarterItemNameLabel keys the words an item name reads in a
 // language where the same English reads otherwise elsewhere in its template:
@@ -163,7 +178,8 @@ func databaseStarterItemName(name string, labels map[string]string) string {
 }
 
 // After selected views retain their declared schema dependencies, remove
-// optional references to absent properties, including entire filter/sort items.
+// optional references to absent properties, including entire filter/sort
+// items and a setting over one property (a board's head calculation).
 func pruneDatabaseStarterConfig(value any, removed map[string]bool) any {
 	switch value := value.(type) {
 	case []any:
@@ -191,6 +207,11 @@ func pruneDatabaseStarterConfig(value any, removed map[string]bool) any {
 			}
 			if id, ok := item.(string); ok && removed[id] {
 				continue
+			}
+			if object, ok := item.(map[string]any); ok {
+				if id, _ := object["propertyId"].(string); removed[id] {
+					continue
+				}
 			}
 			result[key] = pruneDatabaseStarterConfig(item, removed)
 		}

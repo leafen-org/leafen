@@ -18,6 +18,7 @@
   "commandSearchHelp": "Zkratka otevře vyhledávání v Leafenu, i když je aplikace zavřená.",
   "commandSearchShortcut": "Zkratka vyhledávání příkazů",
   "commandSearchShortcutHelp": "Nastavte zkratku, která otevírá vyhledávání příkazů.",
+  "commandSearchShortcutShared": "Pokud stejnou klávesovou zkratku používá jiná aplikace (například Notion), dostane ji tato aplikace — při střetu zvolte jinou zkratku.",
   "menuBarIcon": "Zobrazit Leafen v řádku nabídek",
   "menuBarIconHelp": "Ikona vpravo nahoře na obrazovce rychle otevře Leafen.",
   "shortcutModifierMac": "Zkratka musí obsahovat Option, Control nebo Command",

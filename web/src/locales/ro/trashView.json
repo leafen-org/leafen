@@ -18,7 +18,7 @@
   "confirm": {
     "legalHoldError": "O reținere legală activă protejează această pagină, așa că nu poate fi ștearsă. Va putea fi ștearsă după ridicarea reținerii.",
     "legalHoldErrorDatabase": "O reținere legală activă protejează această bază de date, așa că nu poate fi ștearsă. Va putea fi ștearsă după ridicarea reținerii.",
-    "deletePage": "Ștergeți această pagină definitiv?",
+    "deletePage": "Ștergi această pagină definitiv?",
     "restoreToPrivate": "Restabilești această pagină?",
     "restoreToPrivateDetail": "Pagina părinte a fost ștearsă, așa că pagina ajunge în paginile tale private, iar permisiunile vechi se pierd."
   },

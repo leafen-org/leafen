@@ -6,8 +6,28 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// Read only the first three property definitions of authorized cards. The
-// thumbnail uses metadata and option examples, not private row content.
+// databaseContainerPickerFirstProperties is a source's first three
+// properties by their place, which a linked database's frame draws before its
+// page is read (withLinkedSourceFrame in the web app).
+func databaseContainerPickerFirstProperties(table string) string {
+	return table + ".[[position]]," + table + ".[[id]]"
+}
+
+// databaseContainerPickerSketchProperties is the three a source's card sketch
+// shows, as Notion's add window picks them (seen 2026-12-08 in Chrome, two
+// tabs, three sources: a "작업 트래커" source showed 우선순위, 작업 유형 and
+// 마감일, a form's source 질문 2, 응답자 and 제출 시간): its first three
+// properties in the order its schema keeps their ids, neither their places nor
+// a view's order — the title, whose id Notion keeps after every other's, only
+// when the source has fewer than three others. Leafen's ids hold no such
+// order, so the title is put last outright.
+func databaseContainerPickerSketchProperties(table string) string {
+	return table + ".[[type]]='title'," + table + ".[[id]]"
+}
+
+// Read only property definitions of authorized cards: their first three, and
+// the three their sketch shows. The thumbnail uses metadata and option
+// examples, not private row content.
 func fillDatabaseContainerPickerPreviews(app core.App, response *databaseContainerPickerResponse) error {
 	ids := []string{}
 	seen := map[string]bool{}
@@ -21,6 +41,25 @@ func fillDatabaseContainerPickerPreviews(app core.App, response *databaseContain
 		return nil
 	}
 	encoded, _ := json.Marshal(ids)
+	first, err := readDatabaseContainerPickerProperties(app, string(encoded), databaseContainerPickerFirstProperties)
+	if err != nil {
+		return err
+	}
+	sketch, err := readDatabaseContainerPickerProperties(app, string(encoded), databaseContainerPickerSketchProperties)
+	if err != nil {
+		return err
+	}
+	for index := range response.Items {
+		response.Items[index].PreviewProperties = first[response.Items[index].DataSourceID]
+		response.Items[index].SketchProperties = sketch[response.Items[index].DataSourceID]
+	}
+	return nil
+}
+
+// readDatabaseContainerPickerProperties reads each source's first three
+// properties in order (one of the orders above, given the table it reads), by
+// source.
+func readDatabaseContainerPickerProperties(app core.App, ids string, order func(table string) string) (map[string][]graphProperty, error) {
 	properties := []struct {
 		ID           string `db:"id"`
 		DataSourceID string `db:"data_source_id"`
@@ -34,14 +73,15 @@ func fillDatabaseContainerPickerPreviews(app core.App, response *databaseContain
   FROM json_each({:ids}) [[source]]
   JOIN {{leafen_data_sources}} [[definition]] ON [[definition]].[[id]]=[[source]].[[value]]
   JOIN json_each((SELECT json_group_array([[id]]) FROM (
-   SELECT [[id]] FROM {{leafen_database_properties}}
-   WHERE [[owner]]=[[definition]].[[owner]] AND [[page_id]]=[[definition]].[[page_id]] AND [[data_source_id]]=[[source]].[[value]]
-   ORDER BY [[position]],[[id]] LIMIT 3
+   SELECT [[candidate]].[[id]] FROM {{leafen_database_properties}} [[candidate]]
+   WHERE [[candidate]].[[owner]]=[[definition]].[[owner]] AND [[candidate]].[[page_id]]=[[definition]].[[page_id]]
+    AND [[candidate]].[[data_source_id]]=[[source]].[[value]]
+   ORDER BY ` + order("[[candidate]]") + ` LIMIT 3
   ))) [[chosen]]
   JOIN {{leafen_database_properties}} [[property]] ON [[property]].[[id]]=[[chosen]].[[value]]
-  ORDER BY [[source]].[[key]],[[property]].[[position]],[[property]].[[id]]
- `).Bind(dbx.Params{"ids": string(encoded)}).All(&properties); err != nil {
-		return err
+  ORDER BY [[source]].[[key]],` + order("[[property]]") + `
+ `).Bind(dbx.Params{"ids": ids}).All(&properties); err != nil {
+		return nil, err
 	}
 	bySource := map[string][]graphProperty{}
 	for _, property := range properties {
@@ -49,8 +89,5 @@ func fillDatabaseContainerPickerPreviews(app core.App, response *databaseContain
 			graphProperty{ID: property.ID, DataSourceID: property.DataSourceID, Type: property.Type, Name: property.Name,
 				Position: property.Position, Config: json.RawMessage(property.Config)})
 	}
-	for index := range response.Items {
-		response.Items[index].PreviewProperties = bySource[response.Items[index].DataSourceID]
-	}
-	return nil
+	return bySource, nil
 }

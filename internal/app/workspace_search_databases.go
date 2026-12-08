@@ -300,9 +300,9 @@ func inlineDatabaseNameSpans(app core.App, containerID, title string) []graphTex
 // (databaseNameFrom), without its mentions' words, as a sub-page's title is
 // a line (searchPageChildLines) and as Notion's search finds the page by it
 // (seen 2026-11-10: "Zorvex" finds the page holding "Zorvex inline" with
-// that line) — one of several sources without a name of its own by their
-// names listed, so the page is found by any of them, not by its first's
-// alone. Named blocks narrow it to them; a view block, which shows
+// that line) — one of several sources without a name of its own by its
+// first source's name alone (searchDatabaseNameWords). Named blocks narrow
+// it to them; a view block, which shows
 // another's database, is none. Nor is the page's own database — a
 // full-page database's, a wiki's — whose name is the page's title, not a
 // line of its body: Notion's search row for a wiki or a database shows no
@@ -349,20 +349,21 @@ func searchInlineDatabaseLines(app core.App, pageID string, named []string) (map
 	return lines, nil
 }
 
-// searchDatabaseNameWords is a database's name as search finds it, without
-// its mentions' words: its own, or for one without a name of several
-// sources their names listed, each found as it is.
+// searchDatabaseNameWords is a database's line in the body of the page
+// holding it, without its mentions' words: its own name, or for one of
+// several sources without a name of its own its first source's name alone,
+// which its block heads its rows by — as Notion's search finds the page by
+// it (seen 2026-12-08 in Chrome, pages copied fresh into the index: an
+// untitled database of "qzxunsa" and "qzxunsb" finds its page by "qzxunsa"
+// with that line and not by "qzxunsb"; one named "qzxnamt" of "qzxnsa" and
+// "qzxnsb" by "qzxnamt" alone; one of one source by its name), not by its
+// other sources' names, which find its source rows alone.
 func searchDatabaseNameWords(name databaseContainerName) string {
 	if len(name.Sources) == 0 {
 		return searchWordsOf(spellingSpans(name.Spans, name.Title), name.Title)
 	}
-	words := make([]string, 0, len(name.Sources))
-	for _, source := range name.Sources {
-		if spoken := strings.TrimSpace(searchWordsOf(spellingSpans(source.Spans, source.Title), source.Title)); spoken != "" {
-			words = append(words, spoken)
-		}
-	}
-	return strings.Join(words, ", ")
+	first := name.Sources[0]
+	return searchWordsOf(spellingSpans(first.Spans, first.Title), first.Title)
 }
 
 // spellingSpans is a name's spans while they spell it, none otherwise.

@@ -209,7 +209,7 @@
     "archive": "Lưu trữ",
     "openInSidePeek": "Mở ở chế độ xem nhanh bên",
     "turnIntoSimpleTable": "Chuyển thành bảng đơn giản",
-    "simpleTableNeedsFullAccess": "Chỉ người có quyền truy cập đầy đủ mới đổi được thành bảng đơn giản.",
+    "simpleTableNeedsFullAccess": "Chỉ người có quyền truy cập đầy đủ mới đổi được thành bảng biểu đơn giản.",
     "tableTitleColumn": "Tiêu đề",
     "tableColumn": "Cột {{count}}",
     "tooLargeToTurn": "Quá lớn để chuyển đổi cùng lúc."

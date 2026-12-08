@@ -1318,6 +1318,7 @@
     "year": "ዓመት"
   },
   "scheduleNeverRuns": "ይህ አውቶሜሽን በጭራሽ አይሠራም",
+  "scheduleMissingField": "አስፈላጊ መስኮች ጎድተዋል",
   "scheduleChipTitle": "በየ{{chip}}",
   "scheduleChip": {
     "pending": "ድግግሞሽ",
@@ -1448,6 +1449,7 @@
   "newProject": "አዲስ ፕሮጀክት",
   "newMeeting": "አዲስ ስብሰባ",
   "newDoc": "አዲስ ሰነድ",
+  "newGoal": "አዲስ ግብ",
   "untitledMeeting": "አዲስ ስብሰባ",
   "dependencyShifted_one": "የ{{count}} ጥገኛ ተግባር ቀኖች ተለውጠዋል።",
   "dependencyShifted_other": "የ{{count}} ጥገኛ ተግባራት ቀኖች ተለውጠዋል።",
@@ -1494,6 +1496,10 @@
       "title": "አዲስ ተግባር ጨምር",
       "body": "ወደዚህ እይታ ንጥል ለመጨመር “አዲስ”ን ይጫኑ።"
     },
+    "newGoal": {
+      "title": "አዲስ ግብ ማከል",
+      "body": "በዚህ እይታ ንጥል ለመጨመር አዲስን ጠቅ ያድርጉ።"
+    },
     "views": {
       "title": "እይታዎችን ያስሱ እና ይፍጠሩ",
       "body": "ተመሳሳዮቹን ገጾች ለሥራው በሚስማማ አቀማመጥ ያሳዩ።"
@@ -1522,5 +1528,6 @@
   "multiSourceRemoveSource": "ምንጩን አስወግድ",
   "multiSourceChangeIcon": "አዶ ቀይር",
   "multiSourceName": "የማጣሪያ ስም",
-  "multiSourceEmptyPill": "ማጣሪያ"
+  "multiSourceEmptyPill": "ማጣሪያ",
+  "pasteLinesStayOut": "ወደዚህ ዓይነት አንድ ሕዋስ ውስጥ በርካታ መስመሮች ስለማይገቡ ምንም አልተለጠፈም። ከስፕሬድሺት የተቀዳ አምድ ከታች ያሉትን ሕዋሶች በየመስመሩ ይሞላል።"
 }

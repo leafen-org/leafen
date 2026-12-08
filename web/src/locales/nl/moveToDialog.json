@@ -36,6 +36,9 @@
     "movedCountTo_one": "{{count}} pagina verplaatst naar {{place}}",
     "movedCountTo_other": "{{count}} pagina's verplaatst naar {{place}}",
     "movedTo": "{{title}} verplaatst naar {{place}}",
+    "movedOne": "{{title}} verplaatst",
+    "movedCount_one": "{{count}} pagina verplaatst",
+    "movedCount_other": "{{count}} pagina's verplaatst",
     "go": "Bezoek",
     "undo": "Ongedaan maken"
   },

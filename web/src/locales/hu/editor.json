@@ -1,6 +1,6 @@
 {
   "couldntCreateDatabase": "Nem sikerült létrehozni az adatbázist",
-  "pasteRefused": "A vágólap tartalma túl nagy, túl mélyen egymásba ágyazott vagy nem támogatott. Semmi nem lett beillesztve. Másoljon kisebb részt, és próbálja újra.",
+  "pasteRefused": "A vágólap tartalma túl nagy, túl mélyen egymásba ágyazott vagy nem támogatott. Semmi nem lett beillesztve. Másolj kisebb részt, és próbáld újra.",
   "starter": {
     "getStarted": "Kezdés",
     "region": "Oldalindító",
@@ -29,7 +29,7 @@
   "content": {
     "loadingPageBody": "Oldaltörzs betöltése",
     "pageBodyUnavailable": "Nem sikerült megnyitni ezt az oldalt. A kapcsolat helyreállása után megnyílik.",
-    "pageBodyAddressGone": "Nem sikerült megnyitni ezt az oldalt: ez a cím már nem a Leafenhez vezet. Adja meg az új címet a felső sávban, és nyissa meg onnan.",
+    "pageBodyAddressGone": "Nem sikerült megnyitni ezt az oldalt: ez a cím már nem a Leafenhez vezet. Add meg az új címet a felső sávban, és nyisd meg onnan.",
     "pageBody": "Oldaltörzs"
   },
   "colors": {

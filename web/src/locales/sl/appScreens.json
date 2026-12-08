@@ -598,7 +598,7 @@
     "title": "Ekipni kviz",
     "lead": "Igrajte se z vprašanji, ki jih vaša ekipa doda v »Kvizna vprašanja« v delovnem prostoru aplikacije.",
     "example": "Primer",
-    "table": "Tabela {{n}}",
+    "table": "Miza {{n}}",
     "name": "Ime",
     "sit": "Usedite se",
     "start": "Začnite",

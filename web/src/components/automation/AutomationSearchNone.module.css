@@ -1,0 +1,12 @@
+/* A desktop list's "결과 없음": a row it cannot press, as Notion's (seen
+   2026-12-08 at 1440, dark: 28px high, its 14px words 8 in, the whole row at
+   40%). */
+.none {
+  display: flex;
+  align-items: center;
+  height: 28px;
+  padding-inline: 8px;
+  color: var(--text-default);
+  font-size: 14px;
+  opacity: 0.4;
+}

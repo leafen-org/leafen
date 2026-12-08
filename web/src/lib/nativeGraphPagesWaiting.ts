@@ -5,6 +5,10 @@ import type {
 import { tellPagesNotYetMade } from "./pagesNotYetMade";
 import { notePageMade, notePageMaking } from "./pagesMadeAheadOfLists";
 
+// How long the outbox stays still before a tab whose pages wait reads it again, and the longest it waits so.
+const STILL_MS = 1_000;
+const LATEST_READ_MS = 30_000;
+
 /**
  * The pages whose structure changes the outbox keeps for the server, and the
  * pages made here it hasn't made yet: a read of such a page waits until they
@@ -298,16 +302,27 @@ export function createNativeGraphPagesTracker(options: {
     }
   };
   // Another tab may send what this one kept; once the outbox changes, read
-  // it again while pages wait (at most every second). Watched once someone
-  // waits on the pages, so making the outbox opens nothing.
+  // it again while pages wait, once it stayed still a second — at the
+  // latest half a minute after it first changed. Watched once someone
+  // waits on the pages, so making the outbox opens nothing. Read again a
+  // second after each change, a tab drawing a page of 30,000 lines just
+  // reloaded read every change kept — thirty parts of a thousand lines —
+  // twenty seconds to a minute at a time, its thread busy, as the tab beside
+  // took them off one by one, sent: each waited for that read to end, and
+  // the parts the server held stayed kept on the device two minutes
+  // (2026-12-08, Chrome for Testing, CPU x4).
   let unsubscribeChanges: (() => void) | null = null;
+  let changedSince: number | null = null;
   const readAgain = () => {
     if ((waiting.size === 0 && creating.size === 0 && sourcesOfChange.size === 0 && keptBeforeOpening.size === 0)
-      || rereadTimer !== null || disposed) return;
+      || disposed) return;
+    changedSince ??= Date.now();
+    if (rereadTimer !== null) clearTimeout(rereadTimer);
     rereadTimer = setTimeout(() => {
       rereadTimer = null;
+      changedSince = null;
       void readWaiting().catch(() => undefined);
-    }, 1000);
+    }, Math.max(0, Math.min(STILL_MS, changedSince + LATEST_READ_MS - Date.now())));
   };
   const pages: NativeGraphPagesWaiting = {
     has: (pageId) => waiting.has(pageId) || creating.has(pageId),

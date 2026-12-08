@@ -684,7 +684,9 @@ first. Go on from it as below; if they meant another, read that one by its
 The run matched what the reading of the person's Notion brought (part 2).
 `leafen_notion_migration_status` says what it couldn't in `formats_left_groups`, by `kind` and `reason` with a count
 (`formats_left_total` in all), and with `list` `formats_left` names them item by item, a window at a time — each page, database's rows, database `template`, database,
-board, other view's `groups`, table's `wrap`, form, view's own default
+board, other view's `groups`, board heads' `group_calculation`, table's
+`wrap` (its `settings` name its foot `calculations` too until a reading), a
+table's or timeline's foot `calculations`, form, view's own default
 template (`view_template`, for a view of a database with templates until a
 reading says it has none) and, as `row_order`, each view whose rows may be in
 an order set by hand, with its Leafen `id`, its `notion_id`, the `settings`

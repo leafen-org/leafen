@@ -125,27 +125,27 @@ func claudeCodeHeldLine(reach agentEntryReach) string {
 
 // claudeCodeEntriesHere are the entries Claude Code holds in folder at an
 // address of the reach, as the shell line reads them: one whose key Leafen
-// still takes for it in scope (kept, the rest unread), and those whose key
-// Leafen refuses. A list Claude Code doesn't give leaves none.
-func claudeCodeEntriesHere(program, folder, scope string, reach agentEntryReach) (string, []string) {
+// still takes for it in scope (kept, the rest unread) with its header, and
+// those whose key Leafen refuses. A list Claude Code doesn't give leaves none.
+func claudeCodeEntriesHere(program, folder, scope string, reach agentEntryReach) (string, string, []string) {
 	refused := []string{}
 	listed, err := claudeCodeSays(program, folder, "mcp", "list")
 	if err != nil {
-		return "", refused
+		return "", "", refused
 	}
 	for _, name := range claudeCodeListedAt(listed, reach.Addresses) {
 		said, err := claudeCodeSays(program, folder, "mcp", "get", name)
 		if err != nil {
 			continue
 		}
-		switch status, inScope := checkClaudeCodeEntry(said, reach, scope); {
+		switch status, header, inScope := checkClaudeCodeEntry(said, reach, scope); {
 		case status == http.StatusNoContent && inScope:
-			return name, refused
+			return name, header, refused
 		case status == http.StatusUnauthorized:
 			refused = append(refused, name)
 		}
 	}
-	return "", refused
+	return "", "", refused
 }
 
 // claudeCodeSays runs Claude Code's program in folder and gives what it said.
@@ -176,8 +176,9 @@ func claudeCodeListedAt(listed string, addresses []string) []string {
 // checkClaudeCodeEntry checks the entry `claude mcp get` said, by its URL
 // and header lines, and reads whether it is in scope by its Scope line
 // ("Scope: User config …" for user, "Local config" for local): the check's
-// status, 0 for an entry at no address of this Leafen or without a header.
-func checkClaudeCodeEntry(said string, reach agentEntryReach, scope string) (int, bool) {
+// status, 0 for an entry at no address of this Leafen or without a header,
+// and the header it sent.
+func checkClaudeCodeEntry(said string, reach agentEntryReach, scope string) (int, string, bool) {
 	address, header, inScope := "", "", false
 	for _, line := range strings.Split(said, "\n") {
 		line = strings.TrimSpace(line)
@@ -191,9 +192,9 @@ func checkClaudeCodeEntry(said string, reach agentEntryReach, scope string) (int
 		}
 	}
 	if header == "" || !slices.Contains(reach.Addresses, address) {
-		return 0, false
+		return 0, "", false
 	}
-	return checkAgentEntry(address, header, reach.Query), inScope
+	return checkAgentEntry(address, header, reach.Query), header, inScope
 }
 
 // checkAgentEntry asks the Leafen at the MCP address whether the key in
@@ -225,10 +226,18 @@ func checkAgentEntry(address, header, query string) int {
 // their address up to date, gets them by connecting again
 // (agent_facing_address.go) —; and what comes next: the start, where it is
 // offered.
-func agentEntryKeptLines(app core.App, plan agentConnectPlan, name string) []string {
+//
+// A command that chose its key's life (--expires-in) asked its person and
+// held the kept key to it (holdAgentEntryToLife): `held` says how its end
+// changed, "" when it didn't.
+func agentEntryKeptLines(app core.App, plan agentConnectPlan, name, held string) []string {
+	made := "nothing was asked or made."
+	if plan.Lifetime != "" {
+		made = "nothing new was made." + held
+	}
 	return append([]string{strings.TrimSpace(fmt.Sprintf("Claude Code is connected to this Leafen already as %s, and Leafen still "+
-		"takes its key for what this connection would reach, as your person: nothing was asked or made. Left to do: a line to your "+
-		"person that it was connected already, then Leafen's tools (%s is Leafen's entry in them).", name, name)),
+		"takes its key for what this connection would reach, as your person: %s Left to do: a line to your "+
+		"person that it was connected already, then Leafen's tools (%s is Leafen's entry in them).", name, made, name)),
 		agentInstructionLinesKept(agentOwnInstructionFile, agentOwnInstructionFileHere),
 		agentInstructionLines(agentConnectFacingOrigin(app))},
 		agentStartNext(app, plan.OwnerID, agentPlanWorkspaceIDs(plan))...)
@@ -244,8 +253,9 @@ func agentPlanWorkspaceIDs(plan agentConnectPlan) []string {
 }
 
 // agentEntryCheckWords say the same check to an agent Leafen runs no
-// command for: an entry at this Leafen it holds already that works is kept.
-func agentEntryCheckWords(reach agentEntryReach) string {
+// command for: an entry at this Leafen it holds already that works is kept,
+// as keep says (agent_connect_keep_entry.go).
+func agentEntryCheckWords(reach agentEntryReach, keep string) string {
 	if len(reach.Addresses) == 0 {
 		return ""
 	}
@@ -255,28 +265,31 @@ func agentEntryCheckWords(reach agentEntryReach) string {
 	}
 	return "First, if your settings hold a server at " + strings.Join(reach.Addresses, " or ") + " already, check it with its own " +
 		"header, never printed: GET its origin + " + check + " answers 204 when Leafen still takes its key for this, as your " +
-		"person, and then you keep it and take no other (403: it reaches less, or works as another person — leave it as it is " +
+		"person, and then you keep it" + keep + " and take no other (403: it reaches less, or works as another person — leave it as it is " +
 		"and go in beside it; 401: Leafen refuses its key; ask your person once whether to remove it)."
 }
 
 // keptClaudeCodeEntry is the entry Claude Code here holds to this Leafen
 // that works already, for a plan connecting Claude Code here; "" with none.
+// A plan that chose its key's life finds none: its person is asked that
+// life first, and on their yes the kept key takes it (connectClaudeCode).
 func keptClaudeCodeEntry(plan agentConnectPlan, way agentConnectWay) string {
-	if way.ClaudeCodeJSON || (way.AddTo != agentAddToClaudeCode && !runByClaudeCode()) {
+	if plan.Lifetime != "" || way.ClaudeCodeJSON || (way.AddTo != agentAddToClaudeCode && !runByClaudeCode()) {
 		return ""
 	}
 	program, found := claudeCodeProgram()
 	if !found {
 		return ""
 	}
-	working, _ := claudeCodeEntriesHere(program, claudeCodeFolder(), way.claudeCodeScope(), plan.Reach)
+	working, _, _ := claudeCodeEntriesHere(program, claudeCodeFolder(), way.claudeCodeScope(), plan.Reach)
 	return working
 }
 
 // writeAgentEntryKept says that the connection Claude Code holds as name is
-// kept, and nothing asked or made.
-func writeAgentEntryKept(out io.Writer, app core.App, plan agentConnectPlan, name string, asJSON bool) error {
-	lines := agentEntryKeptLines(app, plan, name)
+// kept, and nothing asked or made — or, for a life the person chose, how
+// its key's end changed (held).
+func writeAgentEntryKept(out io.Writer, app core.App, plan agentConnectPlan, name, held string, asJSON bool) error {
+	lines := agentEntryKeptLines(app, plan, name, held)
 	if asJSON {
 		return json.NewEncoder(out).Encode(map[string]any{"status": "connected_already", "name": plan.Name, "entryName": name,
 			"instructionLines": agentInstructionLines(agentConnectFacingOrigin(app)), "message": strings.Join(lines, "\n")})

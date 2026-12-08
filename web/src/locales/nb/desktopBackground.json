@@ -18,6 +18,7 @@
   "commandSearchHelp": "En hurtigtast åpner søket i Leafen selv når appen er lukket.",
   "commandSearchShortcut": "Hurtigtast for kommandosøk",
   "commandSearchShortcutHelp": "Angi hurtigtasten som åpner kommandosøket.",
+  "commandSearchShortcutShared": "Hvis en annen app (for eksempel Notion) bruker samme snarvei, får den appen den – hvis de kolliderer, velger du en annen snarvei.",
   "menuBarIcon": "Vis Leafen i statusfeltet",
   "menuBarIconHelp": "Et ikon øverst til høyre gir rask tilgang til Leafen.",
   "shortcutModifierMac": "Hurtigtasten må inneholde Option, Control eller Command",

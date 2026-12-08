@@ -7,6 +7,7 @@ import { loadSession } from "@/lib/authSessionStore";
 import { resetDocumentChrome } from "@/lib/documentChrome";
 import { pushRoute, replaceRoute } from "@/lib/router";
 import { onWindowReturn } from "@/lib/windowReturn";
+import { usePageFloat } from "@/lib/pageFloats";
 import styles from "./PageNoAccess.module.css";
 import { pageMarkSource } from "@/lib/pageMark";
 import { nameInitial } from "@/lib/nameInitial";
@@ -21,9 +22,12 @@ import { nameInitial } from "@/lib/nameInitial";
  * the field holding what is typed for a page opening (pageTitleFocus.ts) lost
  * the focus as a new tab's page showed this a moment before its page came,
  * and what was typed meanwhile went nowhere (the Windows VM, 2026-12-06).
+ * Drawn in the page area, it lies over the sidebar as the page area's own
+ * stacking is let go meanwhile (pageFloats.ts).
  */
 function WholeWindowScreen({ children, ...data }: { children: ReactNode; [key: `data-${string}`]: unknown }) {
   const screen = useRef<HTMLDivElement>(null);
+  usePageFloat(screen, true);
   useEffect(() => {
     const behind: Element[] = [];
     const over = (element: Element) => element.getAttribute("aria-modal") === "true" || Boolean(element.querySelector("[aria-modal=true]"));

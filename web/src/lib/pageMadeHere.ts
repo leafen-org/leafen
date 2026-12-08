@@ -105,7 +105,12 @@ export function tellParentEditedHere(session: Session, page: Pick<Page, "parentI
  * in it; where this device can't keep it, it goes to the server at once.
  * Resolves once it can be opened from elsewhere (another tab): kept with its
  * copy, or made by the server; false when it was refused, the person then
- * back where they were (pageMadeHereRefused.ts).
+ * back where they were (pageMadeHereRefused.ts). One its own keeping didn't
+ * hold that the server didn't answer in time is kept here as it waits for the
+ * server (sendPageMadeHere's "waiting"), and opens elsewhere with its copy as
+ * well: told it could not, a new page made from a held Ctrl+N never opened its
+ * new tab, and the title typed for it went 6.6 s on (the Windows VM,
+ * 2026-12-07, a busy computer).
  */
 export function showPageMadeHere(outbox: PageMadeHereOutbox, session: Session, creation: NativePageCreation, handlers: {
   announce: ProductStatusSink;
@@ -124,7 +129,9 @@ export function showPageMadeHere(outbox: PageMadeHereOutbox, session: Session, c
   void kept.then((held) => { if (held) keptOrAnswered(); });
   void answered.then(() => keptOrAnswered());
   return kept.then(async (held) => {
-    if (!held) return await answered === "made";
+    const answer = held ? null : await answered;
+    if (answer === "made" || answer === "refused") return answer === "made";
+    // Kept here, by its own keeping or as it waits for the server.
     await openFromHere(session, creation.page, shown);
     return true;
   });

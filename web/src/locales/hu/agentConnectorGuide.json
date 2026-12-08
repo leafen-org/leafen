@@ -29,15 +29,15 @@
       },
       "address": {
         "title": "Név és cím",
-        "caption": "Írjon be egy nevet, illessze be a címet az MCP-kiszolgáló URL mezőbe, majd nyomja meg a Folytatás gombot."
+        "caption": "Írj be egy nevet, illeszd be a címet az MCP-kiszolgáló URL mezőbe, majd nyomd meg a Folytatás gombot."
       },
       "auth": {
         "title": "Bejelentkezés módja",
-        "caption": "A Hitelesítés alatt hagyja meg a Bejelentkezés most lehetőséget; az OAuth-ügyfél alatt válassza az Automatikus regisztrálás elemet. Nyomja meg a Hozzáadás gombot."
+        "caption": "A Hitelesítés alatt hagyd meg a Bejelentkezés most lehetőséget; az OAuth-ügyfél alatt válaszd az Automatikus regisztrálás elemet. Nyomd meg a Hozzáadás gombot."
       },
       "connect": {
         "title": "Csatlakozás",
-        "caption": "A Leafen már szerepel a listán. Nyomja meg mellette a Csatlakozás gombot."
+        "caption": "A Leafen már szerepel a listán. Nyomd meg mellette a Csatlakozás gombot."
       },
       "done": {
         "title": "Csatlakozva",
@@ -63,7 +63,7 @@
       "status": "Állapot",
       "web": "Web",
       "connect": "Csatlakozás",
-      "intro": "Kapcsolja össze a Claude-ot az adataival és eszközeivel.",
+      "intro": "Kapcsold össze a Claude-ot az adataiddal és eszközeiddel.",
       "name": "Név",
       "nameHint": "Az összekötők listájában jelenik meg.",
       "url": "MCP-szerver URL-je",
@@ -90,11 +90,11 @@
       },
       "address": {
         "title": "Név és cím",
-        "caption": "Írjon be egy nevet, illessze be a címet a Kapcsolat alatt, válassza az OAuth lehetőséget, jelölje be az „Értem, és folytatni szeretném” lehetőséget, majd kattintson a „Bővítményként létrehozás” gombra."
+        "caption": "Írj be egy nevet, illeszd be a címet a Kapcsolat alatt, válaszd az OAuth lehetőséget, jelöld be az „Értem, és folytatni szeretném” lehetőséget, majd kattints a „Bővítményként létrehozás” gombra."
       },
       "done": {
-        "title": "Használja csevegésben",
-        "caption": "Telepítse a bővítményt, majd írjon @ jelet egy új csevegésben, és válassza a Leafent."
+        "title": "Használd csevegésben",
+        "caption": "Telepítsd a bővítményt, majd írj @ jelet egy új csevegésben, és válaszd a Leafent."
       }
     },
     "mock": {

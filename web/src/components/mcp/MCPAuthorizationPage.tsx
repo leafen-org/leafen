@@ -166,6 +166,9 @@ export function MCPAuthorizationPage({ authorizationRequest, session }: MCPAutho
         const code = errorField(cause, "code");
         if (code === mcpOAuthErrorCodes.connectionCapacity) {
           setConsent((current) => current ? { ...current, activeConnections: Math.max(current.activeConnections, current.connectionLimit) } : current);
+        } else if (errorField(cause, "causeKey") === "organizationKeysOff") {
+          // No organization of the workspaces chosen takes keys (internal/app/mcp_oauth_consent_key_policy.go).
+          setError(t("workspaceSettingsDialog:agents.allowCodeRefused.organizationKeysOff"));
         } else {
           setError(t(code === mcpOAuthErrorCodes.requestCapacity ? "mcpConsent.waitingFull" : "mcpConsent.approveFailed"));
         }
@@ -200,7 +203,8 @@ export function MCPAuthorizationPage({ authorizationRequest, session }: MCPAutho
   const agent = Boolean(consent && !app && !consent.integration && !consent.client.id.startsWith("lapp_"));
   // An agent connection that would reach none of the person's workspaces —
   // they are only a guest here and the organization that shared pages with
-  // them turned guests' agents off, or they have none yet — can't be made:
+  // them turned guests' agents off, or they have none yet — or whose
+  // workspaces' organizations all turned keys off, can't be made:
   // the screen says why in place of an "연결 허용" lying pressed down, and
   // "거부" answers the agent's program (mcp_oauth_consent_standing.go).
   const refusal = agent ? consent?.agentRefusal : undefined;
@@ -240,7 +244,7 @@ export function MCPAuthorizationPage({ authorizationRequest, session }: MCPAutho
             </p>
             {refusal ? (
               <p className={styles.error} role="alert" data-mcp-consent-refusal={refusal}>
-                {t(refusal === "guest" ? "mcpConsent.agentRefusedGuest" : "workspaceSettingsDialog:agents.allowCodeRefused.noWorkspace")}
+                {t(refusal === "guest" ? "mcpConsent.agentRefusedGuest" : `workspaceSettingsDialog:agents.allowCodeRefused.${refusal}`)}
               </p>
             ) : (
               <p className={styles.permissionNote} data-app-scope={app ? consent.scopes[0] : undefined}>

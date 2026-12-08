@@ -1,7 +1,7 @@
 import type { GraphRow, GraphRowValue } from "@/contentGraph";
 import { duplicateRowCopyId } from "@/databaseRowPageApi";
 import { graphPositionBetween } from "@/lib/graphPosition";
-import { pageCopyTitle } from "@/lib/pageDuplicationService";
+import { copyNameWithSpans } from "@/lib/pageDuplicationService";
 import { rowsWithSubitems } from "@/lib/rowsShownAtPress";
 
 // A database item's copy is drawn at the press, with its sub-items' copies,
@@ -31,18 +31,8 @@ export async function rowCopyIds(userId: string, rows: readonly GraphRow[], root
 function copyTitleValue(value: GraphRowValue): GraphRowValue {
   const title = typeof value.value === "string" ? value.value : "";
   if (!title) return value;
-  const named = pageCopyTitle(title);
-  const kept = named === `${title} (1)` ? title.length : named.lastIndexOf("(");
-  if (!value.spans?.length) return { ...value, value: named };
-  const spans: NonNullable<GraphRowValue["spans"]> = [];
-  let remaining = kept;
-  for (const span of value.spans) {
-    if (remaining <= 0) break;
-    const text = span.text.slice(0, remaining);
-    remaining -= text.length;
-    spans.push({ ...span, text });
-  }
-  return { ...value, value: named, spans: [...spans, { text: named.slice(kept) }] };
+  const named = copyNameWithSpans(title, value.spans);
+  return named.spans ? { ...value, value: named.title, spans: named.spans } : { ...value, value: named.title };
 }
 
 /**

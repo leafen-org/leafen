@@ -94,13 +94,20 @@ func resolveNotionOAuthBearer(event *core.RequestEvent, rawToken string) (notion
 		}
 		return notionOAuthBearerIdentity{}, false, err
 	}
+	issuedAt := int64(0)
+	expiresAt := claims.ExpiresAt.UnixMilli()
+	madeAt := expiresAt - notionOAuthAccessLifetime.Milliseconds()
+	if claims.IssuedAt != nil {
+		issuedAt, madeAt = claims.IssuedAt.Unix(), claims.IssuedAt.UnixMilli()
+	}
+	// Its organization's key policy holds it as every key there
+	// (organization_key_policy_tokens.go).
+	if refused, err := notionTokenPolicyRefuses(event, grant.WorkspaceID, madeAt, expiresAt); err != nil || refused {
+		return notionOAuthBearerIdentity{}, false, err
+	}
 	resources, err := loadNotionOAuthGrantResources(event.App, grant.ID)
 	if err != nil {
 		return notionOAuthBearerIdentity{}, false, err
-	}
-	issuedAt := int64(0)
-	if claims.IssuedAt != nil {
-		issuedAt = claims.IssuedAt.Unix()
 	}
 	return notionOAuthBearerIdentity{
 		PrincipalID: grant.OwnerID, ClientID: grant.ClientID, GrantID: grant.ID,

@@ -22,6 +22,7 @@ import { userErrorText, writeUncertainMark } from "@/lib/settingsErrors";
 import { useShownChanges } from "@/lib/shownChanges";
 import { FirstRunSkipped } from "./FirstRunSkipped";
 import { useSidebarLayout } from "@/components/shell/AppShell";
+import { useProductPagesSelect } from "@/components/product/productPagesStore";
 
 function todayIsoDate() {
   const today = new Date();
@@ -41,7 +42,9 @@ const START_PAGE_KEYS: Record<StartPage, string> = {
  * in it, whether calendars start their weeks on Monday, the page this
  * device opens the workspace with, and
  * under privacy whether the open workspace's pages keep the person's views
- * by name. A choice shows as it is made and goes to the server behind it; a
+ * by name — and, for a person in several workspaces, under 검색 whether the
+ * search window searches all of them, the switch its globe turns too
+ * (components/search/searchScope.ts). A choice shows as it is made and goes to the server behind it; a
  * refused one is put back with why by its control (lib/shownChanges.ts).
  */
 // Notion sets the keys in the Enter row's description in bold (seen 2026-10-27).
@@ -66,7 +69,9 @@ export function AccountPreferences({ session, workspaceId, signIn }: {
   useEffect(() => { setLanguage(currentLanguagePreference(session.user.id)); }, [i18n.resolvedLanguage, session.user.id]);
   const [error, setError] = useState("");
   // Which part of the page the failure is told in: by the control, not at its end.
-  const [failedIn, setFailedIn] = useState<"input" | "languageTime" | "viewHistory">("languageTime");
+  const [failedIn, setFailedIn] = useState<"input" | "languageTime" | "viewHistory" | "search">("languageTime");
+  // The switch is for a person whose search reaches several workspaces, as the search window's globe.
+  const severalWorkspaces = useProductPagesSelect((product) => (product?.workspaces ?? []).filter((item) => !item.appInstallId).length > 1);
   const [viewHistory, setViewHistory] = useState<boolean | null>(null);
   // Where the organization shows everyone or no one, it decides, not the person.
   const [viewDisplay, setViewDisplay] = useState<"person" | "shown" | "hidden">("person");
@@ -120,7 +125,7 @@ export function AccountPreferences({ session, workspaceId, signIn }: {
   function changeDisplay(change: Partial<AccountDisplayPreferences>) {
     setError("");
     void pending.change(change, () => saveDisplayPreferences(session, change), "display")
-      .catch(refused("enterAddsNewLine" in change ? "input" : "languageTime"));
+      .catch(refused("enterAddsNewLine" in change ? "input" : "searchAllWorkspaces" in change ? "search" : "languageTime"));
   }
 
   function changeNumberFormat(numberFormat: AccountDisplayPreferences["numberFormat"]) {
@@ -401,6 +406,23 @@ export function AccountPreferences({ session, workspaceId, signIn }: {
         </div>
         {error && failedIn === "languageTime" ? <div className={styles.notice} role="alert" {...writeUncertainMark(error)}>{error}</div> : null}
       </section>
+      {severalWorkspaces ? (
+        <section className={styles.section} role="region" aria-label={t("searchSection")} data-preferences-group="search">
+          <div className={styles.sectionTitle}>{t("searchSection")}</div>
+          <div className={styles.securityRow}>
+            <div className={styles.securityInstruction}>
+              <strong>{t("searchAllWorkspacesField")}</strong>
+              <span>{t("searchAllWorkspacesDescription")}</span>
+            </div>
+            <button type="button" role="switch" aria-checked={display.searchAllWorkspaces} aria-label={t("searchAllWorkspacesField")}
+              data-waiting-note={pending.note("searchAllWorkspaces")} data-search-all-workspaces
+              onClick={() => changeDisplay({ searchAllWorkspaces: !display.searchAllWorkspaces })}>
+              <SwitchMark on={display.searchAllWorkspaces} />
+            </button>
+          </div>
+          {error && failedIn === "search" ? <div className={styles.notice} role="alert" {...writeUncertainMark(error)}>{error}</div> : null}
+        </section>
+      ) : null}
       {phoneScreen ? null : startPageSection}
       {phoneScreen ? null : privacySection}
       {/* After the rows, a section of its own as they are (FirstRunSkipped). */}

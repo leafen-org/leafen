@@ -1,0 +1,74 @@
+/* The globe, turned as the preview's button beside it is (SearchDialog.module.css .highlightToggle): 32px high, the
+   secondary icon color, blue while on, the hover ground. A wide window names it after the globe in 14px; under
+   1030px, where the preview goes, the globe stands alone, 32px square. */
+.globe {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  min-width: 32px;
+  padding-block: 0;
+  padding-inline: 6px 8px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--icon-secondary);
+  font: inherit;
+  font-size: 14px;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+
+.globe:hover,
+.globe:focus-visible {
+  background: var(--bg-hover);
+  outline: none;
+}
+
+.globe[aria-pressed="true"] {
+  color: var(--accent-blue);
+}
+
+@media (max-width: 1029px) {
+  .globe {
+    padding: 0;
+  }
+  .label {
+    display: none;
+  }
+}
+
+/* A phone's field row: the globe between the field and "취소하기", in its 28px box. */
+:global([data-phone="true"]) .globe {
+  width: 32px;
+  height: 28px;
+  padding: 0;
+}
+:global([data-phone="true"]) .label {
+  display: none;
+}
+
+/* Another workspace's row names it first on its gray line, "베타 랩 · its place", in the line's own gray and size;
+   the name keeps its width and the place gives way, cut as ever (PlaceLine). */
+.workspacePlace {
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.workspaceName {
+  flex: 0 0 auto;
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.workspaceDot {
+  flex: none;
+}

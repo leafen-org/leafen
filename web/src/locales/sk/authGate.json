@@ -130,6 +130,7 @@
     "loading": "Načítava sa žiadosť o pripojenie…",
     "loadFailed": "Nepodarilo sa prečítať žiadosť o pripojenie. Začnite znova v aplikácii, ktorú pripájate.",
     "notAllowed": "Aplikácie nie je možné pripojiť k tomuto pracovnému priestoru ani k vybraným stránkam.",
+    "keysOff": "Organizácia tohto pracovného priestoru nepovoľuje kľúče, preto k nemu nie je možné pripojiť aplikácie. Obráťte sa na správcu organizácie.",
     "approveFailed": "Nepodarilo sa povoliť pripojenie. Skúste to znova."
   },
   "consentOrigin": {

@@ -197,6 +197,7 @@
     "blankPage": "Pagina vuota",
     "blankDatabase": "Database vuoto",
     "moreOptions": "Altre opzioni",
+    "topResults": "Risultati principali",
     "newPage": "Nuova pagina “{{title}}”",
     "newDatabase": "Nuovo database “{{title}}”",
     "searchPlaces": "Salva in una pagina…",

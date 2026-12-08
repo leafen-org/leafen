@@ -10,8 +10,8 @@ import (
 // (seen 2026-11-12 in Notion's views API on formulas, rollups and a text):
 // any property takes it, read back as given with what its group_by says —
 // a result family, date, text, number or box, its sort, a date's unit and
-// week start, words exactly or by their first letter, a number's ranges (0,
-// 0 and 1 until given, whole, at least one wide). A number's and a date's
+// week start, words exactly or by their first letter, how a number's split
+// and its ranges (notion_view_number_grouping.go). A number's and a date's
 // sort go by value, up unless down, a box's by hand; the group's own sort is
 // passed over, and its hide_empty_groups reads back only where given.
 // Notion's screen groups a formula by what group_by says where it names the
@@ -51,14 +51,9 @@ func notionViewTableFormulaGroup(field string, property notionViewProperty, grou
 		}
 		flat = map[string]any{"type": family, "group_by": given["group_by"]}
 	case "number":
+		withNotionViewNumberGrouping(nested, given)
 		flat["type"] = family
-		for index, key := range notionViewNumberRangeFields {
-			nested[key] = []float64{0, 0, 1}[index]
-			if value, ok := given[key].(float64); ok {
-				nested[key] = value
-			}
-			flat[key] = nested[key]
-		}
+		withNotionViewNumberGrouping(flat, nested)
 	}
 	if !notionViewFormulaGroupApplies(property, family) {
 		flat = map[string]any{}
@@ -73,12 +68,17 @@ func notionViewFormulaGroupApplies(property notionViewProperty, family any) bool
 	return property.OfficialType == "formula" && (property.FormulaResult == "" || property.FormulaResult == family)
 }
 
-// notionViewRollupUnits is how a group of the property splits its values on
-// the screen: as given, but a rollup's groups are its own whatever it was
-// given as — only a number's ranges are kept, which its groups by each value
-// pass over, so that they read back as given.
+// notionViewRollupUnits is how a group given to the property, not as a
+// formula's, splits its values on the screen: as given, but a rollup's groups
+// are its own whatever it was given as, and so are a number group's given to
+// a property of another kind — a formula's too — whose screen keeps its own
+// "숫자별" (seen 2026-12-08 in Chrome, after Notion's views API gave a
+// formula and a rollup numbers in ranges: "고유", each value its own group).
+// Such a number group's split and ranges read back from its given type
+// (officialViewGivenOtherType).
 func notionViewRollupUnits(property notionViewProperty, group map[string]any) map[string]any {
-	if property.OfficialType != "rollup" || group["type"] == "number" {
+	own, _ := notionViewGroupType(property.OfficialType)
+	if property.OfficialType != "rollup" && (group["type"] != "number" || own == "number") {
 		return group
 	}
 	return map[string]any{}

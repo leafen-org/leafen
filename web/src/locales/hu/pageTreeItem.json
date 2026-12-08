@@ -18,7 +18,7 @@
   "couldntCopyBlocks": "Nem sikerült másolni a blokkokat",
   "couldntMoveBlocks": "Nem sikerült áthelyezni a blokkokat",
   "lockedName": "{{title}} (zárolva)",
-  "dragToMove": "Húzza a(z) {{title}} elemet az áthelyezéshez",
+  "dragToMove": "Húzd a(z) {{title}} elemet az áthelyezéshez",
   "collapse": "{{title}} összecsukása",
   "expand": "{{title}} kibontása",
   "showInside": "Megnyitás",

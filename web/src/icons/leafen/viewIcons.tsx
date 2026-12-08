@@ -10,9 +10,11 @@ import { ICON_SIZES, IconSvg, PhosphorIconSvg, smallMark, type LeafenIconProps }
 // Notion's table and board (seen 2026-10-25 at 20px, in its view tabs, new
 // view menu, layout tiles, search and slash menu alike): a wide rounded frame,
 // three even rows and two even columns for the table, three even columns and
-// nothing in them for the board.
+// nothing in them for the board. Trimmed, the table's box is as wide as its
+// ink, 15.25 of 20 across (12.2 of a 16px box), as Notion draws its viewTable
+// beside an empty page's "빈 데이터베이스" (seen 2026-12-08).
 export const TableIcon = (p: LeafenIconProps) => (
-  <IconSvg {...p} glyph="table">
+  <IconSvg glyphWidth={12.2} {...p} glyph="table">
     <rect x="4.4" y="5.8" width="11.2" height="8.4" rx="1.2" />
     <path d="M4.4 8.6h11.2" />
     <path d="M4.4 11.4h11.2" />

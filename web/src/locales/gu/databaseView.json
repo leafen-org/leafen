@@ -1318,6 +1318,7 @@
     "year": "વર્ષ"
   },
   "scheduleNeverRuns": "આ ઓટોમેશન ક્યારેય ચાલશે નહીં",
+  "scheduleMissingField": "જરૂરી ફીલ્ડ ખૂટે છે",
   "scheduleChipTitle": "દર {{chip}}",
   "scheduleChip": {
     "pending": "આવર્તન",
@@ -1448,6 +1449,7 @@
   "newProject": "નવો પ્રોજેક્ટ",
   "newMeeting": "નવી મીટિંગ",
   "newDoc": "નવો દસ્તાવેજ",
+  "newGoal": "નવું લક્ષ્ય",
   "untitledMeeting": "નવી મીટિંગ",
   "dependencyShifted_one": "{{count}} આશ્રિત કાર્યની તારીખો ખસેડી",
   "dependencyShifted_other": "{{count}} આશ્રિત કાર્યોની તારીખો ખસેડી",
@@ -1494,6 +1496,10 @@
       "title": "નવું કાર્ય ઉમેરો",
       "body": "આ વ્યૂમાં આઇટમ ઉમેરવા માટે “નવું” પર ક્લિક કરો."
     },
+    "newGoal": {
+      "title": "નવું લક્ષ્ય ઉમેરો",
+      "body": "આ વ્યૂમાં આઇટમ ઉમેરવા માટે 'નવું' પર ક્લિક કરો."
+    },
     "views": {
       "title": "વ્યૂ શોધો અને બનાવો",
       "body": "એ જ પેજને કામને અનુરૂપ લેઆઉટમાં બતાવો."
@@ -1522,5 +1528,6 @@
   "multiSourceRemoveSource": "સ્રોત દૂર કરો",
   "multiSourceChangeIcon": "આઇકન બદલો",
   "multiSourceName": "ફિલ્ટર નામ",
-  "multiSourceEmptyPill": "ફિલ્ટર"
+  "multiSourceEmptyPill": "ફિલ્ટર",
+  "pasteLinesStayOut": "આ પ્રકારના એક કોષમાં ઘણી લાઇનો નાખી શકાતી નથી, તેથી કંઈ પેસ્ટ થયું નથી. સ્પ્રેડશીટમાંથી કોપી કરેલો કોલમ નીચેના કોષોમાં એક-એક લાઇન ભરે છે."
 }

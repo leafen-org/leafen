@@ -196,11 +196,8 @@ func (change *mcpViewConfigure) clear(words *mcpViewWords) error {
 }
 
 func (change *mcpViewConfigure) directive(words *mcpViewWords) error {
-	if handled, err := change.groupSetting(words); handled {
+	if handled, err := change.setting(words); handled {
 		return err
-	}
-	if words.keyword("ROW", "ORDER") {
-		return change.rowOrder(words)
 	}
 	config := change.config
 	switch {

@@ -185,7 +185,7 @@
       ],
       "from": "https://registry.npmjs.org/@rhwp/core/-/core-0.8.7.tgz",
       "fromSha256": "30e8a17400583570afec9169baeef3f0785e023e2a51344ed44eb8539a60e6a6",
-      "kept": "rhwp.js; its WebAssembly is rhwp-studio-0.8.7/assets/rhwp_bg.wasm, which the reader and the editor share (builtin-apps/hwp-viewer/build-rhwp.mjs)",
+      "kept": "rhwp.js; its WebAssembly, built from rhwp's tag v0.8.7 with this glue, is rhwp-studio-0.8.7/assets/rhwp_bg.wasm, which the reader and the editor share (builtin-apps/hwp-viewer/build-rhwp.mjs)",
       "npm": [
         {
           "name": "@rhwp/core",
@@ -232,9 +232,9 @@
       "usedBy": [
         "the Hangul Documents app"
       ],
-      "from": "https://github.com/edwardkim/rhwp/tree/v0.8.7 (commit 1a76570e833917d15817415a53c09ad61ab3203f), built by builtin-apps/hwp-viewer/build-rhwp.mjs",
+      "from": "https://github.com/edwardkim/rhwp/tree/v0.8.7 (commit 1a76570e833917d15817415a53c09ad61ab3203f), built by builtin-apps/hwp-viewer/build-rhwp.mjs, its WebAssembly with serde_json 1.0.157 and zip 9.8.2 in place of the 1.0.151 and 8.6.0 the tag's Cargo.lock pins, and the lines of rhwp's source zip 9 needs changed (build-rhwp-wasm.mjs)",
       "fromSha256": "",
-      "kept": "rhwp-studio built from that tag with @rhwp/core's WebAssembly, as builtin-apps/hwp-viewer/README.md says; THIRD_PARTY_LICENSES.md names its direct Rust crates, and crates those the WebAssembly names",
+      "kept": "rhwp-studio built from that tag with the WebAssembly built there as @rhwp/core's is and @rhwp/core's glue, as builtin-apps/hwp-viewer/README.md says; THIRD_PARTY_LICENSES.md names its direct Rust crates, and crates those the WebAssembly names",
       "npm": [
         {
           "name": "@rhwp/core",
@@ -348,7 +348,7 @@
         },
         {
           "name": "serde_json",
-          "version": "1.0.151"
+          "version": "1.0.157"
         },
         {
           "name": "smallvec",
@@ -365,6 +365,10 @@
         {
           "name": "ttf-parser",
           "version": "0.25.1"
+        },
+        {
+          "name": "typed-path",
+          "version": "0.13.0"
         },
         {
           "name": "unicode-bidi-mirroring",
@@ -396,7 +400,7 @@
         },
         {
           "name": "zip",
-          "version": "8.6.0"
+          "version": "9.8.2"
         },
         {
           "name": "zlib-rs",
@@ -415,7 +419,7 @@
           "version": "0.5.15"
         }
       ],
-      "sha256": "c17f201b6eadb2beb7a27e263ba388fd53a9da1fe8601883fb37ce16e56c091b"
+      "sha256": "819abef1bdae5b53a71f5f92e520606c95b5e97721e43f13db58af7deee5e449"
     },
     {
       "folder": "catalog-apps/office-editor/ui/vendor/wordcraft-web-0.19.1",
@@ -424,9 +428,9 @@
       "usedBy": [
         "the Office Editor app"
       ],
-      "from": "https://github.com/storytold/wordcraft/releases/download/v0.19.1/wordcraft-web-0.19.1.zip",
-      "fromSha256": "4124c4979e85619f00c12129b87164c841befeffafd752ab07cfe6ddc02a051a",
-      "kept": "wordcraft-web-cbf2749e5f9ce197.js and snippets/ as published, the WebAssembly gzip-compressed (wordcraft-web-cbf2749e5f9ce197_bg.wasm.gz), LICENSE-APACHE, LICENSE-MIT, NOTICE, ATTRIBUTION.md and the fonts' licenses (licenses/OFL-*.txt) (catalog-apps/office-editor/build-craft.mjs)",
+      "from": "https://github.com/storytold/wordcraft/tree/v0.19.1 (commit 5d658dc033f3139926839bffd6ae0eef558c210c), with craft-i18n e56d26244bbac099bfd42e23fb12f78a4be418a7 and craft-fonts b076417b5880bd4154bd22f00695b1d28c6bea83 as its release took them, built by catalog-apps/office-editor/build-craft.mjs with serde_json 1.0.157 in place of the 1.0.154 the tag's Cargo.lock pins",
+      "fromSha256": "",
+      "kept": "wordcraft-web-9be594f245719563.js and snippets/ as built, the WebAssembly gzip-compressed (wordcraft-web-9be594f245719563_bg.wasm.gz), LICENSE-APACHE, LICENSE-MIT, NOTICE, ATTRIBUTION.md and the fonts' licenses (licenses/OFL-*.txt) (catalog-apps/office-editor/build-craft.mjs)",
       "npm": [],
       "advisories": {
         "repository": "storytold/wordcraft",
@@ -710,7 +714,7 @@
         },
         {
           "name": "serde_json",
-          "version": "1.0.154"
+          "version": "1.0.157"
         },
         {
           "name": "skrifa",
@@ -853,7 +857,7 @@
           "version": "0.5.2"
         }
       ],
-      "sha256": "35cac24549878c9c6a7d9d6abe0caa4f17d50b82d0a252c12ad4711d252bcc32"
+      "sha256": "8e688c5e7bc3aa1f6bad9c4693125b382af0cbf5cb86a79150047064fb021892"
     },
     {
       "folder": "catalog-apps/office-editor/ui/vendor/gridcraft-web-0.20.0",
@@ -862,9 +866,9 @@
       "usedBy": [
         "the Office Editor app"
       ],
-      "from": "https://github.com/storytold/gridcraft/releases/download/v0.20.0/gridcraft-web-0.20.0.zip",
-      "fromSha256": "0ae1cc078775c692fcdb1f034367024d56f41cd143d9e47086f1b63796f07e4e",
-      "kept": "gridcraft-web-1e8d4f6cb124dea7.js and snippets/ as published, the WebAssembly gzip-compressed (gridcraft-web-1e8d4f6cb124dea7_bg.wasm.gz), LICENSE-APACHE, LICENSE-MIT, NOTICE and ATTRIBUTION.md (catalog-apps/office-editor/build-craft.mjs)",
+      "from": "https://github.com/storytold/gridcraft/tree/v0.20.0 (commit fc9fd456b70041e7beced6d295085b83349c3ea3), built by catalog-apps/office-editor/build-craft.mjs with serde_json 1.0.157 in place of the 1.0.154 the tag's Cargo.lock pins",
+      "fromSha256": "",
+      "kept": "gridcraft-web-acb53b913f21dfef.js and snippets/ as built, the WebAssembly gzip-compressed (gridcraft-web-acb53b913f21dfef_bg.wasm.gz), LICENSE-APACHE, LICENSE-MIT, NOTICE and ATTRIBUTION.md (catalog-apps/office-editor/build-craft.mjs)",
       "npm": [],
       "advisories": {
         "repository": "storytold/gridcraft",
@@ -1132,7 +1136,7 @@
         },
         {
           "name": "serde_json",
-          "version": "1.0.154"
+          "version": "1.0.157"
         },
         {
           "name": "simplecss",
@@ -1263,7 +1267,7 @@
           "version": "0.5.15"
         }
       ],
-      "sha256": "03e477757da866a1cfa90c3b2a853f19595de8ca290f5b6d56953284b491cba6"
+      "sha256": "54d81adbf64377a90318e5d1d6b5acba43689b7b681d40d05e318826a5ecc8ea"
     },
     {
       "folder": "catalog-apps/office-editor/ui/vendor/deckcraft-web-0.20.0",
@@ -1272,9 +1276,9 @@
       "usedBy": [
         "the Office Editor app"
       ],
-      "from": "https://github.com/storytold/deckcraft/releases/download/v0.20.0/deckcraft-web-0.20.0.zip",
-      "fromSha256": "43df09982a8472b7abf3519b9018c049f3b5024e77f7983ed7fd9644860e0551",
-      "kept": "deckcraft-web-27935687ad1ad1bb.js and snippets/ as published, the WebAssembly gzip-compressed (deckcraft-web-27935687ad1ad1bb_bg.wasm.gz), LICENSE-APACHE, LICENSE-MIT and NOTICE (catalog-apps/office-editor/build-craft.mjs)",
+      "from": "https://github.com/storytold/deckcraft/tree/v0.20.0 (commit 99f845c691382f9d6e38d224cd19b617ac49096d), built by catalog-apps/office-editor/build-craft.mjs with serde_json 1.0.157 in place of the 1.0.154 the tag's Cargo.lock pins",
+      "fromSha256": "",
+      "kept": "deckcraft-web-be77e323bcc52491.js and snippets/ as built, the WebAssembly gzip-compressed (deckcraft-web-be77e323bcc52491_bg.wasm.gz), LICENSE-APACHE, LICENSE-MIT, NOTICE and ATTRIBUTION.md (catalog-apps/office-editor/build-craft.mjs)",
       "npm": [],
       "advisories": {
         "repository": "storytold/deckcraft",
@@ -1562,7 +1566,7 @@
         },
         {
           "name": "serde_json",
-          "version": "1.0.154"
+          "version": "1.0.157"
         },
         {
           "name": "simplecss",
@@ -1765,7 +1769,7 @@
           "version": "0.5.15"
         }
       ],
-      "sha256": "da8b06ef2d69664bbbe4c86f6d8112d3de90def7e37728d22ca93a61ffeceebe"
+      "sha256": "29e5c67b29d76e571341d2a3418c0b769c19d4aeacd18e5e04aac23099eea2ad"
     },
     {
       "folder": "catalog-apps/office-editor/ui/vendor/noto-sans-kr-2.004",

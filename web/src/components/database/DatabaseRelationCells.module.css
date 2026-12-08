@@ -91,15 +91,14 @@
   font-size: 13px;
   line-height: 1;
 }
-.relationChip .relationPageIcon {
-  width: 18px;
-  height: 18px;
-}
-.relationOption .relationPageIcon {
-  width: 20px;
-  height: 20px;
-  font-size: 16px;
-}
+/* A chip's or a picker row's icon is Notion's record icon, a 20px box 4px
+   before the name (seen 2026-12-08 in Chrome at 1440 on a 2x screen: a cell's,
+   a row page's and a picker row's 18 in 20): an emoji its share of the box in
+   its middle (typography.css), a drawn icon its 18px at the box's start. */
+.relationChip .relationPageIcon { width: 20px; height: 20px; margin-inline-end: -2px; }
+:is(.relationChip, .relationOption) .relationPageIcon > :is(svg, img) { margin-inline-end: auto; }
+.relationOption .relationPageIcon { width: 20px; height: 20px; margin-inline: 1px -1px; }
+:is(.relationChip, .relationOption) .relationPageIcon, .relationScopeIcon { font-size: calc(20px * var(--emoji-share)); }
 .relationPageIcon img {
   border-radius: 3px;
 }

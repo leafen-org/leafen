@@ -134,7 +134,8 @@
     "joined": "Ble med",
     "rename": "Gi nytt navn",
     "changeIcon": "Endre ikon",
-    "closedTip": "Å bli med i et privat teamområde krever godkjenning."
+    "closedTip": "Å bli med i et privat teamområde krever godkjenning.",
+    "privateTip": "Bare personer som er invitert, kan se eller bli med i et privat teamområde."
   },
   "general": {
     "descriptionEmpty": "ingen beskrivelse"

@@ -131,22 +131,31 @@ func (p *pocketBaseYgoPersistence) applyDatabaseStarterInPlace(
 }
 
 // replaceDatabaseStarterMember swaps one of the database block's own sources
-// for the template's in the block's content and shows the template's first
-// view; it reports false when the source isn't the block's own.
+// for the template's first in the block's content, its others after the
+// block's own, and shows the template's first view; it reports false when
+// the source isn't the block's own.
 func replaceDatabaseStarterMember(content map[string]any, sourceID string, prepared preparedDatabaseStarter) bool {
 	found := false
 	if first, _ := content["dataSourceId"].(string); first == sourceID {
 		content["dataSourceId"], found = prepared.DataSourceID, true
 	}
-	if additional, ok := content["additionalDataSourceIds"].([]any); ok {
-		for index, id := range additional {
-			if id == sourceID {
-				additional[index], found = prepared.DataSourceID, true
-			}
+	additional, _ := content["additionalDataSourceIds"].([]any)
+	for index, id := range additional {
+		if id == sourceID {
+			additional[index], found = prepared.DataSourceID, true
 		}
 	}
-	if found {
-		content["viewId"] = prepared.ViewID
+	if !found {
+		return false
 	}
-	return found
+	for _, operation := range prepared.Operations {
+		if operation.Kind == graphOperationKindUpsertDataSource && operation.DataSource.ID != prepared.DataSourceID {
+			additional = append(additional, operation.DataSource.ID)
+		}
+	}
+	if len(additional) > 0 {
+		content["additionalDataSourceIds"] = additional
+	}
+	content["viewId"] = prepared.ViewID
+	return true
 }

@@ -134,7 +134,8 @@
     "joined": "Liittynyt",
     "rename": "Nimeä uudelleen",
     "changeIcon": "Vaihda kuvake",
-    "closedTip": "Yksityiseen tiimitilaan liittyminen vaatii hyväksynnän."
+    "closedTip": "Yksityiseen tiimitilaan liittyminen vaatii hyväksynnän.",
+    "privateTip": "Vain kutsutut henkilöt voivat nähdä yksityisen tiimitilan tai liittyä siihen."
   },
   "general": {
     "descriptionEmpty": "Ei kuvausta"

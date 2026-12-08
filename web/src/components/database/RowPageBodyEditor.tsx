@@ -17,10 +17,11 @@ import { useAppFileEditAccess } from "@/components/apps/appFileOpening";
 import { holdPageBodyStats, pageBodyReads } from "@/lib/pageBodyStats";
 import { useTellRowPageBody } from "@/lib/openPageBody";
 import { StructuredEditor } from "@/StructuredEditor";
+import { pageStarterOpensWhole } from "@/components/editor/pageStarterOpensWhole";
 import type { Page, Session } from "@/types";
 import type { TextSpan } from "@/lib/types";
 import { PagePresentationHost } from "@/components/page/PageSlideshow";
-import { inlineDatabaseFullPage, inlineDatabaseName, inlineDatabaseShownName, linkedDatabasePresentation, writtenInlineDatabaseName } from "@/lib/inlineDatabaseFullPage";
+import { inlineDatabaseFullPage, inlineDatabaseName, linkedDatabasePresentation, useInlineDatabaseShownName, writtenInlineDatabaseName } from "@/lib/inlineDatabaseFullPage";
 import { InlineDatabasePeekTitle } from "./InlineDatabasePeekTitle";
 import { useInlineDatabaseHeadLocked } from "./databaseHeadLock";
 import { SidePeekContext } from "./databaseRowOpeners";
@@ -67,6 +68,7 @@ export function RowPageBodyEditor({
   wiki,
   onDatabaseSource,
   onOpenedDatabase,
+  onDatabaseStarted,
 }: {
   session: Session;
   rowId: string;
@@ -124,6 +126,8 @@ export function RowPageBodyEditor({
   onDatabaseSource?: (source: DatabaseDescriptionSource | undefined) => void;
   /** Hears the name and icon of the database shown alone (onlyBlockId), which its page's path and window show; null until read. */
   onOpenedDatabase?: (database: OpenedRowPageDatabase | null) => void;
+  /** Hears the page's starter make it a database, which a peek opens whole (pageStarterOpensWhole). */
+  onDatabaseStarted?: () => void;
 }) {
   const product = useProductPages() ?? noPages;
   const [graph, setGraph] = useState<ContentGraph>(emptyContentGraph);
@@ -202,7 +206,7 @@ export function RowPageBodyEditor({
   // Its own lock holds its name and icon, as on a page opened alone (databaseHeadLock.ts).
   const headLocked = useInlineDatabaseHeadLocked(opened && !linked && !opened.viewBlock ? { blockId: opened.block.id, locked: opened.block.content.locked === true } : null);
   // The name it goes by in the window, path and bar: one of several unnamed by its sources' names, a view block's "제목 없음" (inlineDatabaseShownName).
-  const shownName = opened ? inlineDatabaseShownName(opened) : null;
+  const shownName = useInlineDatabaseShownName(opened);
   const openedName = shownName ? shownName.title : null;
   const openedSpans = shownName ? JSON.stringify(shownName.titleSpans) ?? "" : "";
   const openedIcon = opened ? (linked?.icon ? { icon: linked.icon, iconType: linked.iconType } : { icon: opened.titleSource.icon ?? "", iconType: opened.titleSource.iconType ?? "none" }) : null;
@@ -233,6 +237,7 @@ export function RowPageBodyEditor({
   const bodyEdits = !readOnly && body.graphCanEdit && !suggesting;
   useAppFileEditAccess(onlyBlockId ? "" : rowId, bodyEdits, !bodyEdits && lockKeeps && body.graphCanEdit && !suggesting);
   const viewChoices = useDatabaseViewChoices();
+  const starter = onDatabaseStarted ? pageStarterOpensWhole(body.editorActions.pageStarter, onDatabaseStarted) : body.editorActions.pageStarter;
   const wikiSourceId = wiki?.isWiki && wiki.wikiRootId === wiki.id ? wiki.wikiDataSourceId : undefined;
   const wikiLayout = useMemo(() => wikiDatabaseLayout(graph, wikiSourceId, (blockId) => readDatabaseViewChoice(session.user.id, blockId)),
     // A choice made here or in another view draws it again.
@@ -270,7 +275,7 @@ export function RowPageBodyEditor({
       onAddParagraph={body.editorActions.addParagraph}
       onAddDatabase={body.editorActions.addDatabase}
       // A page's own body offers Notion's starting points as the page view does (the starter row's form and "⋯").
-      starter={ownPage && !template ? body.editorActions.pageStarter : undefined}
+      starter={ownPage && !template ? starter : undefined}
       // Every body's new or linked database asks for its source in its start
       // panel, a database page's and a template's too (2026-11-11: a linked
       // view made there stayed "New table", its "데이터 소스 연결" doing nothing).

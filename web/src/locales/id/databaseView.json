@@ -456,8 +456,8 @@
   "removesProperties": "Menghapus {{names}}",
   "type": "Jenis",
   "viewName": "Nama tampilan",
-  "viewSettings": "Lihat pengaturan",
-  "viewSettingsLabel": "Lihat pengaturan",
+  "viewSettings": "Pengaturan tampilan",
+  "viewSettingsLabel": "Pengaturan tampilan",
   "viewTypes": {
     "table": "Tabel",
     "board": "Papan",
@@ -1282,6 +1282,7 @@
     "year": "Tahun"
   },
   "scheduleNeverRuns": "Automasi ini tidak akan pernah berjalan",
+  "scheduleMissingField": "Ada bidang wajib yang belum diisi",
   "scheduleChipTitle": "Setiap {{chip}}",
   "scheduleChip": {
     "pending": "frekuensi",
@@ -1404,6 +1405,7 @@
   "newProject": "Proyek baru",
   "newMeeting": "Rapat baru",
   "newDoc": "Dokumen baru",
+  "newGoal": "Target baru",
   "untitledMeeting": "Rapat baru",
   "dependencyShifted_other": "Menggeser tanggal {{count}} tugas dependen",
   "dependencyShiftedItems_other": "Menggeser tanggal {{count}} item dependen",
@@ -1446,6 +1448,10 @@
       "title": "Tambahkan tugas baru",
       "body": "Klik Baru untuk menambahkan item ke tampilan ini."
     },
+    "newGoal": {
+      "title": "Tambahkan target baru",
+      "body": "Klik Baru untuk menambahkan item ke tampilan ini."
+    },
     "views": {
       "title": "Jelajahi dan buat tampilan",
       "body": "Tampilkan halaman yang sama dalam tata letak yang sesuai dengan pekerjaan."
@@ -1474,5 +1480,6 @@
   "multiSourceRemoveSource": "Hapus sumber",
   "multiSourceChangeIcon": "Ubah ikon",
   "multiSourceName": "Nama filter",
-  "multiSourceEmptyPill": "Filter"
+  "multiSourceEmptyPill": "Filter",
+  "pasteLinesStayOut": "Beberapa baris tidak dapat masuk ke satu sel jenis ini, jadi tidak ada yang ditempelkan. Kolom yang disalin dari spreadsheet mengisi sel di bawahnya, satu baris per sel."
 }

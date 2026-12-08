@@ -1282,6 +1282,7 @@
     "year": "年"
   },
   "scheduleNeverRuns": "このオートメーションは実行されません",
+  "scheduleMissingField": "必須フィールドがありません",
   "scheduleChipTitle": "{{chip}}ごと",
   "scheduleChip": {
     "pending": "頻度",
@@ -1404,6 +1405,7 @@
   "newProject": "新規プロジェクト",
   "newMeeting": "新規ミーティング",
   "newDoc": "新規ドキュメント",
+  "newGoal": "新規目標",
   "untitledMeeting": "新しいミーティング",
   "dependencyShifted_other": "{{count}}件の依存タスクの日付をシフトしました",
   "dependencyShiftedItems_other": "{{count}}件の依存アイテムの日付をシフトしました",
@@ -1446,6 +1448,10 @@
       "title": "新規タスクを追加する",
       "body": "「新規」をクリックして、このビューにアイテムを追加します。"
     },
+    "newGoal": {
+      "title": "新しい目標を追加",
+      "body": "このビューにアイテムを追加するには、「新規」をクリックします。"
+    },
     "views": {
       "title": "ビューについて学び、作成します",
       "body": "同じページを、作業に合ったレイアウトで表示できます。"
@@ -1474,5 +1480,6 @@
   "multiSourceRemoveSource": "ソースを削除",
   "multiSourceChangeIcon": "アイコンを変更する",
   "multiSourceName": "フィルター名",
-  "multiSourceEmptyPill": "フィルター"
+  "multiSourceEmptyPill": "フィルター",
+  "pasteLinesStayOut": "複数行はこの種類のセル1つには入らないため、何も貼り付けられませんでした。表計算ソフトからコピーした列は、1行ずつ下のセルに貼り付けられます。"
 }

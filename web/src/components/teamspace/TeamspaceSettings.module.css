@@ -155,10 +155,11 @@ button.securityButton:focus-visible { outline: none; }
   background: var(--bg-hover); color: var(--text-secondary); font-size: 6px; line-height: 1;
 }
 
-/* The count's mark of a teamspace one asks to join, 8 after it, as Notion's (TeamspaceSettingsPanel). */
+/* The count's mark of a closed or private teamspace, 8 after it and centred on its line, as Notion's (TeamspaceHeadCount). */
 .headCount { display: inline-flex; align-items: center; gap: 8px; }
 
 .headKind { display: inline-flex; color: var(--text-secondary); }
+.headKind > [data-teamspace-head-kind] { display: inline-flex; }
 
 .roleFixed { flex: 0 0 auto; padding: 0 6px; color: var(--text-secondary); font-size: 13px; white-space: nowrap; }
 

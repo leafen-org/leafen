@@ -48,7 +48,7 @@
     "samlLoginUrlNotHttps": "Identitetsleverandørens påloggings-URL må begynne med https://.",
     "samlCertificateInvalid": "Sertifikatet må være ett X.509-sertifikat i PEM-format, som begynner med -----BEGIN CERTIFICATE-----.",
     "samlEnforcementNeedsSso": "Slå på SAML SSO før du krever det.",
-    "legalHoldKeeps": "En arkiveringsplikt beskytter dette, så det kan ikke slettes. Du kan slette det når arkiveringsplikten er opphevet.",
+    "legalHoldKeeps": "En lagringsplikt beskytter dette, så det kan ikke slettes. Du kan slette det når lagringsplikten er opphevet.",
     "memberDeactivated": "Denne personen er deaktivert i organisasjonen, så vedkommende kan ikke legges til. En administrator av organisasjonen må reaktivere vedkommende først.",
     "samlLinkedWorkspaceInvalid": "Det tilknyttede arbeidsområdet må være ett av organisasjonens arbeidsområder.",
     "samlRequiredPerson": "Organisasjonen til denne personen tillater bare enkeltpålogging (SSO). Si at personen må logge inn med bedriftskontoen sin.",

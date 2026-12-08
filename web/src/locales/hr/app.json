@@ -7,8 +7,6 @@
     "ready": "Leafen {{version}} je spreman. Primijenit će se kad ponovno pokrenete aplikaciju.",
     "securityReady": "Spremno je sigurnosno ažuriranje Leafen {{version}}. Ponovno pokrenite aplikaciju da ga primijenite.",
     "restart": "Ponovno pokreni sada",
-    "available": "Izašao je Leafen {{version}}. Ažurirajte ga putem Microsoft Storea ili preuzmite novi zip.",
-    "securityAvailable": "Izašlo je sigurnosno ažuriranje, Leafen {{version}}. Ažurirajte ga putem Microsoft Storea ili preuzmite novi zip.",
     "openDownload": "Otvori preuzimanje",
     "securityOut": "Sigurnosno ažuriranje Leafen {{version}} je dostupno. Preuzmite ga, a zatim ponovno pokrenite aplikaciju kako bi se primijenilo.",
     "fetch": "Preuzmite sada",
@@ -19,6 +17,7 @@
     "openStore": "Otvorite {{store}}",
     "rolledBack": "Leafen {{version}} nije se pokrenuo, pa se aplikacija vratila na prethodnu verziju i podatke od prije ažuriranja.",
     "moveToApplications": "Dostupan je Leafen {{version}}. Leafen pokrenut s disk slike ili iz mjesta preuzimanja ne može se sam ažurirati: premjestite ga u mapu Aplikacije i ponovno ga otvorite.",
+    "insideZip": "Leafen {{version}} je izašao. Leafen pokrenut izravno iz zip datoteke ne može se sam ažurirati: raspakirajte zip pa otvorite Leafen iz raspakirane mape.",
     "folderLocked": "Dostupan je Leafen {{version}}. Ovaj korisnik ne može mijenjati mapu u kojoj se Leafen nalazi, pa preuzmite novu verziju i zamijenite ga.",
     "dismiss": "Odbaci"
   },

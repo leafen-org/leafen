@@ -1,7 +1,10 @@
 import { inlineSign } from "@/lib/readingDirection";
 
-// How far in from the table's end Notion stands a cell it rolls the table to (from its start too, a phone's opened cell).
+// How far in from the table's end Notion stands a cell it rolls the table to (from its start too, an opened cell; the page's ends too).
 const END_ROOM = 64;
+// How far over the foot of the box the page scrolls in, and under its top, Notion stands a cell the keys choose.
+const KEY_FOOT_ROOM = 48;
+const KEY_TOP_ROOM = 96;
 
 /**
  * Chooses a table's cell from the keys, the table rolled sideways as Notion's
@@ -12,18 +15,25 @@ const END_ROOM = 64;
  * 1376 to 1177–1376; one from 1254 or 1349, partly shown, not at all); for one
  * wholly before its start, until its start meets it (the title at 269 of a
  * table from 270; one at 177–376 not at all). Frozen columns are the start of
- * what rolls, and a frozen cell rolls nothing. Up and down, the page goes as
- * the browser's own focus took it: a cell not wholly in view comes to the
- * middle.
+ * what rolls, and a frozen cell rolls nothing. Up and down, the page rolls by
+ * the rule a cell's opening rolls it (rollPageToOpenedCell), 48px in from the
+ * foot of the box it scrolls in and 96px from its top, as Notion's arrow keys
+ * (seen 2026-12-08 in Chrome at 1440, in two tabs at different times, a page
+ * box from 44 to 723 and one from 44 to 623, the table's head kept on its top
+ * from 44 to 80, an inline table's and a database page's alike): in the box
+ * to 723, a cell starting at 675 or lower rolls until its foot, its 1px line
+ * aside, stands at 675 (a 37px row from 675, 686 or 703 to 639–676, a 79px
+ * one from 681 to 597–676, a row far under the page alike; a 37px one from
+ * 674, a 79px one from 645 or 660 partly hidden, not at all; to 623, one from
+ * 576 to 538–576, from 574 not at all); one whose foot stands at 140 or
+ * higher rolls until its top stands at 140 (a 37px row from 104, 80 or 60, a
+ * 79px one from 62 and a row far over the page to 140; a 37px one from 106,
+ * a 79px one from 100, not at all) — never to the middle.
  */
 export function chooseCellByKey(cell: HTMLElement) {
   const scroller = cell.closest<HTMLElement>("[data-table-scroll]");
   cell.focus({ preventScroll: true });
-  if (!wholeInViewDown(cell)) {
-    const along = scroller?.scrollLeft;
-    cell.scrollIntoView({ block: "center", inline: "nearest" });
-    if (scroller && along !== undefined) scroller.scrollLeft = along;
-  }
+  rollPageToCell(cell, KEY_TOP_ROOM, KEY_FOOT_ROOM);
   if (!scroller || cell.dataset.frozen === "true") return;
   const { at, roomStart, roomEnd, cellStart, cellEnd, roll } = alongRoom(scroller, cell);
   if (at(cellStart) >= at(roomEnd) - END_ROOM) roll(at(cellEnd) - (at(roomEnd) - END_ROOM));
@@ -31,8 +41,22 @@ export function chooseCellByKey(cell: HTMLElement) {
 }
 
 /**
- * Rolls a phone's table sideways as a finger opens a cell's value box in it,
- * as Notion's phone does (2026-11-25, Safari on an iPhone at 402, number and
+ * Brings a table's cell whose value opens — its box written in over it, or
+ * the picker or window it opens — into its room, before that opens over it:
+ * the table rolled sideways (rollTableToOpenedCell) and, on a computer, the
+ * page up or down (rollPageToOpenedCell), as Notion's do, for its value's
+ * editor opened by a press or by Enter on the chosen cell alike (seen
+ * 2026-12-08 in Chrome at 1440: a title's, a relation's, a select's, a
+ * person's and a date's). A phone's pickers are sheets of their own.
+ */
+export function revealOpenedCell(cell: HTMLElement) {
+  rollTableToOpenedCell(cell);
+  if (!cell.closest('[data-phone="true"]')) rollPageToOpenedCell(cell);
+}
+
+/**
+ * Rolls a table sideways as a cell's value opens in it, as Notion's phone
+ * does (2026-11-25, Safari on an iPhone at 402, number and
  * text cells, at 20:3x and 20:5x): a cell ending in the table's first 64px
  * or before it, its 1px end line aside, rolls until its start stands 64px in
  * from the table's start (in a table from -6, a 200px cell from -141 to -195
@@ -40,9 +64,12 @@ export function chooseCellByKey(cell: HTMLElement) {
  * -130); one starting in its last 64px or past its end rolls
  * until its end, its line aside, stands 64px in from the table's end (in a
  * table ending at 396, a cell from 332, 333 or 340 to 133–333; from 331 or
- * 320 not at all). A cell showing more stays where it is, its box kept inside
- * the window (cellBoxInWindow.ts). Frozen columns are the start of what rolls,
- * and a frozen cell rolls nothing.
+ * 320 not at all). A computer's alike (2026-12-08 in Chrome at 1440, an
+ * inline table from 264 to 1419: a person's cell from 1375.5 to
+ * 1155.5–1355.5, a relation's ending at 313.5 to 328–528). A cell showing
+ * more stays where it is, its box kept inside the window
+ * (cellBoxInWindow.ts). Frozen columns are the start of what rolls, and a
+ * frozen cell rolls nothing.
  */
 export function rollTableToOpenedCell(cell: HTMLElement) {
   const scroller = cell.closest<HTMLElement>("[data-table-scroll]");
@@ -51,6 +78,40 @@ export function rollTableToOpenedCell(cell: HTMLElement) {
   const lineEnd = cellEnd - sign;
   if (at(cellStart) >= at(roomEnd) - END_ROOM) roll(at(lineEnd) - (at(roomEnd) - END_ROOM));
   else if (at(lineEnd) <= at(roomStart) + END_ROOM) roll(at(cellStart) - (at(roomStart) + END_ROOM));
+}
+
+/**
+ * Rolls the page up or down as a table's cell's value opens, by the same rule
+ * as sideways with the box the page scrolls in as the room, as Notion's (seen
+ * 2026-12-08 in Chrome at 1440, in two tabs at different times: a page box
+ * from 44 to 723, the room from 44 though the table's head stays on its top):
+ * a cell starting in the room's last 64px or past its foot rolls until its
+ * foot, its 1px line aside, stands 64px over the room's (a 37px row from 686,
+ * 671 or 661 to 623–660, a 79px one from 680 to 581–660; one from 658, a 79px
+ * one from 644 or 654 partly hidden, not at all); one ending in its first
+ * 64px or over it, until its top stands 64px under the room's (a row from 70,
+ * 60 or 50 to 108; from 75, 78 or 100 not at all).
+ */
+export function rollPageToOpenedCell(cell: HTMLElement) {
+  rollPageToCell(cell, END_ROOM, END_ROOM);
+}
+
+/**
+ * Rolls the page up or down to a table's cell, the box the page scrolls in
+ * as the room: a cell starting in the room's last `footRoom` px or past its
+ * foot rolls until its foot, its 1px line aside, stands that far over the
+ * room's; one ending in its first `topRoom` px or over it, until its top
+ * stands that far under the room's.
+ */
+function rollPageToCell(cell: HTMLElement, topRoom: number, footRoom: number) {
+  let page = cell.parentElement;
+  while (page && !(page.scrollHeight > page.clientHeight && /(auto|scroll)/u.test(getComputedStyle(page).overflowY))) page = page.parentElement;
+  if (!page) return;
+  const room = page.getBoundingClientRect(), box = cell.getBoundingClientRect();
+  const top = Math.max(0, room.top + page.clientTop), bottom = Math.min(window.innerHeight, room.top + page.clientTop + page.clientHeight);
+  const lineFoot = box.bottom - 1;
+  if (box.top >= bottom - footRoom) page.scrollTop += lineFoot - (bottom - footRoom);
+  else if (lineFoot <= top + topRoom) page.scrollTop += box.top - (top + topRoom);
 }
 
 /**
@@ -95,18 +156,4 @@ function tableRoom(scroller: HTMLElement): [number, number] {
   if (Math.abs(left - inner) < 1) left = outer.left;
   if (Math.abs(right - (inner + page.clientWidth)) < 1) right = outer.right;
   return [left, right];
-}
-
-// Whether a cell shows whole up and down, in the window and in every box
-// around it that scrolls up and down.
-function wholeInViewDown(cell: HTMLElement) {
-  const box = cell.getBoundingClientRect();
-  let top = 0, bottom = window.innerHeight;
-  for (let node = cell.parentElement; node; node = node.parentElement) {
-    if (!/(auto|scroll)/u.test(getComputedStyle(node).overflowY) || node.scrollHeight <= node.clientHeight) continue;
-    const room = node.getBoundingClientRect();
-    top = Math.max(top, room.top + node.clientTop);
-    bottom = Math.min(bottom, room.top + node.clientTop + node.clientHeight);
-  }
-  return box.top >= top && box.bottom <= bottom;
 }

@@ -107,10 +107,9 @@ function withChartAxis(config: Record<string, unknown>, properties: readonly Pro
     const { chartSort } = chartGroupChangePatch(first.property as unknown as DbProperty, properties as unknown as DbProperty[]);
     if (chartSort) config.chartSort = chartSort;
   }
-  // Its numbers' ranges are left to the chart, -1 each, as Notion's start reads (the views API's chartAxisRanges).
-  if (first.property.type === "number") {
-    config.chartAxisRanges = { property: first.property.id, range_start: -1, range_end: -1, range_size: -1 };
-  }
+  // Its numbers split by each value with no ranges, as Notion's start reads (seen 2026-12-08 in Chrome, a table made a
+  // chart and one from "+"; the views API's chartAxisRanges).
+  if (first.property.type === "number") config.chartAxisRanges = { property: first.property.id, group_by: "unique" };
 }
 
 /**

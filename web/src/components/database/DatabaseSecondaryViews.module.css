@@ -467,10 +467,9 @@
   font-size: 40px;
   line-height: 1;
 }
-/* A card's title line as Notion's (seen 2026-11-01, 2026-11-03): 8px and
-   10px in, 40px with the page's 18px mark in a 24px box 8px from the card's
-   edge and the title 15px/500 4px after it, 38.5px with no mark (a 22.5px
-   line); its properties 6px under it, each on its own 28px line (2026-11-05). */
+/* A card's title line as Notion's (seen 2026-11-01, 11-03): 8 and 10 in, 40
+   with the page's 18px mark in a 24px box 8 from the card's edge and the title
+   15px/500 4 after it, 38.5 with no mark (a 22.5 line); its values 6 under it. */
 .galleryBody {
   padding: 8px 10px;
 }
@@ -482,17 +481,18 @@
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
-/* Its comment count, as Notion's gallery card (seen 2026-11-07): the 20px
-   count 16px under the title's line or 8px under the values', the card
-   ending 8px under it. */
+/* Its comment count (seen 2026-11-07): 20px, 16 under the title's line or 8
+   under the values', the card ending 8 under it. Values left empty leave no
+   place, so a card whose shown values are all empty is a title's card, 38.5
+   high with no mark (Notion's, seen 2026-12-08 at 707, its relation empty). */
 .galleryComments.galleryComments {
   height: 20px;
   margin-top: 16px;
 }
-.galleryMeta + .galleryComments.galleryComments {
+.galleryBody:has(> .galleryMeta :is(.cardLine, .cardFullLine):not(:empty), > .galleryMeta [data-subitem-count]) .galleryComments.galleryComments {
   margin-top: 8px;
 }
-.galleryTitle:has(+ .galleryMeta) {
+.galleryTitle:has(+ .galleryMeta :is(.cardLine, .cardFullLine):not(:empty), + .galleryMeta [data-subitem-count]) {
   margin-bottom: 6px;
 }
 /* Its name being typed, the line is the mark's 24px box with the name

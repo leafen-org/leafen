@@ -7,8 +7,6 @@
     "ready": "Leafen {{version}} sudah sedia. Ia berkuat kuasa apabila anda memulakan semula aplikasi.",
     "securityReady": "Kemas kini keselamatan, Leafen {{version}}, sudah sedia. Mulakan semula aplikasi untuk menerapkannya.",
     "restart": "Mula semula sekarang",
-    "available": "Leafen {{version}} telah dikeluarkan. Kemas kini daripada Microsoft Store, atau muat turun zip baharu.",
-    "securityAvailable": "Kemas kini keselamatan, Leafen {{version}}, telah dikeluarkan. Kemas kini daripada Microsoft Store, atau muat turun zip baharu.",
     "openDownload": "Buka halaman muat turun",
     "securityOut": "Kemas kini keselamatan, Leafen {{version}}, telah tersedia. Muat turunnya, kemudian mulakan semula aplikasi untuk menerapkannya.",
     "fetch": "Muat turun sekarang",
@@ -19,6 +17,7 @@
     "openStore": "Buka {{store}}",
     "rolledBack": "Leafen {{version}} tidak bermula, jadi aplikasi dikembalikan kepada versi sebelumnya dan data sebelum kemas kini.",
     "moveToApplications": "Leafen {{version}} telah tersedia. Leafen yang dibuka daripada imej cakera atau tempat ia dimuat turun tidak boleh mengemas kini sendiri: pindahkannya ke folder Applications dan buka semula.",
+    "insideZip": "Leafen {{version}} telah dikeluarkan. Leafen yang dibuka dari dalam fail zipnya tidak boleh mengemas kini sendiri: ekstrak fail zip itu, kemudian buka Leafen dari folder yang telah diekstrak.",
     "folderLocked": "Leafen {{version}} telah tersedia. Pengguna ini tidak boleh mengubah folder tempat Leafen berada, jadi muat turun versi baharu dan gantikannya.",
     "dismiss": "Tutup"
   },

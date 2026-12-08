@@ -125,10 +125,14 @@ export function BlockActionMenu(props: BlockActionMenuProps) {
   // A database's rows it can't take now, and "옮기기" without the page's full access (useBlockMoveTip), are dimmed.
   const dimmed = [...database?.rows.filter(row => row.disabled).map(row => row.id) ?? [], ...props.moveTip ? ["move"] : []];
 
+  // A short menu with no search (a locked page's, a reader's) holds the focus
+  // itself and, opened by the pointer, lights no row until the pointer or an
+  // arrow moves, as Notion's locked page's line and database menus (seen
+  // 2026-12-08 in Chrome at 1440 in two tabs: no row lit, ↓ lit the first).
   const picker = useNativeMenu({ items: actions, open: visible && !own && !rehearsal, menuRef, label: t("blockHandle:menu.ariaLabel"),
     disabledKeys: dimmed,
     focusOwnerRef: panel === "main" && searchable ? searchRef : undefined,
-    focusOnOpen: panel === "turnInline" || !searchable,
+    focusOnOpen: panel === "turnInline" || !searchable, quietOnPointer: !searchable,
     keyOf: action => action.id, textOf: action => action.label, onAction: action => action.run() });
   const turn = useNativeSubmenu({ triggerKey: "turn", rootTrigger: picker.rootTrigger, parentMenuRef: menuRef, submenuRef: turnMenuRef, triggerRef: turnRef });
   const color = useNativeSubmenu({ triggerKey: "color", rootTrigger: picker.rootTrigger, parentMenuRef: menuRef, submenuRef: colorMenuRef, triggerRef: colorRef });

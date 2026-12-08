@@ -8,7 +8,8 @@ import type {
 export interface RecordCacheReadFacadeOptions {
   canRead(userId: string): boolean;
   maxRecordsPerPage: number;
-  onError(error: unknown): void;
+  /** Tells a failure; false when it told none, a wait only (recordCacheBrowserFacade.ts observeCacheError). */
+  onError(error: unknown): boolean | void;
   scheduler: Pick<
     RecordCacheWorkScheduler,
     "readMeta" | "readStorage" | "readTableStep"
@@ -46,8 +47,7 @@ export function createRecordCacheReadFacade(
 
   const warn = (error: unknown): void => {
     if (warnedOnce) return;
-    warnedOnce = true;
-    options.onError(error);
+    warnedOnce = options.onError(error) !== false;
   };
 
   const canRead = (userId: string): boolean => {

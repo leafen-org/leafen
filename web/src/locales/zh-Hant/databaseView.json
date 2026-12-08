@@ -455,7 +455,7 @@
   "turnOffDependenciesQuestion": "關閉相依性？",
   "removesProperties": "刪除 {{names}}",
   "type": "類型",
-  "viewName": "查看名稱",
+  "viewName": "瀏覽模式名稱",
   "viewSettings": "瀏覽模式設定",
   "viewSettingsLabel": "瀏覽模式設定",
   "viewTypes": {
@@ -1282,6 +1282,7 @@
     "year": "年"
   },
   "scheduleNeverRuns": "此自動化會永遠無法執行",
+  "scheduleMissingField": "遺漏必填欄位",
   "scheduleChipTitle": "每{{chip}}",
   "scheduleChip": {
     "pending": "頻率",
@@ -1404,6 +1405,7 @@
   "newProject": "新專案",
   "newMeeting": "新會議",
   "newDoc": "新文件",
+  "newGoal": "新目標",
   "untitledMeeting": "新會議",
   "dependencyShifted_other": "已更改 {{count}} 個相依任務的日期",
   "dependencyShiftedItems_other": "已更改 {{count}} 個相依項目的日期",
@@ -1446,6 +1448,10 @@
       "title": "新增一個任務",
       "body": "點擊「新增」，即可在此瀏覽模式中加入項目。"
     },
+    "newGoal": {
+      "title": "新增一個目標",
+      "body": "點擊「新增」即可在此瀏覽模式新增項目。"
+    },
     "views": {
       "title": "探索並建立瀏覽模式",
       "body": "用適合這項工作的版面配置，顯示相同的頁面。"
@@ -1474,5 +1480,6 @@
   "multiSourceRemoveSource": "移除來源",
   "multiSourceChangeIcon": "變更圖示",
   "multiSourceName": "篩選條件名稱",
-  "multiSourceEmptyPill": "篩選"
+  "multiSourceEmptyPill": "篩選",
+  "pasteLinesStayOut": "這種儲存格無法容納多行內容，因此沒有貼上任何內容。從試算表複製的欄會填入下方儲存格，每行一格。"
 }

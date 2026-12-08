@@ -189,6 +189,7 @@
     "blankPage": "Boş sayfa",
     "blankDatabase": "Boş veritabanı",
     "moreOptions": "Diğer seçenekler",
+    "topResults": "En iyi sonuçlar",
     "newPage": "Yeni “{{title}}” sayfası",
     "newDatabase": "Yeni “{{title}}” veritabanı",
     "searchPlaces": "Sayfaya kaydet...",

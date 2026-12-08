@@ -47,6 +47,16 @@ export function databaseSourceTitleLinked(entry: DatabaseSourceTitle): boolean {
 }
 
 /**
+ * Whether a database a page's body holds, as the workspace lists it, is a
+ * linked view of another's: a view block named by sources each shown from
+ * another database (internal/app/sidebar_inline_linked_views.go).
+ */
+export function listedLinkedView(database: { viewBlock?: boolean; sourceTitles?: readonly DatabaseSourceTitle[] }): boolean {
+  const titles = database.sourceTitles;
+  return database.viewBlock === true && titles !== undefined && titles.length > 0 && titles.every(databaseSourceTitleLinked);
+}
+
+/**
  * An untitled database's name while it holds several sources, as Notion's
  * page title, path and window name it (seen 2026-11-02): two are "A 및 B",
  * three "A, B, C", four or more the first two and how many more, "A, B 외
@@ -122,9 +132,9 @@ function meaningfulInlineDatabaseTitle(title: string | undefined) {
 }
 
 /**
- * Resolve the inline-database title to render plus whether it is only the
- * placeholder. `ownTitle` must be the raw stored title, never a display
- * fallback, so clearing a title restores the placeholder without persisting it.
+ * Resolve the inline-database title to render, its placeholder while it has
+ * none. `ownTitle` must be the raw stored title, never a display fallback, so
+ * clearing a title restores the placeholder without persisting it.
  */
 export function inlineDatabaseTitleDisplay(input: {
   ownTitle?: string;
@@ -133,7 +143,7 @@ export function inlineDatabaseTitleDisplay(input: {
   preferResolvedLinked?: boolean;
   /** What stands in for no name (untitledDataSourceTitle); a database's by default. */
   placeholder?: string;
-}): { text: string; isPlaceholder: boolean } {
+}): { text: string } {
   const imported = meaningfulInlineDatabaseTitle(input.importedSurfaceTitle);
   const own = meaningfulInlineDatabaseTitle(input.ownTitle) ? input.ownTitle : undefined;
   const resolvedLinked = meaningfulInlineDatabaseTitle(input.resolvedLinkedTitle);
@@ -144,6 +154,5 @@ export function inlineDatabaseTitleDisplay(input: {
     resolvedLinked ||
     input.placeholder ||
     inlineDatabasePlaceholderTitle();
-  const isPlaceholder = !imported && !own && !resolvedLinked;
-  return { text, isPlaceholder };
+  return { text };
 }

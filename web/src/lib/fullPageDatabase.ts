@@ -90,7 +90,7 @@ export function startFullPageDatabase(
   lineIds: readonly string[],
   start?: FullPageDatabaseStart,
   signal?: AbortSignal,
-  base?: { basePageCursor: number; baseGraphRevision: number; mutationId?: string; replacesPage?: boolean; asHeld?: boolean },
+  base?: { basePageCursor: number; baseGraphRevision: number; mutationId?: string; replacesPage?: boolean; asHeld?: boolean; pageTitle?: string },
 ) {
   const { database, operations: made, pageTitle } = fullPageDatabaseStart(pageId, title, start);
   const operations: GraphOperation[] = [
@@ -230,7 +230,7 @@ export function startLinkedFullPageDatabase(
   });
   beginLinkedViewMaking(created.view.id);
   rememberFullPageDatabase(created.block.id, pageId);
-  const generatedTitle = i18next.t("editor:starter.linkedTitle", { title: source.title });
+  const generatedTitle = linkedDatabaseName(undefined, source.title);
   created.block.content.generatedPageTitle = generatedTitle;
   return sendContentGraphChangeNow(session, pageId, {
     mutationId: newId(), ...base, pageKind: "database",
@@ -303,8 +303,9 @@ async function addDatabaseBlockRow(session: Session, pageId: string, workspaceId
   const sourcePageId = current.dataSources.find(({ id }) => id === dataSourceId)?.pageId ?? pageId;
   // Its making names the template it starts from, which the server fills it from as it makes it.
   const making = rowTemplateToMakeFrom(session, template?.templateId, { isDefault: true });
+  // It goes to its source's page, which a linked view's database is not on.
   const { pageReady } = makeRowHere(row, session.user.id,
-    () => sendContentGraphChange(session, pageId, [{ kind: "upsertRow", row }], { signal }).then(() => true), () => {}, making.template);
+    () => sendContentGraphChange(session, sourcePageId, [{ kind: "upsertRow", row }], { signal }).then(() => true), () => {}, making.template);
   const made = madeFromTemplate(session, row.id, making);
   const shown = rowWithTemplateIcon(row, template?.template);
   rowPageMadeHere(session, shown, current.properties, sourcePageId, workspaceId, current);

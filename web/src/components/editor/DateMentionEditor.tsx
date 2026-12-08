@@ -13,6 +13,7 @@ import { formatDateDraft, formatTimeDraft, parseDate, parseDateDraftIn, parseTim
 import { pickInRange, rangeCalendarMarks, shownCalendarDays, type DateRangeEnd } from "@/components/database/dateRangeCalendar";
 import { DateChoiceRow, DateDraftInput, DateSwitchRow, DateZoneRow, shownTimeFormat } from "@/components/database/PropertyDateEditorOptions";
 import dateEditorStyles from "@/components/database/PropertyDateEditor.module.css";
+import dateSheet from "@/components/database/DateEditorSheet.module.css";
 import sheet from "@/components/database/databaseSheet";
 import { useWeekStartDay } from "@/lib/displayPreferences";
 import { DATE_MENTION_FORMATS, DATE_MENTION_TIME_FORMATS, safeDateMentionFormat, safeDateMentionTimeFormat } from "./dateMentions";
@@ -256,7 +257,7 @@ export function DateMentionEditor({
         onPick={(date) => pick(date.toString())} weekStart={weekStart} label={t("blockItem:dateMention.editor")}
         previousLabel={t("propertyCell:prevMonth")} nextLabel={t("propertyCell:nextMonth")}
         isSelected={marks.isSelected} marker={marks.marker}
-        classes={{ head: dateEditorStyles.calendarHead, weekdays: sheet.dateWeekdays, grid: sheet.dateGrid }}
+        classes={{ head: dateEditorStyles.calendarHead, nav: dateSheet.calendarNav, weekdays: sheet.dateWeekdays, grid: sheet.dateGrid }}
         headerExtra={<button type="button" data-date-now onClick={now}>
           {draft.withTime ? t("propertyCell:now") : t("propertyCell:today")}
         </button>} />

@@ -11,7 +11,7 @@ import { inlineDatabaseFullPageHref, linkedDatabasePresentation } from "@/lib/in
 import { madeHereBy } from "@/lib/pageMadeHere";
 import { notePeekedDatabaseIn } from "@/lib/pagePeek";
 import { clearDatabaseStartPanel, databaseStartPanelRequest, requestDatabaseStartPanel, subscribeDatabaseStartPanel } from "@/lib/databaseStartPanel";
-import { databaseStarterBand } from "@/lib/databaseStarterBand";
+import { databaseStarterBand, holdStarterBand } from "@/lib/databaseStarterBand";
 import { requestInlineDatabase } from "@/lib/inlineDatabaseRequests";
 import { shownBlockCopy, useShownBlockCopy } from "@/lib/shownBlockCopy";
 import { usePageBusy } from "@/lib/pageBusy";
@@ -149,6 +149,8 @@ export function InlineDatabaseBlock({ block, props }: { block: GraphBlock; props
   useShownBlockCopy(block.id, alone);
   // A peek showing it alone over this page by its own ID learns where it is (notePeekedDatabaseIn).
   useEffect(() => { if (!alone && !inPeek) notePeekedDatabaseIn(block.id, adapter.pageId); }, [adapter.pageId, alone, block.id, inPeek]);
+  // A database page shown keeps its template's band; left, the band goes (databaseStarterBand.ts).
+  useEffect(() => adapter.fixedBody ? holdStarterBand(adapter.pageId) : undefined, [adapter.fixedBody, adapter.pageId]);
   // A database just made from "/", or a source just added, shows Notion's start panel once.
   // A linked view just made on a phone shows none: in a page made on this device in this
   // window it waits for its "데이터 소스 연결"; in one opened otherwise — from its address,
@@ -178,7 +180,7 @@ export function InlineDatabaseBlock({ block, props }: { block: GraphBlock; props
   const titleProperty = properties.find((candidate) => candidate.type === "title");
   // Opened alone, its page's "⋯" menu works on it, not on the page holding it.
   useShareInlineDatabaseAlone(adapter, block, { alone, views: databaseViewBlock(block, adapter.graph.views), dataSourceId: dataSourceId ?? "",
-    title: titleSource?.title ?? "", sharedToEdit, contentOnly });
+    sourceName: source?.title ?? "", sourceIds: memberIds, title: titleSource?.title ?? "", sharedToEdit, contentOnly });
   // A linked view whose source left everyone's sight, in its 30 days after a
   // permanent deletion or gone for good, is an empty link: its views wait for
   // a source as a linked view not yet linked does, and it moves, goes and
@@ -212,7 +214,7 @@ export function InlineDatabaseBlock({ block, props }: { block: GraphBlock; props
   // empty source, as Notion's (seen 2026-11-02), "새 '〈search〉' 데이터 소스"
   // naming it by the search (seen 2026-11-08), as it names a database just
   // made from its start panel's search (seen 2026-11-10).
-  const linkPending = activeView.config.linkPending === true, band = databaseStarterBand(block);
+  const linkPending = activeView.config.linkPending === true, band = databaseStarterBand(block, adapter.pageId);
   // A view waiting among linked ones stands on a source the database links,
   // one it may link again (linkViewInPlaceOperations).
   const waitsOnLinked = linkPending && block.content.linkedDatabaseSource === true;
@@ -279,7 +281,9 @@ export function InlineDatabaseBlock({ block, props }: { block: GraphBlock; props
       ? undefined : inlineDatabaseFullPageHref(adapter.pageId, block.id, activeView.id)}
     ownPage={adapter.fixedBody} pageLock={adapter.fixedBody ? adapter.database.pageLock : undefined} /></Suspense></DatabaseCommentAccessContext.Provider>
     {band && adapter.fixedBody && !readOnly && adapter.session && viewAdapter.setStarterBand ? <Suspense fallback={null}>
-      <DatabaseStartBand session={adapter.session} band={band} rowIds={rows.map(({ id }) => id)}
+      <DatabaseStartBand session={adapter.session} band={band}
+        // A template of several sources (the CRM's) made samples in each, which the band's pill sends away together.
+        rowIds={adapter.graph.rows.filter(({ dataSourceId: rowSource }) => memberIds.includes(rowSource)).map(({ id }) => id)}
         onChange={(next) => viewAdapter.setStarterBand?.(block, next)} onReread={async () => { await viewAdapter.dataSources?.reread(); }}
         onCustomize={() => { requestInlineDatabase(`settings:${block.id}`, "view"); }} /></Suspense> : null}</>;
 }

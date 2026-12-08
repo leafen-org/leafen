@@ -47,7 +47,7 @@ import { RowMenuConnectionsSubmenu } from "./RowMenuConnections";
 import { openPagePeek } from "@/lib/pagePeek";
 import styles from "./RowMenu.module.css";
 import { PageActionSearch } from "./PageActionSearch";
-import { confirmDatabasePageTrash, confirmDatabaseSprintsTrash } from "./editor/databaseBlockRemoval";
+import { confirmDatabasePageTrashWithSprints, readDatabasePageTrashAhead } from "./editor/databaseBlockRemoval";
 import { requestPageUndo } from "./editor/pageUndo";
 import { requestPageLayoutBuilder } from "@/lib/databasePageLayout";
 import { canPresentPage, requestPresentation } from "@/lib/pageSlides";
@@ -233,10 +233,11 @@ function PageRowMenu({
   useEffect(() => {
     if (showMenu && variant === "page") searchRef.current?.focus({ preventScroll: true });
   }, [showMenu, variant]);
-  // A sidebar full-page database's views, for its link (databasePageLink.ts).
+  // A sidebar full-page database's views, for its link (databasePageLink.ts); a full-page database's trash question, read while open.
   useEffect(() => {
     if (showMenu && variant === "sidebar") void readDatabasePageViews(session, page);
-  }, [showMenu, variant, page.id, page.kind, session]); // eslint-disable-line react-hooks/exhaustive-deps
+    return showMenu && page.kind === "database" && !inlineDatabase ? readDatabasePageTrashAhead(session, page.id) : undefined;
+  }, [showMenu, variant, page.id, page.kind, session, inlineDatabase]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const controller = new AbortController();
@@ -357,8 +358,7 @@ function PageRowMenu({
     let withIt: Page[] = [];
     if (database) {
       close();
-      if (!await confirmDatabasePageTrash(session, page.id)) return;
-      const sprints = await confirmDatabaseSprintsTrash(session, page.id, page.title);
+      const sprints = await confirmDatabasePageTrashWithSprints(session, page.id, page.title);
       if (!sprints) return;
       withIt = sprints.flatMap((id) => pageLookup(pages)(id) ?? []);
     }

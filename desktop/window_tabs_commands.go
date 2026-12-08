@@ -40,12 +40,16 @@ func showFront() bool {
 }
 
 // reopenWindows answers the Dock icon pressed with none of the app's windows
-// on screen: its hidden windows come back — the last one closed while the
+// on screen — or the app opened again as it ends, which it starts again
+// once it has ended (startAgainOnceEnded): its hidden windows come back — the last one closed while the
 // app kept running in the background, or all of them after it opened at
 // login — the one last in front focused; with none, a new one. A minimized
 // one the system brings back itself. Only the windows: the command search's
 // and the tabs' pages stay where they are.
 func reopenWindows() {
+	if startAgainOnceEnded(nil) {
+		return
+	}
 	onMain(func() {
 		t := desktopTabs
 		front, _ := t.front()
@@ -140,16 +144,19 @@ func tabsQuitWithoutSaving() {
 	})
 }
 
-// tabsReload reloads the shown tab's page (보기 › 다시 불러오기).
+// tabsReload reloads the shown tab's page (보기 › 다시 불러오기), once it has
+// written down what it holds (reloadPage). Forced (강제 새로고침), it reloads
+// at once: the way out of a page that no longer answers.
 func tabsReload(force bool) {
 	tabsAsk(func(_ *windowTabs, _ *tabFrame, tab *appTab) {
 		if tab == nil || tab.window == nil {
 			return
 		}
+		holdThroughReload(tab)
 		if force {
 			tab.window.ForceReload()
 		} else {
-			tab.window.Reload()
+			reloadPage(tab.window)
 		}
 	})
 }

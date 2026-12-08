@@ -126,6 +126,7 @@
     "loading": "Läser in anslutningsbegäran …",
     "loadFailed": "Det gick inte att läsa in anslutningsbegäran. Börja om från appen du ansluter.",
     "notAllowed": "Det går inte att ansluta appar till den här arbetsytan eller de valda sidorna.",
+    "keysOff": "Organisationen för den här arbetsytan tillåter inte nycklar, så appar kan inte anslutas till den. Kontakta organisationens administratör.",
     "approveFailed": "Det gick inte att tillåta anslutningen. Försök igen."
   },
   "consentOrigin": {

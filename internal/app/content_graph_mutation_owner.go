@@ -580,7 +580,7 @@ func (p *pocketBaseYgoPersistence) applyContentGraphMutationContext(
 		); err != nil {
 			return false, err
 		}
-		if err := markSearchInlineDatabaseNamesDirty(txApp, input.Operations); err != nil {
+		if err := markSearchDatabaseNamesDirty(txApp, input.Operations); err != nil {
 			return false, err
 		}
 		cursor, err := nextGraphMutationCursor(txApp, contentOwnerID, pageID)

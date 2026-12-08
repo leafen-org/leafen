@@ -47,6 +47,22 @@ export function collectCursorPage<T>(
   });
 }
 
+/**
+ * Up to `limit` values of `source` in `range`, in its order, and whether
+ * more follow, read in one request. A cursor read them one at a time, each
+ * step waiting for this tab's thread, the database held all the while: a
+ * tab drawing a page of 30,000 lines just reloaded read the thirty parts of
+ * a thousand lines the outbox kept in twenty seconds to a minute, again
+ * and again, as the tab beside, which had sent them, waited for the
+ * database to take them off the device (2026-12-08, Chrome for Testing,
+ * CPU x4).
+ */
+export async function collectPage<T>(source: IDBIndex, range: IDBKeyRange, limit: number): Promise<CursorPage<T>> {
+  if (typeof source.getAll !== "function") return collectCursorPage<T>(source.openCursor(range), limit);
+  const values = await requestResult(source.getAll(range, limit + 1) as IDBRequest<T[]>);
+  return { hasMore: values.length > limit, values: values.slice(0, limit) };
+}
+
 export function collectKeyCursorPage<T extends IDBValidKey>(
   request: IDBRequest<IDBCursor | null>,
   limit: number,

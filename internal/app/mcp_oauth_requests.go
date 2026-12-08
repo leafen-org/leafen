@@ -255,7 +255,7 @@ func approveMCPOAuthConsent(event *core.RequestEvent) error {
 	}
 	workspaceHash := mcpOAuthWorkspaceHash(workspaceIDs)
 	denied := false
-	governanceDenied := false
+	var refused error
 	conflict := false
 	connectionsFull := false
 	waitingFull := false
@@ -297,12 +297,12 @@ func approveMCPOAuthConsent(event *core.RequestEvent) error {
 		if err != nil {
 			return err
 		}
-		err = assertMCPClientApprovedForWorkspaces(txApp, workspaces, mcpGovernanceContext{
+		err = admitMCPOAuthGrant(txApp, workspaces, ownerID, request.Resource, mcpGovernanceContext{
 			ActorID: user.Id, ClientID: client.ID, ClientName: client.ClientName,
 			ConnectionID: request.ID, Stage: "oauth-consent-approval",
 		})
-		if errors.Is(err, errMCPClientNotApproved) {
-			governanceDenied = true
+		if mcpOAuthGrantRefused(err) {
+			refused = err
 			return nil
 		}
 		if err != nil {
@@ -374,8 +374,8 @@ func approveMCPOAuthConsent(event *core.RequestEvent) error {
 	if denied {
 		return apiError(event, http.StatusNotFound, errorCodeWorkspaceNotFound, "Workspace not found.")
 	}
-	if governanceDenied {
-		return mcpGovernanceManagementError(event, errMCPClientNotApproved, "oauth-consent-approval")
+	if refused != nil {
+		return mcpOAuthGrantRefusal(event, refused)
 	}
 	if conflict {
 		return apiError(event, http.StatusConflict, errorCodeMCPOAuthRequestConflict, "This MCP connection request was already processed with a different scope.")

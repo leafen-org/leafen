@@ -126,17 +126,23 @@ func standingBlockContent(content map[string]any) bool {
 }
 
 // standingPageDuplicationBlocks writes a visitor's copy's blocks without
-// their suggestion marks.
-func standingPageDuplicationBlocks(job storedPageDuplicationJob, blocks []pageDuplicationSourceBlock) error {
+// their suggestion marks, and without the name a page its visitor reads
+// without one was made with (page_duplication_site_names.go).
+func standingPageDuplicationBlocks(app core.App, job storedPageDuplicationJob, item storedPageDuplicationItem, blocks []pageDuplicationSourceBlock) error {
 	if pageDuplicationReadsAsActor(job) {
 		return nil
+	}
+	unnamed, err := siteCopyUnnamed(app, job.SourcePublicLinkID, []string{item.SourcePageID})
+	if err != nil {
+		return err
 	}
 	for index := range blocks {
 		content := map[string]any{}
 		if err := json.Unmarshal([]byte(blocks[index].Content), &content); err != nil {
 			return err
 		}
-		if !standingBlockContent(content) {
+		standing := standingBlockContent(content)
+		if !unnamedPageDuplicationBlocks(content, unnamed[item.SourcePageID]) && !standing {
 			continue
 		}
 		encodedContent, err := json.Marshal(content)

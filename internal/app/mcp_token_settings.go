@@ -96,6 +96,9 @@ type mcpTokenSettingsView struct {
 	KeyKept bool `json:"keyKept"`
 	// The key, in the answer that makes it again only.
 	Key string `json:"key,omitempty"`
+	// Until when "7일 후에 철회" would leave its key working, where the key
+	// policy holds it to less, 0 for none (revokeLaterBy).
+	RevokeLaterBy *int64 `json:"revokeLaterBy,omitempty"`
 }
 
 type storedMCPToken struct {
@@ -108,6 +111,7 @@ type storedMCPToken struct {
 	Created       int64  `db:"created"`
 	ExpiresAt     int64  `db:"token_expires_at"`
 	TokenMadeAt   int64  `db:"token_made_at"`
+	KeyLifeFrom   int64  `db:"key_life_from"`
 	PreviousUntil int64  `db:"previous_token_until"`
 	AccessScope   string `db:"access_scope"`
 	DisabledTools string `db:"disabled_tools"`
@@ -118,6 +122,10 @@ type storedMCPToken struct {
 	NotionOnly    bool   `db:"notion_only_tools"`
 	NotionTools   bool   `db:"notion_tools"`
 	Agent         bool   `db:"agent_connection"`
+
+	// When an OAuth connection's refresh token ends, which its page's key
+	// policy notice reads (key_list_policy.go).
+	RefreshExpiresAt int64 `db:"refresh_expires_at"`
 }
 
 func registerMCPTokenSettingsRoutes(event *core.ServeEvent) {
@@ -181,6 +189,11 @@ func mcpTokenSettingsRoute(event *core.RequestEvent, action string) error {
 	if errors.Is(err, errAgentConnectionNotNarrowed) {
 		return agentConnectionNotNarrowedRefusal(event)
 	}
+	// A key its organizations' key policy won't have made again says why.
+	var policyDenial userKeyPolicyError
+	if errors.As(err, &policyDenial) {
+		return apiError(event, http.StatusForbidden, errorCodeUserKeyPolicy, policyDenial.reason)
+	}
 	// A key's call its person was asked about is answered already.
 	if errors.Is(err, errUserKeyAsked) {
 		return nil
@@ -213,7 +226,7 @@ func mcpTokenSettingsFailure(event *core.RequestEvent, err error) error {
 func loadMCPToken(app core.App, ownerID, id string) (storedMCPToken, error) {
 	stored := storedMCPToken{}
 	err := app.DB().NewQuery(`SELECT [[id]], [[client_name]], [[description]], [[icon]], [[oauth_client_id]], [[oauth_resource]], [[created]],
-			[[token_expires_at]], [[token_made_at]], [[previous_token_until]], [[access_scope]], [[disabled_tools]], [[page_ids]], [[all_pages]],
+			[[token_expires_at]], [[token_made_at]], [[key_life_from]], [[refresh_expires_at]], [[previous_token_until]], [[access_scope]], [[disabled_tools]], [[page_ids]], [[all_pages]],
 			[[asks_irreversible]], [[token_sealed]] <> '' AS [[key_kept]], [[notion_only_tools]], [[notion_tools]], [[agent_connection]]
 		FROM {{leafen_mcp_connections}}
 		WHERE [[id]] = {:id} AND [[owner_id]] = {:owner} AND [[revoked_at]] = 0 AND [[app_install_id]] = ''`).
@@ -245,6 +258,10 @@ func mcpTokenSettingsViewOf(app core.App, stored storedMCPToken) (mcpTokenSettin
 		JOIN {{leafen_workspaces}} [[workspace]] ON [[workspace]].[[id]] = [[scope]].[[workspace_id]]
 		WHERE [[scope]].[[connection_id]] = {:id} ORDER BY [[workspace]].[[name]]`).
 		Bind(dbx.Params{"id": stored.ID}).All(&view.Workspaces); err != nil {
+		return view, err
+	}
+	// Where the key policy refuses its key, its token card says so (key_list_policy.go).
+	if err := markMCPTokenKeyRefusals(app, &view, stored); err != nil {
 		return view, err
 	}
 	// A tool beyond the scope it was made with shows off, as it works: a
@@ -389,32 +406,47 @@ func refreshMCPToken(event *core.RequestEvent, stored storedMCPToken) (string, e
 		return "", err
 	}
 	now := time.Now().UnixMilli()
-	// The new key lives as long as the one it replaces did, from now
-	// (mcp_token_lifetime.go).
+	// The new key lives as long as the life last chosen for the one it
+	// replaces, from now (mcp_token_lifetime.go).
 	workspaceIDs, err := loadMCPConnectionWorkspaces(event.App, stored.ID)
 	if err != nil {
 		return "", err
 	}
-	madeAt := stored.TokenMadeAt
-	if madeAt == 0 {
-		madeAt = stored.Created
-	}
-	expiresAt, err := mcpTokenRenewedExpiry(event.App, workspaceIDs, madeAt, stored.ExpiresAt, now)
+	expiresAt, err := mcpTokenRenewedExpiry(event.App, workspaceIDs, mcpKeyLifeFrom(stored.Created, stored.TokenMadeAt, stored.KeyLifeFrom),
+		stored.ExpiresAt, now)
 	if err != nil {
 		return "", err
 	}
+	// Where no organization of its workspaces takes a key now — keys turned
+	// off — it isn't made again, as an API token connection's isn't
+	// (notionTokenHeldExpiry): its page hears why at the press, rather than
+	// getting a key that wouldn't work.
+	if taking, refusal, err := organizationKeyTaking(event.App, workspaceIDs, now, expiresAt); err != nil {
+		return "", err
+	} else if len(taking) == 0 && refusal != "" {
+		return "", userKeyPolicyError{refusal}
+	}
+	// The key it replaces works seven more days, within the days its
+	// organizations hold keys to from its own making (key_refresh_left.go).
+	left := refreshLeftKey{MadeAt: max(stored.Created, stored.TokenMadeAt), ExpiresAt: stored.ExpiresAt}
+	if input.RevokeOld == "later" {
+		if left.Until, err = refreshLeftUntil(event.App, workspaceIDs, left, now, mcpTokenRevokeLaterMillis); err != nil {
+			return "", err
+		}
+	}
+	if left.Until == 0 {
+		left = refreshLeftKey{}
+	}
 	err = event.App.RunInTransaction(func(tx core.App) error {
-		previous, until := "", int64(0)
-		if input.RevokeOld == "later" {
+		if left.Until > 0 {
 			if err := tx.DB().NewQuery(`SELECT [[token_hash]] FROM {{leafen_mcp_connections}} WHERE [[id]] = {:id}`).
-				Bind(dbx.Params{"id": stored.ID}).Row(&previous); err != nil {
+				Bind(dbx.Params{"id": stored.ID}).Row(&left.Hash); err != nil {
 				return err
 			}
-			until = now + mcpTokenRevokeLaterMillis
 		}
 		if _, err := tx.DB().Update(mcpConnectionsTable, dbx.Params{
-			"token_hash": hash, "token_sealed": sealed, "token_made_at": now, "previous_token_hash": previous, "previous_token_until": until,
-			"token_expires_at": expiresAt,
+			"token_hash": hash, "token_sealed": sealed, "token_made_at": now, "token_expires_at": expiresAt, "previous_token_hash": left.Hash,
+			"previous_token_made_at": left.MadeAt, "previous_token_expires_at": left.ExpiresAt, "previous_token_until": left.Until,
 		}, dbx.HashExp{"id": stored.ID}).Execute(); err != nil {
 			return err
 		}

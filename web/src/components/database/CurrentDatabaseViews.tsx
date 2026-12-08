@@ -101,7 +101,7 @@ export function FeedView({
             title={title}
             untitled={!row.title}
             // A post shows its page's own icon only, and its author by name, as Notion's (seen 2026-10-20).
-            icon={showIcons && hasExplicitPageIcon(pageIconSource(row)) ? <PageIconGlyph page={pageIconSource(row)} size={24} /> : undefined}
+            icon={showIcons && hasExplicitPageIcon(pageIconSource(row)) ? <PageIconGlyph page={pageIconSource(row)} size={24} emojiBox={26} /> : undefined}
             author={showAuthor && row.createdBy ? editorName(row.createdBy, snapshot.propertyValueContext.userId ?? "") : undefined}
             authorId={row.createdBy || undefined}
             createdAt={row.createdAt}

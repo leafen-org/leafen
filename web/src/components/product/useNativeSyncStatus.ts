@@ -7,8 +7,9 @@ import { nativePageMutationFailure } from "@/lib/nativePageMutationFailure";
 import { createNativePageMutationRecovery } from "@/lib/nativePageMutationRecovery";
 import { isDeviceStoreLockWaitExceeded } from "@/lib/deviceStoreLock";
 import { retryWhenServerMayAnswer } from "@/lib/serverReach";
-import { onServerAnswersAgain, onServerAway, serverAway } from "@/lib/serverAnswers";
+import { onServerAnswersAgain, onServerAway, serverAway, serverHealthOrSilence } from "@/lib/serverAnswers";
 import { sendKeptPageText } from "@/lib/keptPageTextSend";
+import { holdWhileStoreKeeps } from "@/lib/pageSending";
 import { sendKeptTemplateDrafts } from "@/lib/templateDraftSend";
 import {
   createNativeSyncStatusService,
@@ -88,12 +89,14 @@ export function useNativeSyncStatus<TResult>({
       && currentRef.current.sessionToken === context.sessionToken
       && currentRef.current.userId === context.userId
     );
-    const publishDegraded = (value: boolean) => setDegradedState({
-      sessionToken: context.sessionToken,
-      userId: context.userId,
-      value,
-    });
-    return createNativePageMutationRecovery({
+    // Each word on it, so a waiting turn's question to the server (onDeferred) heard after a later one says nothing.
+    let said = 0;
+    const publishDegraded = (value: boolean) => {
+      said += 1;
+      setDegradedState((current) => (current.value === value && current.sessionToken === context.sessionToken
+        && current.userId === context.userId ? current : { sessionToken: context.sessionToken, userId: context.userId, value }));
+    };
+    const turns = createNativePageMutationRecovery({
       isOnline: () => !serverAway(),
       migrateLegacy: () => mutationOutbox.migrateLegacy(),
       async onCommitted() {
@@ -113,10 +116,28 @@ export function useNativeSyncStatus<TResult>({
         // A database template's changes kept here go too (templateDraftSend.ts).
         sendKeptTemplateDrafts(session);
       },
+      // A change that waits for a server still answering — slow, or busy
+      // making a big change — is no lost connection: the server is asked,
+      // and only one that doesn't answer has the connection said lost, the
+      // changes waiting for it; one that answers has it said not lost
+      // (2026-12-08, the NAS condition: as the server took 10–15 s for each
+      // 1,000-line part of a 60,000-line paste and of its Undo, the turns that
+      // gave up waiting for one put "오프라인" up for 26–128 s, every request
+      // answered). What waits goes as the server answers it
+      // (nativeLaneLateAnswers.ts), and again once the pause after this turn
+      // has passed.
       onDeferred() {
         if (!isCurrent()) return;
-        publishDegraded(true);
-        statusRef.current(i18next.t("syncStatusBadge:status.offlineRetryPending"));
+        const asked = said;
+        void serverHealthOrSilence().then((health) => {
+          if (!isCurrent() || asked !== said) return;
+          if (health === "answers") {
+            publishDegraded(false);
+            return turns.trigger();
+          }
+          publishDegraded(true);
+          statusRef.current(i18next.t("syncStatusBadge:status.offlineRetryPending"));
+        });
       },
       onError(error, stage) {
         // Another tab holding this device's store is no failure here: it
@@ -132,6 +153,7 @@ export function useNativeSyncStatus<TResult>({
       },
       replay: () => mutationOutbox.replay(),
     });
+    return turns;
   }, [mutationOutbox, session]);
   useCommittedResourceDisposal(recovery);
   // A page change kept because the server couldn't be reached, though the
@@ -183,5 +205,7 @@ export function useNativeSyncStatus<TResult>({
     return retryWhenServerMayAnswer(() => recovery.trigger());
   }, [degraded, recovery]);
   useEffect(() => onServerAnswersAgain(() => recovery.trigger()), [recovery]);
+  // While the store keeps a change, the Mac app keeps this page going though no window shows it (lib/pageSending.ts).
+  useEffect(() => holdWhileStoreKeeps(mutationOutbox), [mutationOutbox]);
   return { bounds: NATIVE_SYNC_STATUS_BOUNDS, degraded, service };
 }

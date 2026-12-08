@@ -282,7 +282,11 @@ func nameRowPageCopyText(
 	// The page mentions it now holds are the page's references.
 	targets := map[string][]string{}
 	for _, id := range append(append([]string(nil), ids...), made...) {
-		if list := blockTextPageTargets(doc.GetText(ygoBlockTextRootPrefix + id)); len(list) > 0 {
+		list, err := blockTextPageTargets(app, doc.GetText(ygoBlockTextRootPrefix+id))
+		if err != nil {
+			return err
+		}
+		if len(list) > 0 {
 			targets[id] = list
 		}
 	}

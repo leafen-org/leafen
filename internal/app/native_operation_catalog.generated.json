@@ -6822,6 +6822,10 @@
       "type": "boolean"
      },
      {
+      "name": "goalDatabase",
+      "type": "boolean"
+     },
+     {
       "name": "taskDatabase",
       "type": "boolean"
      },
@@ -11967,6 +11971,10 @@
      {
       "name": "blocked",
       "type": "boolean"
+     },
+     {
+      "name": "keyRefusal",
+      "type": "\"keysOff\" | \"keyDays\""
      }
     ],
     "MCPConnectionListItem": [
@@ -12120,7 +12128,7 @@
      },
      {
       "name": "expiresIn",
-      "type": "\"7d\" | \"30d\" | \"90d\" | \"180d\" | \"1y\""
+      "type": "\"7d\" | \"30d\" | \"90d\" | \"180d\" | \"1y\" | \"never\""
      }
     ],
     "MCPConnection": [
@@ -12152,7 +12160,7 @@
      },
      {
       "name": "expiresIn",
-      "type": "\"7d\" | \"30d\" | \"90d\" | \"180d\" | \"1y\""
+      "type": "\"7d\" | \"30d\" | \"90d\" | \"180d\" | \"1y\" | \"never\""
      }
     ],
     "MCPConnectionCode": [
@@ -12298,7 +12306,7 @@
      },
      {
       "name": "agentRefusal",
-      "type": "\"guest\" | \"noWorkspace\""
+      "type": "\"guest\" | \"noWorkspace\" | \"organizationKeysOff\""
      }
     ],
     "MCPAuthorizationApprovalInput": [
@@ -18706,6 +18714,18 @@
       "type": "boolean"
      },
      {
+      "name": "madeName",
+      "type": "string"
+     },
+     {
+      "name": "madeNameSource",
+      "type": "string"
+     },
+     {
+      "name": "namingSource",
+      "type": "string"
+     },
+     {
       "name": "databaseContainerId",
       "type": "string"
      },
@@ -18988,6 +19008,10 @@
      {
       "name": "afterPageId",
       "type": "string"
+     },
+     {
+      "name": "archived",
+      "type": "boolean"
      }
     ],
     "SidebarPageLinkProjection": [
@@ -19960,12 +19984,46 @@
      {
       "name": "visitedAt",
       "type": "string"
+     },
+     {
+      "name": "database",
+      "type": "import(\"./workspaceSearchWire.generated\").WorkspaceSearchDatabaseResult"
+     }
+    ],
+    "DatabaseVisit": [
+     {
+      "name": "visitedAt",
+      "type": "string"
+     },
+     {
+      "name": "title",
+      "type": "string"
+     },
+     {
+      "name": "icon",
+      "type": "string"
+     },
+     {
+      "name": "iconType",
+      "type": "string"
+     },
+     {
+      "name": "database",
+      "type": "import(\"./workspaceSearchWire.generated\").WorkspaceSearchDatabaseResult"
+     },
+     {
+      "name": "viewBlock",
+      "type": "boolean"
      }
     ],
     "PageVisits": [
      {
       "name": "visits",
       "type": "PageVisit[]"
+     },
+     {
+      "name": "databases",
+      "type": "DatabaseVisit[]"
      }
     ],
     "RecentEdit": [
@@ -20058,6 +20116,10 @@
      {
       "name": "peopleDatabase",
       "type": "LibraryRowPage"
+     },
+     {
+      "name": "database",
+      "type": "LibraryRowPage"
      }
     ],
     "LibraryRowPage": [
@@ -20119,6 +20181,14 @@
      },
      {
       "name": "databaseClosed",
+      "type": "boolean"
+     },
+     {
+      "name": "sourceTitles",
+      "type": "Array<string | { title: string; linked: true }>"
+     },
+     {
+      "name": "viewBlock",
       "type": "boolean"
      }
     ],

@@ -10,7 +10,7 @@
     "loading": "Inapakia viungo vya kurudi…"
   },
   "fallback": {
-    "linkedPageBlock": "Kizuizi cha kiungo cha ukurasa",
+    "linkedPageBlock": "Bloku ya kiungo cha ukurasa",
     "linkedToPage": "Imeunganishwa na ukurasa huu",
     "mentioned": "Imetaja ukurasa huu"
   },

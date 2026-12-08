@@ -23,7 +23,7 @@
   "maxSelections": "최대 선택 항목 수",
   "noSelectionLimit": "무제한",
   "selectionHint_other": "(응답자는 최대 {{count}}개 선택 가능)",
-  "selectionHintAny": "(여러 개 선택 가능)",
+  "selectionHintAny": "(응답자는 원하는 만큼 선택 가능)",
   "desktopOnlyEditing": "양식 편집은 데스크톱에서만 됩니다.",
   "moveDown": "아래로 옮기기",
   "moveUp": "위로 옮기기",

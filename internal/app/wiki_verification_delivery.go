@@ -1,14 +1,7 @@
 package app
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
-	"errors"
-	"net"
-	"net/http"
-	"net/url"
-	"os"
 	"sort"
 	"sync"
 	"time"
@@ -17,12 +10,18 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
+// A verification's reminder goes out through the server's own mail, the one
+// an administrator sets up in Settings → Server → Email delivery for the
+// inbox's emails and invitations (notificationEmailConfigured), worded as its
+// inbox notice's email is (buildNotificationEmail). A server whose mail isn't
+// set up sends none: the reminder settles as skipped and the inbox notice
+// stays.
+
 const (
-	wikiVerificationEmailEndpointEnvironment = "LEAFEN_WIKI_VERIFICATION_EMAIL_ENDPOINT"
-	wikiVerificationEmailClaimLimit          = 8
-	wikiVerificationEmailConcurrency         = 4
-	wikiVerificationEmailMaxAttempts         = 5
-	wikiVerificationEmailRequestTimeout      = 10 * time.Second
+	wikiVerificationEmailClaimLimit     = 8
+	wikiVerificationEmailConcurrency    = 4
+	wikiVerificationEmailMaxAttempts    = 5
+	wikiVerificationEmailRequestTimeout = 10 * time.Second
 
 	wikiVerificationEmailReady     = "ready"
 	wikiVerificationEmailClaimed   = "claimed"
@@ -32,10 +31,13 @@ const (
 	wikiVerificationEmailFailed    = "failed"
 )
 
+// wikiVerificationEmailPayload is a reminder's recipient: their address as
+// it was queued, their account, and their inbox notice of the end, which the
+// email words.
 type wikiVerificationEmailPayload struct {
-	RecipientEmail string `json:"recipientEmail"`
-	PageID         string `json:"pageId"`
-	PageTitle      string `json:"pageTitle"`
+	RecipientEmail string
+	UserID         string
+	NoticeID       string
 }
 
 type wikiVerificationEmailResult struct {
@@ -48,77 +50,61 @@ type wikiVerificationEmailProvider interface {
 	Deliver(context.Context, wikiVerificationEmailPayload, string) wikiVerificationEmailResult
 }
 
-type nativeWikiVerificationEmailProvider struct {
-	endpoint string
-	client   *http.Client
-}
+// serverWikiVerificationEmail sends a reminder with the server's mail
+// settings as they are at the send.
+type serverWikiVerificationEmail struct{ app core.App }
 
-func newNativeWikiVerificationEmailProvider() wikiVerificationEmailProvider {
-	transport := http.DefaultTransport.(*http.Transport).Clone()
-	transport.Proxy = outboundPublicProxy
-	dialer := &net.Dialer{}
-	transport.DialContext = func(ctx context.Context, network, address string) (net.Conn, error) {
-		return outboundPublicDialContext(
-			ctx, network, address, "", net.DefaultResolver.LookupNetIP, dialer.DialContext,
-		)
-	}
-	return &nativeWikiVerificationEmailProvider{
-		endpoint: os.Getenv(wikiVerificationEmailEndpointEnvironment),
-		client: &http.Client{
-			Transport: transport,
-			Timeout:   wikiVerificationEmailRequestTimeout,
-			CheckRedirect: func(_ *http.Request, _ []*http.Request) error {
-				return http.ErrUseLastResponse
-			},
-		},
-	}
-}
-
-func (provider *nativeWikiVerificationEmailProvider) Deliver(
+func (sender serverWikiVerificationEmail) Deliver(
 	ctx context.Context,
 	payload wikiVerificationEmailPayload,
 	deliveryID string,
 ) wikiVerificationEmailResult {
-	if provider == nil || provider.endpoint == "" {
-		return wikiVerificationEmailResult{State: wikiVerificationEmailSkipped}
+	// A read that failed is tried again at the next turn, its cause in the log.
+	unread := func(code string, err error) wikiVerificationEmailResult {
+		logNotificationEmailFailure(sender.app, "wiki-verification-"+code, err)
+		return wikiVerificationEmailResult{State: wikiVerificationEmailRetryable, ErrorCode: code}
 	}
-	normalized, err := normalizeDatabaseAutomationPublicURL(provider.endpoint)
-	if err != nil || normalized != provider.endpoint {
-		return wikiVerificationEmailResult{State: wikiVerificationEmailFailed, ErrorCode: "endpoint_invalid"}
-	}
-	parsed, err := url.Parse(normalized)
+	settings, err := loadAdministratorSettings(sender.app)
 	if err != nil {
-		return wikiVerificationEmailResult{State: wikiVerificationEmailFailed, ErrorCode: "endpoint_invalid"}
+		return unread("settings_unreadable", err)
 	}
-	body, err := json.Marshal(payload)
+	if !notificationEmailConfigured(settings) {
+		return wikiVerificationEmailResult{State: wikiVerificationEmailSkipped, ErrorCode: "email_unavailable"}
+	}
+	password, err := decryptAdministratorSetting(sender.app, settings.SMTPPasswordCipher)
 	if err != nil {
-		return wikiVerificationEmailResult{State: wikiVerificationEmailFailed, ErrorCode: "payload_invalid"}
+		return unread("smtp_settings_unreadable", err)
 	}
-	request, err := http.NewRequestWithContext(ctx, http.MethodPost, parsed.String(), bytes.NewReader(body))
+	items, err := loadNotificationEmailItems(ctx, sender.app, []storedNotificationEmail{
+		{NotificationID: payload.NoticeID, UserID: payload.UserID},
+	})
 	if err != nil {
-		return wikiVerificationEmailResult{State: wikiVerificationEmailFailed, ErrorCode: "request_invalid"}
+		return unread("notice_unreadable", err)
 	}
-	request.Header.Set("Content-Type", "application/json")
-	request.Header.Set("Idempotency-Key", deliveryID)
-	request.Header.Set("X-Leafen-Wiki-Verification-Delivery", deliveryID)
-	response, err := provider.client.Do(request)
-	if errors.Is(err, errOutboundUnsafeDestination) {
-		return wikiVerificationEmailResult{State: wikiVerificationEmailFailed, ErrorCode: "endpoint_invalid"}
+	item, found := items[payload.NoticeID]
+	if !found {
+		return wikiVerificationEmailResult{State: wikiVerificationEmailSkipped, ErrorCode: "notice_unavailable"}
 	}
+	// Its headline says what happened; the stored line is the inbox's key.
+	item.Preview = ""
+	language, err := serverTextLanguage(sender.app, payload.UserID, nil)
 	if err != nil {
-		return wikiVerificationEmailResult{State: wikiVerificationEmailRetryable, ErrorCode: "provider_retryable"}
+		return unread("recipient_unreadable", err)
 	}
-	defer response.Body.Close()
-	if !databaseAutomationResponseWithinLimit(response.Body) {
-		return wikiVerificationEmailResult{State: wikiVerificationEmailFailed, ErrorCode: "response_oversized"}
+	message := buildNotificationEmail(settings, payload.RecipientEmail, language,
+		[]storedNotificationEmailItem{item}, nil, othersLinkOrigin(), "")
+	outcome, sendErr := sendConfiguredSMTP(settings, password, payload.RecipientEmail, message)
+	switch outcome {
+	case smtpDeliveryAccepted:
+		return wikiVerificationEmailResult{State: wikiVerificationEmailSent, ProviderID: "smtp:" + deliveryID}
+	case smtpDeliveryUncertain:
+		// The mail server may have taken it: sending it again could send it twice.
+		logNotificationEmailFailure(sender.app, "wiki-verification-uncertain", sendErr)
+		return wikiVerificationEmailResult{State: wikiVerificationEmailFailed, ErrorCode: "delivery_uncertain"}
+	default:
+		logNotificationEmailFailure(sender.app, "wiki-verification-failed", sendErr)
+		return wikiVerificationEmailResult{State: wikiVerificationEmailRetryable, ErrorCode: "delivery_failed"}
 	}
-	if response.StatusCode >= 200 && response.StatusCode < 300 {
-		return wikiVerificationEmailResult{State: wikiVerificationEmailSent, ProviderID: deliveryID}
-	}
-	if response.StatusCode == http.StatusTooManyRequests || response.StatusCode >= 500 {
-		return wikiVerificationEmailResult{State: wikiVerificationEmailRetryable, ErrorCode: "provider_retryable"}
-	}
-	return wikiVerificationEmailResult{State: wikiVerificationEmailFailed, ErrorCode: "provider_rejected"}
 }
 
 type storedWikiVerificationEmailDelivery struct {
@@ -285,8 +271,10 @@ func deliverWikiVerificationEmails(
 				requestCtx, cancel := context.WithTimeout(ctx, wikiVerificationEmailRequestTimeout)
 				result = provider.Deliver(requestCtx, wikiVerificationEmailPayload{
 					RecipientEmail: delivery.RecipientEmail,
-					PageID:         delivery.PageID,
-					PageTitle:      delivery.PageTitle,
+					UserID:         delivery.UserID,
+					NoticeID: wikiVerificationNoticeID(
+						wikiVerificationSubject(delivery.PageID, delivery.DataSourceID), delivery.Generation, delivery.UserID,
+					),
 				}, delivery.ID)
 				cancel()
 			}

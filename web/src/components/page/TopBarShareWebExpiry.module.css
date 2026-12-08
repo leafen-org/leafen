@@ -19,24 +19,19 @@
    iPad draw it (seen 2026-11-16 at 402 and 834): the phone date editor's
    308pt month (DateFilterEditor), its head 26pt so the month's line stands
    35pt over the weekdays' middle, the weekdays a 44pt row and the first
-   week's middle 44pt under theirs. The days before today press nothing and
-   are faint, as the computer's calendar has them (the iPad's, light); in
-   dark they are the other months' grey (the iPhone's, rgb(139, 152, 152)
-   at the glyphs' core, as its next month's). */
+   week's middle 44pt under theirs. The days before today are Notion's
+   disabled days (--date-disabled-text): faint in light, the other months'
+   grey in dark (the iPhone's, rgb(139, 152, 152) at the glyphs' core, as
+   its next month's), and a press passes them by, no ring, as an
+   automation's month on a phone (seen there 2026-12-08 on the A90). */
 .touchCalendar .touchHead.touchHead {
   height: 26px;
-  padding-inline-start: 14px;
+  padding-inline: 14px 4px;
 }
 
-.touchDays [aria-disabled="true"] {
-  color: var(--text-tertiary);
-  opacity: 0.5;
-  cursor: default;
-}
-
-:global([data-theme="dark"]) .touchDays [aria-disabled="true"] {
-  color: var(--date-outside-text);
-  opacity: 1;
+.touchDays [aria-disabled="true"][data-date] {
+  color: var(--date-disabled-text);
+  pointer-events: none;
 }
 
 /* "링크 만료 시점" in a phone's "사용 권한 변경" sheet keeps one line by the
@@ -92,7 +87,8 @@
    month line 14pt in from the days (Notion's iPhone Safari, seen once,
    2026-11-16 at 402: 385pt high). */
 .dateSheet {
-  padding: 28px 0 calc(22px + env(safe-area-inset-bottom));
+  --sheet-menu-foot: 22px;
+  padding-block-start: 28px;
   border-radius: 12px 12px 0 0;
 }
 

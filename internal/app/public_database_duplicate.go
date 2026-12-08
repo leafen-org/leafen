@@ -111,6 +111,10 @@ func pageDuplicationTopTitle(app core.App, page *core.Record, publicLinkID strin
 		if err != nil {
 			return "", err
 		}
+		// A page a site's visitor reads without a name is copied without one (page_duplication_site_names.go).
+		if unnamed, err := siteCopyUnnamed(app, publicLinkID, []string{page.Id}); err != nil || unnamed[page.Id] {
+			return "", err
+		}
 		return pageDuplicationCopyTitle(app, page, numbered)
 	}
 	names, err := databaseContainerNames(app, []string{container})

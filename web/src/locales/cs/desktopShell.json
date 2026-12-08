@@ -81,9 +81,9 @@
     "latest": "Tato kopie aplikace Leafen je nejnovější verzí.",
     "downloading": "Novější verze aplikace Leafen se stahuje na pozadí. Jakmile bude připravena, můžete ji z nabídky aplikace restartovat.",
     "moveToApplications": "Leafen spuštěný z diskového obrazu nebo z místa stažení se sám neaktualizuje. Přesuňte ho do složky Aplikace a znovu ho otevřete.",
+    "insideZip": "Leafen otevřený přímo ze zipu se nemůže sám aktualizovat. Rozbalte zip a poté otevřete Leafen z rozbalené složky.",
     "folderLocked": "Tento uživatel nemůže měnit složku, ve které se Leafen nachází, takže se aplikace nemůže sama aktualizovat. Stáhněte si novou verzi a nahraďte jí Leafen ve složce Aplikace.",
-    "available": "K dispozici je nová verze aplikace Leafen. Aktualizujte ji přes Microsoft Store nebo stáhněte nový zip.",
-    "openDownloadPage": "Otevřít stránku ke stažení?"
+    "folderLockedWindows": "Tento uživatel nemůže měnit složku, ve které je Leafen, takže se aplikace nemůže sama aktualizovat. Stáhněte nový zip a umístěte jeho složku na místo složky Leafenu."
   },
   "tray": {
     "serving": "Hostovat pracovní prostor",

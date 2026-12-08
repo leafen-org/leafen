@@ -6,6 +6,7 @@ import {
   undoEditorHistory, redoEditorHistory,
 } from "./editorHistoryModel";
 import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
+import { blocksById } from "./blockOccurrences";
 import { noteChoiceStepped } from "@/lib/steppedChoiceShift";
 import { holdNativeEditorScope, letGoOfNativeEditorScope, nativeEditorScope, nativeEditorScopeKey, recordInNativeEditorScope, type CommandHanded,
   type NativeEditorHistoryScope } from "./nativeEditorUndoScopes";
@@ -260,7 +261,7 @@ export function createNativeEditorUndoOwner<Selection>(
   function adoptCommandBlocks(key: string, ids: readonly string[]) {
     const action = undo.at(-1), graph = getAdapter().graph;
     if (!canWrite() || action?.commandId !== key || action.graph || redo.length || !ids.length
-      || !ids.every((id) => graph.blocks.some((block) => block.id === id))) return false;
+      || !ids.every((id) => blocksById(graph.blocks).has(id))) return false;
     const made = new Set(ids);
     remember(recordEditorHistory({ ...history, present: { ...graph, blocks: graph.blocks.filter((block) => !made.has(block.id)) } }, graph, 200, false));
     action.graph = true;

@@ -7,8 +7,6 @@
     "ready": "Leafen {{version}} hazır. Uygulamayı yeniden başlattığınızda uygulanır.",
     "securityReady": "Bir güvenlik güncellemesi olan Leafen {{version}} hazır. Uygulamak için uygulamayı yeniden başlatın.",
     "restart": "Şimdi yeniden başlat",
-    "available": "Leafen {{version}} yayımlandı. Microsoft Store'dan güncelleyin veya yeni zip dosyasını indirin.",
-    "securityAvailable": "Bir güvenlik güncellemesi olan Leafen {{version}} yayımlandı. Microsoft Store'dan güncelleyin veya yeni zip dosyasını indirin.",
     "openDownload": "İndirme sayfasını aç",
     "securityOut": "Leafen {{version}} güvenlik güncellemesi yayınlandı. İndirin, ardından güncellemeyi uygulamak için uygulamayı yeniden başlatın.",
     "fetch": "Şimdi indir",
@@ -19,6 +17,7 @@
     "openStore": "{{store}}'u aç",
     "rolledBack": "Leafen {{version}} başlatılamadı; bu nedenle uygulama önceki sürüme ve güncellemeden önceki verilere geri döndü.",
     "moveToApplications": "Leafen {{version}} yayınlandı. Disk görüntüsünden veya indirildiği yerden açılan Leafen kendini güncelleyemez: uygulamayı Uygulamalar klasörüne taşıyıp yeniden açın.",
+    "insideZip": "Leafen {{version}} yayınlandı. Zip’inin içinden açılan Leafen kendini güncelleyemez: zip’i çıkarın, ardından Leafen’i çıkarılan klasörden açın.",
     "folderLocked": "Leafen {{version}} yayınlandı. Bu kullanıcı Leafen'in bulunduğu klasörü değiştiremez; bu yüzden yeni sürümü indirip onun yerine koyun.",
     "dismiss": "Kapat"
   },

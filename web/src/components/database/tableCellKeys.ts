@@ -25,7 +25,8 @@ import { releaseCellComposition } from "./cellCompositionRelease";
 import { writeFieldWords } from "./cellFieldWords";
 export { chooseCellByKey } from "./tableCellReveal";
 export { keepCellChosen } from "./tableCellKeptChosen";
-import { rollTableToOpenedCell } from "./tableCellReveal";
+import { revealOpenedCell } from "./tableCellReveal";
+import { pointersDown, whenPointersLetGo } from "@/lib/openingPress";
 /**
  * ⌘Z and ⌘⇧Z in a cell's text step the page's history, where what was typed
  * is a step and the row made before it another: the first takes the words
@@ -109,8 +110,8 @@ export function caretAtEndOfPressedText(event: { button: number; target: EventTa
 
 /**
  * Keeps the box a value is written in over its cell inside the window, 12px
- * in from its right and its left edge (cellBoxInWindow.ts), a phone's table
- * first rolled to a cell opened mostly out of sight (tableCellReveal.ts); on a
+ * in from its right and its left edge (cellBoxInWindow.ts), the table and the
+ * page first rolled to a cell opened near their edge (tableCellReveal.ts); on a
  * phone 12px over its foot too, over the keyboard (phoneCellBoxInSight.ts). A box held
  * open by a window of its own (a phone's link sheet or equation, a ⌘K link
  * window) keeps where it stands as the focus comes back to it, until it is
@@ -125,6 +126,11 @@ export function fitCellEditor(cell: HTMLElement) {
   if (phone) keepPhoneCellBoxInSight(editor);
   // A box opening stands over its cell to be read; one held open by its own window keeps its place.
   const opening = !editor.querySelector("[data-field-held]");
+  // Its value's own field taking the focus opens it; a picker's button the
+  // press focuses does not, its window bringing the cell in as it opens
+  // (PropertyCellMenu.tsx). A phone's cell comes in for either, as before.
+  const active = document.activeElement;
+  const written = phone || active instanceof HTMLElement && editor.contains(active) && active.matches('input, textarea, [contenteditable="true"]');
   if (opening && editor.style.getPropertyValue("--cell-editor-shift")) editor.style.removeProperty("--cell-editor-shift");
   // Read once the frame is laid out, as its size is first reported, not in a
   // frame callback before it: there the read laid out the page early, 9–11ms
@@ -133,8 +139,12 @@ export function fitCellEditor(cell: HTMLElement) {
   if (typeof ResizeObserver === "undefined") return;
   const laidOut = new ResizeObserver(() => {
     laidOut.disconnect();
-    // A phone's cell opened mostly out of sight comes into it first (tableCellReveal.ts).
-    if (phone && opening && editor.isConnected) rollTableToOpenedCell(cell);
+    // A cell opened near its room's edge or out of sight comes into it first (tableCellReveal.ts); under a press
+    // still held, once it lets go, its box fitted again there.
+    if (written && opening && editor.isConnected) {
+      if (pointersDown()) whenPointersLetGo(() => { if (cell.isConnected) fitCellEditor(cell); });
+      else revealOpenedCell(cell);
+    }
     const was = parseFloat(editor.style.getPropertyValue("--cell-editor-shift")) || 0;
     const shifted = editor.isConnected && getComputedStyle(editor).position === "absolute";
     // Where the box stands over its cell, the shift it has taken back (toward its start: the left, or the right right to left).

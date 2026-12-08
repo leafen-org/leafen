@@ -24,7 +24,7 @@
   "noSelectionLimit": "Onbeperkt",
   "selectionHint_one": "(Respondenten kunnen er maximaal {{count}} selecteren)",
   "selectionHint_other": "(Respondenten kunnen er maximaal {{count}} selecteren)",
-  "selectionHintAny": "(Onbeperkt aantal keuzes mogelijk)",
+  "selectionHintAny": "(Respondenten kunnen een willekeurig aantal selecteren)",
   "desktopOnlyEditing": "Formulieren bewerken kan alleen op de desktop.",
   "moveDown": "Omlaag",
   "moveUp": "Omhoog",

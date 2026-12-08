@@ -30,7 +30,9 @@ export type SharePage = { id: string; workspaceId: string; title: string; parent
   /** What its share window is named by: a database opened alone, which the window shares on its own, its own name. */
   shareTitle?: string;
   /** What a site of it is first addressed by, when not its own ID: a database published alone, its own. */
-  siteAddressId?: string };
+  siteAddressId?: string;
+  /** Its title is only the name its linked database was made with, "〈원본〉 보기", which names the database it shows. */
+  madeTitle?: boolean };
 
 /**
  * The page at the top of the pages above a page, as far as the reader's pages
@@ -164,10 +166,14 @@ export function shareUnlinkDefaultsHref(unlink: { parentId: string; parentDataba
 
 /** A new site's address: the title's letters and the page's id, as Notion's
  * "Team-notes-40f1…" (seen 2026-11-05), so two pages never ask for
- * the same one (a title of Korean and "page" alone made "page" twice). */
+ * the same one (a title of Korean and "page" alone made "page" twice). A
+ * page named only by the name its linked database was made with takes an
+ * untitled page's words: its visitor may not open that database, and the
+ * site names it to them by none of its name (public_content_made_names.go). */
 export function defaultSiteSlug(page: SharePage, untitled: string) {
   const idPart = (page.siteAddressId ?? page.id).toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 16) || "home";
-  const titleSlug = siteSlugWords(pageTitle(page, untitled), 60 - idPart.length - 1);
+  const named = page.madeTitle ? { ...page, title: "", titleSpans: undefined } : page;
+  const titleSlug = siteSlugWords(pageTitle(named, untitled), 60 - idPart.length - 1);
   return `${titleSlug || "page"}-${idPart}`;
 }
 

@@ -18,6 +18,7 @@
   "commandSearchHelp": "קיצור דרך פותח את החיפוש של Leafen גם כשהאפליקציה סגורה.",
   "commandSearchShortcut": "קיצור דרך לחיפוש פקודה",
   "commandSearchShortcutHelp": "הגדרת קיצור הדרך שפותח את חיפוש הפקודות.",
+  "commandSearchShortcutShared": "אם אפליקציה אחרת (כגון Notion) משתמשת באותו קיצור דרך, היא זו שמקבלת אותו — אם יש התנגשות, יש לבחור קיצור דרך אחר.",
   "menuBarIcon": "הצגת Leafen בסרגל התפריטים",
   "menuBarIconHelp": "סמל בפינה הימנית העליונה מאפשר לפתוח את Leafen במהירות.",
   "shortcutModifierMac": "על הקיצור לכלול Option, Control או Command",

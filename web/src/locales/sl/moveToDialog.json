@@ -38,6 +38,11 @@
     "movedCountTo_few": "Premaknjene {{count}} strani v {{place}}",
     "movedCountTo_other": "Premaknjenih {{count}} strani v {{place}}",
     "movedTo": "{{title}} premaknjeno v {{place}}",
+    "movedOne": "{{title}} premaknjeno",
+    "movedCount_one": "{{count}} stran premaknjena",
+    "movedCount_two": "{{count}} strani premaknjeni",
+    "movedCount_few": "{{count}} strani premaknjene",
+    "movedCount_other": "{{count}} strani premaknjenih",
     "go": "Odpri",
     "undo": "Razveljavi"
   },

@@ -1,11 +1,10 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { CalendarDate } from "@internationalized/date";
-import { CheckIcon, ChevronDown } from "@/icons/leafen";
+import { CheckIcon, CountChevronDown, SidebarChevronDown } from "@/icons/leafen";
 import { useWeekStartDay } from "@/lib/displayPreferences";
 import { civilDate, readCivilDate } from "@/lib/nativeDate";
 import { NativeDateCalendar } from "@/lib/nativeDateCalendar";
-import { asciiDigitsText } from "@/lib/typedDigits";
 import { pickerWindowBox, pickerWindowLine, usePickerWindow } from "@/lib/usePickerWindow";
 import { PhoneSheet, PhoneSheetGroup, PhoneSheetMenu, PhoneSheetRow, phoneSheetStyles as sheetStyles } from "../shell/PhoneSheet";
 import { databaseAutomationBounds, databaseAutomationScheduleFrequencies } from "@/databaseAutomationWire.generated";
@@ -14,10 +13,12 @@ import {
   type TimeZoneRow, type ZoneCities,
 } from "./dateTimeZones";
 import { formatTime12 } from "./dateUtils";
-import { SCHEDULE_MIDNIGHT, scheduleIntervalLimit, type ScheduleFrequency, type ScheduleTriggerDraft } from "./databaseAutomationPanelModel";
-import { nextScheduleRunText, SCHEDULE_PRESETS, SCHEDULE_TIMES as TIMES, SCHEDULE_WEEK as WEEK, scheduleDayLabel as dayLabel, scheduleTimeLabel,
-  scheduleUnitName, scheduleWeekdayName as weekdayName, withScheduleUnit, type SchedulePreset } from "./automationScheduleModel";
+import { SCHEDULE_MIDNIGHT, scheduleCount, scheduleEnding, scheduleIntervalCount, scheduleIntervalLimit, type ScheduleFrequency,
+  type ScheduleTriggerDraft } from "./databaseAutomationPanelModel";
+import { nextScheduleRunText, SCHEDULE_PRESETS, SCHEDULE_TIMES as TIMES, SCHEDULE_WEEK as WEEK, scheduleDayLabel as dayLabel, scheduleMissingField,
+  scheduleTimeLabel, scheduleUnitName, scheduleWeekdayName as weekdayName, withMonthlyChoice, withScheduleUnit, type SchedulePreset } from "./automationScheduleModel";
 import calendarStyles from "./DateFilterEditor.module.css";
+import phoneMonthStyles from "./DateFilterPhoneCalendar.module.css";
 import styles from "./PhoneAutomationSchedule.module.css";
 import { PhoneSheetSearch } from "@/components/shell/PhoneSheetSearch";
 
@@ -38,10 +39,13 @@ export function PhoneSchedulePresets({ onPick, onClose }: { onPick(preset: Sched
   );
 }
 
-/** A short list of choices at the bottom with the chosen one ticked, as Notion's "일 / 주 / 개월 / 년". */
-function ChoiceMenu<Key extends string>({ label, choices, chosen, onPick, onClose, data, children }: {
+/**
+ * A short list of choices at the bottom with the chosen one ticked, as Notion's "일 / 주 / 개월 / 년"; the chosen row
+ * may show something else at its end (`chosenEnd`), or be drawn whole (`chosenRow`) where it holds a field.
+ */
+function ChoiceMenu<Key extends string>({ label, choices, chosen, onPick, onClose, data, chosenEnd, chosenRow, children }: {
   label: string; choices: ReadonlyArray<{ key: Key; label: string; description?: string }>; chosen: Key | null; onPick(key: Key): void; onClose(): void;
-  data: string; children?: ReactNode;
+  data: string; chosenEnd?: ReactNode; chosenRow?: ReactNode; children?: ReactNode;
 }) {
   const list = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -50,9 +54,9 @@ function ChoiceMenu<Key extends string>({ label, choices, chosen, onPick, onClos
   return (
     <PhoneSheetMenu label={label} onClose={onClose} className={styles.choiceMenu}>
       <div ref={list} className={styles.choiceList}>
-        {choices.map((choice) => (
+        {choices.map((choice) => choice.key === chosen && chosenRow ? <Fragment key={choice.key}>{chosenRow}</Fragment> : (
           <PhoneSheetRow key={choice.key} label={choice.label} description={choice.description} more={false} onPress={() => onPick(choice.key)}
-            value={choice.key === chosen ? <CheckIcon size="regular" aria-hidden="true" /> : undefined}
+            value={choice.key === chosen ? chosenEnd ?? <CheckIcon size="regular" aria-hidden="true" /> : undefined}
             data={{ [`data-${data}`]: choice.key, "data-chosen": choice.key === chosen ? "true" : undefined }} />
         ))}
       </div>
@@ -61,7 +65,8 @@ function ChoiceMenu<Key extends string>({ label, choices, chosen, onPick, onClos
   );
 }
 
-/** A month to pick a day from, today in red, days before the earliest faint, as Notion's sheet (seen 2026-10-24). */
+/** A month to pick a day from, today in red, days before the earliest faint and taking no press, as Notion's sheet (seen 2026-10-24): Notion's
+ * month on a phone, the same as a filter's (DateFilterEditor's phone month; seen 2026-12-08 on the A90 at 411 in two tabs). */
 function DayCalendar({ value, min, label, onPick }: { value: string; min: string; label: string; onPick(day: string): void }) {
   const { t } = useTranslation("propertyCell");
   const weekStart = useWeekStartDay();
@@ -72,12 +77,14 @@ function DayCalendar({ value, min, label, onPick }: { value: string; min: string
     <div className={styles.calendar} data-phone-schedule-calendar>
       <NativeDateCalendar value={chosen} focusedValue={focused} onFocusChange={setFocused} weekStart={weekStart} label={label}
         previousLabel={t("prevMonth")} nextLabel={t("nextMonth")}
-        classes={{ root: calendarStyles.phoneCalendar, head: `${calendarStyles.phoneCalendarHead} ${styles.calendarHead}`, title: calendarStyles.phoneMonth,
-          shift: calendarStyles.shift, weekdays: `${calendarStyles.phoneWeekdays} ${styles.calendarWeekdays}`, grid: calendarStyles.phoneDays,
+        classes={{ root: calendarStyles.phoneCalendar, head: `${calendarStyles.phoneCalendarHead} ${calendarStyles.filterHead}`,
+          title: `${calendarStyles.phoneMonth} ${phoneMonthStyles.month}`, nav: phoneMonthStyles.nav, shift: calendarStyles.shift,
+          weekdays: `${calendarStyles.phoneWeekdays} ${calendarStyles.filterWeekdays}`, grid: `${calendarStyles.phoneDays} ${calendarStyles.filterDays}`,
           day: `${calendarStyles.day} ${calendarStyles.phoneDay} ${styles.day}` }}
         isSelected={(date) => Boolean(chosen && date.compare(chosen) === 0)}
         marker={(date) => ({
           "data-mark": chosen && date.compare(chosen) === 0 ? "start" : undefined,
+          "data-single": chosen && date.compare(chosen) === 0 ? "true" : undefined,
           "data-past": earliest && date.compare(earliest) < 0 ? "true" : undefined,
         })}
         onPick={(date) => { if (!earliest || date.compare(earliest) >= 0) onPick(date.toString()); }} />
@@ -141,6 +148,27 @@ function TimeZoneSheet({ zone, onPick, onClose }: { zone: string; onPick(zone: s
 type Picking = "unit" | "ordinal" | "weekday" | "time" | "start" | "end" | "zone" | null;
 
 /**
+ * "실행 횟수"'s field in the ending's list: what is typed stays as typed, its count kept only while it is one from 1
+ * to 999 (scheduleCount), ringed red while typed in holding another; the list closed and opened again shows the kept
+ * count, as Notion's (seen 2026-12-08 on the A90 and at 1440, in two tabs each).
+ */
+function PhoneRunsField({ runs, label, onRuns }: { runs: string; label: string; onRuns(runs: string): void }) {
+  const [text, setText] = useState(runs);
+  const refused = text !== "" && scheduleCount(text, databaseAutomationBounds.scheduleMaxRuns) === null;
+  return (
+    <span className={`${styles.field} ${styles.runsField}`} data-field-box data-refused-typing>
+      {/* A text field of three characters, as Notion's (the same day). */}
+      <input maxLength={3} value={text} data-phone-schedule-runs aria-label={label} aria-invalid={refused || undefined}
+        onChange={(event) => {
+          const typed = event.currentTarget.value, count = scheduleCount(typed, databaseAutomationBounds.scheduleMaxRuns);
+          setText(typed);
+          if (count !== null) onRuns(String(count));
+        }} />
+    </span>
+  );
+}
+
+/**
  * A recurring trigger's sheet at the screen's bottom, as Notion's (seen
  * 2026-10-24 at 375px): "매 [1] [주 ⌄]", a week's days as circles, a
  * month's "지정 날짜 [1일 ⌄] [일 ⌄]" or "[1번째 ⌄] [월요일 ⌄]", 시간, 시작
@@ -171,14 +199,19 @@ export function PhoneScheduleSheet({ draft, readOnly, label, head, children, onC
       <span>{label}</span><span className={styles.value}>{value}</span>
     </button>
   );
+  // The unit's "⌄" is Notion's thin chevron, a month's day and weekday its filled one (seen 2026-12-08 on the A90 at 411).
   const chip = (key: Exclude<Picking, null>, label: string) => (
     <button type="button" className={styles.chip} disabled={readOnly} onClick={() => setPicking(key)} data-phone-schedule-chip={key}>
-      {label}<ChevronDown size="tiny" aria-hidden="true" />
+      {label}{key === "unit" ? <CountChevronDown size="small" trim aria-hidden="true" /> : <SidebarChevronDown size="small" trim aria-hidden="true" />}
     </button>
   );
   const next = nextScheduleRunText(t, draft);
-  const endLabel = draft.endsAfter ? t("databaseView:scheduleEndAfterRunsValue", { count: Number(draft.endsAfter) })
-    : draft.endsOn ? dayLabel(draft.endsOn) : t("databaseView:scheduleEndNone");
+  const ending = scheduleEnding(draft);
+  const endLabel = ending === "count" ? t("databaseView:scheduleEndAfterRunsValue", { count: Number(draft.endsAfter) })
+    : ending === "date" ? dayLabel(draft.endsOn) : t("databaseView:scheduleEndNone");
+  // "ab", "0" or nothing in "매" stays as typed, red while typed in (blue while empty), and is read as missing, as Notion's
+  // (seen 2026-12-08 on the A90 and at 1440, in two tabs each).
+  const intervalRefused = draft.interval !== "" && scheduleIntervalCount(draft) === null;
   const todayValue = today().toString();
   return (
     <PhoneSheetMenu label={label ?? t("databaseView:scheduleFrequency")} onClose={onClose} className={styles.sheet}>
@@ -186,10 +219,14 @@ export function PhoneScheduleSheet({ draft, readOnly, label, head, children, onC
       <div className={styles.row} data-phone-schedule-row="every">
         <span>{t("databaseView:scheduleEveryLabel")}</span>
         <span className={styles.controls}>
-          <input className={styles.interval} inputMode="numeric" value={draft.interval} readOnly={readOnly} data-phone-schedule-interval
-            aria-label={t(`databaseView:scheduleEvery.${draft.frequency}`)}
-            onChange={(event) => update({ interval: event.currentTarget.value.replace(/\D/gu, "").slice(0, 3) })}
-            onBlur={() => update({ interval: String(Math.min(Math.max(1, Number(asciiDigitsText(draft.interval)) || 1), scheduleIntervalLimit(draft.frequency))) })} />
+          {/* A label, so a press on its edge types in it as well. A text field, as Notion's (seen 2026-12-08 on the A90 at
+              411, in two tabs): the keyboard's letters, nothing typed refused but past the unit's longest count — Notion's
+              two characters for every unit; a day's three, as its 365 still take; left as typed (scheduleIntervalCount). */}
+          <label className={`${styles.field} ${styles.interval}`} data-field-box data-refused-typing>
+            <input maxLength={String(scheduleIntervalLimit(draft.frequency)).length} value={draft.interval} readOnly={readOnly} data-phone-schedule-interval
+              aria-label={t(`databaseView:scheduleEvery.${draft.frequency}`)} aria-invalid={intervalRefused || undefined}
+              onChange={(event) => update({ interval: event.currentTarget.value })} />
+          </label>
           {chip("unit", scheduleUnitName(t, draft.frequency, draft.interval))}
         </span>
       </div>
@@ -219,7 +256,9 @@ export function PhoneScheduleSheet({ draft, readOnly, label, head, children, onC
       {row("end", t("databaseView:scheduleEndsOn"), endLabel)}
       {row("zone", t("databaseView:scheduleTimeZone"), timeZoneShortName(draft.timeZone))}
       {children}
-      {next ? <p className={styles.next} data-phone-schedule-next>{next}</p> : null}
+      {scheduleMissingField(draft) ? <p className={`${styles.next} ${styles.missing}`} role="status" data-phone-schedule-missing>
+        {t("databaseView:scheduleMissingField")}</p>
+        : next ? <p className={styles.next} data-phone-schedule-next>{next}</p> : null}
       {picking === "unit" ? (
         <ChoiceMenu label={t("databaseView:scheduleFrequency")} data="phone-schedule-unit" chosen={draft.frequency} onClose={close}
           choices={databaseAutomationScheduleFrequencies.map((frequency) => ({ key: frequency, label: scheduleUnitName(t, frequency, draft.interval) }))}
@@ -237,13 +276,7 @@ export function PhoneScheduleSheet({ draft, readOnly, label, head, children, onC
           chosen={byWeekday ? draft.monthWeekday : "day"}
           choices={[{ key: "day", label: t("databaseView:scheduleMonthDayWord") },
             ...[0, 1, 2, 3, 4, 5, 6].map((weekday) => ({ key: String(weekday), label: weekdayName(weekday, "long") }))]}
-          onPick={(key) => {
-            if (key === "day") update({ monthlyBy: "day", monthDay: draft.monthDay || "1" });
-            // A weekday keeps the first to fourth or last week the day stood in.
-            else update({ monthlyBy: "weekday", monthWeekday: key,
-              monthWeek: draft.monthWeek || String(Math.min(5, Math.ceil((Number(draft.monthDay) || 1) / 7))) });
-            close();
-          }} />
+          onPick={(key) => { update(withMonthlyChoice(draft, key)); close(); }} />
       ) : null}
       {picking === "time" ? (
         <ChoiceMenu label={t("databaseView:scheduleTime")} data="phone-schedule-time" chosen={draft.time} onClose={close}
@@ -259,29 +292,32 @@ export function PhoneScheduleSheet({ draft, readOnly, label, head, children, onC
       ) : null}
       {picking === "end" ? (
         <ChoiceMenu label={t("databaseView:scheduleEndsOn")} data="phone-schedule-end" onClose={close}
-          chosen={draft.endsAfter ? "count" : draft.endsOn ? "date" : "none"}
+          chosen={ending}
           choices={[{ key: "none", label: t("databaseView:scheduleEndNone") }, { key: "count", label: t("databaseView:scheduleEndAfterRuns") },
             { key: "date", label: t("databaseView:scheduleEndOnDate") }]}
+          // "특정 날짜" chosen shows its day at its end in grey, no ✓; "실행 횟수" chosen its count's field before the ✓, in its
+          // own row — as Notion's phone sheet (seen 2026-12-08 on the A90 at 411).
+          chosenEnd={ending === "date" ? <span className={styles.endDay} data-phone-schedule-end-day>{dayLabel(draft.endsOn)}</span> : undefined}
+          chosenRow={ending === "count" && draft.endsAfter ? (
+            <label className={`${sheetStyles.row} ${styles.runsRow}`} data-bare="true" data-chosen="true" data-phone-schedule-end="count">
+              <span className={sheetStyles.rowLabel}>{t("databaseView:scheduleEndAfterRuns")}</span>
+              <PhoneRunsField runs={draft.endsAfter} label={t("databaseView:scheduleEndAfterRuns")} onRuns={(endsAfter) => update({ endsAfter })} />
+              <CheckIcon size="regular" aria-hidden="true" />
+            </label>
+          ) : undefined}
           onPick={(key) => {
-            if (key === "none") update({ endsOn: "", endsAfter: "" });
+            // The count stays for 실행 횟수 again, the day goes (scheduleEnding).
+            if (key === "none") update({ ending: "none", endsOn: "" });
             // "실행 횟수" counts from 1, as Notion's.
-            else if (key === "count") update({ endsOn: "", endsAfter: draft.endsAfter || "1" });
+            else if (key === "count") update({ ending: "count", endsOn: "", endsAfter: draft.endsAfter || "1" });
             // A day is a week from today at first, as Notion's.
-            else if (!draft.endsOn) {
+            else if (ending !== "date") {
               const week = today().add({ days: 7 }).toString();
-              update({ endsAfter: "", endsOn: week < draft.startsOn ? draft.startsOn : week });
+              update({ ending: "date", endsOn: week < draft.startsOn ? draft.startsOn : week });
             }
           }}>
-          {draft.endsAfter ? (
-            <label className={styles.runs}>
-              <span>{t("databaseView:scheduleEndAfterRuns")}</span>
-              <input className={styles.interval} inputMode="numeric" value={draft.endsAfter} data-phone-schedule-runs
-                aria-label={t("databaseView:scheduleEndAfterRuns")}
-                onChange={(event) => update({ endsAfter: event.currentTarget.value.replace(/\D/gu, "").slice(0, 3) })}
-                onBlur={() => update({ endsAfter: String(Math.min(Math.max(1, Number(asciiDigitsText(draft.endsAfter ?? "")) || 1), databaseAutomationBounds.scheduleMaxRuns)) })} />
-            </label>
-          ) : null}
-          {draft.endsOn ? <DayCalendar value={draft.endsOn} min={draft.startsOn} label={t("databaseView:scheduleEndsOn")}
+          {/* Its days before today are disabled, not those before the start, as Notion's (and the computer's window). */}
+          {ending === "date" ? <DayCalendar value={draft.endsOn} min={todayValue} label={t("databaseView:scheduleEndsOn")}
             onPick={(endsOn) => update({ endsOn })} /> : null}
         </ChoiceMenu>
       ) : null}

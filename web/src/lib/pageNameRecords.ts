@@ -1,5 +1,7 @@
 import type { TextSpan } from "@/lib/types";
+import { inlineDatabasePlaceholderTitle, linkedDatabaseName } from "@/components/editor/databaseTitles";
 import { listEditsOf } from "./pageIndex";
+import { ownTypedSourceNames, typedSourceName } from "./typedSourceNames";
 
 /*
  * The one owner of the names and icons this screen shows of pages, with
@@ -21,7 +23,9 @@ import { listEditsOf } from "./pageIndex";
  * which drew the whole product, its sidebar, bar and page (2026-11-14:
  * 320–376 ms from a key to its frame in a 44,000-page workspace under the NAS
  * condition at CPU ×2); the list takes the title once saved, and a title
- * typed over the name known stands only while that name stands.
+ * typed over the name known stands only while that name stands, and goes
+ * once the list has it — a name another person gives the page afterwards
+ * shows, the one it was typed over too.
  *
  * Which is newer: the list keeps its own order (its reads, this screen's own
  * changes over them) and stands for its pages, read where it is, not copied
@@ -30,6 +34,20 @@ import { listEditsOf } from "./pageIndex";
  * newer by the page's last edit; this screen's own change stands over a name
  * as old or older; a read stands only over an older one, so a body read
  * before a title was saved doesn't name the page as it was.
+ *
+ * A data source is named here as its name is now (sourceNameShown): a
+ * full-page database's one source that alone names it (namingSource) as that
+ * page is named, an inline database's as typed in its name (a graph's own
+ * change, typedSourceNames.ts, until the list has it) — wherever a view of it
+ * names it ("↗ 〈원본〉"), a linked database's own page going by the name it
+ * was made with ("〈원본〉 보기", madeNameShown) and the sidebar rows of the
+ * database it alone names (by the database's ID) — at each key, before it is
+ * saved, as Notion's (seen 2026-12-07 in Chrome, two tabs at two times: a full-page
+ * source renamed in its sidebar row's rename box and in its large title, the
+ * linked page's sidebar row, path, window and head following in the key's
+ * own frame; an inline source's name typed in its page, its linked page's
+ * link there and sidebar row 20–35 ms after the key, its own sidebar row
+ * 13–34 ms after it).
  */
 
 /** What names a page where it is shown: its title, the spans spelling it, its icon. */
@@ -53,7 +71,12 @@ export type HeldPageName = {
 /** Where a name comes from apart from the list: this screen's own change, or a read of the server. */
 export type PageNameSource = "local" | "read";
 
-type Listed = HeldPageName & { id: string };
+/**
+ * A listed page: a linked database's own one with the name it goes by and the
+ * source it is named after (madeNameSource); a full-page database's with the
+ * source its title names (namingSource).
+ */
+type Listed = HeldPageName & { id: string; madeName?: string; madeNameSource?: string; namingSource?: string };
 type Noted = { name: PageNameFields; at?: number };
 type Typing = { title: string; over: string };
 
@@ -63,6 +86,10 @@ const listIndex = new Map<string, Listed>();
 // Names noted apart from the list, newer than its own.
 const noted = new Map<string, Noted>();
 const typed = new Map<string, Typing>();
+// The listed linked databases' own pages named after each source (madeNameSource), by that source.
+const madeNamesOf = new Map<string, Set<string>>();
+// The listed full-page database pages each source names (namingSource), by that source.
+const pagesNamedBy = new Map<string, string>();
 // The page's version when each object a name was noted from was noted: a
 // place holding that very object holds the name as it was then.
 const notedAt = new WeakMap<object, number>();
@@ -79,6 +106,20 @@ const anyListeners = new Set<(ids: ReadonlySet<string>, by: unknown) => void>();
 let pending = new Set<string>();
 let pendingBy: unknown = null;
 let flushQueued = false;
+
+// A source's name typed here is named anew wherever it is, and goes once the
+// list's linked pages named after it have it (typedSourceNames.ts).
+ownTypedSourceNames({
+  changed(source, databases, now) {
+    if (source) sourceChanged(source, undefined);
+    for (const id of databases) noteChange(id, undefined);
+    if (now) flushPageNames();
+  },
+  madeNamesHold: (source, title) => [...madeNamesOf.get(source) ?? []].every((id) => {
+    const held = madeSourceName(listIndex.get(id));
+    return held === undefined || held === title || (!title && held === inlineDatabasePlaceholderTitle());
+  }),
+});
 
 /** The time of a page's last edit, as a number to compare. */
 export function editedAt(updatedAt: string | null | undefined): number | undefined {
@@ -116,6 +157,19 @@ function newest(id: string): { name: HeldPageName; at: number | undefined; liste
 }
 
 function changed(id: string, by: unknown) {
+  noteChange(id, by);
+  // The source it names is named anew with it (sourceNameShown).
+  const source = listIndex.get(id)?.namingSource;
+  if (source && pagesNamedBy.get(source) === id) sourceChanged(source, by);
+}
+
+/** A source's name changed: wherever it is named, with the linked pages named after it (madeNameShown), it is named anew. */
+function sourceChanged(id: string, by: unknown) {
+  noteChange(id, by);
+  for (const linked of madeNamesOf.get(id) ?? []) noteChange(linked, by);
+}
+
+function noteChange(id: string, by: unknown) {
   version += 1;
   versions.set(id, version);
   log.push(id);
@@ -171,6 +225,10 @@ export function setListedPages(pages: readonly Listed[]) {
     const was = listIndex.get(page.id);
     if (was === page) return;
     listIndex.set(page.id, page);
+    // A title typed the list has is the page's own from here on (it shows nothing over it now).
+    if (typed.get(page.id)?.title === (page.title ?? "")) typed.delete(page.id);
+    namedAfter(page.id, was?.madeNameSource, page.madeNameSource);
+    namesSource(page.id, was?.namingSource, page.namingSource);
     listChanged(page.id, was, page, !before);
   };
   if (before && edits) {
@@ -178,6 +236,8 @@ export function setListedPages(pages: readonly Listed[]) {
     for (const page of edits.removed) {
       if (listIndex.get(page.id) !== page) continue;
       listIndex.delete(page.id);
+      namedAfter(page.id, page.madeNameSource, undefined);
+      namesSource(page.id, page.namingSource, undefined);
       listChanged(page.id, page, undefined);
     }
     for (const now of edits.added) take(pages[now]);
@@ -190,6 +250,8 @@ export function setListedPages(pages: readonly Listed[]) {
     for (const [id, page] of listIndex) {
       if (ids.has(id)) continue;
       listIndex.delete(id);
+      namedAfter(id, page.madeNameSource, undefined);
+      namesSource(id, page.namingSource, undefined);
       listChanged(id, page, undefined);
     }
   }
@@ -232,6 +294,82 @@ export function notePageName(id: string, given: HeldPageName, from: PageNameSour
  * over that name; undefined where the place's own stands.
  */
 export function newerPageName(held: HeldPageName): PageNameFields | undefined {
+  const own = ownNewerName(held);
+  const made = held.id ? madeNameShown(held.id, own ?? held) : undefined;
+  if (made === undefined) return own;
+  const { titleSpans: _spans, ...fields } = own ?? fieldsOf(held);
+  return { ...fields, title: made };
+}
+
+/** Notes that the listed page `id` is named after the source `to`, no longer after `from` (madeNameSource). */
+function namedAfter(id: string, from: string | undefined, to: string | undefined) {
+  if (from === to) return;
+  const was = from ? madeNamesOf.get(from) : undefined;
+  if (from && was?.delete(id) && !was.size) madeNamesOf.delete(from);
+  if (!to) return;
+  let set = madeNamesOf.get(to);
+  if (!set) madeNamesOf.set(to, set = new Set());
+  set.add(id);
+}
+
+/** Notes that the listed page `id` is named by the source `to`, no longer by `from` (namingSource): where it is named, it is named anew. */
+function namesSource(id: string, from: string | undefined, to: string | undefined) {
+  if (from === to) return;
+  if (from && pagesNamedBy.get(from) === id) {
+    pagesNamedBy.delete(from);
+    sourceChanged(from, undefined);
+  }
+  if (!to) return;
+  pagesNamedBy.set(to, id);
+  sourceChanged(to, undefined);
+}
+
+/**
+ * The name a data source goes by where a place holds it named `held`: a
+ * listed full-page database page's whose title it is (namingSource) as that
+ * page is named here now — a name typed there before it is saved, or the
+ * list's; else a name typed for it over `held` (typedSourceNames.ts);
+ * undefined where the place's own stands.
+ */
+export function sourceNameShown(sourceId: string, held: string): string | undefined {
+  const pageId = pagesNamedBy.get(sourceId), page = pageId ? listIndex.get(pageId) : undefined;
+  const shown = page ? (ownNewerName(page) ?? page).title ?? "" : typedSourceName(sourceId, held);
+  return shown === held ? undefined : shown;
+}
+
+// Marks where a made name's source's name goes, to read the words around it ("〈원본〉 보기").
+const SOURCE_MARK = "\u0001";
+
+/**
+ * The name a listed linked database's own page goes by after the source it
+ * is named after (madeNameSource) as that source is named here now
+ * (sourceNameShown), while it goes by the name it was made with (named
+ * `base` as the list has it: no name of its own typed or noted here) in the
+ * words this screen reads ("〈원본〉 보기", linkedDatabaseName): undefined
+ * where that is the name it has, or the server's stands — a source named as
+ * the list has it, a made name in other words.
+ */
+function madeNameShown(id: string, base: HeldPageName): string | undefined {
+  const page = listIndex.get(id), sourceId = page?.madeNameSource;
+  const held = madeSourceName(page);
+  if (!page || !sourceId || held === undefined || (base.title ?? "") !== page.madeName) return undefined;
+  // An untitled source's name stands in for none.
+  const shown = sourceNameShown(sourceId, held) ?? (held === inlineDatabasePlaceholderTitle() ? sourceNameShown(sourceId, "") : undefined);
+  const now = shown === undefined ? undefined : linkedDatabaseName(undefined, shown);
+  return now === page.madeName ? undefined : now;
+}
+
+/** The source's name a listed linked database's own page holds in the name it goes by, made with it ("〈원본〉 보기"); undefined where it goes by another. */
+function madeSourceName(page: Listed | undefined): string | undefined {
+  const made = page?.madeName;
+  if (!page || made === undefined || (page.title ?? "") !== made) return undefined;
+  const [before = "", after = ""] = linkedDatabaseName(undefined, SOURCE_MARK).split(SOURCE_MARK);
+  if (made.length < before.length + after.length || !made.startsWith(before) || !made.endsWith(after)) return undefined;
+  return made.slice(before.length, made.length - after.length);
+}
+
+/** The name newer than the place's own known of a page by itself (newerPageName), a linked page's made name aside. */
+function ownNewerName(held: HeldPageName): PageNameFields | undefined {
   const id = held.id;
   if (!id) return undefined;
   const was = newest(id);

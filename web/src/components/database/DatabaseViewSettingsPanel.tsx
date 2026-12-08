@@ -354,7 +354,7 @@ export function DatabaseViewSettingsPanel({
   // A layout tab's view is linked to its source, "↗ 〈source〉" whichever database's, the open page's own too (Notion's, seen 2026-11-12).
   const databaseRow = <Item icon={<DataPathIcon size="regular" />} label={labels.database} meta={surfaceDataSourceName(sourcesSurface, dataSource)}
     metaIcon={dataSource.icon && dataSource.iconType !== "none"
-      ? <PageIconGlyph page={{ icon: dataSource.icon, iconType: dataSource.iconType ?? "none" }} size={16} box={18} fallback="database" /> : undefined}
+      ? <PageIconGlyph page={{ icon: dataSource.icon, iconType: dataSource.iconType ?? "none" }} size={16} box={18} emojiBox={20} fallback="database" /> : undefined}
     metaLinked={layoutTab || viewSourceIsLinked(dataSources, dataSource.id)} next={switchable} disabled={!switchable} marker="database" onClick={() => setScreen("database")} />;
   const subitemsRow = subitems ? <Item icon={<DoubleChevronRight size="regular" />}
     label={taskDatabase ? i18next.t("databaseView:subtasks") : wiki ? i18next.t("databaseView:subpages") : labels.subitems} marker="subitems" disabled={locked && !reader}

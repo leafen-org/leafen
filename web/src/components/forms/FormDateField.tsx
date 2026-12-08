@@ -16,6 +16,7 @@ import { DateDraftInput } from "../database/PropertyDateEditorOptions";
 import { refusedText } from "../database/DateDraftTip";
 import cellStyles from "../database/databaseSheet";
 import editorStyles from "../database/PropertyDateEditor.module.css";
+import dateSheet from "../database/DateEditorSheet.module.css";
 import styles from "./FormSurface.module.css";
 
 /** A date's answer: a day, or {start, end} when the question also asks for an end or a time. */
@@ -154,7 +155,7 @@ export function FormDateField({ property, question, value, disabled, label, plac
           </div>
           <NativeDateCalendar value={pickedOrToday} focusedValue={focused ?? pickedOrToday ?? undefined} onFocusChange={setFocused}
             weekStart={weekStart} label={label} previousLabel={t("prevMonth")} nextLabel={t("nextMonth")}
-            classes={{ head: editorStyles.calendarHead, weekdays: cellStyles.dateWeekdays, grid: cellStyles.dateGrid }}
+            classes={{ head: editorStyles.calendarHead, nav: dateSheet.calendarNav, weekdays: cellStyles.dateWeekdays, grid: cellStyles.dateGrid }}
             {...marks} onPick={(picked) => pick(picked.toString())}
             headerExtra={<button type="button" data-date-now onClick={() => {
               const at = part(today, withTime ? nowClock() : MIDNIGHT);

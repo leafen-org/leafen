@@ -18,6 +18,7 @@
   "commandSearchHelp": "Qısayol tətbiq bağlı olanda belə Leafen axtarışını açır.",
   "commandSearchShortcut": "Əmr axtarışı qısayolu",
   "commandSearchShortcutHelp": "Əmr axtarışını açan qısayolu təyin edin.",
+  "commandSearchShortcutShared": "Başqa bir tətbiq (məsələn, Notion) eyni qısayoldan istifadə edirsə, o qısayol həmin tətbiqə verilir — toqquşma olarsa, fərqli qısayol seçin.",
   "menuBarIcon": "Leafen-i menyu çubuğunda göstər",
   "menuBarIconHelp": "Ekranın yuxarı sağındakı işarə ilə Leafen tez açılır.",
   "shortcutModifierMac": "Qısayolda Option, Control və ya Command olmalıdır",

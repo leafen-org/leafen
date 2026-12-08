@@ -7,7 +7,8 @@ import (
 
 // What a configure string says of a view's groups by an option or a status:
 // their order, which hide, whether a board colors its columns and whether
-// the groups show their counts — as a person sets them on the screen
+// the groups show their counts, or a board's heads a calculation in their
+// place (mcp_view_group_calculation.go) — as a person sets them on the screen
 // (boardGroupSettings.tsx, DatabaseGroupMenu.tsx), and as an agent matches
 // them to a Notion view whose API doesn't give them.
 
@@ -79,7 +80,8 @@ func (change *mcpViewConfigure) groupList(words *mcpViewWords, directive string)
 }
 
 // groupSetting reads GROUPS (their order), HIDE GROUPS, SHOW GROUPS, COLOR
-// COLUMNS and GROUP COUNTS; it says whether the directive was one of them.
+// COLUMNS, GROUP COUNTS, GROUP COUNTS 99+ and GROUP CALCULATION; it says
+// whether the directive was one of them.
 func (change *mcpViewConfigure) groupSetting(words *mcpViewWords) (bool, error) {
 	config := change.config
 	switch {
@@ -124,16 +126,21 @@ func (change *mcpViewConfigure) groupSetting(words *mcpViewWords) (bool, error) 
 		if value == "false" {
 			config["boardColumnColors"] = false
 		}
+	case words.keyword("GROUP", "COUNTS", "99+"):
+		return true, change.groupCounts99Plus(words)
 	case words.keyword("GROUP", "COUNTS"):
 		value, ok := words.oneOf("true", "false")
 		if !ok {
 			return true, change.unreadable("GROUP COUNTS", "GROUP COUNTS true or false")
 		}
 		// A board shows its columns' counts until hidden; other views' groups
-		// show theirs once asked.
+		// show theirs once asked. A board's calculation in their place goes
+		// with them, shown again as the count, as the screen's does
+		// (boardConfigWithGroupCounts).
 		if change.viewType == graphViewTypeBoard {
 			delete(config, "groupCountsHidden")
 			delete(config, "hiddenGroupCounts")
+			delete(config, "groupCalculation")
 			if value == "false" {
 				config["groupCountsHidden"] = true
 			}
@@ -143,6 +150,8 @@ func (change *mcpViewConfigure) groupSetting(words *mcpViewWords) (bool, error) 
 				config["showGroupCounts"] = true
 			}
 		}
+	case words.keyword("GROUP", "CALCULATION"):
+		return true, change.groupCalculation(words)
 	default:
 		return false, nil
 	}

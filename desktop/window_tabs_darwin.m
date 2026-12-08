@@ -161,22 +161,6 @@ void leafenTabsPlaceFrame(void *native, bool hasFrame, double x, double y, doubl
 	});
 }
 
-bool leafenTabsFrameRect(void *native, double *x, double *y, double *width, double *height) {
-	__block NSRect rect = NSZeroRect;
-	__block BOOL full = NO;
-	leafenOnMain(^{
-		NSWindow *window = (__bridge NSWindow *)native;
-		rect = window.frame;
-		full = (window.styleMask & NSWindowStyleMaskFullScreen) != 0;
-	});
-	if (full || NSIsEmptyRect(rect)) return false;
-	*x = NSMinX(rect);
-	*y = NSMinY(rect);
-	*width = NSWidth(rect);
-	*height = NSHeight(rect);
-	return true;
-}
-
 // leafenTabsSetZoom zooms a window's page — a tab's, wherever its web view
 // is, or a frame's strip — by WebKit's page zoom, which lays the page out
 // again at that size as Notion's zoom does; a pinch's magnification goes.

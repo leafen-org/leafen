@@ -75,10 +75,8 @@ import "C"
 import (
 	"log"
 	"os"
-	"sync"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
-	"github.com/wailsapp/wails/v3/pkg/events"
 )
 
 // macOS opens a login item (SMAppService) with no arguments, and says so in
@@ -111,16 +109,3 @@ func openedAtLogin() bool {
 // windowsOptions: a Mac start behind its windows is kept out of the front by
 // the app's NSApplication (above).
 func windowsOptions() application.WindowsOptions { return application.WindowsOptions{} }
-
-// showUnlessOpenedAtLogin shows the window, created hidden, on its first
-// page as it would have shown itself, unless macOS opened the app at login.
-func showUnlessOpenedAtLogin(window *application.WebviewWindow) {
-	var first sync.Once
-	window.OnWindowEvent(events.Mac.WebViewDidFinishNavigation, func(*application.WindowEvent) {
-		first.Do(func() {
-			if !openedAtLogin() {
-				application.InvokeAsync(func() { window.Show() })
-			}
-		})
-	})
-}

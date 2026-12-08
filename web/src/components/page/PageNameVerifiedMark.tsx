@@ -21,9 +21,11 @@ type Verification = Pick<Page, "verifiedAt" | "verificationExpiresAt">;
  * - "end": a row of the "@", "[[" and "+" menus, 16px at the row's end, on
  *   the name's line, as an archived page's box is;
  * - "after": a row of the "/페이지 링크" picker, 16px, 4px after the name.
- * The sidebar, a page's card, a database's title cells (a wiki's
- * Verification cell says it there) and the search's rows draw none, as
- * Notion's don't. A verification that has ended draws none (isPageVerified).
+ * With no place it is 16px where its row spaces it: a search result's title
+ * line, 4px after the name on the line's middle (seen 2026-12-08 in two tabs).
+ * The sidebar, a page's card and a database's title cells (a wiki's
+ * Verification cell says it there) draw none, as Notion's don't. A
+ * verification that has ended draws none (isPageVerified).
  */
 export type VerifiedMarkPlace = "path" | "line" | "end" | "after";
 
@@ -33,12 +35,13 @@ const PLACE_CLASS: Record<VerifiedMarkPlace, string> = { path: styles.path, line
 // fills its box as Notion's mark in a line fills its own.
 const LINE_VIEW = "16 16 224 224";
 
-/** The blue mark after a verified page's name in a place (VerifiedMarkPlace); none while it isn't verified. */
-export function PageNameVerifiedMark({ page, place }: { page?: Verification | null; place: VerifiedMarkPlace }) {
+/** The blue mark after a verified page's name in a place (VerifiedMarkPlace) or a row spacing it; none while it isn't verified. */
+export function PageNameVerifiedMark({ page, place }: { page?: Verification | null; place?: VerifiedMarkPlace }) {
   const { t } = useTranslation("topBar");
   if (!isPageVerified(page)) return null;
   return (
-    <span className={`${styles.mark} ${PLACE_CLASS[place]}`} role="img" aria-label={t("verified")} data-page-name-verified={place}>
+    <span className={place ? `${styles.mark} ${PLACE_CLASS[place]}` : styles.mark} role="img" aria-label={t("verified")}
+      data-page-name-verified={place ?? "row"}>
       <VerifiedIcon size="small" weight="fill" {...(place === "line" ? { viewBox: LINE_VIEW } : {})} aria-hidden="true" />
     </span>
   );

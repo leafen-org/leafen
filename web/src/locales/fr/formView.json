@@ -25,7 +25,7 @@
   "selectionHint_one": "(Les répondants peuvent sélectionner jusqu’à {{count}} option)",
   "selectionHint_many": "(Les répondants peuvent sélectionner jusqu’à {{count}} options)",
   "selectionHint_other": "(Les répondants peuvent sélectionner jusqu’à {{count}} options)",
-  "selectionHintAny": "(Nombre de choix illimité)",
+  "selectionHintAny": "(Les personnes qui répondent peuvent en sélectionner autant qu’elles le souhaitent)",
   "desktopOnlyEditing": "La modification des formulaires n’est possible que sur ordinateur.",
   "moveDown": "Déplacer vers le bas",
   "moveUp": "Déplacer vers le haut",

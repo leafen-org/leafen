@@ -41,6 +41,7 @@ import type { DatabaseViewOpenMode } from "./DatabaseView";
 import { DatabaseRowPage } from "./DatabaseRowPage";
 import { DatabaseTaskRowsContext, rowPageUntitledName } from "./untitledRowName";
 import { DatabaseStructureLockContext } from "./databaseStructureLock";
+import { useRowLeftToItsView } from "./databaseRowOpeners";
 import { CellCommentsProvider } from "./CellComments";
 import { rowPagePresentationSaver, rowPageStyle } from "./rowPageStyleSave";
 import { newRowPageProperty, WIKI_NEW_PROPERTY_SETTINGS, writeNewRowPageProperty } from "./rowPagePropertyAdd";
@@ -71,7 +72,7 @@ import { useRowPageReadAgain } from "./useRowPageReadAgain";
 import { propertyDeletion } from "@/lib/relatedPropertyDeletion";
 import { answeredUnlessAway, isServerUnreachable } from "@/lib/serverReach";
 import { readGraphAhead } from "@/lib/graphReadAhead";
-import { keepRowPage } from "@/lib/keptRowPage";
+import { keepRowPage, rowPageReadLately } from "@/lib/keptRowPage";
 import { readOverMadeHere, rowPageWhileNotYetMade } from "@/lib/rowMadeHere";
 import { readRowPageWithKept, rowPageInPlaceWithKept, sendRowValues } from "@/lib/rowValuesKept";
 import { HANDED_PAGE_READ_AFTER_MS, rowPageHandedOver } from "@/lib/rowPageHandoff";
@@ -169,8 +170,8 @@ export function StandaloneRowPage({
   const isCurrent = useCallback(() => mounted.current && readScope.current === `${session.user.id}/${rowId}`, [rowId, session.user.id]);
   // Its whole page left for another takes the notices of dates moved on it with it; its window closing leaves them their time.
   useEffect(() => () => dependencyShiftNoticesLeave(rowId, !!peek), [peek, rowId]);
-  // A row opened whole from its peek draws at once from it (rowPageHandoff.ts).
-  const [snapshot, setSnapshot] = useState<DatabaseRowPageSnapshot | null>(() => rowPageHandedOver(rowId));
+  // A row opened whole from its peek draws at once from it (rowPageHandoff.ts), one read here just now from that read (keptRowPage.ts).
+  const [snapshot, setSnapshot] = useState<DatabaseRowPageSnapshot | null>(() => rowPageHandedOver(rowId) ?? rowPageReadLately(session, rowId));
   useRowBodyEdits((rowId) => setSnapshot((current) => current?.row.id === rowId
     ? { ...current, row: { ...current.row, updatedAt: new Date().toISOString(), lastEditedBy: session.user.id } } : current));
   const [missing, setMissing] = useState(false);
@@ -213,10 +214,10 @@ export function StandaloneRowPage({
     // its read goes once the server has it (rowMadeHere.ts). One its peek
     // handed over is read a moment later, once what the peek wrote as it
     // closed — a title typed — has gone: read at once, the server's title
-    // from before showed for a moment (rowPageHandoff.ts).
+    // from before showed for a moment (rowPageHandoff.ts). One read here just now draws as read, read again at once.
     const handed = rowPageHandedOver(rowId, true);
     const madeHere = rowPageWhileNotYetMade(rowId);
-    setSnapshot(madeHere ?? handed);
+    setSnapshot(madeHere ?? handed ?? rowPageReadLately(signIn(), rowId));
     if (!handed) {
       // Its body is read beside it, not once it came (graphReadAhead.ts).
       if (!madeHere) readGraphAhead(signIn(), rowId);
@@ -576,9 +577,8 @@ export function StandaloneRowPage({
     await load();
   }
 
-  // Opened on its own, the page lays out its database's pages itself; under
-  // its database's view, the view does.
-  const ownLayout = !missing && !(peek?.openPageId && snapshot?.row.containerPageId === peek.openPageId);
+  // Opened on its own, the page lays out its database's pages itself; under its database's view, which opens it, the view does.
+  const underItsView = useRowLeftToItsView(peek?.openPageId, snapshot?.row), ownLayout = !missing && !underItsView;
   // The builder is named as the page's path names its database (Notion's, seen 2026-11-06: "스프린트").
   const layoutBuilder = useDatabasePageLayoutBuilder(ownLayout && snapshot && valueRow && propertyValueContext && propertyEditing ? {
     session, pageId: snapshot.row.containerPageId, dataSourceId: snapshot.row.dataSourceId, title: rowPathSourceTitle(pathDatabase) ?? database?.title ?? "",
@@ -594,7 +594,7 @@ export function StandaloneRowPage({
   const containerPageId = snapshot?.row.containerPageId, snapshotWorkspaceId = snapshot?.workspaceId;
   const tabHolder = useMemo(() => containerPageId && snapshotWorkspaceId ? { session, pageId: containerPageId, workspaceId: snapshotWorkspaceId } : null,
     [containerPageId, session, snapshotWorkspaceId]);
-  if (missing || (peek?.openPageId && snapshot?.row.containerPageId === peek.openPageId)) return <>{fallback}</>;
+  if (missing || underItsView) return <>{fallback}</>;
   if (unanswered && !snapshot) return <RowPageUnavailable mode={peek?.mode ?? "full"} onClose={onClose} title={product?.pages.find((page) => page.id === rowId)?.title} />;
   // One of its body's databases opened alone shows alone (RowPageDatabaseAlone); a template's page in a peek is on its way to its database's page.
   const aloneBlockId = peek ? null : rowPageDatabaseOpenedAlone(rowId);

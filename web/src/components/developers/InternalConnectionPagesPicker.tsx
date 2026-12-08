@@ -85,7 +85,7 @@ export function InternalConnectionPagesPicker({ session, grantId, toggle: change
             {candidates.map((page) => (
               <label key={page.id} className={own.pageRow} data-connection-pick={page.id}>
                 <PendingCheckbox checked={on.has(page.id)} busy={busy === page.id} onChange={() => void toggle(page.id)} />
-                <PageIconGlyph page={page} size={18} />
+                <PageIconGlyph page={page} size={18} emojiBox={20} />
                 <span><PageTitleText page={page} /></span>
               </label>
             ))}

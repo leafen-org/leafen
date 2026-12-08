@@ -1,5 +1,5 @@
-import { setBlockRichText } from "@/collaboration";
-import { graphTextBlockTypes, type ContentGraph, type GraphBlock, type GraphBlockType, type GraphOperation } from "@/contentGraph";
+import { setBlockRichTexts } from "@/lib/collaborativeText";
+import { graphTextBlockTypes, type ContentGraph, type GraphBlock } from "@/contentGraph";
 import { copyTextWithBlocks, writeTextWithBlocks } from "@/lib/clipboard";
 import { clipboardServer, copiedBlockContent, copiedWords } from "@/lib/clipboardServer";
 import { yTextToRichText } from "@/lib/collaborationCrdtCodec";
@@ -11,16 +11,17 @@ import { blocksClipboardHtml, blocksTreeHtml, blocksCopyMarkdown } from "./block
 import { selectedRootsInOrder } from "./blockSelectionKeyboard";
 import { syncedBlockSource, type SyncedBlockSource } from "./syncedBlockModel";
 import { syncedOriginalShown, type SyncedCopySide } from "./syncedCopyPlaces";
-import { contentWithOwnViews, withPastedViewCopies } from "./blockViewCopies";
+import { contentWithOwnViews } from "./blockViewCopies";
 import { tidyColumns } from "./columnLayoutModel";
-import { editorBlockChildren, insertEditorBlock, insertEditorChildBlock, removeEditorBlocks } from "./editorGraphModel";
-import { normalizePastedLink, pastedBlockTextSpans } from "./editorInputModel";
+import { editorBlockChildren, removeEditorBlocks } from "./editorGraphModel";
+import { normalizePastedLink } from "./editorInputModel";
 import { bareNameLinks, writtenBare } from "./autoLinkRule";
 import type { EditorBlockSpot, NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 import { pastedLineBlocks } from "./pastedLine";
 import { cutRowsPasted } from "./cutPagePaste";
 import { notionCopy, pastesTextOverHtml } from "./pastedHtmlChoice";
-import { queueBroughtFile, withFilesBroughtTo } from "./pastedFileCopies";
+import { withFilesBroughtTo } from "./pastedFileCopies";
+import { planPastedBlocks } from "./pastedBlocksPlan";
 import { pastedSyncedBlock } from "./syncedBlockClipboard";
 import {
   parseInternalPastedBlocks, parsePastedHtml, parsePastedMarkdown, type PastedBlock,
@@ -254,40 +255,6 @@ export function writeEditorBlockClipboard(target: DataTransfer, adapter: NativeE
   return value ? writeTextWithBlocks(target, value.markdown, value.data, value.html, CLIPBOARD_BOUNDS) : false;
 }
 
-// A pasted page block the server doesn't copy here (copyPastedDatabases) links to its page, which stays where it is.
-function pastedType(pasted: PastedBlock): GraphBlockType {
-  return pasted.type === "child_page" || pasted.type === "child_database" ? "link_to_page" : pasted.type as GraphBlockType;
-}
-
-function pastedContent(pasted: PastedBlock): Record<string, unknown> {
-  const { rich: _rich, text: _text, cutPage: _cut, copiedPage: _copied, ...content } = (pasted.content ?? {}) as Record<string, unknown>;
-  return content;
-}
-
-type Plan = { graph: ContentGraph; operations: Map<string, GraphOperation>; texts: { blockId: string; spans: TextSpan[] }[] };
-
-function record(plan: Plan, graph: ContentGraph, operations: readonly GraphOperation[]) {
-  plan.graph = graph;
-  for (const operation of operations) {
-    if (operation.kind === "upsertBlock") plan.operations.set(operation.block.id, operation);
-    if (operation.kind === "upsertView") plan.operations.set(`view:${operation.view.id}`, operation);
-  }
-}
-
-function place(plan: Plan, pasted: PastedBlock, where: { after: string | null } | { inside: string }): string {
-  const type = pastedType(pasted);
-  const result = "after" in where
-    ? insertEditorBlock(plan.graph, where.after, type, pastedContent(pasted))
-    : insertEditorChildBlock(plan.graph, where.inside, type, pastedContent(pasted));
-  // A linked view's copy takes copies of its views (blockViewCopies.ts).
-  const made = withPastedViewCopies({ graph: result.graph, operations: [...result.operations] });
-  record(plan, made.graph, made.operations);
-  if (textBlockTypes.has(type)) plan.texts.push({ blockId: result.block.id, spans: pastedBlockTextSpans(pasted) ?? [] });
-  queueBroughtFile(result.block.id, pasted);
-  for (const child of pasted.children ?? []) place(plan, child, { inside: result.block.id });
-  return result.block.id;
-}
-
 const COPIED_DATABASE = "copiedDatabase";
 /** A copied database block pastes as a copy made on the server, its rows with it. */
 function copiedDatabase(block: PastedBlock) {
@@ -449,22 +416,17 @@ export function readSelectionPaste(data: DataTransfer): SelectionPaste | null {
 }
 
 /**
- * Puts pasted blocks after a block, or at the page's very start without one,
- * as one change. Returns the blocks put in.
+ * Puts pasted blocks after a block, or last on the page without one, as one
+ * change, their words written as one (planPastedBlocks). Returns the blocks
+ * put in.
  */
 export function pasteBlocksAfter(adapter: NativeEditorGraphAdapter, afterId: string | null, pasted: readonly PastedBlock[]) {
   const document = adapter.collaborationDocument;
   if (!document || pasted.length === 0) return [];
-  const plan: Plan = { graph: adapter.graph, operations: new Map(), texts: [] };
-  const ids: string[] = [];
-  let last = afterId;
-  for (const item of withFilesBroughtTo(pasted, adapter.workspaceId)) {
-    last = place(plan, item, { after: last });
-    ids.push(last);
-  }
-  if (!adapter.changeLayout(() => ({ graph: plan.graph, operations: [...plan.operations.values()] }))) return [];
-  for (const { blockId, spans } of plan.texts) setBlockRichText(document, blockId, spans);
-  return ids;
+  const plan = planPastedBlocks(adapter.graph, afterId, withFilesBroughtTo(pasted, adapter.workspaceId));
+  if (!adapter.changeLayout(() => ({ graph: plan.graph, operations: plan.operations }))) return [];
+  setBlockRichTexts(document, plan.texts);
+  return plan.ids;
 }
 
 /**
@@ -476,13 +438,11 @@ export function replaceSelectedBlocks(adapter: NativeEditorGraphAdapter, selecti
   const document = adapter.collaborationDocument;
   const roots = selectedRootsInOrder(adapter.graph, selection);
   if (!document || roots.length === 0 || pasted.length === 0) return null;
-  const plan: Plan = { graph: adapter.graph, operations: new Map(), texts: [] };
-  let last = roots[0]!.id;
-  for (const item of withFilesBroughtTo(pasted, adapter.workspaceId)) last = place(plan, item, { after: last });
+  const plan = planPastedBlocks(adapter.graph, roots[0]!.id, withFilesBroughtTo(pasted, adapter.workspaceId));
   const removed = removeEditorBlocks(plan.graph, roots.map((root) => root.id));
   const tidied = tidyColumns(removed.graph, roots.flatMap((root) => root.parentId ? [root.parentId] : []));
-  const operations = [...plan.operations.values(), ...removed.operations, ...tidied.operations];
+  const operations = [...plan.operations, ...removed.operations, ...tidied.operations];
   if (!adapter.changeLayout(() => ({ graph: tidied.graph, operations }))) return null;
-  for (const { blockId, spans } of plan.texts) setBlockRichText(document, blockId, spans);
-  return last;
+  setBlockRichTexts(document, plan.texts);
+  return plan.ids.at(-1) ?? null;
 }

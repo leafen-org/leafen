@@ -24,7 +24,7 @@
   "noSelectionLimit": "अमर्यादित",
   "selectionHint_one": "(प्रतिसादकर्ते जास्तीत जास्त {{count}} पर्याय निवडू शकतात)",
   "selectionHint_other": "(प्रतिसादकर्ते जास्तीत जास्त {{count}} पर्याय निवडू शकतात)",
-  "selectionHintAny": "(कितीही पर्याय निवडता येतात)",
+  "selectionHintAny": "(उत्तरदाते कितीही पर्याय निवडू शकतात)",
   "desktopOnlyEditing": "फॉर्म संपादन केवळ डेस्कटॉपवरच होते.",
   "moveDown": "खाली हलवा",
   "moveUp": "वर हलवा",

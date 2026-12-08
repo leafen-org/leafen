@@ -2,6 +2,7 @@ import { request } from "@/apiTransport";
 import { mcpOAuthOperations } from "@/mcpOAuthWire.generated";
 import type { Session } from "@/types";
 import type { DatabaseSourceTitle } from "@/components/editor/databaseTitles";
+import type { KeyRefusal } from "@/lib/keyRefusal";
 
 /** Notion's six groups of an MCP token's tools (mcp_token_tools.go). */
 const MCP_TOOL_GROUPS = ["readContent", "updateContent", "insertContent", "comments", "users", "tasks"] as const;
@@ -20,7 +21,8 @@ export type McpTokenSettings = {
   icon: string;
   /** An agent connected over OAuth, which renews its own access. */
   oauth: boolean;
-  workspaces: Array<{ id: string; name: string }>;
+  /** Its workspaces, each with where its organization's key policy refuses its key now (internal/app/key_list_policy.go). */
+  workspaces: Array<{ id: string; name: string; keyRefusal?: KeyRefusal }>;
   /** An agent connection — its person's in all their workspaces — rather than an MCP token (connection_person_rights.go). */
   agent: boolean;
   createdAt: number;
@@ -28,6 +30,8 @@ export type McpTokenSettings = {
   tokenMadeAt: number;
   /** Until when the key it had before still works. */
   previousUntil: number | null;
+  /** Until when "7일 후에 철회" would leave the key working, where the key policy holds it to less; 0 for not at all. */
+  revokeLaterBy?: number;
   toolGroups: Array<{ id: McpToolGroupId; tools: McpTokenTool[] }>;
   /** "모두 맡기기(묻지 않음)": actions that can't be undone go ahead without the person's yes (mcp_action_approvals.go). */
   handsAllOver: boolean;

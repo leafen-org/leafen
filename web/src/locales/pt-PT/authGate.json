@@ -128,6 +128,7 @@
     "loading": "A carregar o pedido de ligação…",
     "loadFailed": "Não foi possível ler o pedido de ligação. Comece de novo na aplicação que está a ligar.",
     "notAllowed": "Não é possível ligar aplicações a este espaço de trabalho ou às páginas escolhidas.",
+    "keysOff": "A organização deste espaço de trabalho não permite chaves, pelo que não é possível associar-lhe aplicações. Contacte o administrador da organização.",
     "approveFailed": "Não foi possível permitir a ligação. Tente novamente."
   },
   "consentOrigin": {

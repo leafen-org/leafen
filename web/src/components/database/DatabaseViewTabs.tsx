@@ -36,7 +36,7 @@ import { DatabaseViewPicker } from "./DatabaseViewPicker";
 import { DatabaseAddViewChoices, DatabaseViewActionChoices, DatabaseViewActionsBeside, DatabaseViewAddBeside, DatabaseViewTabDisplayChoices, type DatabaseViewAction } from "./DatabaseTabMenus";
 import { useViewTabDisplay } from "./databaseViewTabDisplay";
 import { DatabaseViewList, type ViewListLead } from "./DatabaseViewList";
-import { DatabaseTitleTools } from "./DatabaseTitleTools";
+import { DatabaseTitleTools, lockHeldTitleActions, useViewsHeldByLockAlone } from "./DatabaseTitleTools";
 import { WIKI_ADD_VIEW_TYPES, type WikiViews } from "./wikiViewsContext";
 import { WIKI_HOME_VIEW_ID } from "@/lib/wikiHome";
 import { PhoneViewMenus } from "./DatabaseViewPhoneSheets";
@@ -120,7 +120,7 @@ export function DatabaseViewTabs({
   const sprintNames = useCurrentSprintViewNames();
   // Its title row shows unless the page's title names its one source (InlineDatabase).
   const pageTitleNamesSource = useDatabasePageTitleNamesSource();
-  const viewsReadOnly = snapshot.readOnly || structureLocked;
+  const viewsReadOnly = snapshot.readOnly || structureLocked, lockHeld = useViewsHeldByLockAlone(viewsReadOnly);
   // A layout tab is one view, named by its tab.
   const layoutTab = usePageLayoutTabMode() !== null;
   const rootRef = useRef<HTMLDivElement>(null);
@@ -337,8 +337,8 @@ export function DatabaseViewTabs({
       createdViewFocusRef.current = created.id;
       void run(`view:duplicate-config:${created.id}`, (owner) => operations.updateViews(
         [{ ...created, name: `${viewDisplayName(view)} (${copies})`, config: { ...view.config } }], owner));
-      if (viewsReadOnly) selectView(created);
-      else openSettings(created, true);
+      if (viewsReadOnly && !lockHeld) selectView(created);
+      else openSettings(created, !viewsReadOnly);
     });
   }
 
@@ -597,7 +597,7 @@ export function DatabaseViewTabs({
           open={Boolean(menuPlace)} onCreate={type => void createView(type)}
           onAddSource={addSource} />}
         {menu.kind === "title" && activeMenuView && <DatabaseViewActionChoices key={activeMenuView.id}
-          open={Boolean(menuPlace)} label={labels.openActions(viewDisplayName(activeMenuView))} actions={titleActions(activeMenuView)} />}
+          open={Boolean(menuPlace)} label={labels.openActions(viewDisplayName(activeMenuView))} actions={lockHeldTitleActions(titleActions(activeMenuView), lockHeld)} />}
         {menu.kind === "view" && activeMenuView && <DatabaseViewActionChoices key={activeMenuView.id}
           open={Boolean(menuPlace)} label={labels.openActions(viewDisplayName(activeMenuView))}
           actions={viewsReadOnly ? readerActions(activeMenuView) : tabActions(activeMenuView)} />}
@@ -631,11 +631,11 @@ export function DatabaseViewTabs({
   // Over the title, "+" adds a view and "⋯" opens the view's actions, shown
   // while the pointer is on the row, as Notion's (seen 2026-10-10); a row
   // narrowed to its few tools keeps "+" alone (CSS, seen 2026-11-11).
-  // With several tabs "⋯" alone, in the slot after the title its view gives (DatabaseTitleToolsSlot);
-  // a touch screen's title has one "⌄" after it, as Notion's phone and iPad.
-  const titleTools = mobile || touch ? titleChevron : !viewsReadOnly && !layoutTab ? <DatabaseTitleTools addLabel={labels.addNewView}
+  // With several tabs "⋯" alone, in the slot after the title its view gives (DatabaseTitleToolsSlot), and under a lock
+  // alone (lockHeldTitleActions); a touch screen's title has one "⌄" after it, as Notion's phone and iPad.
+  const titleTools = mobile || touch ? titleChevron : (!viewsReadOnly || lockHeld) && !layoutTab ? <DatabaseTitleTools addLabel={labels.addNewView}
     actionsLabel={labels.collectionActions} addOpen={menu?.kind === "titleAdd"} actionsOpen={menu?.kind === "title"}
-    onAdd={titleRow ? (opener) => openMenu("titleAdd", opener) : undefined} onActions={(opener) => openMenu("title", opener, snapshot.activeView.id)} /> : null;
+    onAdd={titleRow && !viewsReadOnly ? (opener) => openMenu("titleAdd", opener) : undefined} onActions={(opener) => openMenu("title", opener, snapshot.activeView.id)} /> : null;
   if (titleRow) return <>{titleTools}{layer}</>;
 
   return (

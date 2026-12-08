@@ -256,7 +256,7 @@ export function WorkspaceLandingPage({ session, workspace, canManage, onChoose, 
               <NativeMenuItem key={page.id} itemKey={page.id} state={menu.state} className={styles.option}
                 data-two-line={above.length ? "true" : undefined}>
                 {() => <>
-                  <span className={styles.icon}><PageIcon page={page} size={18} /></span>
+                  <span className={styles.icon}><PageIcon emojiBox={20} page={page} size={18} /></span>
                   <span className={styles.optionText}>
                     <span className={styles.value}>{title(page)}</span>
                     {above.length ? <PlaceLine place={above} className={styles.location} /> : null}
@@ -304,7 +304,7 @@ export function WorkspaceLandingPage({ session, workspace, canManage, onChoose, 
             disabled={!canManage || busy}
             onClick={() => { opened.current = null; setFilter(""); setResults(null); setOpen((current) => !current); }}
           >
-            {shownChoice ? <span className={styles.triggerIcon}><PageIcon page={shownChoice} size={16} /></span> : null}
+            {shownChoice ? <span className={styles.triggerIcon}><PageIcon page={shownChoice} size={16} emojiBox={16} /></span> : null}
             <span id={`${labelId}-value`} className={styles.value}>{shownChoice ? title(shownChoice) : t("landingPageChoose")}</span>
             <SettingsChevron className={styles.chevron} />
           </button>

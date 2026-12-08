@@ -87,12 +87,19 @@ func renewInternalConnectionToken(event *core.RequestEvent) error {
 	}
 	until := int64(0)
 	if input.RevokeOld == "later" {
-		until = now + internalConnectionRevokeLaterMillis
+		// Within the days its organization holds keys to from its own making, none where it refuses it (key_refresh_left.go).
+		left := refreshLeftKey{MadeAt: max(stored.CreatedAt, stored.TokenMadeAt), ExpiresAt: stored.ExpiresAt}
+		until, err = refreshLeftUntil(event.App, []string{stored.WorkspaceID}, left, now, internalConnectionRevokeLaterMillis)
+		if err != nil {
+			return internalConnectionError(event, err, "token-expiry")
+		}
 	}
-	// The token it had becomes the one that works until then; one kept from
-	// an earlier refresh stops now.
+	// The token it had becomes the one that works until then, kept with its
+	// life; one kept from an earlier refresh stops now.
 	if _, err := event.App.DB().NewQuery(`UPDATE {{leafen_notion_internal_connections}}
 		SET [[previous_token_hash]] = CASE WHEN {:until} > 0 THEN [[token_hash]] ELSE '' END, [[previous_token_until]] = {:until},
+			[[previous_token_made_at]] = CASE WHEN {:until} > 0 THEN [[token_made_at]] ELSE 0 END,
+			[[previous_token_expires_at]] = CASE WHEN {:until} > 0 THEN [[expires_at]] ELSE 0 END,
 			[[token_hash]] = {:hash}, [[token_hint]] = {:hint}, [[token_sealed]] = {:sealed}, [[token_made_at]] = {:now},
 			[[expires_at]] = {:expires}, [[updated_at]] = {:now}
 		WHERE [[id]] = {:id}`).Bind(dbx.Params{
@@ -101,9 +108,13 @@ func renewInternalConnectionToken(event *core.RequestEvent) error {
 	}).Execute(); err != nil {
 		return internalConnectionError(event, err, "token")
 	}
-	response := internalConnectionResponseOf(stored)
-	response.TokenHint, response.Secret = internalConnectionTokenHint(secret), secret
-	response.TokenMadeAt, response.PreviousUntil, response.ExpiresAt = now, until, expiresAt
+	// Its page shows whether the policy still refuses the new token.
+	stored.TokenHint, stored.TokenMadeAt, stored.PreviousUntil, stored.ExpiresAt = internalConnectionTokenHint(secret), now, until, expiresAt
+	response, err := internalConnectionAnswerOf(event.App, stored)
+	if err != nil {
+		return internalConnectionError(event, err, "token-read")
+	}
+	response.Secret = secret
 	return event.JSON(http.StatusOK, response)
 }
 
@@ -192,21 +203,33 @@ func resolveNotionInternalConnectionBearer(event *core.RequestEvent, rawToken st
 		len(rawToken) > 128 {
 		return notionOAuthBearerIdentity{}, false, nil
 	}
-	stored := storedInternalConnection{}
+	stored := struct {
+		storedInternalConnection
+		TokenHash      string `db:"token_hash"`
+		PreviousHash   string `db:"previous_token_hash"`
+		PreviousMadeAt int64  `db:"previous_token_made_at"`
+		PreviousEnds   int64  `db:"previous_token_expires_at"`
+	}{}
 	now := time.Now().UTC().UnixMilli()
+	hash := notionPersonalAccessTokenHash(rawToken)
 	// The token it had before a refresh works until its date.
-	err := event.App.DB().NewQuery(`SELECT [[id]], [[workspace_id]], [[creator_id]], [[grant_id]], [[token_made_at]], [[expires_at]]
+	err := event.App.DB().NewQuery(`SELECT [[id]], [[workspace_id]], [[creator_id]], [[grant_id]], [[token_made_at]], [[expires_at]],
+			[[created_at]], [[token_hash]], [[previous_token_hash]], [[previous_token_made_at]], [[previous_token_expires_at]],
+			[[previous_token_until]]
 		FROM {{leafen_notion_internal_connections}}
 		WHERE [[token_hash]] = {:hash} OR ` + partialIndexKey(`[[previous_token_hash]]`, ` = {:hash}`) + ` AND [[previous_token_until]] > {:now}
-		LIMIT 1`).Bind(dbx.Params{"hash": notionPersonalAccessTokenHash(rawToken), "now": now}).One(&stored)
+		LIMIT 1`).Bind(dbx.Params{"hash": hash, "now": now}).One(&stored)
 	if errors.Is(err, sql.ErrNoRows) || err == nil && stored.ExpiresAt > 0 && stored.ExpiresAt <= now {
 		return notionOAuthBearerIdentity{}, false, nil
 	}
 	if err != nil {
 		return notionOAuthBearerIdentity{}, false, err
 	}
-	// Its organization's key policy holds it as every key there.
-	if refused, err := notionTokenPolicyRefuses(event, stored.WorkspaceID, stored.TokenMadeAt, stored.ExpiresAt); err != nil || refused {
+	// Its organization's key policy holds it as every key there: the token
+	// presented, one a refresh left working by its own life (key_refresh_left.go).
+	madeAt, endsAt := refreshLeftKey{stored.PreviousHash, stored.PreviousMadeAt, stored.PreviousEnds, stored.PreviousUntil}.
+		lifeOf(hash, stored.TokenHash, stored.CreatedAt, stored.TokenMadeAt, stored.ExpiresAt)
+	if refused, err := notionTokenPolicyRefuses(event, stored.WorkspaceID, madeAt, endsAt); err != nil || refused {
 		return notionOAuthBearerIdentity{}, false, err
 	}
 	grant, found, err := findNotionOAuthGrantByID(event.App, stored.GrantID)

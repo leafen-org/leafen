@@ -18,6 +18,7 @@
   "commandSearchHelp": "앱을 열지 않았을 때도 단축키 하나로 리펜 검색이 열립니다.",
   "commandSearchShortcut": "명령어 검색 단축키",
   "commandSearchShortcutHelp": "명령어 검색을 여는 단축키를 정합니다.",
+  "commandSearchShortcutShared": "다른 앱(예: Notion)이 같은 키를 쓰고 있으면 그 앱이 받습니다 — 겹치면 다른 키로 바꾸세요.",
   "menuBarIcon": "메뉴 모음에 리펜 표시",
   "menuBarIconHelp": "화면 오른쪽 위 아이콘으로 리펜을 빠르게 엽니다.",
   "shortcutModifierMac": "단축키에는 Option, Control, Command 중 하나가 들어가야 합니다.",

@@ -205,6 +205,10 @@
   color: var(--text-secondary);
 }
 
+/* The results' label on its own 14.4 line, as Notion's "검색 결과(N개)" (seen 2026-12-08 in two tabs);
+   visited pages' groups keep the menus' taller line, Notion's holding its loading mark's slot. */
+.groupLabel[data-search-group="results"] { line-height: 14.4px; }
+
 /* Only the label's own pieces: a menu under the sort beside them is not cut. */
 .groupLabel > span {
   font-weight: 500;
@@ -238,6 +242,10 @@
   box-shadow: var(--keyboard-focus-ring);
 }
 
+/* A row's icon in its 20px box, an emoji as Notion's sidebar draws it (seen 2026-12-08 in two tabs: its share
+   of the box (typography.css; 14px) in the middle on a record icon's line, its 18 running past its end; a font stepping
+   wider than it draws sizes its step, lib/emojiFit.ts), a built-in icon 19.2; a phone's card keeps its own. */
+.result > .pageIcon > [data-emoji-glyph] { inline-size: calc((1 + var(--emoji-lead, 0) + var(--emoji-tail, 0)) * 1em); }
 .pageIcon {
   display: flex;
   align-items: center;
@@ -246,7 +254,7 @@
   height: 20px;
   flex: 0 0 auto;
   color: var(--icon-secondary);
-  font-size: 18px;
+  font-size: calc(20px * var(--emoji-share));
   line-height: 1;
 }
 
@@ -257,12 +265,15 @@
   min-width: 0;
 }
 
-/* A title keeps to one line and ends in "…", its star and tags after it, as
+/* A title keeps to one line and ends in "…", its marks and tags after it, as
    Notion's (seen 2026-11-10: a 200,000-character title read "0aaa…" and then
-   "현재 페이지"). */
+   "현재 페이지"). Its pieces stand in the middle of the 20px line 4px apart,
+   as Notion's (seen 2026-12-08 in two tabs: an 18.3 tag 0.85 under the line's
+   top, 4 after the title and the tag before it), so a tag leaves the line 20 tall. */
 .resultTitle {
   display: flex;
-  align-items: baseline;
+  align-items: center;
+  gap: 4px;
   min-width: 0;
   overflow: hidden;
   color: var(--text-accent-secondary);
@@ -278,12 +289,13 @@
   text-overflow: ellipsis;
 }
 
-/* One of several sources' rows, as Notion's (seen 2026-11-11, its boxes 2026-11-15): "A 및 B", a gray
-   "/" 8px after it, the gray source mark in a 20px box 8px on — the size of the row's own icon — and
-   the source's name 8px after that, in 14px/400 of the full color. */
+/* One of several sources' rows, as Notion's (seen 2026-11-11, its boxes 2026-11-15, 2026-12-08 in two
+   tabs): "A 및 B", a gray "/", the gray source mark in a 20px box — the size of the row's own icon —
+   and the source's name, 8px apart, in 14px/400 of the full color. */
 .resultSourceTitle {
   display: flex;
   align-items: center;
+  gap: 8px;
   min-width: 0;
   color: var(--text-default);
   font-weight: 400;
@@ -291,23 +303,21 @@
 
 .resultSourceSlash {
   flex: 0 0 auto;
-  margin-inline: 8px;
   color: var(--text-tertiary);
 }
 
-.resultTitle .resultSourceTitle > svg {
-  margin-inline: 0 8px;
+.resultSourceTitle > svg {
+  flex: none;
   color: var(--icon-secondary);
-  vertical-align: 0;
 }
 
-/* A gray tag, as Notion's "현재 페이지" (seen 2026-11-07: 2px 4px, 11px/14.3), in its gray accent text
-   in both themes (its graTexAccPri, seen 2026-11-11: rgb(142, 139, 134) on its "데이터베이스" and
-   "현재 페이지" tags). */
+/* A gray tag, as Notion's "현재 페이지" (seen 2026-11-07: 2px 4px, 11px/14.3; 2026-12-08 in two
+   tabs: its words 1px further in, 5 from its start), in its gray accent text in both themes (its
+   graTexAccPri, seen 2026-11-11: rgb(142, 139, 134) on its "데이터베이스" and "현재 페이지" tags). */
 .resultBadge {
   display: inline-flex;
-  margin-inline-start: 6px;
-  padding: 2px 4px;
+  padding-block: 2px;
+  padding-inline: 5px 4px;
   border-radius: 4px;
   background: var(--action-mark-gray-bg);
   color: var(--text-gray-accent);
@@ -315,22 +325,6 @@
   font-weight: 500;
   line-height: 14.3px;
   flex: 0 0 auto;
-  position: relative;
-  inset-block-start: -1px;
-}
-
-.resultTitle svg {
-  display: inline-block;
-  flex: 0 0 auto;
-  margin-inline-start: 5px;
-  color: var(--icon-secondary);
-  vertical-align: -2px;
-}
-
-/* A flex item's own place stands for the line's -2px. */
-.resultTitle > svg {
-  position: relative;
-  inset-block-start: 2px;
 }
 
 /* Keywords read blue, and bold in a title, as Notion's search marks them. */
@@ -359,7 +353,7 @@
 .resultMeta {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   min-width: 0;
   overflow: hidden;
   color: var(--text-tertiary);
@@ -382,10 +376,11 @@
   white-space: nowrap;
 }
 
-/* Dots part a result's place, editor and time; a top-level page has no place. */
+/* Dots part a result's place, editor and time, 4px either side as Notion's (seen 2026-12-08 in two
+   tabs; a phone's alike, 2026-11-14); a top-level page has no place. */
 :where(.resultMeta) > span:not(span:first-of-type)::before {
   content: "•";
-  margin-inline-end: 6px;
+  margin-inline-end: 4px;
   color: var(--text-tertiary);
 }
 
@@ -502,6 +497,7 @@
 .resultCard > .pageIcon {
   width: 24px;
   height: 24px;
+  font-size: 18px;
   margin-inline-end: 10px;
 }
 .resultCard .resultText {
@@ -512,17 +508,10 @@
   font-size: 17px;
   line-height: 20px;
 }
-.resultCard .resultBadge {
-  margin-inline-start: 4px;
-}
 .resultCard .resultMeta {
-  gap: 4px;
   margin-top: 2px;
   font-size: 14px;
   line-height: 20.4px;
-}
-.resultCard :where(.resultMeta) > span:not(span:first-of-type)::before {
-  margin-inline-end: 4px;
 }
 .resultCard .resultPreview {
   margin-top: 4px;
@@ -548,7 +537,8 @@
 }
 
 /* The title, "—" and the place in one line 4px apart, as Notion's (seen
-   2026-11-14), where the row sets its icon 8px from the title. While the line
+   2026-11-14), where the row sets its icon 8px from the title; the title on
+   a 20px line, "—" and the place on 16.8 (seen 2026-12-08 in two tabs). While the line
    is too narrow the title and the place each give way by the same share of
    their own widths and "—" keeps its own, as Notion's, a window's and a
    phone's alike (seen 2026-11-27 at 1440 and in an Android phone's Chrome at
@@ -559,6 +549,7 @@
   align-items: center;
   gap: 4px;
   min-width: 0;
+  line-height: 16.8px;
   white-space: nowrap;
 }
 
@@ -570,6 +561,7 @@
   color: var(--text-accent-secondary);
   font-size: 14px;
   font-weight: 500;
+  line-height: 20px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }

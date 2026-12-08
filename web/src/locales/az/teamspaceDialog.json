@@ -134,7 +134,8 @@
     "joined": "Qoşulub",
     "rename": "Adını dəyiş",
     "changeIcon": "İkonu dəyiş",
-    "closedTip": "Şəxsi komanda sahəsinə qoşulmaq üçün təsdiq tələb olunur."
+    "closedTip": "Şəxsi komanda sahəsinə qoşulmaq üçün təsdiq tələb olunur.",
+    "privateTip": "Şəxsi komanda sahəsini yalnız dəvət olunan şəxslər görə və ya ona qoşula bilər."
   },
   "general": {
     "descriptionEmpty": "Təsvir yoxdur"

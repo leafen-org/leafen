@@ -39,8 +39,11 @@ func registerMCPOwnConnectionRoutes(event *core.ServeEvent) {
 // entry in the same agent settings was kept, and the agent worked as them);
 // 403 when it reaches less or is another person's, which the command goes in
 // beside and never asks to remove; and, as every call with a key Leafen
-// refuses, 401. It changes nothing, and names nothing the key's agent
-// couldn't read already.
+// refuses, 401 — a key its workspaces' organizations' key policy refuses
+// too, which Leafen's MCP no longer takes (organization_key_policy_reach.go),
+// so a new connection, its key within the policy, goes in beside it and the
+// agent asks its person about the old one. It changes nothing, and names
+// nothing the key's agent couldn't read already.
 func checkOwnMCPConnection(event *core.RequestEvent) error {
 	key, keyed := userKeyOf(event)
 	if !keyed || key.AppInstallID != "" || key.ConnectionID == "" {
@@ -54,6 +57,11 @@ func checkOwnMCPConnection(event *core.RequestEvent) error {
 	if person := query.Get("person"); person != "" && person != key.OwnerID {
 		return apiError(event, http.StatusForbidden, errorCodeMCPScopeDenied,
 			"This connection works as another person: leave it as it is, and go in beside it.")
+	}
+	if refusal, err := ownMCPConnectionPolicyRefusal(event.App, key); err != nil {
+		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeUserKeyFailed, "Couldn't check the key.", err)
+	} else if refusal != "" {
+		return apiError(event, http.StatusUnauthorized, errorCodeUserKeyPolicy, refusal)
 	}
 	if named := query.Get("scope"); named != "" {
 		scope, known := parseUserKeyScope(named)

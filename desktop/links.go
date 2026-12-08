@@ -104,5 +104,10 @@ func (l *Links) Take(ctx context.Context) []string {
 // handed it while running: on macOS as an Apple event, on Windows as the
 // one argument.
 func launchedWithLink(event *application.ApplicationEvent) {
+	// One opened as the app ends starts the app again once it has ended,
+	// the link left behind (window_tabs_start_again.go).
+	if startAgainOnceEnded(nil) {
+		return
+	}
 	links.opened(event.Context().URL())
 }

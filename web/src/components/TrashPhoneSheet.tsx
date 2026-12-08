@@ -130,7 +130,7 @@ export function TrashPhoneSheet({ query, onQuery, filters, onFilters, entries, b
             ) : entries.map((entry) => {
               const page = entry.page;
               const text = <RowText title={entry.title} place={entry.place}
-                icon={page ? <PageIconGlyph page={page} size={25} /> : entry.source ? <DatabaseCylinderIcon size="regular" /> : <TableIcon size="regular" />} />;
+                icon={page ? <PageIconGlyph page={page} size={25} emojiBox={27} /> : entry.source ? <DatabaseCylinderIcon size="regular" /> : <TableIcon size="regular" />} />;
               return (
                 <div key={entry.key} className={styles.row} role="listitem" data-placed={entry.place?.length ? "true" : undefined}
                   data-trash-database={entry.databaseId}>
@@ -204,7 +204,7 @@ function TrashPhoneFilterScreen({ kind, choices, chosen, onClear, query, onQuery
   const chip = (choice: TrashFilterChoice) => (
     <span key={choice.key} className={styles.chip} data-kind={kind} data-trash-filter-chip={choice.key}>
       {choice.userId ? <PersonAvatar userId={choice.userId} name={name(choice)} size={24} />
-        : choice.page ? <span className={styles.chipIcon} aria-hidden="true"><PageIconGlyph page={choice.page} size={21} /></span> : null}
+        : choice.page ? <span className={styles.chipIcon} aria-hidden="true"><PageIconGlyph page={choice.page} size={21} emojiBox={18} /></span> : null}
       <span className={styles.chipLabel}>{name(choice)}</span>
       <button type="button" aria-label={t("trashView:phone.removeChoice", { name: name(choice) })} onClick={refocus(choice.toggle)}>
         <X size="micro" aria-hidden="true" />
@@ -225,7 +225,7 @@ function TrashPhoneFilterScreen({ kind, choices, chosen, onClear, query, onQuery
     <button key={choice.key} type="button" role="option" aria-selected={false} className={styles.choiceRow}
       data-placed={place?.length ? "true" : undefined} data-trash-filter-choice={choice.key} onClick={choice.toggle}>
       <RowText title={choice.label} place={place}
-        icon={choice.page ? <PageIconGlyph page={choice.page} size={25} /> : <TeamspaceIcon size="regular" />} />
+        icon={choice.page ? <PageIconGlyph page={choice.page} size={25} emojiBox={27} /> : <TeamspaceIcon size="regular" />} />
     </button>
   ); };
 

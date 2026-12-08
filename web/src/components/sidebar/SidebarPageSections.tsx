@@ -65,7 +65,7 @@ import { SidebarViewPicker } from "./SidebarViewPicker";
 import { readCollapsedSections, writeCollapsedSections, type CollapsibleSection } from "./sidebarSectionCollapse";
 import { styles } from "./sidebarStyles";
 import type { SidebarTeamspaceAction } from "./useSidebarTeamspaceActions";
-import { SidebarFavoriteDatabaseRow } from "./SidebarFavoriteDatabaseRow";
+import { SidebarFavoriteDatabaseRow, useFavoriteDatabasesShown } from "./SidebarFavoriteDatabaseRow";
 import { SidebarFavoriteRowPage, useRowPagesOutsideList } from "./SidebarFavoriteRowPage";
 import type { DeveloperToolsTab } from "@/lib/router";
 import { pageMapOf } from "@/lib/pageIndex";
@@ -193,7 +193,7 @@ export function SidebarPageSections({
   const privateRoots = useMemo(() => privateRootsOf(roots, shared), [roots, shared]);
   // A section in edit order sorts again as an edit time changes, one made here among them (lib/pageEditedHere.ts).
   const editTimes = useEditTimesChange(sidebarShownSections(layout, tab).some((key) => sidebarSection(layout, tab, key).sort === "edited"));
-  const favoriteDatabasesHere = favoriteDatabases.filter((database) => database.favorite && database.workspaceId === workspaceId);
+  const favoriteDatabasesHere = useFavoriteDatabasesShown(favoriteDatabases, workspaceId);
   const favoriteRowPages = useRowPagesOutsideList(session, workspaceId, favoritePageIds, pages);
   // The database pages shared with the reader on their own, which the list doesn't hold (bootstrap_shared_database_pages.go), and databases (database_share_paths.go).
   const sharedRowPages = useRowPagesOutsideList(session, workspaceId, sharedPageIds, pages), sharedAloneHere = favoriteDatabases.filter((one) => one.sharedAlone && one.workspaceId === workspaceId);

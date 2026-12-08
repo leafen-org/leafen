@@ -21,6 +21,7 @@ export type SearchFilters = {
   createdBy: SearchPerson[];
   teamspaces: string[];
   inPages: string[];
+  /** A preset, or days picked in the calendar: "custom" holds the ends picked so far, one of them while the other waits. */
   date: { preset: SearchDatePreset; from?: string; to?: string; field?: SearchDateField };
   sort: SearchSort;
 };
@@ -41,34 +42,52 @@ function localDay(value: string) {
   return match ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3])) : null;
 }
 
-/** The instants a date filter covers, from inclusive and before exclusive. */
-export function searchDateRange(date: SearchFilters["date"], now: Date): { after?: Date; before?: Date } {
+/**
+ * The days a date filter covers, its first and its last, as Notion's date
+ * chip names them whatever chose them: "오늘" today to today, "지난 7일" and
+ * "지난 30일" seven and thirty days back to today ("날짜: 2026년 12월 1일 -
+ * 2026년 12월 8일" for 지난 7일 on December 8, seen 2026-12-08 in two tabs);
+ * picked days from the first to the last. None while nothing is chosen, nor
+ * while one end of a range waits for the other: the chip reads "날짜" and
+ * nothing is narrowed (Notion's, seen 2026-12-08 in two tabs).
+ */
+export function searchDateDays(date: SearchFilters["date"], now: Date): { from: Date; to: Date } | null {
   const today = startOfDay(now);
   const daysAgo = (days: number) => new Date(today.getFullYear(), today.getMonth(), today.getDate() - days);
   switch (date.preset) {
     case "today":
-      return { after: today };
+      return { from: today, to: today };
     case "week":
-      return { after: daysAgo(6) };
+      return { from: daysAgo(7), to: today };
     case "month":
-      return { after: daysAgo(29) };
+      return { from: daysAgo(30), to: today };
     case "custom": {
       const from = date.from ? localDay(date.from) : null;
       const to = date.to ? localDay(date.to) : null;
-      return {
-        ...(from ? { after: from } : {}),
-        ...(to ? { before: new Date(to.getFullYear(), to.getMonth(), to.getDate() + 1) } : {}),
-      };
+      return from && to ? { from, to } : null;
     }
     default:
-      return {};
+      return null;
   }
+}
+
+/** Whether a date filter narrows the search: a preset, or a range with both its ends (searchDateDays). */
+export function searchDateChosen(date: SearchFilters["date"]) {
+  return date.preset === "custom" ? Boolean(date.from && date.to) : date.preset !== "any";
+}
+
+/** The instants a date filter covers, from inclusive and before exclusive: its days (searchDateDays), up to now for a preset. */
+export function searchDateRange(date: SearchFilters["date"], now: Date): { after?: Date; before?: Date } {
+  const days = searchDateDays(date, now);
+  if (!days) return {};
+  if (date.preset !== "custom") return { after: days.from };
+  return { after: days.from, before: new Date(days.to.getFullYear(), days.to.getMonth(), days.to.getDate() + 1) };
 }
 
 /** Whether any filter or sort changes plain search. */
 export function searchFiltersActive(filters: SearchFilters) {
   return filters.titleOnly || filters.createdBy.length > 0 || filters.teamspaces.length > 0 ||
-    filters.inPages.length > 0 || filters.date.preset !== "any" || filters.sort !== "best";
+    filters.inPages.length > 0 || searchDateChosen(filters.date) || filters.sort !== "best";
 }
 
 /** The search request's filter parameters. */

@@ -18,6 +18,7 @@
   "commandSearchHelp": "Gajeriyar hanya tana buɗe binciken Leafen ko da an rufe manhajar.",
   "commandSearchShortcut": "Gajeriyar hanyar Binciken Umarni",
   "commandSearchShortcutHelp": "Saita gajeriyar hanyar da ke buɗe Binciken Umarni.",
+  "commandSearchShortcutShared": "Idan wata manhaja (kamar Notion) tana amfani da gajeriyar hanya ɗaya, ita ce za ta karɓa — idan sun yi karo, zaɓi wata gajeriyar hanya dabam.",
   "menuBarIcon": "Nuna Leafen a sandar menu",
   "menuBarIconHelp": "Alamar da ke saman dama na allon tana kai ka Leafen da sauri.",
   "shortcutModifierMac": "Gajeriyar hanya tana buƙatar Option, Control ko Command a cikinta",

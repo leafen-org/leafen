@@ -58,7 +58,7 @@ function sidebarShortcutDefaultLabel(shortcut: SidebarLayoutShortcut, page: Page
 
 export function SidebarShortcutIcon({ shortcut, page }: { shortcut: SidebarLayoutShortcut; page: Page | undefined }) {
   // A page the reader can't open (a workspace preset's) keeps a page's icon, not a new page's "+".
-  if (shortcut.kind === "page") return page ? <PageIconGlyph page={page} size={18} /> : <FileText size="regular" aria-hidden="true" />;
+  if (shortcut.kind === "page") return page ? <PageIconGlyph emojiBox={20} page={page} size={18} /> : <FileText size="regular" aria-hidden="true" />;
   if (shortcut.kind === "new_database") return <TableIcon size="regular" aria-hidden="true" />;
   // A new page's, in a page or a database, is Notion's ✎ (seen 2026-10-30).
   if (shortcut.kind === "new_database_page" || shortcut.kind === "new_page") return <ComposeIcon size="regular" aria-hidden="true" />;

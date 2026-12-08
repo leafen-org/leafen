@@ -7,7 +7,7 @@ import { RowMenuEditedFoot } from "@/components/RowMenuEditedFoot";
 import { RowMenuBesideSubmenu, RowMenuSubmenuRow } from "@/components/RowMenuSubmenus";
 import { useSubmenuHover } from "@/components/PageMenu";
 import { type MovePopoverAnchor, movePopoverAnchorOf } from "@/components/movePopoverPlacement";
-import { ArchiveIcon, ComposeIcon, Copy, LinkIcon, MoveIcon, OpenInNew, SidePeekIcon, Star, StarFilled, Trash } from "@/icons/leafen";
+import { ArchiveIcon, ComposeIcon, Copy, EyeSlashIcon, LinkIcon, MoveIcon, OpenInNew, SidePeekIcon, Star, StarFilled, Trash } from "@/icons/leafen";
 import { Backdrop, keepLayerKeys } from "@/lib/overlayLayer";
 import { NativeActionMenu, NativeActionMenuItem } from "@/lib/nativeActionMenu";
 import { accessHeldStyle } from "@/lib/pageActionAccessContext";
@@ -24,18 +24,28 @@ import { menuKeyHint } from "@/lib/menuKeyHint";
  * 복제 ⌘⇧D" beside it, with no icons — after "링크 복사", and "휴지통으로
  * 이동" after "보관"; among favorites neither (Notion, seen 2026-11-30 in
  * Chrome at 1440, two tabs: an inline database under its page and the same
- * database among favorites).
+ * database among favorites). Among the recent pages, one opened alone has
+ * both, and "최근 항목에서 제거" after the favorites' line (Notion, seen
+ * 2026-12-08 in Chrome, two tabs at different times). A view block's — a
+ * linked view's, a dashboard's, a link's still waiting for its source — has
+ * "복제 ⌘D" alone, no rows beside it, and no "보관", as its block's own menu
+ * keeps none (Notion's, seen 2026-12-08 in Chrome, two tabs at different
+ * times: under its page, among favorites and in the library).
  */
-export function FavoriteDatabaseMenu({ anchor, held = false, title, editable, archived, favorite, edited, onClose, onUnfavorite, onCopyLink,
+export function FavoriteDatabaseMenu({ anchor, held = false, title, editable, archived, favorite, viewBlock = false, edited, onClose, onUnfavorite, onRemoveRecent, onCopyLink,
   onDuplicate, onRename, onMove, onArchive, onTrash, onOpenInNewTab, onOpenInSidePeek }: {
   anchor: { x: number; y: number }; title: string; editable: boolean; archived: boolean;
   /** Waiting for the read its rows follow, unseen (useAccessHold). */
   held?: boolean;
+  /** A view block, which only shows views (databaseViewBlock): its copy is one press, with no archive. */
+  viewBlock?: boolean;
   /** Under its page it may not be a favorite yet: the first line adds it. */
   favorite: boolean;
   /** Who edited it last — with editorId their face and name on a line of their own, as a page's row (RowMenuEditedFoot). */
   edited: { name: string; at?: string; editorId?: string | null } | null;
-  onClose(): void; onUnfavorite(): void; onCopyLink(): void; onRename(): void; onMove(anchor: MovePopoverAnchor | null): void;
+  onClose(): void; onUnfavorite(): void; onCopyLink(): void;
+  /** Taking it off the recent pages; among them only. */
+  onRemoveRecent?: () => void; onRename(): void; onMove(anchor: MovePopoverAnchor | null): void;
   /** Its copy, with its rows or without them; under its page only. */
   onDuplicate?: (withoutContent: boolean) => void;
   onArchive?(): void;
@@ -43,13 +53,14 @@ export function FavoriteDatabaseMenu({ anchor, held = false, title, editable, ar
   onTrash?: () => void;
   onOpenInNewTab(): void; onOpenInSidePeek(): void;
 }) {
-  const { t } = useTranslation(["rowMenu", "blockHandle", "pageArchive"]);
+  const { t } = useTranslation(["rowMenu", "blockHandle", "pageArchive", "library"]);
   const menuRef = useRef<HTMLDivElement>(null);
   const place = usePopoverPlacement(menuRef, (size, viewport) => placeAtPoint(anchor, size, viewport), [anchor], undefined,
     { kind: "menu", onEscape: onClose, onOutsidePress: onClose });
-  // "복제 ›", its two rows open beside it.
+  // "복제 ›", its two rows open beside it; a view block's "복제" copies at the press.
   const [beside, setBeside] = useState<HTMLElement | null>(null);
   const besideHover = useSubmenuHover(beside ? "duplicate" : null, (_kind, row) => setBeside(row), () => setBeside(null));
+  const duplicatesBeside = Boolean(onDuplicate) && !viewBlock;
   const item = (key: string, icon: ReactNode, label: string, onClick: () => void, hint?: string) => (
     <NativeActionMenuItem key={key} textValue={label} className={styles.item} data-menu-item data-favorite-database-action={key} role="menuitem" onClick={onClick}>
       {icon}<span>{label}</span>{hint ? <span className={styles.itemHint}>{hint}</span> : null}
@@ -62,29 +73,33 @@ export function FavoriteDatabaseMenu({ anchor, held = false, title, editable, ar
         style={{ "--menu-x": `${anchor.x}px`, "--menu-y": `${anchor.y}px`, ...(place ? popoverPlacementStyle(place) : {}), ...(held ? accessHeldStyle : {}) } as CSSProperties}
         onClick={(event) => event.stopPropagation()}>
         <div className={styles.sectionLabel}>{t("blockHandle:database.title")}</div>
-        <span className={styles.submenuHost} onPointerMove={onDuplicate ? besideHover.onPointerMove : undefined}>
+        <span className={styles.submenuHost} onPointerMove={duplicatesBeside ? besideHover.onPointerMove : undefined}>
         <NativeActionMenu aria-label={t("rowMenu:aria.pageActionsFor", { title })} autoFocus>
           {favorite ? item("favorite", <StarFilled size="regular" aria-hidden="true" />, t("rowMenu:actions.unfavorite"), onUnfavorite)
             : item("favorite", <Star size="regular" aria-hidden="true" />, t("rowMenu:actions.addToFavorites"), onUnfavorite)}
+          {onRemoveRecent ? item("remove-recent", <EyeSlashIcon size="regular" weight="regular" aria-hidden="true" />,
+            t("library:selection.removeRecent"), onRemoveRecent) : null}
           <Separator className={styles.divider} />
           {item("copy-link", <LinkIcon size="regular" aria-hidden="true" />, t("rowMenu:actions.copyLink"), onCopyLink)}
-          {editable && onDuplicate ? <RowMenuSubmenuRow key="duplicate-menu" kind="duplicate" icon={<Copy size="regular" aria-hidden="true" />}
+          {editable && duplicatesBeside ? <RowMenuSubmenuRow key="duplicate-menu" kind="duplicate" icon={<Copy size="regular" aria-hidden="true" />}
             label={t("rowMenu:actions.duplicate")} value="" open={beside !== null} disabled={false} onOpen={setBeside}
             data={{ "data-favorite-database-action": "duplicate-menu" }} /> : null}
+          {editable && onDuplicate && viewBlock ? item("duplicate", <Copy size="regular" aria-hidden="true" />, t("rowMenu:actions.duplicate"),
+            () => onDuplicate(false), menuKeyHint("⌘D")) : null}
           {editable ? item("rename", <ComposeIcon size="regular" aria-hidden="true" />, t("rowMenu:actions.rename"), onRename, menuKeyHint("⌘⇧R")) : null}
           {/* "옮기기" opens where the menu was, as a page row's does. */}
           {editable ? item("move", <MoveIcon size="regular" aria-hidden="true" />, t("rowMenu:actions.moveTo"), () => {
             const rect = movePopoverAnchorOf(menuRef.current);
             onMove(rect ? { ...rect, top: rect.top - 4, bottom: rect.top - 4 } : null);
           }, menuKeyHint("⌘⇧P")) : null}
-          {editable && onArchive ? item("archive", <ArchiveIcon size="regular" aria-hidden="true" />, archived ? t("pageArchive:unarchive") : t("rowMenu:actions.archive"), onArchive) : null}
+          {editable && onArchive && !viewBlock ? item("archive", <ArchiveIcon size="regular" aria-hidden="true" />, archived ? t("pageArchive:unarchive") : t("rowMenu:actions.archive"), onArchive) : null}
           {editable && onTrash ? item("trash", <Trash size="regular" aria-hidden="true" />, t("rowMenu:actions.moveToTrash"), onTrash) : null}
           <Separator className={styles.divider} />
           {item("new-tab", <OpenInNew size="regular" aria-hidden="true" />, t("rowMenu:actions.openInNewTab"), onOpenInNewTab, menuKeyHint("⌘⇧↵"))}
           {item("side-peek", <SidePeekIcon size="regular" aria-hidden="true" />, t("rowMenu:actions.openInSidePeek"), onOpenInSidePeek, menuKeyHint("⌥Click"))}
         </NativeActionMenu>
         </span>
-        {beside && onDuplicate ? (
+        {beside && onDuplicate && duplicatesBeside ? (
           <span className={styles.submenuHost} onKeyDown={keepLayerKeys} onPointerMove={besideHover.hold}>
             <RowMenuBesideSubmenu row={beside} width={275} label={t("rowMenu:actions.duplicate")} onClose={() => setBeside(null)} ownMenu>
               <NativeActionMenu aria-label={t("rowMenu:actions.duplicate")}>

@@ -85,9 +85,11 @@ type appTab struct {
 	startDrawn bool
 	// startRound counts its page's starts, the spare's going to a new
 	// tab's page among them; going is what that page is told to echo once
-	// drawn there (window_tabs_spare.go).
+	// drawn there, and wentThere says it told it is there before it drew
+	// (window_tabs_spare.go).
 	startRound int
 	going      string
+	wentThere  bool
 	// asksKeys: its page, a page just made, takes the keyboard once it holds
 	// what is typed for it and the typing rests (window_tabs_new_page.go).
 	asksKeys keysAsk
@@ -95,8 +97,10 @@ type appTab struct {
 	// drawn its first screen (a copy's tab, window_tabs_strip_keys.go).
 	ringDrawn stripRing
 	// pressDrawn: a press on the strip's sidebar part for its page, held
-	// till the page has drawn its first screen (window_tabs_start.go).
+	// till the page has drawn its first screen, as it starts or as the app
+	// reloads it (reloading; window_tabs_start.go).
 	pressDrawn func()
+	reloading  *reloadHold
 	// awakeUntil is when its page, kept in view behind the shown tab to
 	// follow a step passed there, rests again (window_tabs_start.go).
 	awakeUntil time.Time
@@ -122,8 +126,10 @@ type tabFrame struct {
 	shown *appTab
 	// waitFocus: the chosen tab, its page starting behind the shown one,
 	// takes the keyboard as it shows.
-	waitFocus  bool
-	focused    int64
+	waitFocus bool
+	focused   int64
+	// titled is the title its window was last given (titleWindow).
+	titled     string
 	adopted    bool
 	show       bool
 	fullscreen bool
@@ -425,7 +431,7 @@ func (t *windowTabs) closeTabs(frame *tabFrame, closing []*appTab) {
 	}
 	t.remember(gone)
 	if shut := frame.active; shut != nil && containsTab(closing, shut) {
-		t.selectTab(frame, nextShown(frame, shut, closing))
+		t.showInPlace(frame, shut, nextShown(frame, shut, closing))
 	}
 	for _, tab := range closing {
 		frame.remove(tab)
@@ -460,8 +466,9 @@ func (t *windowTabs) closeAround(frame *tabFrame, tab *appTab, which string) {
 	t.closeTabs(frame, closing)
 }
 
-// dropTabWindow ends a tab's page: its web view leaves the frame at once,
-// and its own window closes with it once the page has gone (letPageGo).
+// dropTabWindow ends a tab's page: the page goes at once (letPageGo), and
+// its web view leaves the frame and its own window closes with it as
+// letViewGo says.
 func (t *windowTabs) dropTabWindow(tab *appTab) {
 	window := tab.window
 	if window == nil {
@@ -469,9 +476,8 @@ func (t *windowTabs) dropTabWindow(tab *appTab) {
 	}
 	host := tab.host
 	tab.window, tab.host = nil, nil
-	releaseTabView(window)
+	t.letViewGo(host, tab, window)
 	t.viewLeft(host, tab)
-	letPageGo(window, pageLeaveWait, func() { tab.closing.Store(true); window.Close() })
 }
 
 func containsFrame(frames []*tabFrame, frame *tabFrame) bool {

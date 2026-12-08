@@ -347,8 +347,9 @@ func (converter *notionImportViewConverter) timelineTableProperties(value any, r
 // group reads a group, sub-group or chart axis over one property. A table's
 // or board's group keeps its unit, sort and whether it hides its empty
 // groups; a chart's X axis and stacked groups keep a date's and a status's
-// unit, their own sort and whether they hide their empty groups, as the
-// views API takes them; other choices are reported. A rollup's group
+// unit, their own sort and whether they hide their empty groups, and a
+// number's how it splits and its ranges too, as the views API takes them;
+// other choices are reported. A rollup's group
 // is a formula's, and a formula's keeps its group_by, as the views API takes them
 // (notion_view_group_sort.go, notion_view_chart_axis_sort.go,
 // notion_view_table_formula_group.go).
@@ -420,6 +421,9 @@ func (converter *notionImportViewConverter) group(value any, reasons notionImpor
 		// A chart's X axis and stacked groups keep a date's and a status's
 		// unit as the views API takes it (notionViewChartUnitKeys).
 		result["group_by"] = mode
+	case groupType == "number" && slices.Contains(notionViewNumberGroupings, mode):
+		// A number's, each value or in ranges (notion_view_number_grouping.go).
+		result["group_by"] = mode
 	case mode != "" && mode != want:
 		reasons.add(notionImportIssueViewSettingOmitted)
 	}
@@ -455,7 +459,9 @@ func (converter *notionImportViewConverter) group(value any, reasons notionImpor
 			}
 			continue
 		}
-		if notionImportMeaningful(key, group[key]) {
+		if value, ranged := group[key].(float64); ranged && groupType == "number" {
+			result[key] = value
+		} else if notionImportMeaningful(key, group[key]) {
 			reasons.add(notionImportIssueViewSettingOmitted)
 		}
 	}

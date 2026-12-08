@@ -1,18 +1,22 @@
 {
   "partial": "येथील काही दस्तऐवजांचा फक्त काही भाग शोधला जातो",
   "searchPlaceholder": "{{workspace}} मध्ये शोधा…",
+  "scope": {
+    "label": "सर्व वर्कस्पेस",
+    "tip": "तुम्ही असलेल्या प्रत्येक वर्कस्पेसमध्ये शोधा",
+    "narrowed": "फिल्टरमुळे हा शोध फक्त या वर्कस्पेसपुरता आहे",
+    "placeholder": "सर्व वर्कस्पेसमध्ये शोधा…"
+  },
   "quickFind": "Leafen मध्ये शोधा",
   "closeSearch": "शोध बंद करा",
   "phoneCancel": "रद्द करा",
   "sections": {
     "recentlyViewed": "अलीकडे पाहिलेले",
-    "recentSearches": "अलीकडील शोध",
     "pages": "पृष्ठे",
     "favorites": "आवडते",
     "results": "निकाल"
   },
   "searchingDetail": "शोधत आहे…",
-  "searchAgain": "पुन्हा शोधा",
   "searchingPageContent": "पृष्ठ सामग्री शोधत आहे…",
   "indexBacklog": "अलीकडील काही बदल अजून अनुक्रमित होत आहेत आणि ते अद्याप दिसू शकत नाहीत.",
   "noPagesFound": "पृष्ठे सापडली नाहीत",

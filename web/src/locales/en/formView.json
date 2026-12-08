@@ -24,7 +24,7 @@
   "noSelectionLimit": "Unlimited",
   "selectionHint_one": "(Respondents can select up to {{count}})",
   "selectionHint_other": "(Respondents can select up to {{count}})",
-  "selectionHintAny": "(Any number of choices allowed)",
+  "selectionHintAny": "(Respondents can select any number)",
   "desktopOnlyEditing": "Form editing works on desktop only.",
   "moveDown": "Move down",
   "moveUp": "Move up",

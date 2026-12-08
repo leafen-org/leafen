@@ -9,7 +9,8 @@ export interface RecordCacheBudgetContinuationOptions {
   defer(callback: () => void): void;
   maxPendingUsers: number;
   maxUserIdCharacters: number;
-  onError(error: unknown): void;
+  /** Tells a failure; false when it told none, a wait only (recordCacheBrowserFacade.ts observeCacheError). */
+  onError(error: unknown): boolean | void;
   runTurn(
     userId: string,
     domain: RecordCacheBudgetContinuationDomain,

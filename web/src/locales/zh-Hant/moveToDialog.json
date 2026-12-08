@@ -35,6 +35,8 @@
     "copyBlockedByOrganization": "此工作空間的安全性設定不允許將頁面移動或儲存複本到其他工作空間",
     "movedCountTo_other": "已將 {{count}} 個頁面移至 {{place}}",
     "movedTo": "已將 {{title}} 移至 {{place}}",
+    "movedOne": "{{title}} 已移動",
+    "movedCount_other": "{{count}} 個頁面已移動",
     "go": "造訪",
     "undo": "還原"
   },

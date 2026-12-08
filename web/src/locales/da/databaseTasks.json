@@ -25,7 +25,7 @@
   "turnOffSprintsQuestion": "Slå sprints fra?",
   "turnOffSprintsConfirm": "Slå fra og slet",
   "turnOffSprintsDescription": "Sprint-tavlen og Sprints-databasen slettes permanent, og opgaver mister deres Sprint-egenskab. Dette kan ikke fortrydes. Slår du sprints til igen, starter det helt forfra.",
-  "turnOffSprintsLegalHold": "En aktiv juridisk berostillelse beskytter sprint-siderne. Ophæv berostillelsen, og slå derefter sprints fra.",
+  "turnOffSprintsLegalHold": "En aktiv lagringspligt beskytter sprint-siderne. Ophæv lagringspligten, og slå derefter sprints fra.",
   "sprintActionFailed": "Kunne ikke opdatere sprints. Prøv igen.",
   "completeSprint": "Færdiggør sprint",
   "sprintTasksDone_one": "{{done}}/{{count}} opgave",

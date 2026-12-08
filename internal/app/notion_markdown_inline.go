@@ -596,7 +596,7 @@ func notionMarkdownCurrentTag(value string, start int, site *notionMarkdownSiteP
 		// of this server's a link), and a source Notion links as a relative
 		// address that opens nothing is its text (an approved difference).
 		if source := strings.TrimSpace(attributes["source"]); source != "" {
-			return graphTextSpan{Text: attributes["source"], Link: notionMarkdownReadLinkTarget(source, false)}, end, true
+			return graphTextSpan{Text: attributes["source"], Link: notionMarkdownReadLinkTarget(source, nil)}, end, true
 		}
 		return graphTextSpan{Text: attributes["url"]}, end, true
 	}

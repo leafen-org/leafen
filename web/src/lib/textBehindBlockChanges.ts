@@ -6,10 +6,14 @@ import { bytesToBase64 } from "./collaborationCrdtCodec";
 
 // The longest this tab's text waits for its block changes; then it goes anyway.
 const TEXT_WAIT_LIMIT_MS = 1000;
-// The longest text gone with a change waits for its answer once the change
-// is sent; then it goes to the room too. Counted from when the change was cut,
-// the words of 30,000 lines pasted went alone 10 s on, the last of the paste's
-// changes, which took them, still waiting behind the others (2026-12-07).
+// An update this large written while a big block change is still collected is written down with it at once (hold).
+const WRITTEN_WITH_COLLECTED_FROM = 16 * 1024;
+// The longest text gone with a change that isn't kept on this device waits
+// for its answer once the change is sent; then it goes to the room too.
+// Counted from when the change was cut, the words of 30,000 lines pasted went
+// alone 10 s on, the last of the paste's changes, which took them, still
+// waiting behind the others (2026-12-07). Text gone with a change kept here
+// waits for it however long: kept with it, it goes with it.
 const RIDING_LIMIT_MS = 10_000;
 
 type UpdateSender = WebsocketProvider["_updateHandler"];
@@ -20,8 +24,13 @@ type UpdateSender = WebsocketProvider["_updateHandler"];
 // it from the server.
 type Batch = { updates: Uint8Array[]; ahead: BlockChangeOnItsWay[]; ready: boolean; riding: string | null; stored: boolean; at: number };
 
-/** Text that goes to the server with a block change: `going` as the change is sent; once answered, `stored` or not. */
-export type TextRiding = { text: BlockChangeText; going(): void; answered(stored: boolean): void };
+/**
+ * Text that goes to the server with a block change: `going` as the change is
+ * sent, `keptWithIt` when the change is kept on this device with the text (the
+ * outbox); once answered, `stored` or not — kept with the change to wait for the
+ * server, or sent by another tab with it, it is as stored: it goes with it.
+ */
+export type TextRiding = { text: BlockChangeText; going(keptWithIt: boolean): void; answered(stored: boolean): void };
 
 // The pages whose text waits here, by page, for the change that may take it.
 const holders = new Map<string, (mutationId: string) => TextRiding | null>();
@@ -147,6 +156,12 @@ export function holdTextBehindBlockChanges(provider: WebsocketProvider, document
       queueMicrotask(close);
     }
     open.updates.push(update);
+    // The words of a big paste, written after its lines in the same long task, go with the lines' last part, still
+    // collected till the task ends: written down with it now (nativeLeavingAtOnce.ts), a tab closed meanwhile keeps them.
+    const collected = update.length >= WRITTEN_WITH_COLLECTED_FROM
+      ? blockChangesOnTheirWay(pageId).filter((change) => change.mutationId === null && change.wordsWritten) : [];
+    const words = collected.length ? textOf([open]) : null;
+    if (words) for (const change of collected) change.wordsWritten?.(words);
   };
   // The text first in line that waits only for changes saved or sent by
   // now goes with this one, committed after them, past text gone with one
@@ -175,8 +190,9 @@ export function holdTextBehindBlockChanges(provider: WebsocketProvider, document
     let unanswered = 0;
     const riding: TextRiding = {
       text: blockChangeTextOf({ words: words ?? undefined, typing: typing ?? undefined }),
-      going() {
-        if (!unanswered) unanswered = window.setTimeout(() => riding.answered(false), RIDING_LIMIT_MS);
+      going(keptWithIt) {
+        // Sent to the room while its change waits on this device, it reached the server ahead of its blocks.
+        if (!unanswered && !keptWithIt) unanswered = window.setTimeout(() => riding.answered(false), RIDING_LIMIT_MS);
       },
       answered(stored) {
         window.clearTimeout(unanswered);

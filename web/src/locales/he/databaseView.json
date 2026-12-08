@@ -1354,6 +1354,7 @@
     "year": "שנה"
   },
   "scheduleNeverRuns": "אוטומציה זו לעולם לא תפעל",
+  "scheduleMissingField": "שדות חובה חסרים",
   "scheduleChipTitle": "כל {{chip}}",
   "scheduleChip": {
     "pending": "תדירות",
@@ -1492,6 +1493,7 @@
   "newProject": "פרויקט חדש",
   "newMeeting": "פגישה חדשה",
   "newDoc": "מסמך חדש",
+  "newGoal": "יעד חדש",
   "untitledMeeting": "פגישה חדשה",
   "dependencyShifted_one": "הוזזו התאריכים של {{count}} משימה תלויה",
   "dependencyShifted_two": "הוזזו התאריכים של {{count}} משימות תלויות",
@@ -1542,6 +1544,10 @@
       "title": "הוספת משימה חדשה",
       "body": "יש ללחוץ על 'חדש' כדי להוסיף פריט לתצוגה הזו."
     },
+    "newGoal": {
+      "title": "הוספת יעד חדש",
+      "body": "כדי להוסיף פריט לתצוגה הזו, יש ללחוץ על 'חדש'."
+    },
     "views": {
       "title": "יצירת תצוגות ומעבר ביניהן",
       "body": "הצגת אותם הדפים בפריסה שמתאימה לעבודה."
@@ -1570,5 +1576,6 @@
   "multiSourceRemoveSource": "הסרת מקור",
   "multiSourceChangeIcon": "שינוי הסמל",
   "multiSourceName": "שם המסנן",
-  "multiSourceEmptyPill": "סינון"
+  "multiSourceEmptyPill": "סינון",
+  "pasteLinesStayOut": "לא ניתן להכניס כמה שורות לתא אחד מסוג זה, ולכן דבר לא הודבק. עמודה שהועתקה מגיליון אלקטרוני ממלאת את התאים שמתחת, שורה בכל תא."
 }

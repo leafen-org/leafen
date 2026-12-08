@@ -9,7 +9,7 @@
   "groupOptions": "{{groupName}} csoport beállításai",
   "groupSheetTitle": "Műveletek",
   "groupThisBoard": "Tábla csoportosítása",
-  "groupThisBoardDesc": "Adjon hozzá vagy válasszon ki egy Kiválasztás, Állapot, Személy vagy Többválasztásos tulajdonságot az oszlopok létrehozásához.",
+  "groupThisBoardDesc": "Adj hozzá vagy válassz ki egy Kiválasztás, Állapot, Személy vagy Többválasztásos tulajdonságot az oszlopok létrehozásához.",
   "newGroup": "Új csoport",
   "moreGroups": "További csoportok betöltése",
   "none": "Nincs",

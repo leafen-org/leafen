@@ -48,7 +48,7 @@
         { "goName": "RequestID", "jsonName": "requestId", "goType": "string", "tsType": "string" },
         { "goName": "ClientName", "jsonName": "clientName", "goType": "string", "tsType": "string" },
         { "goName": "WorkspaceIDs", "jsonName": "workspaceIds", "goType": "[]string", "tsType": "string[]" },
-        { "goName": "ExpiresIn", "jsonName": "expiresIn", "goType": "string", "tsType": "\"7d\" | \"30d\" | \"90d\" | \"180d\" | \"1y\"", "optional": true }
+        { "goName": "ExpiresIn", "jsonName": "expiresIn", "goType": "string", "tsType": "\"7d\" | \"30d\" | \"90d\" | \"180d\" | \"1y\" | \"never\"", "optional": true }
       ]
     },
     {
@@ -67,7 +67,7 @@
       "tsName": "MCPConnectionCodeInput",
       "fields": [
         { "goName": "ClientName", "jsonName": "clientName", "goType": "string", "tsType": "string" },
-        { "goName": "ExpiresIn", "jsonName": "expiresIn", "goType": "string", "tsType": "\"7d\" | \"30d\" | \"90d\" | \"180d\" | \"1y\"", "optional": true }
+        { "goName": "ExpiresIn", "jsonName": "expiresIn", "goType": "string", "tsType": "\"7d\" | \"30d\" | \"90d\" | \"180d\" | \"1y\" | \"never\"", "optional": true }
       ]
     },
     {
@@ -131,7 +131,7 @@
         { "goName": "ActiveConnections", "jsonName": "activeConnections", "goType": "int", "tsType": "number" },
         { "goName": "ConnectionLimit", "jsonName": "connectionLimit", "goType": "int", "tsType": "number" },
         { "goName": "Integration", "jsonName": "integration", "goType": "bool", "tsType": "boolean", "optional": true },
-        { "goName": "AgentRefusal", "jsonName": "agentRefusal", "goType": "string", "tsType": "\"guest\" | \"noWorkspace\"", "optional": true }
+        { "goName": "AgentRefusal", "jsonName": "agentRefusal", "goType": "string", "tsType": "\"guest\" | \"noWorkspace\" | \"organizationKeysOff\"", "optional": true }
       ]
     },
     {

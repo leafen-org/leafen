@@ -234,7 +234,7 @@ export function LibraryDocuments({ session, workspace, pages, views, list, canCr
                     </span>
                     <span className={styles.column} role="cell" data-library-cell="page">
                       <button type="button" className={styles.sourceButton} onClick={() => openPage(document)}>
-                        <PageIconGlyph page={{ icon: document.pageIcon, iconType: document.pageIconType as Page["iconType"] }} size={16} />
+                        <PageIconGlyph page={{ icon: document.pageIcon, iconType: document.pageIconType as Page["iconType"] }} size={16} emojiBox={18} />
                         <span className={styles.cellText}>{pageNames.title({ title: document.pageTitle })}</span>
                       </button>
                     </span>

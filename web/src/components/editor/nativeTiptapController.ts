@@ -190,11 +190,11 @@ export function createNativeTiptapController(
       sync();
       const put = () => {
         const spot = pastedSpot(getAdapter(), place, placed, index), adapter = getAdapter();
-        if (id) {
-          owner?.adoptServerBlocks([id]);
-          if (!standsAt(adapter.graph, id, spot)) adapter.move(id, spot.parentId, spot.afterId);
-          placed[index] = id;
-        } else placed[index] = pasteBlocksAfter(adapter, spot.afterId, [blocks[index]])[0] ?? null;
+        // A page not copied is linked to, moved to its spot as a copy is (put in after nothing, it was last on the page).
+        const made = id ?? pasteBlocksAfter(adapter, spot.afterId, [blocks[index]])[0] ?? null;
+        if (id) owner?.adoptServerBlocks([id]);
+        if (made && !standsAt(getAdapter().graph, made, spot)) getAdapter().move(made, spot.parentId, spot.afterId);
+        placed[index] = made;
         takePlace();
       };
       const taken = step ? owner?.follow(step, put, after) : owner?.run(put, true, start, after);

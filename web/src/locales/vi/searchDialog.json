@@ -1,18 +1,22 @@
 {
   "partial": "Một số tài liệu ở đây chỉ được tìm kiếm một phần",
   "searchPlaceholder": "Tìm kiếm trong {{workspace}}…",
+  "scope": {
+    "label": "Tất cả không gian làm việc",
+    "tip": "Tìm kiếm mọi không gian làm việc bạn tham gia",
+    "narrowed": "Bộ lọc giới hạn tìm kiếm này trong không gian làm việc này",
+    "placeholder": "Tìm kiếm tất cả không gian làm việc…"
+  },
   "quickFind": "Tìm kiếm trong Leafen",
   "closeSearch": "Đóng tìm kiếm",
   "phoneCancel": "Hủy",
   "sections": {
     "recentlyViewed": "Đã xem gần đây",
-    "recentSearches": "Tìm kiếm gần đây",
     "pages": "Trang",
     "favorites": "Yêu thích",
     "results": "Kết quả"
   },
   "searchingDetail": "Đang tìm kiếm...",
-  "searchAgain": "Tìm kiếm lại",
   "searchingPageContent": "Đang tìm kiếm nội dung trang...",
   "indexBacklog": "Một số thay đổi gần đây vẫn đang được lập chỉ mục và có thể chưa hiển thị.",
   "noPagesFound": "Không tìm thấy trang nào",

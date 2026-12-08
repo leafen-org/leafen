@@ -3,7 +3,7 @@ import { useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode }
 import type { GraphBlock } from "@/contentGraph";
 import { openComments } from "@/components/comments/commentPanelEvents";
 import { AnchoredIconPicker, PICKER_WIDTH } from "@/components/page/AnchoredEmojiPicker";
-import { PageIconGlyph } from "@/components/page/PageIcon";
+import { EmojiGlyph, PageIconGlyph } from "@/components/page/PageIcon";
 import { TitleWithCustomEmoji } from "@/components/page/TitleWithCustomEmoji";
 import { PageNameVerifiedMark, verifiedNameStyles } from "@/components/page/PageNameVerifiedMark";
 import { isPageVerified } from "@/lib/pageVerification";
@@ -104,15 +104,17 @@ function useLinkedPage(block: GraphBlock, adapter?: NativeEditorGraphAdapter, pa
     .find((value): value is string => typeof value === "string" && value.trim() !== "");
   // An untitled link reads as Notion's: "새 페이지", or "새 데이터베이스" for a
   // database, "제목 없음" for a view block's page, "A 및 B" for a database of
-  // several sources by their titles, which a public page's link carries
-  // (public_content_page_link_projection.go) and the server says of a
-  // database to its reader (page_link_targets.go) (untitledPageDisplayTitle).
-  // A link to a full-page database's own reads as its page does.
+  // several sources by their titles, which a public page's link carries, as
+  // it says a view block's page (public_content_page_link_projection.go), and
+  // the server says of a database to its reader (page_link_targets.go)
+  // (untitledPageDisplayTitle). A link to a full-page database's own reads as
+  // its page does.
   const projectedSources = publicHref ? block.content.childPageSourceTitles : resolved?.sourceTitles;
+  const projectedViewBlock = Boolean(publicHref) && block.content.childPageViewBlock === true;
   const untitledKind = Array.isArray(projectedSources) && projectedSources.every(isDatabaseSourceTitle)
     ? { kind: "database", sourceTitles: projectedSources as DatabaseSourceTitle[] }
     : target.kind === "database" ? (workspacePage?.kind === "database" ? workspacePage : "database")
-    : workspacePage ?? (block.content.childPageKind === "database" ? "database" : "page");
+    : workspacePage ?? (block.content.childPageKind !== "database" ? "page" : projectedViewBlock ? { kind: "database", viewBlock: true } : "database");
   const untitled = untitledPageDisplayTitle(untitledKind);
   // A title's mentions say themselves as a plain title says them, as Notion's
   // sub-page line does (seen 2026-11-10: "W202 제목 @W202 대상 와 …"), by the
@@ -171,8 +173,11 @@ function useLinkedPage(block: GraphBlock, adapter?: NativeEditorGraphAdapter, pa
     : (publicHref ? publicHref(pageId) : pageHref(pageId)) + anchor;
   const readView = databasePage && databasePageViewUnknown(databasePage, userId)
     ? () => { void readDatabasePageViews(adapter?.session, databasePage); } : undefined;
-  // A page of the reader's own list opens in a side peek on ⌥Click, as Notion's.
-  const peekable = target.kind === "page" && Boolean(pageId) && !publicHref && Boolean(page ?? workspacePage);
+  // A page the reader can open opens in a side peek on ⌥Click, as Notion's: one of their own list, or
+  // one the server says they can that the list lacks — a database's page, whose link pressed in a side
+  // peek opens there as Notion's does (seen 2026-12-07 in Chrome at 1440, two tabs).
+  const peekable = target.kind === "page" && Boolean(pageId) && !publicHref
+    && (Boolean(page ?? workspacePage) || (!moved && resolved?.available === true && !resolved.inTrash));
   const onClick = (event: MouseEvent<HTMLAnchorElement>) => {
     if (event.button === 0 && event.altKey && !event.metaKey && !event.ctrlKey && !event.shiftKey && peekable && pageId) {
       event.preventDefault();
@@ -181,7 +186,7 @@ function useLinkedPage(block: GraphBlock, adapter?: NativeEditorGraphAdapter, pa
     }
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
-    // Pressed in a side peek, a page of the reader's own list opens in it (openInSidePeek).
+    // Pressed in a side peek, a page the reader can open opens in it (openInSidePeek).
     if (peekable && pageId && !anchor && openInSidePeek(pageId, event.currentTarget)) return;
     pushRoute(href);
     if (target.kind === "comment" && pageId && !publicHref) {
@@ -414,7 +419,7 @@ export function LinkToPageBlock({ adapter, block, pagesById }: { adapter?: Nativ
             icon or the document as any page's, as Notion's (seen 2026-11-30:
             a row with no icon, the empty document with the link's arrow). */}
         <span className={styles.childPageIcon} data-link-arrow={wikiPage ? undefined : ""}>
-          {linked ? <PageIconGlyph page={linked} size={20} /> : link.emoji ? <span data-emoji-glyph="">{link.emoji}</span>
+          {linked ? <PageIconGlyph page={linked} size={20} /> : link.emoji ? <EmojiGlyph emoji={link.emoji} />
             : <PageIconGlyph page={link.iconSource} size={20} />}</span>
         <span className={styles.linkToPageText}><NamedWithMark page={link.inTrash ? undefined : link.verification}>
           <span {...ownWords()}><TitleWithCustomEmoji text={link.title} named={link.titled} workspaceId={adapter?.workspaceId} /></span>

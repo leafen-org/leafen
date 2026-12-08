@@ -77,11 +77,16 @@ export function placeBeside(anchor: PopoverRect, _size: PopoverSize, _viewport: 
  * A setting row's list as Notion's sub-lists open (2026-10-16: the date
  * window's "리마인더", a rollup's "대상 속성" and "계산"): beside the window
  * holding the row, its top on the row's, not over the rows under it; under
- * the row where it sits in no window.
+ * the row where it sits in no window. `onRow`: beside the row's own end
+ * instead, over its window's 4px edge, as a date window's and a schedule's
+ * lists (seen 2026-12-08 in Chrome at 1440, dpr 1, two tabs: "날짜 형식" and
+ * "리마인더" at 897 by a window ending 901; the time, start, end and zone at
+ * 783 by one ending 787).
  */
-export function placeBesideRow(row: HTMLElement | null, size: PopoverSize, viewport: PopoverViewport): PopoverRequest {
+export function placeBesideRow(row: HTMLElement | null, size: PopoverSize, viewport: PopoverViewport, onRow = false): PopoverRequest {
   const at = popoverRectOf(row) ?? { top: 0, bottom: 0, left: 0, right: 0 };
   const holder = popoverRectOf(row?.closest<HTMLElement>('[role="dialog"], [role="menu"]') ?? null);
+  if (row && onRow) return placeBeside(at, size, viewport, { gap: 0 });
   return holder ? placeBeside({ ...holder, top: at.top, bottom: at.bottom }, size, viewport, { gap: 0 })
     : placeAround(at, size, viewport, { gap: 0, align: "end", alignFallback: true });
 }

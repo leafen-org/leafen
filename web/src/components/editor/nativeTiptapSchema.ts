@@ -11,6 +11,7 @@ import { bigFontSize } from "@/lib/clipboardHtml";
 import { dateMentionCopyText, dateMentionShownCopyText } from "./dateMentions";
 import { DOMSerializer, Fragment, type DOMOutputSpec, type Schema } from "@tiptap/pm/model";
 import { nativeProjectionMeta } from "./nativeTiptapBinding";
+import { blocksWithOwnIdsMeta } from "./nativeTiptapIdentity";
 import { NativeTiptapLineKeys } from "./nativeTiptapLineKeys";
 import { NativeTiptapClipboardSelection } from "./nativeTiptapClipboardSelection";
 import { NativeTiptapTypedLines } from "./nativeTiptapTypedLines";
@@ -366,7 +367,7 @@ export function nativeTiptapExtensions(nodeViews: Readonly<Record<string, NodeVi
     NativeCaption, NativeTiptapCaptionBound, NativeTableCells, NativeTableCell,
     UniqueID.configure({
       types: ["nativeBlock"], generateID: () => newId(),
-      filterTransaction: transaction => !transaction.getMeta(nativeProjectionMeta),
+      filterTransaction: transaction => !transaction.getMeta(nativeProjectionMeta) && !transaction.getMeta(blocksWithOwnIdsMeta),
     }),
   ];
   return extensions.map(extension => nodeViews[extension.name] && extension.type === "node"

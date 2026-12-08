@@ -456,8 +456,8 @@
   "removesProperties": "Xóa {{names}}",
   "type": "Loại",
   "viewName": "Tên chế độ xem",
-  "viewSettings": "Xem cài đặt",
-  "viewSettingsLabel": "Xem cài đặt",
+  "viewSettings": "Cài đặt chế độ xem",
+  "viewSettingsLabel": "Cài đặt chế độ xem",
   "viewTypes": {
     "table": "Bảng tính",
     "board": "Bảng",
@@ -941,7 +941,7 @@
   "webhooksNear_other": "Bạn đã thêm {{count}} hành động webhook. Một tự động hóa có thể có tối đa {{limit}}.",
   "webhooksFull_other": "Bạn đã thêm tất cả {{count}} hành động webhook mà một tự động hóa có thể chứa. Hãy xóa một hành động để thêm hành động khác.",
   "starterNewLayoutView": "Chế độ xem {{layout}} mới",
-  "starterNewTableView": "Chế độ xem bảng mới",
+  "starterNewTableView": "Chế độ xem bảng biểu mới",
   "starterNewView": "Chế độ xem mới",
   "starterSearchViews": "Tìm chế độ xem…",
   "starterSourceViews": "Chế độ xem của {{source}}",
@@ -1282,6 +1282,7 @@
     "year": "Năm"
   },
   "scheduleNeverRuns": "Tự động hóa này sẽ không bao giờ chạy",
+  "scheduleMissingField": "Thiếu các trường bắt buộc",
   "scheduleChipTitle": "Mỗi {{chip}}",
   "scheduleChip": {
     "pending": "tần suất",
@@ -1404,6 +1405,7 @@
   "newProject": "Dự án mới",
   "newMeeting": "Cuộc họp mới",
   "newDoc": "Tài liệu mới",
+  "newGoal": "Mục tiêu mới",
   "untitledMeeting": "Cuộc họp mới",
   "dependencyShifted_other": "Đã chuyển ngày {{count}} nhiệm vụ phụ thuộc",
   "dependencyShiftedItems_other": "Đã chuyển ngày {{count}} mục phụ thuộc",
@@ -1446,6 +1448,10 @@
       "title": "Thêm nhiệm vụ mới",
       "body": "Nhấp vào nút Mới để thêm một mục vào chế độ xem này."
     },
+    "newGoal": {
+      "title": "Thêm mục tiêu mới",
+      "body": "Nhấp vào Mới để thêm mục vào chế độ xem này."
+    },
     "views": {
       "title": "Khám phá và tạo chế độ xem",
       "body": "Hiển thị cùng những trang đó theo bố cục phù hợp với công việc."
@@ -1474,5 +1480,6 @@
   "multiSourceRemoveSource": "Xóa nguồn",
   "multiSourceChangeIcon": "Đổi biểu tượng",
   "multiSourceName": "Tên bộ lọc",
-  "multiSourceEmptyPill": "Bộ lọc"
+  "multiSourceEmptyPill": "Bộ lọc",
+  "pasteLinesStayOut": "Không thể đưa nhiều dòng vào một ô thuộc loại này, nên không có gì được dán. Một cột sao chép từ bảng tính sẽ điền vào các ô bên dưới, mỗi dòng một ô."
 }

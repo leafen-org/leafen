@@ -96,3 +96,23 @@
 .tbLinkMenu .tbLinkRemove:focus-visible {
   color: var(--menu-danger);
 }
+
+/* A page's emoji in a link pill (EditorInlineMarks .linkPillPageIcon) or on
+   a picture's link (EditorImageBlocks .imageLinkPageIcon) is a mention's: 0.8
+   of its box, an eighth of itself in from the box's start, as Notion's pill
+   (seen 2026-12-08 in Chrome at 1440 on a 2x screen: 12 at 1.5 in the 15px
+   box, on an 18px line from its top), whatever the screen. */
+:is(.linkPillPageIcon, .imageLinkPageIcon):has(> [data-emoji-glyph]) {
+  align-items: flex-start;
+  justify-content: flex-start;
+  font-size: 12px;
+}
+.imageLinkPageIcon:has(> [data-emoji-glyph]) {
+  font-size: 16px;
+}
+/* Its line is a mention's, 1.5 times its size, from the box's top. */
+:is(.linkPillPageIcon, .imageLinkPageIcon) > [data-emoji-glyph] {
+  line-height: 1.5em;
+  block-size: 1.5em;
+  margin-inline-start: calc(0.125em - var(--emoji-lead, 0) * 1em);
+}

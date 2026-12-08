@@ -10,6 +10,7 @@ import { triggerConditionIncomplete, type TriggerOperator } from "./automationTr
 import { interactiveAutomationMaxDocumentBytes } from "@/interactiveAutomationWire.generated";
 import { newId } from "@/lib/ids";
 import { dataSourcePage } from "@/lib/dataSourcePage";
+import { asciiDigitsText } from "@/lib/typedDigits";
 import { PROPERTY_OPTION_CAPACITY } from "./queryBudget";
 import type {
   AutomationAction,
@@ -92,8 +93,10 @@ export type AutomationTriggerDraft = {
   timeZone: string;
   startsOn: string;
   endsOn: string;
-  /** "실행 횟수": how many runs it ends after, "" for none (Notion's, seen 2026-10-24). */
+  /** "실행 횟수": how many runs it ends after, "" for none (Notion's, seen 2026-10-24); kept while another ending is chosen. */
   endsAfter?: string;
+  /** "종료일"'s choice, apart from the count's text (scheduleEnding); unset, read from endsAfter and endsOn. */
+  ending?: ScheduleEnding;
   /** Weekly: the chosen weekdays, 0 = Sunday. */
   weekdays: number[];
   /** Monthly: a day of the month, or the first to fourth or last weekday. */
@@ -119,6 +122,35 @@ const scheduleIntervalLimits: Record<ScheduleFrequency, number> = {
 
 export function scheduleIntervalLimit(frequency: ScheduleFrequency) {
   return scheduleIntervalLimits[frequency];
+}
+
+/**
+ * A schedule's typed count — its "매" or "실행 횟수" — as the number it is, or null where it is none from 1 to `limit`:
+ * letters, "3a", "0" or nothing, which Notion's fields keep as typed and read as missing (seen 2026-12-08 on the A90
+ * and at 1440). "03" is 3; digits of any script are read (asciiDigitsText).
+ */
+export function scheduleCount(text: string, limit: number): number | null {
+  const digits = asciiDigitsText(text);
+  if (!/^[0-9]+$/u.test(digits)) return null;
+  const count = Number(digits);
+  return count >= 1 && count <= limit ? count : null;
+}
+
+export type ScheduleEnding = "none" | "count" | "date";
+
+/**
+ * The ending a schedule has: "없음", "실행 횟수" or "특정 날짜". The choice is held apart from the count, which it
+ * keeps while 없음 or a day is chosen and shows again with 실행 횟수, as Notion's (seen 2026-12-08 at 1440: 6, 없음,
+ * 실행 횟수 read 6 again; a day is a week from today again each time it is chosen).
+ */
+export function scheduleEnding(draft: ScheduleTriggerDraft): ScheduleEnding {
+  const ending = draft.ending ?? (draft.endsAfter ? "count" : draft.endsOn ? "date" : "none");
+  return ending === "count" && draft.endsAfter ? "count" : ending === "date" && draft.endsOn ? "date" : "none";
+}
+
+/** "매"'s count, or null while it holds none its unit takes. */
+export function scheduleIntervalCount(draft: ScheduleTriggerDraft): number | null {
+  return scheduleCount(draft.interval, scheduleIntervalLimit(draft.frequency));
 }
 
 export type EventTriggerDraft = Extract<AutomationTriggerDraft, { type: "events" }>;
@@ -259,24 +291,23 @@ export function storedTrigger(
 ): DatabaseAutomationTrigger | null {
   if (draft.type === "schedule") {
     if (draft.pending) return null;
-    const interval = Number(draft.interval);
+    const interval = scheduleIntervalCount(draft);
     // "자정 전후" is a window the server runs it in, as Notion's.
     const timeMatch = draft.time === SCHEDULE_MIDNIGHT ? ["", "00", "00"] : /^(\d{2}):(\d{2})$/.exec(draft.time);
-    const endsAfter = draft.endsAfter ? Number(draft.endsAfter) : 0;
+    const ending = scheduleEnding(draft);
+    const endsAfter = ending === "count" ? Number(draft.endsAfter) : 0;
+    const endsOn = ending === "date" ? draft.endsOn : "";
     const repeat = scheduleRepeat(draft);
     if (
       !repeat
-      || !Number.isSafeInteger(interval)
-      || interval < 1
-      || interval > scheduleIntervalLimit(draft.frequency)
+      || interval === null
       || !timeMatch
       || Number(timeMatch[1]) > 23
       || Number(timeMatch[2]) > 59
       || !validTimeZone(draft.timeZone)
       || !validDateInput(draft.startsOn)
-      || (draft.endsOn !== "" && (!validDateInput(draft.endsOn) || draft.endsOn < draft.startsOn))
+      || (endsOn !== "" && (!validDateInput(endsOn) || endsOn < draft.startsOn))
       || !Number.isSafeInteger(endsAfter) || endsAfter < 0 || endsAfter > databaseAutomationBounds.scheduleMaxRuns
-      || (endsAfter > 0 && draft.endsOn !== "")
     ) return null;
     return {
       type: "schedule",
@@ -285,7 +316,7 @@ export function storedTrigger(
       time: draft.time,
       timeZone: draft.timeZone,
       startsOn: draft.startsOn,
-      ...(draft.endsOn ? { endsOn: draft.endsOn } : {}),
+      ...(endsOn ? { endsOn } : {}),
       ...(endsAfter ? { endsAfter } : {}),
       ...repeat,
     };

@@ -43,7 +43,7 @@ func loadStoredDatabaseBlock(app core.App, ownerID, pageID, blockID string) (sto
 // source that shows it locked. It holds for whoever reaches the database,
 // someone a row page alone is shared with too, who can't unlock it. An
 // inline database unlocked for oneself ("잠금" › "잠금 해제") is so in that
-// reader's view alone (InlineDatabase.tsx); the server reads it locked.
+// reader's tab alone (inlineDatabaseUnlockedForMe.ts); the server reads it locked.
 func databaseLockedFor(app core.App, principalID, ownerID string, container *core.Record, dataSourceID string) (bool, error) {
 	if container == nil {
 		return false, nil

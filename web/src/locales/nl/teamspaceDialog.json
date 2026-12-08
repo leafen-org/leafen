@@ -134,7 +134,8 @@
     "joined": "Lid geworden",
     "rename": "Naam wijzigen",
     "changeIcon": "Pictogram wijzigen",
-    "closedTip": "Lid worden van een privé-teamspace moet worden goedgekeurd."
+    "closedTip": "Lid worden van een privé-teamspace moet worden goedgekeurd.",
+    "privateTip": "Alleen uitgenodigde mensen kunnen een privé-teamspace zien of er lid van worden."
   },
   "general": {
     "descriptionEmpty": "Geen beschrijving"

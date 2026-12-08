@@ -5,7 +5,7 @@ import { NativePickerOption, useNativeAutocomplete } from "@/lib/nativeAutocompl
 import { pickerWindowBox, pickerWindowLine, usePickerWindow } from "@/lib/usePickerWindow";
 import type { DateEditorChoice } from "./PropertyDateEditorOptions";
 import type { TimeZoneGroup, TimeZoneRow } from "./dateTimeZones";
-import styles from "./PropertyDateEditor.module.css";
+import styles from "./DateEditorChoices.module.css";
 
 export function DateEditorChoices({ choices, selected, label, open, lightFirst = false, onChoose }: {
   choices: readonly DateEditorChoice[]; selected: string; label: string; open: boolean;

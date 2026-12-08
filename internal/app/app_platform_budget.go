@@ -23,7 +23,8 @@ import (
 // own (2026-10-18: a drive's people shared one budget, so one person's
 // folder copy slowed and failed). When one runs short the call waits a
 // moment; past that it is refused. An app's writes go one at a time across
-// the server, small, so people's saving stays ahead of an app's bulk work.
+// the server, small, so people's saving stays ahead of an app's bulk work;
+// a file's bytes, which go to the file store, keep their upload's bounds.
 // An app refused minute after minute is stopped, with the reason kept.
 
 const (
@@ -104,6 +105,34 @@ func appBudgetApplies(path string) bool {
 	return !strings.HasPrefix(path, "/apps/") && !strings.HasPrefix(path, "/app-guests/") && !strings.HasPrefix(path, "/installed-apps")
 }
 
+// appWriteFileBytes are the writes whose body is a file's bytes: a part of a
+// resumable upload, a file sent whole, a form answer's file, an import
+// archive's part. Those bytes go to the file store, not into the database
+// an app's small writes keep people's saving ahead in, and each route holds
+// them to its own bound (a part's size, a file sent whole's), so they are
+// not held to an app write's 256 KB: an upload's parts are 8 MB and an app
+// can't send them smaller, so every file an app saved past 256 KB was
+// refused (2026-12-08: an edited 352 KB Hangul document wasn't saved). They
+// still draw on the app's budget and take their turn as its other writes do.
+var appWriteFileBytes = []userKeyRule{
+	userKeyRoute(fileTransferPartMethod, fileTransferPartPath, userKeyScopeContent, userKeyPlacePerson, ""),
+	userKeyRoute(fileTransferDirectUploadMethod, fileTransferDirectUploadPath, userKeyScopeContent, userKeyPlacePerson, ""),
+	userKeyRoute(http.MethodPut, formPath+fileTransferPartPath, userKeyScopeContent, userKeyPlacePerson, ""),
+	userKeyRoute(http.MethodPost, formPath+fileTransferDirectUploadPath, userKeyScopeContent, userKeyPlacePerson, ""),
+	userKeyRoute(workspaceArchiveUploadPartMethod, workspaceArchiveUploadPartPath, userKeyScopeContent, userKeyPlacePerson, ""),
+}
+
+// appWriteSendsFileBytes is whether an app's write sends a file's bytes.
+func appWriteSendsFileBytes(method, path string) bool {
+	path = strings.TrimPrefix(path, apiRoot)
+	for _, route := range appWriteFileBytes {
+		if route.allows(method) && route.pattern.MatchString(path) {
+			return true
+		}
+	}
+	return false
+}
+
 // appBudgetPerson is whose budget of the app a call draws on: the person
 // it is made as, or none for the app's own account.
 func appBudgetPerson(authority userKeyAuthority) string {
@@ -122,10 +151,10 @@ func admitAppCall(event *core.RequestEvent, authority userKeyAuthority) (func(),
 	}
 	installID, personID := authority.AppInstallID, appBudgetPerson(authority)
 	write := event.Request.Method != http.MethodGet && event.Request.Method != http.MethodHead && !requestOnlyReads(event.Request.URL.Path)
-	if write && event.Request.ContentLength > appBudgetWriteMaxBytes {
+	if write && event.Request.ContentLength > appBudgetWriteMaxBytes && !appWriteSendsFileBytes(event.Request.Method, event.Request.URL.Path) {
 		countAppCall(installID, appUsageCount{refused: 1}, time.Now())
 		return nil, false, apiError(event, http.StatusRequestEntityTooLarge, errorCodeAppWriteTooLarge,
-			"An app writes in parts of up to 256 KB.")
+			"An app writes in parts of up to 256 KB; a file's bytes go through the file upload (POST "+apiRoot+fileTransferPreparePath+"), in its parts.")
 	}
 	ctx := event.Request.Context()
 	// A call short of budget takes its turn and waits for it, so calls go

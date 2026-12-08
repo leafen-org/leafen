@@ -232,7 +232,7 @@ func buildPageInviteEmail(app core.App, settings storedAdministratorSettings, ro
 	}
 	// An untitled page is called by its kind, a full-page database "새
 	// 데이터베이스", as the app and the notice emails call it.
-	plainTitle := notificationEmailLine(page.GetString("title"), notificationEmailTitleRunes)
+	plainTitle := notificationEmailLine(inviteeTitle(app, page.Id, page.GetString("title")), notificationEmailTitleRunes)
 	if plainTitle == "" {
 		kind, err := pageNameKindOf(app, page)
 		if err != nil {

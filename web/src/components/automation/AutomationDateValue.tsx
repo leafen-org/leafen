@@ -17,6 +17,7 @@ import { DateEditorSheet } from "@/components/database/DateEditorFrame";
 import { useSidebarLayout } from "@/components/shell/AppShell";
 import cellStyles from "@/components/database/databaseSheet";
 import dateStyles from "@/components/database/PropertyDateEditor.module.css";
+import dateSheet from "@/components/database/DateEditorSheet.module.css";
 import editStyles from "./AutomationEditProperty.module.css";
 import { AutomationValuePopover } from "./AutomationValuePopover";
 import type { AutomationFormulaOpen } from "./AutomationWordsField";
@@ -268,7 +269,7 @@ function AutomationDatePicker({ value, sheet, onChange, onClear }: {
     </div>
     <NativeDateCalendar value={anchor} focusedValue={focused ?? anchor ?? undefined} onFocusChange={setFocused}
       weekStart={weekStart} label={t("editDateProperty")} previousLabel={t("prevMonth")} nextLabel={t("nextMonth")}
-      classes={{ head: dateStyles.calendarHead, weekdays: cellStyles.dateWeekdays, grid: cellStyles.dateGrid }}
+      classes={{ head: dateStyles.calendarHead, nav: dateSheet.calendarNav, weekdays: cellStyles.dateWeekdays, grid: cellStyles.dateGrid }}
       {...marks} onPick={(picked) => pick(picked.toString())}
       headerExtra={<button type="button" data-date-now onClick={() => {
         const now = new Date();

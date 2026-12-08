@@ -1284,7 +1284,8 @@
     "sixMonths": "6개월",
     "year": "년"
   },
-  "scheduleNeverRuns": "이 설정으로는 자동화가 한 번도 실행되지 않습니다.",
+  "scheduleNeverRuns": "이 설정으로는 자동화가 실행되지 않습니다.",
+  "scheduleMissingField": "필수 필드 누락",
   "scheduleChipTitle": "{{chip}}",
   "scheduleChip": {
     "pending": "주기",
@@ -1407,6 +1408,7 @@
   "newProject": "새 프로젝트",
   "newMeeting": "새 회의",
   "newDoc": "새 문서",
+  "newGoal": "새 목표",
   "untitledMeeting": "신규 회의",
   "dependencyShifted_other": "종속 작업 {{count}}개의 날짜를 이동했습니다.",
   "dependencyShiftedItems_other": "종속 항목 {{count}}개의 날짜를 이동했습니다.",
@@ -1449,6 +1451,10 @@
       "title": "새 작업 추가",
       "body": "'새로 만들기'를 클릭해 이 보기에 항목을 추가하세요."
     },
+    "newGoal": {
+      "title": "새 목표 추가",
+      "body": "'새로 만들기'를 클릭해 이 보기에 항목을 추가하세요."
+    },
     "views": {
       "title": "보기 살펴보고 생성하기",
       "body": "같은 페이지를 일에 맞는 모양으로 보여 줍니다."
@@ -1477,5 +1483,6 @@
   "multiSourceRemoveSource": "출처 제거하기",
   "multiSourceChangeIcon": "아이콘 바꾸기",
   "multiSourceName": "필터 이름",
-  "multiSourceEmptyPill": "필터"
+  "multiSourceEmptyPill": "필터",
+  "pasteLinesStayOut": "여러 줄은 이 칸 하나에 넣을 수 없어 붙여넣지 않았습니다. 표 프로그램에서 복사한 열은 줄마다 아래 칸에 들어갑니다."
 }

@@ -166,7 +166,7 @@ export function SyncedBlockPlaces({ adapter, block, active }: {
                   className={placeStyles.row}>
                   {({ labelProps }) => <>
                     <span className={placeStyles.icon} aria-hidden="true">
-                      <PageIconGlyph page={page ? pageIconSource(page) : { icon: "", iconType: "none" }} size={18} /></span>
+                      <PageIconGlyph emojiBox={20} page={page ? pageIconSource(page) : { icon: "", iconType: "none" }} size={18} /></span>
                     <span className={placeStyles.name}><span {...labelProps} className={placeStyles.title}>{title(place.pageId)}</span></span>
                     {path ? <span className={placeStyles.place}>{path}</span> : null}
                     {original ? <span className={placeStyles.pill}>{blockItemText("synced.original")}</span> : null}

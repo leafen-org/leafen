@@ -70,7 +70,7 @@ func notionPageCreateContentAsked(input notionPageCreateRequest) (*pageBodyPlace
 // finds the faults in their content only the workspace can tell
 // (notionBlockAppendPlan.ContentCheck).
 func planNotionPageCreateContent(
-	input notionPageCreateRequest, check func(*graphBlock) string, origin string,
+	input notionPageCreateRequest, check func(*graphBlock) string, origin string, app core.App,
 ) (notionPageCreateContentPlan, error) {
 	placement, blocks, err := notionPageCreateContentAsked(input)
 	if err != nil {
@@ -97,7 +97,7 @@ func planNotionPageCreateContent(
 			markdown = notionMarkdownCreateUnknownText(notionMarkdownVersion1Input(markdown))
 		}
 		plan, err := notionMarkdownReplacementPlan(markdown, &notionPageMarkdownProjection{
-			KeepLineEnds: input.MarkdownVersion != notionMarkdownVersion2, SitePages: notionMarkdownSitePagesAt(origin, false),
+			KeepLineEnds: input.MarkdownVersion != notionMarkdownVersion2, SitePages: notionMarkdownSitePagesAt(origin, false).knowingHere(app),
 		}, false)
 		if unknown := (notionMarkdownNewUnknownError{}); errors.As(err, &unknown) {
 			return notionPageCreateContentPlan{}, notionMarkdownCreateUnknownError{

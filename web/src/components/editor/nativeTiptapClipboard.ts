@@ -11,7 +11,7 @@ import { LEAFEN_WORDS_MIME, readTextWithMime } from "@/lib/clipboard";
 import { EDITOR_CLIPBOARD_BOUNDS, EDITOR_PASTE_BOUNDS } from "./editorClipboardPolicy";
 import { parseInlineMarkdown, parseInternalPastedBlocks, parsePastedHtml, parsePastedMarkdown, type PastedBlock } from "./markdownPaste";
 import { nativeTiptapBody } from "./nativeTiptapBody";
-import { nativeTiptapInstance, newNativeTiptapAttrs } from "./nativeTiptapIdentity";
+import { blocksWithOwnIdsMeta, nativeTiptapInstance, newNativeTiptapAttrs } from "./nativeTiptapIdentity";
 import { admitNativeTiptapClipboard, admitNativeTiptapSlice } from "./nativeTiptapPasteBudget";
 import { fragmentToNativeRichText, nativeRichTextToFragment } from "./nativeTiptapInline";
 import { singleLineCaptionSpans } from "./blockCaptionModel";
@@ -341,7 +341,7 @@ export const NativeTiptapClipboard = Extension.create<{ onRefused(error: RangeEr
               && typeof (block.content as Record<string, unknown> | undefined)?.syncedBlockId === "string");
             if (emptyLine && internal.length && syncedCopies && !childGroup(container)) {
               const from = point.before(point.depth - 1), fragment = Fragment.fromArray(nodes);
-              tr.replaceWith(from, point.after(point.depth - 1), fragment);
+              tr.replaceWith(from, point.after(point.depth - 1), fragment).setMeta(blocksWithOwnIdsMeta, true);
               tr.setSelection(Selection.near(tr.doc.resolve(from + fragment.size), -1));
             } else if (selection.empty && !emptyLine || chosenStay) {
               // After the line, which stays whole wherever the caret is in it,
@@ -349,10 +349,11 @@ export const NativeTiptapClipboard = Extension.create<{ onRefused(error: RangeEr
               // yet (a page just made) takes them where the caret stands
               // (2026-11-10: they threw and nothing was saved).
               const { at, block } = chosenEnd(selection), fragment = Fragment.fromArray(nodes);
-              tr.insert(at, fragment);
+              // Each new block has its own id and no line is split (blocksWithOwnIdsMeta).
+              tr.insert(at, fragment).setMeta(blocksWithOwnIdsMeta, true);
               if (!block) tr.setSelection(Selection.near(tr.doc.resolve(at + fragment.size), -1));
             } else {
-              if (emptyLine) takeEmptyLine(tr, nodes, view.state.schema);
+              if (emptyLine) takeEmptyLine(tr.setMeta(blocksWithOwnIdsMeta, true), nodes, view.state.schema);
               else {
                 const startLen = tr.steps.length;
                 tr.replaceSelection(new Slice(Fragment.fromArray(nodes), 0, 0));

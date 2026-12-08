@@ -1,18 +1,22 @@
 {
   "partial": "Sesetengah dokumen di sini hanya dicari sebahagiannya",
   "searchPlaceholder": "Cari dalam {{workspace}}…",
+  "scope": {
+    "label": "Semua ruang kerja",
+    "tip": "Cari dalam semua ruang kerja yang anda sertai",
+    "narrowed": "Penapis mengehadkan carian ini kepada ruang kerja ini",
+    "placeholder": "Cari dalam semua ruang kerja…"
+  },
   "quickFind": "Cari Leafen",
   "closeSearch": "Tutup carian",
   "phoneCancel": "Batal",
   "sections": {
     "recentlyViewed": "Baru dilihat",
-    "recentSearches": "Carian terkini",
     "pages": "Halaman",
     "favorites": "Kegemaran",
     "results": "Hasil"
   },
   "searchingDetail": "Mencari...",
-  "searchAgain": "Cari semula",
   "searchingPageContent": "Mencari kandungan halaman...",
   "indexBacklog": "Sesetengah perubahan terkini masih diindeks dan mungkin belum dipaparkan.",
   "noPagesFound": "Tiada halaman ditemui",

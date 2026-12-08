@@ -18,8 +18,8 @@
     "Apps": "Manhajoji"
   },
   "itemStatus": "{{label}}, {{position}} daga cikin {{total}}. Danna Enter don saka.",
-  "listStatus_one": "Akwai umarnin toshe {{count}}",
-  "listStatus_other": "Akwai umarnin toshe {{count}}",
+  "listStatus_one": "Akwai umarnin tubali {{count}}",
+  "listStatus_other": "Akwai umarnin tubali {{count}}",
   "noBlocks": "Ba a sami tubali ba",
   "noBlocksFor": "Ba a sami tubali don “{{query}}” ba",
   "inlineEmoji": "Emoji",

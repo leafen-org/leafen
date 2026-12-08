@@ -21,8 +21,8 @@
   "appliedPeople_other": "Mutane {{count}}",
   "appliedPages_one": "Layi ko shafi {{count}}",
   "appliedPages_other": "Layuka ko shafuka {{count}}",
-  "appliedBlocks_one": "Block {{count}}",
-  "appliedBlocks_other": "Block {{count}}",
+  "appliedBlocks_one": "Tubali {{count}}",
+  "appliedBlocks_other": "Tubalai {{count}}",
   "skipped": "An bar mutanen da ke shafukan da ba za ka iya buɗewa ba ({{pages}}) yadda suke.",
   "suggested": "an ba da shawara",
   "mapAria": "Haɗa {{label}}"

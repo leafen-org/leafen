@@ -238,10 +238,12 @@ export function DatabaseToolbarControls({
   return (
     <>
       <div className={styles.dbToolbarGroup}>
-        {lock?.locked && !lock.page && !lock.topBar && (
-          <TopBarLock unlockedForMe={lock.unlockedForMe} onLockAgain={lock.relock}
+        {/* Narrowed to its few tools, its lock alone (TopBarLock wordless); a line before it while the peek beside shows it. */}
+        {lock?.locked && !lock.page && !lock.topBar && (<>
+          {lock.peekedBeside ? <span className={styles.dbToolbarLockLine} aria-hidden="true" data-toolbar-lock-line /> : null}
+          <TopBarLock unlockedForMe={lock.unlockedForMe} onLockAgain={lock.relock} markSize="regular" wordless={narrow && !phone}
             onUnlockForMe={lock.unlockForMe} onUnlockForEveryone={lock.unlockForEveryone} />
-        )}
+        </>)}
         {minimizable && !settingsOnly ? (
           <button type="button" className={`${styles.toolbarBtn} ${styles.iconToolbarBtn} ${styles.toolbarMinimize}`}
             aria-label={labels.minimizeToolbar} title={labels.minimizeToolbar} data-tip-side="top" data-toolbar-fold onClick={() => onMinimizedChange?.(true)}>

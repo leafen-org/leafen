@@ -61,7 +61,7 @@ export function TablePropertyPhoneSheet({ property, title, opened, head, rows, e
   /** "속성 편집"'s settings. */
   edit: { title: string; content: ReactNode };
   sort: { ascending: string; descending: string; onSort(direction: "asc" | "desc"): void };
-  calculation: { title: string; type: string; picked?: TableCalculation; limitLargeCounts?: { on: boolean; set(limit: boolean): void };
+  calculation: { title: string; type: string; picked?: TableCalculation; limitLargeCounts?: { on: boolean; fixed?: boolean; set(limit: boolean): void };
     onPick(next: TableCalculation | undefined): void };
   status: { title: string; checkbox: boolean; choices: { checkbox: string; select: string }; onPick(checkbox: boolean): void };
   onType(type: PropertyType): void;
@@ -143,7 +143,7 @@ export function TablePropertyPhoneSheet({ property, title, opened, head, rows, e
  * type's other groups with "›", each opening its calculations over it.
  */
 function PhoneCalculationSheet({ title, type, picked, limitLargeCounts, onPick, onClose }: {
-  title: string; type: string; picked?: TableCalculation; limitLargeCounts?: { on: boolean; set(limit: boolean): void };
+  title: string; type: string; picked?: TableCalculation; limitLargeCounts?: { on: boolean; fixed?: boolean; set(limit: boolean): void };
   onPick(next: TableCalculation | undefined): void; onClose(): void;
 }) {
   const { t } = useTranslation("tableView");
@@ -168,7 +168,7 @@ function PhoneCalculationSheet({ title, type, picked, limitLargeCounts, onPick, 
           {open.key === "count" && limitLargeCounts ? (
             <PhoneSheetGroup>
               <PhoneSheetRow label={t("calculations.limitLargeCounts")} description={t("calculations.limitLargeCountsHint")} more={false}
-                value={<PhoneSheetSwitch on={limitLargeCounts.on} />} onPress={() => limitLargeCounts.set(!limitLargeCounts.on)} />
+                value={<PhoneSheetSwitch on={limitLargeCounts.on} />} disabled={limitLargeCounts.fixed} onPress={() => limitLargeCounts.set(!limitLargeCounts.on)} />
             </PhoneSheetGroup>
           ) : null}
           <PhoneSheetGroup>

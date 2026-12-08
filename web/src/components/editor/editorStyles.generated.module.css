@@ -2248,6 +2248,17 @@ div.pageStarterMenu {
   flex: 0 0 auto;
   font-size: 15px;
 }
+/* An emoji is Notion's record icon in a 20px box, its share of it, the name
+   6px past the box (seen 2026-12-08 in Chrome at 1440 on a 2x screen: 18 in
+   20, the name 26 on; typography.css). */
+.tabIcon:has(> [data-emoji-glyph]) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  font-size: calc(20px * var(--emoji-share));
+}
 /* An empty tab says so, in the page's text size, as Notion's: 19px under
    the tabs and 3px over the frame's padding (seen 2026-11-01 and
    2026-11-14); its top margin meets the tabs' 14px, the larger standing. */
@@ -2425,18 +2436,19 @@ div.pageStarterMenu {
   font-size: 16.8px;
   line-height: 16.8px;
 }
-/* An emoji draws as Notion's (measured 2026-11-14 and 2026-11-15): a 21.6px
-   line in the button's middle, 1.2px in from its edges, in the page's font,
-   the emoji on it in the emoji fonts and standing on its baseline. */
+/* An emoji draws as Notion's: its share of the button (typography.css
+   — 16.8px, seen 2026-12-08 and 2026-11-12; 21.6px in the larger share, seen
+   2026-11-14 and 2026-11-15) in the button's middle, as far in from each edge,
+   a record icon's line (typography.css [data-emoji-glyph]) in any page font. */
 .calloutIcon[data-emoji="true"] {
   display: block;
-  padding: 1.2px;
-  font-size: 21.6px;
-  line-height: 21.6px;
+  padding: calc(12px - 12px * var(--emoji-share));
+  font-size: calc(24px * var(--emoji-share));
+  line-height: calc(24px * var(--emoji-share));
   text-align: start;
 }
-.calloutIcon[data-emoji="true"] > * {
-  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
+.calloutIcon[data-emoji="true"] > [data-emoji-glyph] {
+  display: block;
 }
 /* Notion's icon isn't tinted under the pointer (seen 2026-10-31); a key's focus still shows. */
 .calloutIcon:focus-visible {
@@ -4939,7 +4951,7 @@ button.fileInfo:focus-visible::after { content: ""; position: absolute; inset: 0
   width: 18px;
   height: 18px;
   margin-inline-end: 5px;
-  font-size: 12.6px;
+  font-size: calc(18px * var(--emoji-share));
 }
 .breadcrumbSeparator {
   display: inline-block;
@@ -5725,6 +5737,21 @@ button.fileInfo:focus-visible::after { content: ""; position: absolute; inset: 0
 .inlineDatabase:not(:global([data-database-page="true"]) *) .inlineDatabaseTitle[data-rich-cell-editor] {
   padding-block: 4px;
 }
+/* Not to be written in — held by its own lock, its page's or both — its name
+   is a box 4px wider each side, its words 4px into the row and on the field's
+   line, as Notion's (seen 2026-12-08 in Chrome, two tabs at two times: the
+   words 4 after the page title's start where the field's stand at it, at the
+   field's height, a name or "새 데이터베이스" alike). */
+.inlineDatabase:not(:global([data-database-page="true"]) *) .inlineDatabaseTitle[data-read-only-name] {
+  box-sizing: border-box;
+  height: 39.2px;
+  padding: 4px;
+}
+/* Held by a lock, it is a link, unmarked, under the pointer's hand (InlineDatabaseHeldName). */
+a.inlineDatabaseTitle[data-read-only-name] {
+  text-decoration: none;
+  cursor: pointer;
+}
 .inlineDatabase:not(:global(:is([data-database-page="true"], [data-phone="true"])) *) > .inlineDatabaseHeader + section {
   margin-top: 6px;
 }
@@ -5783,10 +5810,6 @@ button.fileInfo:focus-visible::after { content: ""; position: absolute; inset: 0
    (richCellCaretKept). */
 .inlineDatabaseTitle[data-rich-cell-editor][data-empty="true"]:is(:focus, [data-caret-kept="true"])::after {
   text-overflow: clip;
-}
-.inlineDatabaseTitle[data-inline-database-placeholder="true"] {
-  color: var(--text-title-placeholder);
-  font-weight: 600;
 }
 .inlineDatabaseTitle[data-inline-database-clickable="true"] {
   cursor: pointer;
@@ -5899,6 +5922,7 @@ button.fileInfo:focus-visible::after { content: ""; position: absolute; inset: 0
   color: var(--text-default);
   outline: none;
 }
+/* An emoji its share (typography.css) of Notion's 22px box, which centres on this one (15.4px, seen 2026-12-08). */
 .childPageIcon {
   display: inline-flex;
   position: relative;
@@ -5908,9 +5932,10 @@ button.fileInfo:focus-visible::after { content: ""; position: absolute; inset: 0
   width: 20px;
   height: 20px;
   color: var(--icon-secondary);
-  font-size: 18px;
+  font-size: calc(22px * var(--emoji-share));
   line-height: 1;
 }
+.childPageIcon > [data-emoji-glyph] { inline-size: calc((1 + var(--emoji-lead, 0) + var(--emoji-tail, 0)) * 1em); }
 /* The arrow a page mention's icon carries (EditorInlineMarks), 8px
    right and down on the icon, as Notion's page link (measured 2026-11-02). */
 .childPageIcon[data-link-arrow]::after {
@@ -8401,6 +8426,26 @@ label.linkEditLabel {
 .tbLinkMenu .tbLinkRemove:hover,
 .tbLinkMenu .tbLinkRemove:focus-visible {
   color: var(--menu-danger);
+}
+
+/* A page's emoji in a link pill (EditorInlineMarks .linkPillPageIcon) or on
+   a picture's link (EditorImageBlocks .imageLinkPageIcon) is a mention's: 0.8
+   of its box, an eighth of itself in from the box's start, as Notion's pill
+   (seen 2026-12-08 in Chrome at 1440 on a 2x screen: 12 at 1.5 in the 15px
+   box, on an 18px line from its top), whatever the screen. */
+:is(.linkPillPageIcon, .imageLinkPageIcon):has(> [data-emoji-glyph]) {
+  align-items: flex-start;
+  justify-content: flex-start;
+  font-size: 12px;
+}
+.imageLinkPageIcon:has(> [data-emoji-glyph]) {
+  font-size: 16px;
+}
+/* Its line is a mention's, 1.5 times its size, from the box's top. */
+:is(.linkPillPageIcon, .imageLinkPageIcon) > [data-emoji-glyph] {
+  line-height: 1.5em;
+  block-size: 1.5em;
+  margin-inline-start: calc(0.125em - var(--emoji-lead, 0) * 1em);
 }
 .inlinePersonMenu {
   position: fixed;

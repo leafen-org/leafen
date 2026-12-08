@@ -139,11 +139,17 @@ export const CountChevronDown = (p: LeafenIconProps) => (
 const SPLIT_CHEVRON = "M9.381 13.619a.875.875 0 0 0 1.238 0l5.4-5.4A.875.875 0 1 0 14.78 6.98L10 11.763 5.219 6.98A.875.875 0 1 0 3.98 8.22z";
 export const SplitChevronDown = ({ thin = false, style, ...p }: LeafenIconProps & { thin?: boolean }) => thin
   ? <CountChevronDown {...p} style={{ marginBlockStart: 2, ...style }} />
-  : (
-    <IconSvg viewBox="0 0 20 20" {...p} style={{ marginBlockStart: 2, ...style }} glyph="split-chevron-down">
-      <path d={SPLIT_CHEVRON} fill="currentColor" stroke="none" />
-    </IconSvg>
-  );
+  : <FillChevronDown {...p} style={{ marginBlockStart: 2, ...style }} glyph="split-chevron-down" />;
+/**
+ * The filled chevron itself (arrowChevronSingleDownFill) on its 20-unit
+ * view, at the size its place draws it: a split button's above, and a
+ * private page's place in the top bar at 11px (seen 2026-12-08).
+ */
+export const FillChevronDown = ({ glyph = "fill-chevron-down", ...p }: LeafenIconProps & { glyph?: string }) => (
+  <IconSvg viewBox="0 0 20 20" {...p} glyph={glyph}>
+    <path d={SPLIT_CHEVRON} fill="currentColor" stroke="none" />
+  </IconSvg>
+);
 /**
  * Notion's chevron at a badge's end, its 20-unit one drawn whole in the box
  * (arrowChevronSingleDown, seen 2026-11-18 beside a sidebar preset's "기본"):

@@ -7,8 +7,6 @@
     "ready": "Leafen {{version}} este gata. Se aplică la repornirea aplicației.",
     "securityReady": "O actualizare de securitate, Leafen {{version}}, este gata. Repornește aplicația pentru a o aplica.",
     "restart": "Repornește acum",
-    "available": "A apărut Leafen {{version}}. Actualizează-l din Microsoft Store sau descarcă noul zip.",
-    "securityAvailable": "A apărut o actualizare de securitate, Leafen {{version}}. Actualizează-l din Microsoft Store sau descarcă noul zip.",
     "openDownload": "Deschide descărcarea",
     "securityOut": "A apărut o actualizare de securitate, Leafen {{version}}. Descarcă-o, apoi repornește aplicația pentru a o aplica.",
     "fetch": "Descarcă acum",
@@ -19,6 +17,7 @@
     "openStore": "Deschide {{store}}",
     "rolledBack": "Leafen {{version}} nu a pornit, așa că aplicația a revenit la versiunea anterioară și la datele de dinainte de actualizare.",
     "moveToApplications": "A apărut Leafen {{version}}. Leafen deschis din imaginea sa de disc sau din locul de descărcare nu se poate actualiza singur: mută-l în folderul Aplicații și deschide-l din nou.",
+    "insideZip": "Leafen {{version}} este disponibil. Leafen deschis din interiorul arhivei zip nu se poate actualiza singur: extrage arhiva zip, apoi deschide Leafen din folderul extras.",
     "folderLocked": "A apărut Leafen {{version}}. Acest utilizator nu poate schimba folderul în care se află Leafen, așa că descarcă noua versiune și înlocuiește-o.",
     "dismiss": "Închide"
   },
@@ -27,7 +26,7 @@
     "body": "{{host}} a răspuns ca un server diferit de cel reținut de această aplicație. Cineva ar putea imita adresa lui pentru a-ți citi conexiunea. Acceptă noul server doar dacă ești sigur că administratorul lui l-a reinstalat fără backupul lui.",
     "unvouched": "{{host}} a răspuns cu un certificat pe care serverul nu l-a confirmat. Cineva ar putea imita adresa lui pentru a-ți citi conexiunea. Întreabă administratorul lui înainte de a continua.",
     "back": "Înapoi la Leafen de pe acest dispozitiv",
-    "accept": "Acceptați noua cheie"
+    "accept": "Acceptă noua cheie"
   },
   "serverMoved": {
     "addressNotLeafen": "Această adresă nu mai duce acum la Leafen: altceva a răspuns în locul ei. Dacă adresa Leafen s-a schimbat, introdu aici adresa nouă pentru a continua acolo cu modificările și autentificarea din această filă.",
@@ -40,7 +39,7 @@
       "opening": "Se deschide această pagină la {{host}}…",
       "failure": {
         "notLeafen": "Leafen nu răspunde la {{host}}. Verifică adresa.",
-        "plain": "Aici Leafen se conectează doar la o adresă securizată (https://), așa că nu poate accesa {{host}}. Introduceți adresa https a serverului.",
+        "plain": "Aici Leafen se conectează doar la o adresă securizată (https://), așa că nu poate accesa {{host}}. Introdu adresa https a serverului.",
         "otherServer": "{{host}} este un alt server Leafen. Introdu noua adresă a acestui server.",
         "unproven": "{{host}} nu a confirmat că este acest server, așa că această filă nu a trimis nimic acolo. Verifică adresa împreună cu un administrator.",
         "unsent": "O parte dintre modificările din această filă nu au ajuns încă la {{host}}. Încearcă din nou; până atunci, rămân în această filă.",
@@ -48,20 +47,20 @@
       }
     },
     "text": "Datele acestui server au fost mutate pe alt server. Modificările făcute aici nu sunt păstrate.",
-    "textNoAddress": "Datele acestui server au fost mutate pe alt server. Modificările făcute aici nu sunt păstrate. Deschideți Leafen la adresa serverului care a preluat datele.",
+    "textNoAddress": "Datele acestui server au fost mutate pe alt server. Modificările făcute aici nu sunt păstrate. Deschide Leafen la adresa serverului care a preluat datele.",
     "open": "Deschide noul server",
     "paused": "Acest server nu poate contacta acum locația sa de backup, iar serverul său de rezervă ar putea prelua controlul, așa că nu acceptă modificări până când nu își recapătă accesul.",
     "standby": "Acesta este un server de rezervă: urmează un alt server și nu acceptă modificări proprii, deoarece datele sale, inclusiv conturile și administratorii, sunt înlocuite cu ale celuilalt server când preia controlul.",
     "standbyOf": "Acesta este serverul de rezervă pentru {{address}}: nu acceptă modificări proprii, deoarece datele sale, inclusiv conturile și administratorii, sunt înlocuite cu ale serverului respectiv când preia controlul.",
     "openPrimary": "Deschide serverul principal",
     "tookOver": "Acest server nu răspunde, iar serverul său de rezervă {{address}} a preluat controlul.",
-    "openPair": "Continuați acolo",
+    "openPair": "Continuă acolo",
     "workspace": "Acest spațiu de lucru s-a mutat pe alt server și nu mai acceptă modificări aici.",
     "workspaceSending": "Acest spațiu de lucru se mută pe alt server și nu acceptă modificări aici."
   },
   "properAddress": {
-    "offer": "Acest server are acum o adresă permanentă, {{address}}. Această adresă încă funcționează aici; continuați acolo pentru a o folosi de oriunde.",
-    "goOn": "Continuați la adresa permanentă",
+    "offer": "Acest server are acum o adresă permanentă, {{address}}. Această adresă încă funcționează aici; continuă acolo pentru a o folosi de oriunde.",
+    "goOn": "Continuă la adresa permanentă",
     "temporaryOffer": "Acest server are acum o adresă temporară, {{address}}. Se schimbă de fiecare dată când Leafen pornește din nou, iar această adresă continuă să funcționeze aici; continuă acolo ca să o poți folosi deocamdată de oriunde.",
     "temporaryGoOn": "Continuă la adresa temporară",
     "dismiss": "Închide",
@@ -69,8 +68,8 @@
   },
   "addressHandoff": {
     "carried": "Leafen s-a mutat la {{host}}; acest dispozitiv a rămas conectat.",
-    "notifications": "Activați din nou notificările",
-    "passkey": "Creați o cheie de acces pentru această adresă",
+    "notifications": "Activează din nou notificările",
+    "passkey": "Creează o cheie de acces pentru această adresă",
     "dismiss": "Închide"
   },
   "openInApp": {
@@ -84,7 +83,7 @@
   },
   "localReach": {
     "unreached": "Linkurile sunt create cu {{address}}, care nu mai ajunge la acest server. Ele nu se vor deschide decât după ce un administrator schimbă adresa de pornire a serverului (LEAFEN_PUBLIC_URL).",
-    "fixAddress": "Schimbați adresa",
+    "fixAddress": "Schimbă adresa",
     "loopbackOnly": "Această adresă se deschide doar pe acest computer: alte persoane și alte dispozitive nu o pot deschide.",
     "loopbackServerOnly": "Această adresă se deschide doar pe computerul pe care rulează Leafen: alte persoane și alte dispozitive, inclusiv acesta, nu o pot deschide.",
     "homeOnly": "Această adresă se deschide doar pe dispozitivele din aceeași rețea (același Wi-Fi de la birou sau de acasă): persoanele din afara ei nu o pot deschide.",
@@ -93,8 +92,8 @@
     "formLoopback": "Acest server se deschide deocamdată doar pe computerul pe care rulează Leafen: nimeni altcineva nu poate deschide acest formular din linkul său.",
     "formHome": "Acest server se deschide deocamdată doar în propria rețea (aceeași rețea de birou sau de acasă): nimeni din afara ei nu poate deschide acest formular din linkul său.",
     "askAdministrator": "Cere administratorului serverului să activeze accesul din exterior.",
-    "turnOn": "Activați accesul extern",
-    "keepAddress": "Setați o adresă permanentă"
+    "turnOn": "Activează accesul extern",
+    "keepAddress": "Setează o adresă permanentă"
   },
   "startupRecovery": {
     "slowTitle": "Leafen pornește mai lent decât de obicei",

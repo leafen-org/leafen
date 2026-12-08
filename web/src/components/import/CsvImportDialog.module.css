@@ -1,7 +1,8 @@
 /* The CSV import window, as Notion's "CSV를 Notion으로 가져오기" (seen
    2026-10-01, its rule measured 2026-11-12 at 768, 1000 and 1440): 40px in
    from each side of the screen, at most 1000×651; a column of steps 37% of
-   it on the left (370 of 1000) and the table it makes on the right. */
+   it on the left (370 of 1000) and the table it makes on the right. The
+   column's room for its steps is under .side. */
 .overlay {
   position: fixed;
   inset: 0;
@@ -93,6 +94,26 @@
   padding-top: 50px;
 }
 
+/* The first step's title, fields, button and error take 87% of the column
+   from 24px in, so a narrower window takes its room from the space after
+   them; the column step keeps 24px on either side (Notion's, measured
+   2026-12-07 in Chrome at dpr 1 in two tabs: the first step 321.89 of 370,
+   296.13 of 340.39 and 221.45 of 254.55 at 1440, 1000 and 768 wide, the
+   column step 322, 292.39 and 206.55). The 13% here is of the column: the
+   first step's scroll and foot span it, 24px and 13% − 24px in. */
+.side[data-step="source"] {
+  padding-inline: 0;
+}
+
+.side[data-step="source"] > .foot {
+  margin-inline: 0;
+  padding-inline-end: calc(13% - 24px);
+}
+
+.side[data-step="source"] > .error {
+  margin-inline: 24px calc(13% - 24px);
+}
+
 /* The first step's fields scroll from the window's top, its button staying
    at the foot, 32px under the last field scrolled to its end (Notion's,
    measured 2026-11-12). */
@@ -101,8 +122,9 @@
   flex: 1 1 0%;
   flex-direction: column;
   min-height: 0;
-  margin: -52px -24px 0;
-  padding: 52px 24px 8px;
+  margin-top: -52px;
+  padding-block: 52px 8px;
+  padding-inline: 24px calc(13% - 24px);
   overflow-y: auto;
 }
 
@@ -292,44 +314,6 @@
   line-height: 16px;
 }
 
-.place {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  height: 32px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 4px;
-  background: var(--bg-default);
-  box-shadow: inset 0 0 0 1px var(--border-default);
-  color: var(--text-default);
-  font: inherit;
-  font-size: 14px;
-  text-align: start;
-  cursor: pointer;
-}
-
-.place[data-database="true"] {
-  height: 36px;
-}
-
-.place[data-empty="true"] {
-  color: var(--text-secondary);
-}
-
-.place:disabled {
-  cursor: default;
-}
-
-.place span {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .foot {
   position: sticky;
   bottom: 0;
@@ -374,8 +358,16 @@
   cursor: default;
 }
 
+/* The column step's "취소하기" starts its words 44% of the way in, not
+   centred: 44% of the foot it fills, so they sit right of its middle at any
+   width (Notion's, measured 2026-12-07 in Chrome at dpr 1: its padding-inline
+   44% 8px, the words 141.67 in of 322 at 1440 wide, 128.65 of 292.39 at
+   1000). */
 .secondary {
+  display: flex;
+  align-items: center;
   height: 32px;
+  padding-inline: 44% 8px;
   background: transparent;
   color: var(--text-tertiary);
 }
@@ -496,4 +488,7 @@
 @media (max-width: 599px) {
   .dialog { flex-direction: column; width: min(1000px, 100%); height: min(650px, 100%); overflow-y: auto; }
   .side, .sourceScroll, .columnsScroll { flex: none; min-height: 0; overflow: visible; }
+  /* Stacked over the table, the first step keeps 24px on either side as the column step. */
+  .sourceScroll, .side[data-step="source"] > .foot { padding-inline-end: 24px; }
+  .side[data-step="source"] > .error { margin-inline-end: 24px; }
 }

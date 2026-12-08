@@ -36,6 +36,9 @@
     "movedCountTo_one": "{{count}} ਪੇਜ {{place}} ਵਿੱਚ ਭੇਜਿਆ",
     "movedCountTo_other": "{{count}} ਪੇਜ {{place}} ਵਿੱਚ ਭੇਜੇ",
     "movedTo": "{{title}} ਨੂੰ {{place}} ਵਿੱਚ ਭੇਜਿਆ",
+    "movedOne": "{{title}} ਭੇਜਿਆ ਗਿਆ",
+    "movedCount_one": "{{count}} ਪੰਨਾ ਭੇਜਿਆ ਗਿਆ",
+    "movedCount_other": "{{count}} ਪੰਨੇ ਭੇਜੇ ਗਏ",
     "go": "ਖੋਲ੍ਹੋ",
     "undo": "ਵਾਪਸ ਲਓ"
   },

@@ -181,6 +181,7 @@
     "blankPage": "Trang trống",
     "blankDatabase": "Cơ sở dữ liệu trống",
     "moreOptions": "Tùy chọn khác",
+    "topResults": "Kết quả hàng đầu",
     "newPage": "Trang \"{{title}}\" mới",
     "newDatabase": "Cơ sở dữ liệu \"{{title}}\" mới",
     "searchPlaces": "Lưu vào trang...",

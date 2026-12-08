@@ -189,6 +189,7 @@
     "blankPage": "Bo‘sh sahifa",
     "blankDatabase": "Bo‘sh baza",
     "moreOptions": "Boshqa parametrlar",
+    "topResults": "Eng yaxshi natijalar",
     "newPage": "Yangi “{{title}}” sahifasi",
     "newDatabase": "Yangi “{{title}}” bazasi",
     "searchPlaces": "Sahifaga saqlash...",

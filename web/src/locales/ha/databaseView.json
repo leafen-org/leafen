@@ -1318,6 +1318,7 @@
     "year": "Shekara"
   },
   "scheduleNeverRuns": "Wannan aikin atomatik ba zai taɓa gudana ba",
+  "scheduleMissingField": "Filayen da ake buƙata sun ɓace",
   "scheduleChipTitle": "Duk {{chip}}",
   "scheduleChip": {
     "pending": "mita",
@@ -1448,6 +1449,7 @@
   "newProject": "Sabon shiri",
   "newMeeting": "Sabon taro",
   "newDoc": "Sabon takarda",
+  "newGoal": "Sabuwar manufa",
   "untitledMeeting": "Sabon taro",
   "dependencyShifted_one": "An matsar da kwanakin aiki mai dogaro guda {{count}}",
   "dependencyShifted_other": "An matsar da kwanakin ayyuka masu dogaro guda {{count}}",
@@ -1494,6 +1496,10 @@
       "title": "Ƙara sabon aiki",
       "body": "Danna Sabuwa don ƙara abu a wannan kallon."
     },
+    "newGoal": {
+      "title": "Ƙara sabuwar manufa",
+      "body": "Danna Sabon don ƙara abu a wannan nuni."
+    },
     "views": {
       "title": "Bincika kuma ƙirƙiri kallo",
       "body": "Nuna shafuka ɗaya a tsarin da ya dace da aikin."
@@ -1504,7 +1510,7 @@
     }
   },
   "cardPreviewProperties": "Sifofin shafi",
-  "cardPreviewContentNote": "Yi amfani da ɓangaren farko na shafin",
+  "cardPreviewContentNote": "Yi amfani da tubalin farko na shafin",
   "newFilesProperty": "Sabuwar sifa ta fayiloli da kafofin watsa labarai",
   "slackChannelSearch": "Nemo tashoshi",
   "slackChannelNone": "Babu sakamako",
@@ -1522,5 +1528,6 @@
   "multiSourceRemoveSource": "Cire tushe",
   "multiSourceChangeIcon": "Canza alama",
   "multiSourceName": "Sunan tace",
-  "multiSourceEmptyPill": "Tace"
+  "multiSourceEmptyPill": "Tace",
+  "pasteLinesStayOut": "Layuka da yawa ba za su iya shiga cikin kwali ɗaya na wannan nau'in ba, don haka ba a liƙa komai ba. Ginshiƙin da aka kwafa daga shirin tebur yana cika kwalayen da ke ƙasa, layi ɗaya a kowanne."
 }

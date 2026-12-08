@@ -18,13 +18,18 @@ function tabsRect(database: HTMLElement) {
   return new DOMRect(left, top, right - left, bottom - top);
 }
 
-/** The task tracker's tour, as Notion's (seen 2026-11-06): its new button, its views, its view settings. */
+const newButton = (database: HTMLElement) => rectOf(database.querySelector("[data-database-new-row]"));
+const views: TourStep = { key: "views", anchor: tabsRect };
+const customize: TourStep = { key: "customize", anchor: (database) => rectOf(database.querySelector("[data-database-settings-trigger]")) };
+
+/**
+ * The templates' tours, as Notion's: its new button, its views, its view
+ * settings — the task tracker's (seen 2026-11-06), and the goal tracker's
+ * the same, its first step adding a goal (seen 2026-12-07, two tabs).
+ */
 const TOURS: Record<string, readonly TourStep[]> = {
-  tasks: [
-    { key: "newItem", anchor: (database) => rectOf(database.querySelector("[data-database-new-row]")) },
-    { key: "views", anchor: tabsRect },
-    { key: "customize", anchor: (database) => rectOf(database.querySelector("[data-database-settings-trigger]")) },
-  ],
+  tasks: [{ key: "newItem", anchor: newButton }, views, customize],
+  goals: [{ key: "newGoal", anchor: newButton }, views, customize],
 };
 
 /** Whether Leafen knows this template's tour. */

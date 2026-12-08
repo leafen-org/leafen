@@ -268,7 +268,7 @@
   --picker-field-line: rgba(28, 19, 1, 0.11);
   /* A board column's wash under "열 배경색", by its option's color, as
      Notion's (seen 2026-11-02, light): default, gray and no value alike. */
-  /* A date picker's days of the months either side, as Notion's (seen 2026-11-02). */
+  /* A date picker's days of the months either side, as Notion's (seen 2026-11-02), and its weekdays (2026-12-08). */
   --date-outside-text: rgb(139, 152, 152);
   --board-col-bg: rgba(66, 35, 3, 0.03);
   --board-col-bg-brown: rgba(115, 59, 3, 0.035);
@@ -561,7 +561,7 @@
   /* A value picker's field and the line along its foot, as Notion's (seen 2026-11-12). */
   --picker-field-bg: rgba(255, 255, 255, 0.03);
   --picker-field-line: rgba(255, 255, 235, 0.1);
-  /* A date picker's days of the months either side, as light (Notion's, seen 2026-11-12). */
+  /* A date picker's days of the months either side and its weekdays, as light (Notion's, seen 2026-11-12 and 2026-12-08). */
   --date-outside-text: rgb(139, 152, 152);
   /* A board column's wash, as Notion's dark *BacPriTra (seen 2026-11-16). */
   --board-col-bg: rgba(252, 252, 252, 0.03);

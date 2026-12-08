@@ -24,7 +24,7 @@
   "noSelectionLimit": "Obegränsat",
   "selectionHint_one": "(Respondenten kan välja upp till {{count}})",
   "selectionHint_other": "(Respondenterna kan välja upp till {{count}})",
-  "selectionHintAny": "(Valfritt antal val tillåts)",
+  "selectionHintAny": "(Svarande kan välja valfritt antal)",
   "desktopOnlyEditing": "Formulärredigering fungerar bara på datorn.",
   "moveDown": "Flytta ner",
   "moveUp": "Flytta upp",

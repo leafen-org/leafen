@@ -124,6 +124,7 @@
     "loading": "Memuatkan permintaan sambungan…",
     "loadFailed": "Tidak dapat membaca permintaan sambungan. Mulakan semula daripada aplikasi yang anda sambungkan.",
     "notAllowed": "Aplikasi tidak boleh disambungkan ke ruang kerja ini atau halaman yang dipilih.",
+    "keysOff": "Organisasi ruang kerja ini tidak membenarkan kunci, jadi aplikasi tidak boleh disambungkan kepadanya. Sila hubungi pentadbir organisasi.",
     "approveFailed": "Tidak dapat membenarkan sambungan. Cuba lagi."
   },
   "consentOrigin": {

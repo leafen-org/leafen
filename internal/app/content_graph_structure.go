@@ -3,7 +3,6 @@ package app
 import (
 	"bytes"
 	"encoding/json"
-	"sort"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -359,25 +358,6 @@ func (view *structuralOrderView) forget(parentIDs ...string) {
 	}
 }
 
-func collectStructuralSubtree(metadata map[string]structuralBlockMetadata, root string) ([]string, error) {
-	children := map[string][]string{}
-	for id, entry := range metadata {
-		children[entry.ParentID] = append(children[entry.ParentID], id)
-	}
-	for parent := range children {
-		sort.Strings(children[parent])
-	}
-	result := []string{}
-	queue := []string{root}
-	for len(queue) > 0 {
-		id := queue[0]
-		queue = queue[1:]
-		result = append(result, id)
-		queue = append(queue, children[id]...)
-	}
-	return result, nil
-}
-
 func applyStructuralGraphMutation(
 	app core.App,
 	doc *crdt.Doc,
@@ -549,7 +529,7 @@ func applyStructuralGraphMutation(
 			if err != nil {
 				return 0, err
 			}
-			ids, err := collectStructuralSubtree(whole, operation.Deletion.BlockID)
+			ids, err := metadata.subtree(operation.Deletion.BlockID)
 			if err != nil {
 				return 0, err
 			}

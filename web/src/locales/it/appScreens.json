@@ -579,7 +579,7 @@
     "title": "Quiz del team",
     "lead": "Gioca con le domande che il tuo team aggiunge a “Domande del quiz” nello spazio di lavoro dell’app.",
     "example": "Esempio",
-    "table": "Tabella {{n}}",
+    "table": "Tavolo {{n}}",
     "name": "Nome",
     "sit": "Siediti",
     "start": "Inizia",
@@ -604,11 +604,11 @@
     "blockSure": "Vuoi rimuovere questo ospite e impedirgli di rientrare con questo link?",
     "blockYes": "Rimuovi",
     "blockNo": "Annulla",
-    "blockReason": "Rimosso da una tabella del quiz",
-    "full": "Questa tabella è piena (200 persone, di cui fino a 100 ospiti). Siediti a un’altra tabella, oppure di nuovo quando si libera un posto.",
-    "nearlyFull_one": "La tabella è quasi piena: {{count}} su 200",
-    "nearlyFull_many": "La tabella è quasi piena: {{count}} su 200",
-    "nearlyFull_other": "La tabella è quasi piena: {{count}} su 200"
+    "blockReason": "Rimosso da un tavolo del quiz",
+    "full": "Questo tavolo è pieno (200 persone, di cui fino a 100 ospiti). Siediti a un altro tavolo, oppure di nuovo quando si libera un posto.",
+    "nearlyFull_one": "Il tavolo è quasi pieno: {{count}} su 200",
+    "nearlyFull_many": "Il tavolo è quasi pieno: {{count}} su 200",
+    "nearlyFull_other": "Il tavolo è quasi pieno: {{count}} su 200"
   },
   "office-editor": {
     "loading": "Apertura del documento in corso…",

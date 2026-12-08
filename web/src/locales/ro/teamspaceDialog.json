@@ -75,14 +75,14 @@
     "memberRoleDescription": "Deschide paginile spațiului de echipă, dar nu poate modifica setările acestuia.",
     "remove": "Elimină",
     "removeDefault": "Membrii nu pot fi scoși dintr-un spațiu de echipă implicit.",
-    "demoteOnlyOwner": "Numiți altă persoană proprietar înainte să retrogradați la membru",
+    "demoteOnlyOwner": "Numește altă persoană proprietar înainte să retrogradezi la membru",
     "pageRole": "Acces la pagini",
     "pageRoleTip": "Stabilește ce poate face această persoană pe fiecare pagină a spațiului de echipă.",
     "pageRoleMenu": "Accesul lor la pagini",
     "pageRoleDefault": "Implicit",
-    "pageRoleBelow": "Niciun membru nu poate avea mai puțin decât membrii spațiului de echipă. Reduceți mai întâi accesul membrilor pentru a acorda acest nivel.",
+    "pageRoleBelow": "Niciun membru nu poate avea mai puțin decât membrii spațiului de echipă. Redu mai întâi accesul membrilor pentru a acorda acest nivel.",
     "customRole": "Personalizat",
-    "pageRoleQuestion": "Schimbați accesul persoanei {{name}} la paginile spațiului de echipă?",
+    "pageRoleQuestion": "Schimbi accesul persoanei {{name}} la paginile spațiului de echipă?",
     "removeQuestion": "Elimini {{name}} din {{teamspace}}?",
     "removeQuestionDetail": "Paginile din spațiul de echipă a căror partajare este deconectată își păstrează propriile setări.",
     "dropOwnConfirm": "Renunți la rolul de proprietar al acestui spațiu de echipă? După aceea nu vei mai putea edita setările sau permisiunile acestuia.",
@@ -136,7 +136,8 @@
     "joined": "Ești membru",
     "rename": "Redenumește",
     "changeIcon": "Schimbă pictograma",
-    "closedTip": "Alăturarea la un spațiu de echipă privat necesită aprobare."
+    "closedTip": "Alăturarea la un spațiu de echipă privat necesită aprobare.",
+    "privateTip": "Doar persoanele invitate pot vedea sau intra într-un spațiu de echipă privat."
   },
   "general": {
     "descriptionEmpty": "Fără descriere"
@@ -168,7 +169,7 @@
     "everyoneCreateTitle": "Permiți fiecărui membru al spațiului de lucru să creeze spații de echipă?",
     "confirm": "Confirmă"
   },
-  "pageRoleRaise": "Creșterea accesului membrilor elimină accesul separat al membrilor pe care îl depășește. Continuați?",
+  "pageRoleRaise": "Creșterea accesului membrilor elimină accesul separat al membrilor pe care îl depășește. Continui?",
   "roleRows": {
     "owner": "Proprietarii spațiului de echipă",
     "member": "Membrii spațiului de echipă",

@@ -36,6 +36,9 @@
     "movedCountTo_one": "{{count}} oldal áthelyezve ide: {{place}}",
     "movedCountTo_other": "{{count}} oldal áthelyezve ide: {{place}}",
     "movedTo": "{{title}} áthelyezve ide: {{place}}",
+    "movedOne": "{{title}} áthelyezve",
+    "movedCount_one": "{{count}} oldal áthelyezve",
+    "movedCount_other": "{{count}} oldal áthelyezve",
     "go": "Megnyitás",
     "undo": "Visszavonás"
   },

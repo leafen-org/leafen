@@ -155,6 +155,7 @@ func mcpViewFetchConfig(
 	fetched := mcpViewFetchSettings(view.Config, byID)
 	mcpViewFetchNotionNames(view.Type, view.Config, fetched, byID)
 	mcpViewFetchGroupSettings(view.Type, view.Config, fetched, byID)
+	mcpViewFetchFootCalculations(view.Type, view.Config, fetched, ids, byID)
 	if view.Type == graphViewTypeGallery {
 		fetched["wrapProperties"] = mcpGalleryWrappedProperties(view.Config, shown, ids, byID)
 		// One that keeps no preview draws its pages' covers, and says so.

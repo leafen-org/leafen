@@ -54,7 +54,7 @@ import {
   tableProjectedRows, tableViewFiltered } from "./tableViewModel";
 import { useDeferredPlacing } from "./viewRowProjection";
 import {
-  tableColumnSettings, tableConfigAfterAdd, tableConfigAfterCalculation, tableConfigAfterDuplicate, tableConfigAfterInsert, tableConfigAfterReorder, tableConfigAfterResize,
+  tableColumnSettings, tableConfigAfterAdd, tableConfigAfterCalculation, tableConfigAfterLargeCounts, tableConfigAfterDuplicate, tableConfigAfterInsert, tableConfigAfterReorder, tableConfigAfterResize,
   tableFullUrlColumnIds, tableShowsPageIcons, tableStatusCheckboxIds, tableWrappedColumnIds,
 } from "./tablePropertyMenuModel";
 import { Plus } from "../icons";
@@ -606,9 +606,9 @@ function NativeTableView({ snapshot, operations, readOnly = false, staticReadOnl
   const noResults = (snapshot.query?.queried === true || readOnly) && projection.rows.length === 0 && (!groupProperty || projection.groups.length === 0);
   const inWidget = useContext(DashboardWidgetHeightContext) !== null;
   const summaryOf = (counted: readonly GraphRow[]) => <TableSummaryRow properties={properties} allProperties={snapshot.properties} rows={counted} widths={widths} newColumnAt={newColumnAt}
-    calculations={calculations} limitLargeCounts={snapshot.view.config.limitLargeCounts === true} pagesById={snapshot.propertyValueContext?.pagesById} workspaceId={snapshot.workspaceId}
-    propertiesByDatabaseId={snapshot.propertyCellEnvironment?.snapshot.propertiesByDataSourceId} readOnly={readOnly} onLimitLargeCounts={(limit) => updateViewConfig({ limitLargeCounts:
-      limit || undefined }, `view-limit-large-counts:${snapshot.view.id}`)} onChange={(id, value) => replaceViewConfig(tableConfigAfterCalculation(snapshot.view.config, id, value), `view-calculation:${id}`)} />;
+    calculations={calculations} viewConfig={snapshot.view.config} pagesById={snapshot.propertyValueContext?.pagesById} workspaceId={snapshot.workspaceId} readOnly={readOnly}
+    propertiesByDatabaseId={snapshot.propertyCellEnvironment?.snapshot.propertiesByDataSourceId} onLimitLargeCounts={(id, limit) => replaceViewConfig(tableConfigAfterLargeCounts(snapshot.view.config,
+      id, limit), `view-limit-large-counts:${id}`)} onChange={(id, value) => replaceViewConfig(tableConfigAfterCalculation(snapshot.view.config, id, value), `view-calculation:${id}`)} />;
   const groupSummary = useGroupSummaries(groupProperty && projection.groups.length > 0 ? projection.groups : null, snapshot.viewRows ?? allRows, nested, properties, calculations, summaryOf);
   const noResultsBox = noResults ? <DatabaseNoResults searching={snapshot.query?.searching === true} nothingToAdd={snapshot.query?.queried !== true} onEditFilters={operations.openFilterSettings}
     onClearSearch={operations.clearSearch} onAddRow={readOnly ? undefined : () => void addRow(null, null, undefined, newRowOpensItsPage())} /> : null;

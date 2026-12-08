@@ -28,6 +28,7 @@ import { localBoxIfSettled } from "./localLock";
 import type { LocalSecretBox } from "./localSecretBox";
 import { carryRecordCacheCustody, type RecordCacheCustodySide } from "./recordCacheCustodyCarry";
 import { logProductError } from "./safeErrorLog";
+import { isDeviceStoreLockWaitExceeded } from "./deviceStoreLock";
 import { serverScopedName } from "./serverOrigin";
 
 // One cache operation takes a page's or a database's records however many
@@ -70,8 +71,21 @@ function storageEstimate() {
   )).catch(() => null);
 }
 
-function observeCacheError(error: unknown): void {
+/**
+ * What a cache step that failed tells, the one rule for the cache's reads,
+ * writes and upkeep: one given up only because another tab of this browser
+ * kept the device's store past the wait (deviceStoreLock.ts) lost nothing —
+ * the copy is read or written again at its next turn — and is not told, as
+ * the outbox doesn't tell its own (outboxBrowserRuntime.ts storeKeptElsewhere);
+ * a failure is. Whether it was told: what tells only its first failure counts
+ * only one told (2026-12-08: a tab beside holding the store a few seconds
+ * logged two "record-cache.unavailable" warnings, and took the one warning a
+ * real failure later would have had).
+ */
+function observeCacheError(error: unknown): boolean {
+  if (isDeviceStoreLockWaitExceeded(error)) return false;
   logProductError("warn", "record-cache.unavailable", error);
+  return true;
 }
 
 function openRecordCacheRuntime(

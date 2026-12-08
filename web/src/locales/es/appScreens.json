@@ -579,7 +579,7 @@
     "title": "Cuestionario de equipo",
     "lead": "Juega con las preguntas que tu equipo agrega a “Preguntas del cuestionario” en el espacio de trabajo de la app.",
     "example": "Ejemplo",
-    "table": "Tabla {{n}}",
+    "table": "Mesa {{n}}",
     "name": "Nombre",
     "sit": "Sentarse",
     "start": "Iniciar",
@@ -604,11 +604,11 @@
     "blockSure": "¿Quieres eliminar a este invitado y evitar que vuelva a entrar con este enlace?",
     "blockYes": "Eliminar",
     "blockNo": "Cancelar",
-    "blockReason": "Se eliminó de una tabla de cuestionario",
-    "full": "Esta tabla está llena (200 personas, hasta 100 de ellas invitadas). Siéntate en otra tabla o vuelve a sentarte cuando se libere un lugar.",
-    "nearlyFull_one": "La tabla está casi llena: {{count}} de 200",
-    "nearlyFull_many": "La tabla está casi llena: {{count}} de 200",
-    "nearlyFull_other": "La tabla está casi llena: {{count}} de 200"
+    "blockReason": "Se eliminó de una mesa de cuestionario",
+    "full": "Esta mesa está llena (200 personas, hasta 100 de ellas invitadas). Siéntate en otra mesa o vuelve a sentarte cuando se libere un lugar.",
+    "nearlyFull_one": "La mesa está casi llena: {{count}} de 200",
+    "nearlyFull_many": "La mesa está casi llena: {{count}} de 200",
+    "nearlyFull_other": "La mesa está casi llena: {{count}} de 200"
   },
   "office-editor": {
     "loading": "Abriendo el documento…",

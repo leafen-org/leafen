@@ -4,7 +4,7 @@
   "closeAria": "Rufe sharhi",
   "originalGone": "Abin cikin da aka bar wannan a kai ya ɓace.",
   "subtitle": {
-    "block": "Tattaunawar toshe",
+    "block": "Tattaunawar tubali",
     "page": "Tattaunawar shafi"
   },
   "status": {
@@ -15,10 +15,10 @@
   "anchor": {
     "commentingOn": "Ana sharhi a kan",
     "commentingOnSelectedText": "Ana sharhi a kan zaɓaɓɓen rubutu",
-    "selectedBlock": "Zaɓaɓɓen toshe",
+    "selectedBlock": "Zaɓaɓɓen tubali",
     "onSelectedText": "A kan zaɓaɓɓen rubutu",
-    "onSelectedBlock": "A kan zaɓaɓɓen toshe",
-    "onABlock": "A kan wani block"
+    "onSelectedBlock": "A kan zaɓaɓɓen tubali",
+    "onABlock": "A kan wani tubali"
   },
   "composer": {
     "addBlockComment": "Ƙara sharhi",
@@ -87,7 +87,7 @@
   "suggestion": {
     "insert": "Ƙara: “{{text}}”",
     "lineBreak": "Ƙara: sabon layi",
-    "block": "Ƙara: toshe",
+    "block": "Ƙara: tubali",
     "delete": "Share: “{{text}}”",
     "replaceOld": "Maye gurbin: “{{text}}”",
     "replaceNew": "da: “{{text}}”",

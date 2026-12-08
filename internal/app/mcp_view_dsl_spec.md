@@ -47,6 +47,29 @@ or new lines, property names in double quotes, keywords in any case.
   Groups are named as their options are, a status's by its groups unless
   grouped BY OPTION. Fetch reads them back as `groups`, `hiddenGroups`,
   `groupCounts` and `colorColumns` once they are set.
+- On a board, `GROUP CALCULATION sum ON "Property"` shows that calculation in
+  every column head where its count is, and `GROUP CALCULATION count` the
+  count again. The calculations are the head's count menu's: count_values,
+  unique, empty, not_empty, percent_empty and percent_not_empty for any
+  property but a checkbox; sum, average, median, min, max and range for a
+  number, formula or rollup; earliest_date, latest_date and date_range for a
+  date; checked, unchecked, percent_checked and percent_unchecked for a
+  checkbox. It shows hidden counts again, and `GROUP COUNTS` goes back to the
+  count. Fetch reads it back as `groupCalculation` {calculation, property}.
+  `GROUP COUNTS 99+ false` shows the heads' counts and calculations over 99
+  whole, and `true` as 99+ again, as a new board does; fetch then reads
+  `groupCounts99Plus` false.
+- In a table, and a timeline's table, `CALCULATION sum ON "Property"` shows
+  that calculation under the property's column, and `CALCULATION none ON
+  "Property"` takes it away; other columns keep theirs. `count` counts every
+  row; the rest are a board head's calculations, offered by the same types.
+  Each counting column has its own 99+ switch, which a calculation picked
+  for it turns off: `CALCULATION COUNTS 99+ true ON "Property"` shows that
+  column's counts over 99 as 99+ (a column counting nothing then counts
+  every row; one showing another calculation has no switch), `false` whole
+  again, as a new table does; without ON it is every counting column's.
+  Fetch reads them back as `calculations` [{property, calculation}] in the
+  columns' order, a column's `counts99Plus` true once its switch is on.
 - `CARD LAYOUT default|compact` — boards and galleries.
 - `CARD SIZE small|medium|large` — galleries; give it or COVER's SIZE, not both.
 - `CALENDAR BY "Date"`, `TIMELINE BY "Start" [TO "End"]`, `MAP BY "Place"`.

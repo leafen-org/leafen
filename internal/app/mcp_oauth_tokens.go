@@ -18,7 +18,9 @@ import (
 // from its last refresh, so an agent that goes on using Leafen stays
 // connected with nothing for its person to do again (Notion's MCP refresh
 // tokens last 180 days from the sign-in),
-// and one unused for that long signs in again.
+// and one unused for that long signs in again — sooner where an
+// organization of its workspaces holds keys to fewer days, and not at all
+// where none of them takes keys (oauthRefreshHeld).
 const (
 	mcpOAuthAccessLifetime  = time.Hour
 	mcpOAuthRefreshLifetime = 180 * 24 * time.Hour
@@ -72,6 +74,10 @@ var (
 func mcpOAuthTokenFailure(event *core.RequestEvent, result mcpOAuthTokenResult) error {
 	if result.status == http.StatusInternalServerError {
 		return oauthServerError(event, result.err.Error(), result.err)
+	}
+	// Refused by its organizations' key policy: why, and what is left to do.
+	if result.code == errorCodeUserKeyPolicy {
+		return oauthProtocolErrorWithProductCode(event, result.status, "invalid_grant", result.code, result.err.Error())
 	}
 	return oauthProtocolError(event, result.status, result.code, result.err.Error())
 }
@@ -156,7 +162,7 @@ func rotateMCPOAuthAccessToken(
 	resource string,
 ) mcpOAuthTokenResult {
 	response := mcpOAuthTokenResponse{}
-	invalid := false
+	invalid, refused := false, ""
 	err := app.RunInTransaction(func(txApp core.App) error {
 		connection, reused, err := findMCPOAuthConnectionForRefresh(txApp, refreshHash)
 		if errors.Is(err, sql.ErrNoRows) {
@@ -212,6 +218,17 @@ func rotateMCPOAuthAccessToken(
 			}
 			return err
 		}
+		// Its organizations' key policy holds the refresh token it sent, made
+		// with its access token, and the one it gets.
+		issuedAt, _ := oauthAccessLife(connection.TokenExpiresAt)
+		if _, refused, err = oauthRefreshHeld(txApp, workspaceIDs, issuedAt, connection.RefreshExpiresAt); err != nil || refused != "" {
+			return err
+		}
+		now := time.Now()
+		refreshExpiresAt, _, err := oauthRefreshHeld(txApp, workspaceIDs, now.UnixMilli(), now.Add(mcpOAuthRefreshLifetime).UnixMilli())
+		if err != nil {
+			return err
+		}
 		accessToken, accessHash, err := newHashedMCPToken("lmo_")
 		if err != nil {
 			return err
@@ -220,8 +237,7 @@ func rotateMCPOAuthAccessToken(
 		if err != nil {
 			return err
 		}
-		expiresAt := time.Now().Add(mcpOAuthAccessLifetime).UnixMilli()
-		refreshExpiresAt := time.Now().Add(mcpOAuthRefreshLifetime).UnixMilli()
+		expiresAt := now.Add(mcpOAuthAccessLifetime).UnixMilli()
 		// A token granted at an earlier address is given for the address it
 		// forwards to from now on (2026-10-20).
 		granted := connection.OAuthResource
@@ -253,6 +269,10 @@ func rotateMCPOAuthAccessToken(
 	})
 	if invalid {
 		return mcpOAuthTokenResult{code: "invalid_grant", status: http.StatusBadRequest, err: errors.New("invalid refresh token")}
+	}
+	if refused != "" && err == nil {
+		return mcpOAuthTokenResult{code: errorCodeUserKeyPolicy, status: http.StatusBadRequest,
+			err: errors.New(refused + " " + keyPolicyRefusalNext(refused))}
 	}
 	if err != nil {
 		return mcpOAuthTokenResult{code: "server_error", status: http.StatusInternalServerError, err: failedBecause(errMCPOAuthRefreshFailed, err)}

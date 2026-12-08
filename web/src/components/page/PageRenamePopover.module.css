@@ -36,6 +36,9 @@
   flex: 0 0 auto;
 }
 
+/* Its 28px button holds the page's icon as Notion's record icon in an 18px
+   box, an emoji its share of it (PageIconGlyph emojiBox; seen 2026-12-08 in
+   Chrome at 1440 on a 2x screen: 16.2 in 18 in the middle of 28). */
 .icon {
   display: inline-flex;
   align-items: center;

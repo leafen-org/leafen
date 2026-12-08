@@ -193,14 +193,35 @@
   font-size: 16px;
 }
 
-/* A bottom list's rows 46px apart: a 1px parting of the page's ground, the row's 43px, then a 2px line of the
-   faint border, the last row's too (Notion's "⋯", relative date and day lists, seen 2026-11-12 at 402pt: 44px
-   white and a 2px rgb(240,239,237) line on light; on dark a 1px #191919 parting, 43px #252525 and a 2px
-   rgb(55,55,54) line). */
+/* A bottom list's rows 46px apart, as Notion's (its rules read on the A90 at 411 in two tabs, light and dark,
+   2026-12-08: a 45px row 1px under the one before, `border-bottom: 1px solid` and `box-shadow: inset 0 -1px 0` of
+   the faint border): a 1px parting of the page's ground, then the row, its foot a 1px line with a 1px shadow over
+   it, the last row's too. Chrome draws a border in whole device pixels, rounded down, and a shadow as it is, so the
+   line is 2 + 2.6 device pixels on a screen of 2.625 and 3 + 3 — the 2px seen on an iPhone, 2026-11-12 — on one of
+   3. The parting is a shadow over a 1px padding, a whole pixel as Notion's margin is, in the page's ground (--bg-page:
+   inside a sheet --bg-app is the sheet's raised white). A bottom list's other rows (a
+   chart's choices, an automation schedule's) take the same parts from here. A whole sheet's list of choices under its
+   grip — a chart's "정렬 기준", "색상", "높이" and "기준선", a property's "날짜 형식" (PhoneSheetChoices) — draws its rows
+   by the same rule, its line the faint border's opaque colour, #f0efed or in dark #2c2c2b, over the same shadow
+   (Notion's, its rules read on the A90 at 411, light and dark, 2026-12-08, the device pixels alike: in dark the
+   shadow's 55, the line's 43 and the ground's 25 under each row). */
+.sheet,
+.menu {
+  --menu-row-line: 1px solid var(--border-subtle);
+  --sheet-list-row-line: 1px solid var(--border-secondary);
+  --menu-row-edges: inset 0 1px 0 var(--bg-page), inset 0 -1px 0 var(--border-subtle);
+}
+
+/* A window's rows have no lines (PhoneSheetWindow.module.css .rows). */
+.menu[data-sheet-window] {
+  --menu-row-edges: none;
+}
+
 .menu .row {
   min-height: 46px;
-  border-top: 1px solid var(--bg-app);
-  border-bottom: 2px solid var(--border-subtle);
+  padding-block-start: 1px;
+  border-bottom: var(--menu-row-line);
+  box-shadow: var(--menu-row-edges);
 }
 
 /* A row without an icon starts its words 16px in there too, as a sheet's (Notion's: a bottom list's, and a whole

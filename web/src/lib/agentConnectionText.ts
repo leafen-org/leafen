@@ -5,14 +5,15 @@ import { serverOrigin } from "@/lib/serverOrigin";
 import type { Session } from "@/types";
 import { outsideAddress } from "./addressReach";
 import { agentConnectionPrompt } from "./agentConnection";
-import { personalAccessTokenExpiry, type PersonalAccessTokenLifetime } from "./personalAccessTokens";
+import type { AgentKeyLifetime } from "./heldKeyDays";
+import { personalAccessTokenExpiry } from "./personalAccessTokens";
 
 type AgentConnectionTextInput = {
   /** The workspace the text is made from, whose start the agent may offer; the connection reaches all the person's. */
   workspaceId: string;
   clientName: string;
-  /** How long the code's key lives: a year unless chosen. */
-  expiresIn?: PersonalAccessTokenLifetime;
+  /** How long the code's key lives: a year unless chosen; "never" for no expiry. */
+  expiresIn?: AgentKeyLifetime;
   /** The day that key ends as the person reads it, where an organization ends it sooner (lib/heldKeyDays). */
   keyEnds?: string;
   /** The server's public address, written or its tunnel's; "" with none, and one not outside (outsideAddress) counts as none. */
@@ -43,9 +44,11 @@ export async function makeAgentConnection(session: Session, input: AgentConnecti
     clientName: `${input.clientName} · ${made}`,
     ...(input.expiresIn ? { expiresIn: input.expiresIn } : {}),
   }, input.signal);
-  // The day its key ends, as the person reads it; the server counts it from the trade.
-  const keyEnds = input.keyEnds ?? new Intl.DateTimeFormat(activeDateLocale(), { dateStyle: "long" })
-    .format(personalAccessTokenExpiry(input.expiresIn ?? "1y"));
+  // The day its key ends, as the person reads it; the server counts it from
+  // the trade. A key of no expiry has none.
+  const keyNeverEnds = input.expiresIn === "never" && !input.keyEnds;
+  const keyEnds = input.keyEnds ?? (input.expiresIn === "never" ? "" : new Intl.DateTimeFormat(activeDateLocale(), { dateStyle: "long" })
+    .format(personalAccessTokenExpiry(input.expiresIn ?? "1y")));
   const publicOrigin = outsideAddress(input.publicAddress) ? new URL(input.publicAddress).origin : "";
   // The text's words, and the move's first words it may give (startInChat).
   await i18next.loadNamespaces(["agentPrompt", "importDialog"]);
@@ -55,7 +58,7 @@ export async function makeAgentConnection(session: Session, input: AgentConnecti
   // (internal/app/agent_connect_script.go).
   const text = agentConnectionPrompt({
     localOrigin: serverOrigin(), publicOrigin, code: code.code, expiresAt: code.expiresAt, startWith: input.startWith,
-    canTurnOnPublic: input.canTurnOnPublic, keyEnds, offerStart, guest: input.guest,
+    canTurnOnPublic: input.canTurnOnPublic, keyEnds, keyNeverEnds, offerStart, guest: input.guest,
   });
   return { text, offerStart };
 }

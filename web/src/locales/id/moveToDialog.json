@@ -35,6 +35,8 @@
     "copyBlockedByOrganization": "Pengaturan keamanan ruang kerja ini mencegah halamannya dipindahkan atau diduplikatkan ke ruang kerja lain",
     "movedCountTo_other": "Memindahkan {{count}} halaman ke {{place}}",
     "movedTo": "Memindahkan {{title}} ke {{place}}",
+    "movedOne": "{{title}} dipindahkan",
+    "movedCount_other": "{{count}} halaman dipindahkan",
     "go": "Mengunjungi",
     "undo": "Urungkan"
   },

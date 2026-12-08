@@ -42,7 +42,7 @@ export function RelationConditionPage({ page, name }: { page: Page | undefined; 
   return (
     <span className={styles.page} data-relation-condition-page={page?.id}>
       <span className={styles.pageIcon} aria-hidden="true">
-        <PageIconGlyph page={page ? pageIconSource(page) : { icon: "", iconType: "none", kind: "page" }} size={18} />
+        <PageIconGlyph emojiBox={20} page={page ? pageIconSource(page) : { icon: "", iconType: "none", kind: "page" }} size={18} />
       </span>
       <span className={styles.pageName}>{name}</span>
     </span>
@@ -66,8 +66,8 @@ export function PhoneRelationConditionPages({ property, value, onChange }: {
 }) {
   const { t } = useTranslation("databaseView");
   const pages = useTriggerRelationPages(property).map((page) => ({
-    id: page.id, label: relationPageName(page), icon: <PageIconGlyph page={pageIconSource(page)} size={22} />,
-    chipIcon: <PageIconGlyph page={pageIconSource(page)} size={18} />,
+    id: page.id, label: relationPageName(page), icon: <PageIconGlyph page={pageIconSource(page)} size={22} emojiBox={24} />,
+    chipIcon: <PageIconGlyph page={pageIconSource(page)} size={18} emojiBox={20} />,
   }));
   // Notion holds the field a level further in than the screen's other lists: 28px and a line more above it.
   return <>
@@ -114,7 +114,7 @@ export function RelationConditionPicks({ property, value, inputRef, onChange }: 
       <button key={page.id} type="button" role="option" aria-selected={picked} className={styles.row}
         aria-setsize={drawn.windowed ? shown.length : undefined} aria-posinset={drawn.windowed ? line.index + 1 : undefined}
         data-automation-condition-item={page.id} onClick={() => toggle(page.id)}>
-        <span className={styles.rowIcon} aria-hidden="true"><PageIconGlyph page={pageIconSource(page)} size={18} /></span>
+        <span className={styles.rowIcon} aria-hidden="true"><PageIconGlyph emojiBox={20} page={pageIconSource(page)} size={18} /></span>
         <span className={styles.rowName}>{relationPageName(page)}</span>
         {picked ? <CheckIcon size="small" className={styles.check} aria-hidden="true" /> : null}
       </button>
@@ -132,7 +132,7 @@ export function RelationConditionPicks({ property, value, inputRef, onChange }: 
                 <span key={id} className={styles.chip}>
                   <a className={styles.chipLink} href={pageHref(id)}>
                     <span className={styles.chipIcon} aria-hidden="true">
-                      <PageIconGlyph page={page ? pageIconSource(page) : { icon: "", iconType: "none", kind: "page" }} size={FILTER_PAGE_CHIP_ICON} />
+                      <PageIconGlyph page={page ? pageIconSource(page) : { icon: "", iconType: "none", kind: "page" }} size={FILTER_PAGE_CHIP_ICON} emojiBox={16} />
                     </span>
                     <span className={styles.chipName}>{page ? relationPageName(page) : t("untitled")}</span>
                   </a>

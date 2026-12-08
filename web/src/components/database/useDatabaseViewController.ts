@@ -330,6 +330,16 @@ export function useDatabaseViewController(
     };
   }, [adapter, addressRowHere, inPeek, openPages, opener, rowScope, shownMode, snapshot.activeView.id, snapshot.activeView.type,
     snapshot.archivedRows, snapshot.block, snapshot.rows, snapshot.trashedRowIds, snapshot.views]);
+  // This view opens the address's pages of its own source only: a page of
+  // its database's other source opens in the page's peek over it
+  // (useRowLeftToItsView), as a relation pressed in its row's peek opens it,
+  // and one opened whole at its own address (FullRowAtItsAddress).
+  const shownSource = addressRowHere && snapshot.activeView.type !== "dashboard" ? snapshot.dataSource.id : null;
+  const databaseSources = useMemo(() => [...new Set(snapshot.views.map(({ dataSourceId }) => dataSourceId))].sort().join(" "),
+    [snapshot.views]);
+  useEffect(() => {
+    opener.show(shownSource ? { shown: shownSource, sources: databaseSources.split(" "), holder: holderPageId } : null);
+  }, [databaseSources, holderPageId, opener, shownSource]);
 
   const closeRow = useCallback(() => {
     if (typeof window !== "undefined") {

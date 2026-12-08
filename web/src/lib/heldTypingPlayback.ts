@@ -3,7 +3,7 @@
 
 import { createFocusManager } from "@react-aria/focus";
 import { chordLetter, KEYBOARD_SHORTCUTS, matchesKeyboardShortcut, primaryModifier } from "./keyboardShortcuts";
-import { fieldEnter, imeContinuing } from "./fieldKeyBoundary";
+import { fieldEnter, imeComposing, imeContinuing } from "./fieldKeyBoundary";
 import { holdPlayedLetter } from "./holdTypingAfterPress";
 
 /** A key pressed among what is held that is no typing — the app's shortcut, Escape, Tab, an arrow (heldKey) — sent on in its turn. */
@@ -213,6 +213,8 @@ export function playHeldTyping(pieces: readonly HeldPiece[]) {
   }
   const queue = steps;
   playing = queue;
+  const typedBehind = (text: string) => { queue.push(text === "\n" ? pressEnter : letter(text)); };
+  playingBehind = typedBehind;
   // While it plays nothing typed reaches the page on its own: a key or text
   // that came in meanwhile — a Tab, an Enter, the app's own shortcut
   // (heldShortcut), letters put in with no key, as an input method or a tool
@@ -273,6 +275,7 @@ export function playHeldTyping(pieces: readonly HeldPiece[]) {
     document.removeEventListener("beforeinput", behindText, true);
     document.removeEventListener("pointerdown", pressed, true);
     playing = null;
+    if (playingBehind === typedBehind) playingBehind = null;
   };
   next();
 }
@@ -324,6 +327,7 @@ export function playHeldTypingOnceReady(pieces: HeldPiece[]) {
   document.addEventListener("keydown", after, true);
   document.addEventListener("beforeinput", afterText, true);
   readying += 1;
+  readyingBehind = add;
   let waiting = true;
   const stop = () => {
     waiting = false;
@@ -331,6 +335,7 @@ export function playHeldTypingOnceReady(pieces: HeldPiece[]) {
     document.removeEventListener("keydown", after, true);
     document.removeEventListener("beforeinput", afterText, true);
     readying -= 1;
+    if (readyingBehind === add) readyingBehind = null;
   };
   const play = () => { if (waiting) { stop(); playHeldTyping(pieces); } };
   atControl.add(play);
@@ -378,6 +383,39 @@ let playing: HeldStep[] | null = null;
 let readying = 0;
 // Whether a held key is being sent on (pressHeldKey): a field holding again holds it as pressed there (heldKey).
 let pressing = false;
+// Where a letter typed goes behind what was held: what plays (playHeldTyping), or what waits for its caret
+// (playHeldTypingOnceReady).
+let playingBehind: ((text: string) => void) | null = null;
+let readyingBehind: ((text: string) => void) | null = null;
+
+// On Windows a key reaches the page in two steps, the key pressed (keydown) and then the letter it types, and the
+// page's focus can move between them: the field holding what is typed (pageTitleFocus.ts) heard a key, and its letter
+// went into the new page's title the field was giving the caret to, ahead of what the field held (the Windows VM,
+// 2026-12-08: "y" typed right after a Ctrl+N and Enter held for a new page landed in the title before the Ctrl+N was
+// pressed there in its turn). A letter goes where its key went, an Enter's line break too: into the field while it
+// holds, else behind what it held, playing or waiting for its place.
+let keyHeardByHold: HTMLTextAreaElement | null = null;
+const typedBy = (key: KeyboardEvent) => fieldEnter(key) ? "\n" : Array.from(key.key).length === 1 ? key.key : "";
+if (typeof document !== "undefined") {
+  // Each key starts unheard; it is the field's once it went by unstopped and unprevented.
+  document.addEventListener("keydown", () => { keyHeardByHold = null; }, true);
+  document.addEventListener("keydown", (key) => {
+    const field = key.target;
+    keyHeardByHold = key.isTrusted && !key.defaultPrevented && field instanceof HTMLTextAreaElement && field.dataset.newPageTypingHold
+      && typedBy(key) && !(key.ctrlKey || key.metaKey || key.altKey) && !imeComposing(key) ? field : null;
+  });
+  document.addEventListener("keypress", (key) => {
+    const field = keyHeardByHold, text = typedBy(key);
+    keyHeardByHold = null;
+    if (!field || !key.isTrusted || key.target === field || !text) return;
+    const behind = playingBehind ?? readyingBehind;
+    if (field.isConnected) field.setRangeText(text, field.selectionStart, field.selectionEnd, "end");
+    else if (behind) behind(text);
+    else return;
+    key.preventDefault();
+    key.stopImmediatePropagation();
+  }, true);
+}
 
 /** Whether something typed is still on its way to its place: held in the field that holds it, or being played. */
 function typingOnItsWay() {

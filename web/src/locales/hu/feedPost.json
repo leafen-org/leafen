@@ -8,7 +8,7 @@
   "unknownAuthor": "Valaki",
   "commentsFailed": "Nem sikerült betölteni a megjegyzéseket",
   "addCommentTo": "Megjegyzés hozzáadása ehhez: {{title}}",
-  "sendFailed": "Nem sikerült hozzáadni a megjegyzést. Próbálja újra.",
+  "sendFailed": "Nem sikerült hozzáadni a megjegyzést. Próbáld újra.",
   "viewers_one": "{{count}} ember nézte meg",
   "viewers_other": "{{count}} ember nézte meg",
   "recentViewers": "Legutóbbi megtekintők",

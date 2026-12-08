@@ -1,4 +1,5 @@
 import { withoutChosenLook } from "./carriedChoice";
+import { holdWhileCarried } from "./pageFloats";
 
 type Side = "before" | "after";
 type Input = { clientX: number; clientY: number };
@@ -49,8 +50,16 @@ export function startLineReorder({ row, others = [], start, hit, show }: {
 
 /**
  * A copy of the row drawn over it, beside it among its list's rows so its
- * list's styles still reach it, fixed to the window and taking no pointer;
- * a chosen row's copy wears no chosen look (withoutChosenLook).
+ * list's styles still reach it, fixed to the window and taking no pointer —
+ * over everything else, as Notion draws its copy of a dragged row in a layer
+ * over the whole window (seen 2026-12-08 in two tabs: over the sidebar). A
+ * row's list often stacks on its own under the sidebar (a block's row of the
+ * page, z-index 1), which kept the copy under it whatever its own z-index, so
+ * it goes up to the page's top layer as a manual popover, where nothing
+ * stacked around it holds it (carryOverAll); where the browser has no
+ * popovers it stays in its list, holding the page area over the sidebar
+ * (pageFloats.ts). A chosen row's copy wears no chosen look
+ * (withoutChosenLook).
  */
 export function carriedCopy(row: HTMLElement) {
   const box = row.getBoundingClientRect();
@@ -69,9 +78,38 @@ export function carriedCopy(row: HTMLElement) {
     transform: "none", transition: "none", opacity: CARRIED_OPACITY, pointerEvents: "none", zIndex: "2147483647",
   });
   row.after(copy);
+  if (carryOverAll(copy)) return copy;
+  holdWhileCarried(copy);
   // A box that holds fixed boxes itself (a transform, a container) moves the copy by its own place.
   const placed = copy.getBoundingClientRect();
   if (placed.left !== box.left) copy.style.left = `${2 * box.left - placed.left}px`;
   if (placed.top !== box.top) copy.style.top = `${2 * box.top - placed.top}px`;
   return copy;
+}
+
+// What the browser's own look of a popover sets, which a row's styles may leave unset (no border, no padding of its own).
+const SIDES = ["block-start", "block-end", "inline-start", "inline-end"];
+const POPOVER_LOOK = [...SIDES.flatMap((side) => ["width", "style", "color"].map((part) => `border-${side}-${part}`)),
+  ...SIDES.map((side) => `padding-${side}`), "overflow-x", "overflow-y", "background-color"];
+
+/**
+ * Lays the copy, still in its place among the rows, in the page's top layer:
+ * placed by the window alone, over every box however stacked, and still
+ * styled by its list. Its own look is kept as drawn there before; its colour
+ * still comes from the row's list. Taken out of the list, it leaves the top
+ * layer too. False where the browser has no popovers.
+ */
+function carryOverAll(copy: HTMLElement) {
+  if (typeof copy.showPopover !== "function") return false;
+  const drawn = getComputedStyle(copy), look = POPOVER_LOOK.map((name) => [name, drawn.getPropertyValue(name)] as const);
+  for (const [name, value] of look) copy.style.setProperty(name, value);
+  copy.style.setProperty("color", "inherit");
+  copy.setAttribute("popover", "manual");
+  try {
+    copy.showPopover();
+    return true;
+  } catch {
+    copy.removeAttribute("popover");
+    return false;
+  }
 }

@@ -1,18 +1,22 @@
 {
   "partial": "Buradaki bazı belgeler yalnızca kısmen aranır",
   "searchPlaceholder": "{{workspace}} içinde ara…",
+  "scope": {
+    "label": "Tüm çalışma alanları",
+    "tip": "Üyesi olduğunuz tüm çalışma alanlarında arama yapın",
+    "narrowed": "Bir filtre bu aramayı bu çalışma alanıyla sınırlıyor",
+    "placeholder": "Tüm çalışma alanlarında ara…"
+  },
   "quickFind": "Leafen'de ara",
   "closeSearch": "Aramayı kapat",
   "phoneCancel": "İptal",
   "sections": {
     "recentlyViewed": "Son görüntülenenler",
-    "recentSearches": "Son aramalar",
     "pages": "Sayfalar",
     "favorites": "Favoriler",
     "results": "Sonuçlar"
   },
   "searchingDetail": "Aranıyor...",
-  "searchAgain": "Yeniden ara",
   "searchingPageContent": "Sayfa içeriği aranıyor...",
   "indexBacklog": "Bazı son değişiklikler hâlâ dizinleniyor ve henüz görünmeyebilir.",
   "noPagesFound": "Sayfa bulunamadı",

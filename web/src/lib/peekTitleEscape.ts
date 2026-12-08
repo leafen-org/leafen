@@ -5,6 +5,9 @@ import { holdsNothingYet } from "./pageTitleFocus";
 // A peek's page or row still being read: its title's caret waits for it.
 const BODY_BEING_READ = '[data-row-page-body-reading], [aria-busy="true"][data-loading="true"]';
 const PEEKS = "[data-row-peek-panel], [data-page-peek]";
+// A peek's page or row title, or a full-page linked database's name there (InlineDatabasePageTitle), whose
+// Escape closes its side peek as a page's does (Notion's, seen 2026-12-07 in Chrome, in two tabs).
+const PEEK_TITLES = "[data-page-title-editor], [data-row-page-title], [data-inline-database-page-name]";
 
 /**
  * Escape in a peek's page title closes the peek, as Notion's does (seen
@@ -30,7 +33,7 @@ export function usePeekTitleEscape(panelRef: RefObject<HTMLElement | null>, enab
     const onKeyDown = (event: KeyboardEvent) => {
       if (!fieldEscape(event)
         || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
-      const title = event.target instanceof Element ? event.target.closest("[data-page-title-editor], [data-row-page-title]") : null;
+      const title = event.target instanceof Element ? event.target.closest(PEEK_TITLES) : null;
       if (!title || !panel.contains(title)) return;
       event.preventDefault();
       event.stopPropagation();

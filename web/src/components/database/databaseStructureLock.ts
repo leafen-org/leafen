@@ -35,10 +35,16 @@ export type DatabaseLockControls = {
    */
   page?: boolean;
   /**
-   * The database is opened alone, so its lock shows in the top bar after the
-   * path (openedAloneDatabaseLock.ts), not in its toolbar.
+   * The database is drawn alone, so its lock shows in the bar above it — the
+   * top bar after the path, or its peek's bar (openedAloneDatabaseLock.ts) —
+   * not in its toolbar.
    */
   topBar?: boolean;
+  /**
+   * The database is shown alone in the peek beside this copy: its toolbar's
+   * chip stands after a line, as the peek bar's does (DatabaseToolbarControls).
+   */
+  peekedBeside?: boolean;
   /**
    * The lock is a linked database's "보기 잠금", as Notion names it for a
    * database shown from another place (seen 2026-10-13).

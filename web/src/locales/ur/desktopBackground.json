@@ -18,6 +18,7 @@
   "commandSearchHelp": "ایک شارٹ کٹ Leafen کی سرچ کھولتا ہے، چاہے ایپ بند ہو۔",
   "commandSearchShortcut": "کمانڈ سرچ شارٹ کٹ",
   "commandSearchShortcutHelp": "کمانڈ سرچ کھولنے والا شارٹ کٹ مقرر کریں۔",
+  "commandSearchShortcutShared": "اگر کوئی اور ایپ (جیسے Notion) وہی شارٹ کٹ استعمال کرتی ہے تو وہی ایپ اسے لے گی — اگر ٹکراؤ ہو تو کوئی مختلف شارٹ کٹ چنیں۔",
   "menuBarIcon": "مینو بار میں Leafen دکھائیں",
   "menuBarIconHelp": "اسکرین کے اوپری دائیں آئیکن سے Leafen تیزی سے کھل جاتا ہے۔",
   "shortcutModifierMac": "شارٹ کٹ میں Option، Control یا Command ہونا ضروری ہے",

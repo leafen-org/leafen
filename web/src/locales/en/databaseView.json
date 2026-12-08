@@ -1318,6 +1318,7 @@
     "year": "Year"
   },
   "scheduleNeverRuns": "This automation will never run",
+  "scheduleMissingField": "Missing required fields",
   "scheduleChipTitle": "Every {{chip}}",
   "scheduleChip": {
     "pending": "frequency",
@@ -1448,6 +1449,7 @@
   "newProject": "New project",
   "newMeeting": "New meeting",
   "newDoc": "New doc",
+  "newGoal": "New goal",
   "untitledMeeting": "New meeting",
   "dependencyShifted_one": "Shifted the dates of {{count}} dependent task",
   "dependencyShifted_other": "Shifted the dates of {{count}} dependent tasks",
@@ -1494,6 +1496,10 @@
       "title": "Add a new task",
       "body": "Click New to add an item to this view."
     },
+    "newGoal": {
+      "title": "Add a new goal",
+      "body": "Click New to add an item to this view."
+    },
     "views": {
       "title": "Explore and create views",
       "body": "Show the same pages in the layout that suits the work."
@@ -1522,5 +1528,6 @@
   "multiSourceRemoveSource": "Remove source",
   "multiSourceChangeIcon": "Change icon",
   "multiSourceName": "Filter name",
-  "multiSourceEmptyPill": "Filter"
+  "multiSourceEmptyPill": "Filter",
+  "pasteLinesStayOut": "Several lines can’t go into one cell of this kind, so nothing was pasted. A column copied from a spreadsheet fills the cells below, a line each."
 }

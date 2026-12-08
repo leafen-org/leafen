@@ -100,10 +100,10 @@
   },
   "errors": {
     "notAllowed": "Ezt a módosítást nem hajthatja végre a beszélgetésen.",
-    "changed": "A beszélgetés időközben megváltozott. Próbálja újra.",
-    "failed": "Nem sikerült módosítani a beszélgetést. Próbálja újra.",
-    "suggestFailed": "Nem sikerült elküldeni a javaslatot. Próbálja újra.",
-    "loadFailed": "Nem sikerült betölteni a megjegyzéseket. Próbálja újra."
+    "changed": "A beszélgetés időközben megváltozott. Próbáld újra.",
+    "failed": "Nem sikerült módosítani a beszélgetést. Próbáld újra.",
+    "suggestFailed": "Nem sikerült elküldeni a javaslatot. Próbáld újra.",
+    "loadFailed": "Nem sikerült betölteni a megjegyzéseket. Próbáld újra."
   },
   "reactions": {
     "add": "Reakció hozzáadása",
@@ -140,7 +140,7 @@
     "caughtUp": "Mindenről értesült",
     "noOpen": "Nincsenek nyitott beszélgetések",
     "noMatch": "Nincs a szűrőnek megfelelő beszélgetés",
-    "applyFilter": "A beszélgetések megtekintéséhez alkalmazzon szűrőket",
+    "applyFilter": "A beszélgetések megtekintéséhez alkalmazz szűrőket",
     "resolvedHere": "Ezen az oldalon vannak megoldott beszélgetésszálak",
     "filter": "Szűrő",
     "type": "Típus",

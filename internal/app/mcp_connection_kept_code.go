@@ -22,8 +22,16 @@ import (
 // no workspace the connection doesn't reach. Nothing is traded: the code
 // stays unused for any other agent the same text goes to. The life the
 // person chose for the text's key holds the kept one: a key that would live
-// longer than a key traded now ends when that one would, and the answer
-// says so (2026-12-02: a shorter life chosen for a text left the agent's
+// longer than a key traded now ends when that one would, and one given no
+// end by the text ends no more; the answer says so (2026-12-02: a shorter
+// life chosen for a text left the agent's year-long key as it was). An
+// agent's request its person allowed from its screen (its device_code)
+// holds a connection the agent keeps in its place to the life the person
+// chose there the same way, the request running out unused; and
+// `leafen connect` the entry an agent keeps for it, at the life its
+// question said (holdAgentEntryToLife, agent_connect_keep_entry.go). Each
+// said its key's life, and a kept key that went on with its own end said
+// otherwise (2026-12-08: a question that said "no expiry" left a kept
 // year-long key as it was).
 
 const (
@@ -33,6 +41,8 @@ const (
 
 type mcpOwnCodeInput struct {
 	Code string `json:"code"`
+	// DeviceCode, in place of Code, names an agent's request its person allowed.
+	DeviceCode string `json:"device_code"`
 }
 
 type mcpOwnCodeView struct {
@@ -62,28 +72,19 @@ func keepOwnMCPConnectionForCode(event *core.RequestEvent) error {
 	if err != nil || len(body) > mcpOwnCodeBodyBytes || json.Unmarshal(body, &input) != nil {
 		return apiError(event, http.StatusBadRequest, errorCodeMCPConnectionCodeInvalid, "This connection code is wrong, used or expired.")
 	}
-	if strings.TrimSpace(input.Code) == "" {
-		return refuseMissingInput(event, errorCodeMCPConnectionCodeInvalid, "code", "the connection code your person's screen gave you.")
+	device := strings.TrimSpace(input.Code) == "" && strings.TrimSpace(input.DeviceCode) != ""
+	if strings.TrimSpace(input.Code) == "" && !device {
+		return refuseMissingInput(event, errorCodeMCPConnectionCodeInvalid, "code", "the connection code your person's screen gave you "+
+			"(or device_code: your request to connect, which your person allowed).")
 	}
-	if !validMCPConnectionCode(strings.TrimSpace(input.Code)) {
+	if !device && !validMCPConnectionCode(strings.TrimSpace(input.Code)) {
 		return apiError(event, http.StatusBadRequest, errorCodeMCPConnectionCodeInvalid, "This connection code is wrong, used or expired.")
 	}
-	shortened := int64(0)
+	shortened, endless := int64(0), false
 	err = event.App.RunInTransaction(func(txApp core.App) error {
 		now := time.Now().UnixMilli()
-		stored := storedMCPConnectionCode{}
-		err := txApp.DB().NewQuery(`SELECT [[id]], [[owner_id]], [[workspace_ids]], [[expires_in_days]]
-			FROM {{leafen_mcp_connection_codes}} WHERE [[code_hash]] = {:codeHash} AND [[expires_at]] > {:now}`).
-			Bind(dbx.Params{"codeHash": mcpTokenHash(strings.TrimSpace(input.Code)), "now": now}).One(&stored)
-		// Another account's code reads as a wrong one: it names nothing of theirs.
-		if errors.Is(err, sql.ErrNoRows) || err == nil && stored.OwnerID != key.OwnerID {
-			return errMCPConnectionCodeInvalid
-		}
+		given, days, err := keptCodeGives(txApp, input, device, key.OwnerID, now)
 		if err != nil {
-			return err
-		}
-		given := []string{}
-		if err := json.Unmarshal([]byte(stored.WorkspaceIDs), &given); err != nil {
 			return err
 		}
 		reached, err := loadMCPConnectionWorkspaces(txApp, key.ConnectionID)
@@ -95,10 +96,13 @@ func keepOwnMCPConnectionForCode(event *core.RequestEvent) error {
 				return errMCPOwnCodeBeyond
 			}
 		}
-		shortened, err = holdKeptKeyToCodeLife(txApp, key.ConnectionID, reached, stored.ExpiresInDays, now)
+		shortened, endless, err = holdKeptKeyToCodeLife(txApp, key.ConnectionID, reached, days, now)
 		return err
 	})
 	switch {
+	case errors.Is(err, errMCPConnectionCodeInvalid) && device:
+		return apiError(event, http.StatusBadRequest, errorCodeMCPConnectionCodeInvalid,
+			"This request to connect isn't one your person allowed, or it ran out or was used.")
 	case errors.Is(err, errMCPConnectionCodeInvalid):
 		return apiError(event, http.StatusBadRequest, errorCodeMCPConnectionCodeInvalid, "This connection code is wrong, used or expired.")
 	case errors.Is(err, errMCPOwnCodeBeyond):
@@ -113,31 +117,126 @@ func keepOwnMCPConnectionForCode(event *core.RequestEvent) error {
 	event.Response.Header().Set("Cache-Control", "no-store")
 	view := mcpOwnCodeView{Status: "kept", Workspaces: list,
 		Message: "Kept: the connection you hold takes this text's place, so nothing was traded and the code stays unused."}
-	if shortened > 0 {
-		view.ExpiresAt = shortened
-		view.Message += " Its key now ends at " + time.UnixMilli(shortened).UTC().Format(time.RFC3339) +
-			" (UTC), as the life your person chose for this text, which is sooner than before."
+	what := "this text"
+	if device {
+		view.Message, what = "Kept: the connection you hold takes this request's place, so nothing was made, and the request runs out "+
+			"unused.", "this connection"
 	}
+	view.ExpiresAt = shortened
+	view.Message += keptKeyLifeWords(shortened, endless, what)
 	return event.JSON(http.StatusOK, view)
 }
 
-// holdKeptKeyToCodeLife ends the kept connection's key when a key traded
-// now for the code would end, if that is sooner: the life the code keeps
-// (0: the default), within its organizations' days. It gives the new end,
-// or 0 when the key keeps its own.
-func holdKeptKeyToCodeLife(txApp core.App, connectionID string, workspaceIDs []string, days int, now int64) (int64, error) {
+// keptCodeGives reads what the code gives, unexpired and its person's —
+// a connection text's, or (device) an agent's request its person allowed:
+// the workspaces, and the days its key's life keeps (0: the default).
+func keptCodeGives(txApp core.App, input mcpOwnCodeInput, device bool, ownerID string, now int64) ([]string, int, error) {
+	stored := storedMCPConnectionCode{}
+	query := `SELECT [[id]], [[owner_id]], [[workspace_ids]], [[expires_in_days]]
+		FROM {{leafen_mcp_connection_codes}} WHERE [[code_hash]] = {:codeHash} AND [[expires_at]] > {:now}`
+	code := input.Code
+	if device {
+		query = `SELECT [[id]], [[owner_id]], [[workspace_ids]], [[key_days]] AS [[expires_in_days]]
+			FROM {{leafen_mcp_device_connections}} WHERE [[device_code_hash]] = {:codeHash} AND [[status]] = 'approved'
+				AND [[expires_at]] > {:now}`
+		code = input.DeviceCode
+	}
+	err := txApp.DB().NewQuery(query).Bind(dbx.Params{"codeHash": mcpTokenHash(strings.TrimSpace(code)), "now": now}).One(&stored)
+	// Another account's code reads as a wrong one: it names nothing of theirs.
+	if errors.Is(err, sql.ErrNoRows) || err == nil && stored.OwnerID != ownerID {
+		return nil, 0, errMCPConnectionCodeInvalid
+	}
+	if err != nil {
+		return nil, 0, err
+	}
+	given := []string{}
+	if err := json.Unmarshal([]byte(stored.WorkspaceIDs), &given); err != nil {
+		return nil, 0, err
+	}
+	return given, stored.ExpiresInDays, nil
+}
+
+// keptKeyLifeWords say how a kept key's end changed for the life its person
+// chose for what: sooner (ends), none (endless), or "" when it kept its own.
+func keptKeyLifeWords(ends int64, endless bool, what string) string {
+	switch {
+	case ends > 0:
+		return " Its key now ends at " + time.UnixMilli(ends).UTC().Format(time.RFC3339) +
+			" (UTC), as the life your person chose for " + what + ", which is sooner than before."
+	case endless:
+		return " Its key no longer ends: your person chose no expiry for " + what + "; it works until they disconnect it."
+	}
+	return ""
+}
+
+// holdAgentEntryToLife holds the connection Claude Code keeps — its key sent
+// as header — to the life `leafen connect --expires-in` chose, as a
+// connection text's code holds the one its commands keep, and says how its
+// end changed; nothing for a command that chose no life, which kept the
+// entry without asking.
+func holdAgentEntryToLife(app core.App, plan agentConnectPlan, header string) (string, error) {
+	token, bearer := strings.CutPrefix(strings.TrimSpace(header), "Bearer ")
+	if plan.Lifetime == "" || !bearer {
+		return "", nil
+	}
+	var connectionID string
+	err := app.DB().NewQuery(`SELECT [[id]] FROM {{leafen_mcp_connections}}
+		WHERE [[token_hash]] = {:hash} AND [[owner_id]] = {:owner} AND [[revoked_at]] = 0`).
+		Bind(dbx.Params{"hash": mcpTokenHash(strings.TrimSpace(token)), "owner": plan.OwnerID}).Row(&connectionID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	ends, endless, err := holdEntryToLife(app, connectionID, plan.Lifetime)
+	return keptKeyLifeWords(ends, endless, "this connection"), err
+}
+
+// holdEntryToLife holds a kept connection's key to lifetime ("" for the
+// default) as a code of that life holds the one kept in its place.
+func holdEntryToLife(app core.App, connectionID, lifetime string) (int64, bool, error) {
+	ends, endless := int64(0), false
+	err := app.RunInTransaction(func(txApp core.App) error {
+		reached, err := loadMCPConnectionWorkspaces(txApp, connectionID)
+		if err != nil {
+			return err
+		}
+		ends, endless, err = holdKeptKeyToCodeLife(txApp, connectionID, reached, mcpTokenLifetimeDays[lifetime], time.Now().UnixMilli())
+		return err
+	})
+	return ends, endless, err
+}
+
+// holdKeptKeyToCodeLife holds the kept connection's key to the life a key
+// traded now for the code would have — the life the code keeps (0: the
+// default), within its organizations' days: one that would end sooner ends
+// then, and one the code gives no end — the person chose none for the text —
+// ends no more; a key whose end changed counts its life from now
+// (mcpKeyLifeFrom). It gives the new end, or 0 when the key keeps its own,
+// and whether its end was lifted.
+func holdKeptKeyToCodeLife(txApp core.App, connectionID string, workspaceIDs []string, days int, now int64) (int64, bool, error) {
 	ends, err := mcpTokenExpiry(txApp, workspaceIDs, now, mcpTokenLifetimeOfDays(days))
 	if err != nil {
-		return 0, err
+		return 0, false, err
 	}
-	changed, err := txApp.DB().NewQuery(`UPDATE {{leafen_mcp_connections}} SET [[token_expires_at]] = {:ends}
+	if ends == 0 {
+		lifted, err := txApp.DB().NewQuery(`UPDATE {{leafen_mcp_connections}} SET [[token_expires_at]] = 0, [[key_life_from]] = {:now}
+			WHERE [[id]] = {:id} AND [[token_expires_at]] <> 0`).Bind(dbx.Params{"id": connectionID, "now": now}).Execute()
+		if err != nil {
+			return 0, false, err
+		}
+		rows, err := lifted.RowsAffected()
+		return 0, rows > 0, err
+	}
+	changed, err := txApp.DB().NewQuery(`UPDATE {{leafen_mcp_connections}} SET [[token_expires_at]] = {:ends}, [[key_life_from]] = {:now}
 		WHERE [[id]] = {:id} AND ([[token_expires_at]] = 0 OR [[token_expires_at]] > {:ends})`).
-		Bind(dbx.Params{"id": connectionID, "ends": ends}).Execute()
+		Bind(dbx.Params{"id": connectionID, "ends": ends, "now": now}).Execute()
 	if err != nil {
-		return 0, err
+		return 0, false, err
 	}
 	if rows, err := changed.RowsAffected(); err != nil || rows == 0 {
-		return 0, err
+		return 0, false, err
 	}
-	return ends, nil
+	return ends, false, nil
 }

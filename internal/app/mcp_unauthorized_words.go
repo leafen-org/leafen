@@ -13,8 +13,9 @@ import (
 // that carried none, that it carries none — not that its key no longer works
 // (2026-12-02: an agent that had sent none read "this key or login no longer
 // works" and took its access for taken away), one that carried a credential
-// of Leafen's for another door, what it is (leafen_credential_kinds.go) —
-// and each how to connect again. The screens it names the person, whom the
+// of Leafen's for another door, what it is (leafen_credential_kinds.go), one
+// whose key its organizations' key policy refuses, the policy's reason
+// (mcpKeyPolicyRefusal) — and each how to connect again. The screens it names the person, whom the
 // call doesn't name, are in English and in the server's language beside
 // them (mcpScreenUnnamed).
 
@@ -27,6 +28,9 @@ func writeMCPUnauthorized(app core.App, response http.ResponseWriter, request *h
 			"sends it from where its settings keep it); without one, connect: POST "
 	} else if kind := leafenCredentialKindOf(app, token); kind == leafenCredentialLogin || kind == leafenCredentialNotionToken {
 		why = "this call's token is " + kind.use() + "; this MCP takes a connection's key. To connect without the person opening Leafen, POST "
+	} else if refusal := mcpKeyPolicyRefusal(app, token); refusal != "" {
+		why = "this key no longer works: " + refusal + " " + keyPolicyRefusalNext(refusal) + " To connect again without the person " +
+			"opening Leafen, POST "
 	}
 	response.Header().Set("Content-Type", "application/json")
 	response.WriteHeader(http.StatusUnauthorized)

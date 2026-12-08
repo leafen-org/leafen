@@ -177,6 +177,11 @@ func projectPublicPageLinks(
 			// with ("새 데이터베이스" untitled, not "새 페이지"); untitled with
 			// several sources, it is named by them.
 			next["childPageKind"] = readPageKind(page.Kind)
+			// A view block's page untitled is "제목 없음", as a member's link to it is.
+			delete(next, publicPageLinkViewBlockKey)
+			if page.ViewBlock {
+				next[publicPageLinkViewBlockKey] = true
+			}
 			delete(next, publicPageLinkSourceTitlesKey)
 			if len(page.SourceTitles) > 1 {
 				next[publicPageLinkSourceTitlesKey] = page.SourceTitles

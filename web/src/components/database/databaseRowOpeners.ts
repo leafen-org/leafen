@@ -33,6 +33,19 @@ type RowOpenerOffer = { rowId: string; preferred: boolean };
 const offers = new Map<symbol, RowOpenerOffer>();
 const listeners = new Set<() => void>();
 
+/** The data source a view on the screen opens pages of, among its database's sources, and the page holding it. */
+type ShownSource = { shown: string; sources: readonly string[]; holder?: string };
+const shownSources = new Map<symbol, ShownSource>();
+
+function showSource(key: symbol, shown: ShownSource | null) {
+  const current = shownSources.get(key);
+  if (shown ? current?.shown === shown.shown && current.sources.join() === shown.sources.join() && current.holder === shown.holder
+    : !current) return;
+  if (shown) shownSources.set(key, shown);
+  else shownSources.delete(key);
+  for (const listener of [...listeners]) listener();
+}
+
 /** Offers a view to open a page, or withdraws it, and tells the other views. */
 function offerRowOpener(key: symbol, offer: RowOpenerOffer | null) {
   const current = offers.get(key);
@@ -59,6 +72,10 @@ export function useRowOpener() {
       offer(offer: RowOpenerOffer | null) {
         if (present || !offer) offerRowOpener(key, offer);
       },
+      /** The source whose pages the view opens as the address names them, with its database's others. */
+      show(shown: ShownSource | null) {
+        if (present || !shown) showSource(key, shown);
+      },
       isOpener: () => isRowOpener(key),
       enter() {
         present = true;
@@ -66,6 +83,7 @@ export function useRowOpener() {
       leave() {
         present = false;
         offerRowOpener(key, null);
+        showSource(key, null);
       },
     };
   }, []);
@@ -111,4 +129,26 @@ listeners.add(() => { version += 1; });
 export function useRowHasOpener(rowId: string | null) {
   useSyncExternalStore(subscribeRowOpeners, () => version, () => 0);
   return rowId ? [...offers.values()].some((offer) => offer.rowId === rowId) : false;
+}
+
+/**
+ * Whether a database page a peek over the open page would show is left to a
+ * view of its database there: one of the open page's own databases, whose
+ * view opens its pages — unless the views of its database on the screen show
+ * only its other sources. A page of a source no view there shows opens in the
+ * peek over that view, as Notion's (seen 2026-12-07 in Chrome, twice: in a
+ * database with two sources, a row of the second pressed as a relation in a
+ * row's side peek over the first's view took that peek, the view staying).
+ */
+export function useRowLeftToItsView(openPageId: string | undefined, row: { containerPageId: string; dataSourceId: string } | undefined) {
+  useSyncExternalStore(subscribeRowOpeners, () => version, () => 0);
+  if (!openPageId || !row || row.containerPageId !== openPageId) return false;
+  const views = [...shownSources.values()];
+  return !views.some(({ sources }) => sources.includes(row.dataSourceId)) || views.some(({ shown }) => shown === row.dataSourceId);
+}
+
+/** Whether a view of a database the page `pageId` holds is on the screen, its pages offered to open. */
+export function useViewsOfPageShown(pageId: string | null) {
+  useSyncExternalStore(subscribeRowOpeners, () => version, () => 0);
+  return Boolean(pageId) && [...shownSources.values()].some(({ holder }) => holder === pageId);
 }

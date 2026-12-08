@@ -18,6 +18,7 @@
   "commandSearchHelp": "መተግበሪያው ተዘግቶ ቢሆንም አቋራጭ የLeafen ፍለጋን ይከፍታል።",
   "commandSearchShortcut": "የትዕዛዝ ፍለጋ አቋራጭ",
   "commandSearchShortcutHelp": "የትዕዛዝ ፍለጋን የሚከፍተውን አቋራጭ ያቀናብሩ።",
+  "commandSearchShortcutShared": "ሌላ መተግበሪያ (እንደ Notion) ተመሳሳይ አቋራጭ ከተጠቀመ ያ መተግበሪያ ይወስደዋል — ከተጋጩ ሌላ አቋራጭ ይምረጡ።",
   "menuBarIcon": "Leafenን በምናሌ አሞሌ አሳይ",
   "menuBarIconHelp": "በስክሪኑ ላይኛው ቀኝ ያለው አዶ በፍጥነት ወደ Leafen ያደርሳል።",
   "shortcutModifierMac": "አቋራጩ ውስጥ Option፣ Control ወይም Command መኖር አለበት።",

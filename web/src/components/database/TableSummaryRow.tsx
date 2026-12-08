@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { GraphProperty, GraphRow } from "@/contentGraph";
 import type { DbProperty, Page } from "@/lib/types";
 import { useOverlayLayer } from "@/lib/overlayLayer";
+import { popoverAnchorHeld } from "@/lib/popoverAnchor";
 import { placeAround, popoverPlacementStyle, popoverRectOf, usePopoverPlacement } from "@/lib/popoverPlacement";
 import { PopoverLayer } from "@/lib/popoverLayer";
 import { nativeBoardQueryBounds } from "./boardViewModel";
@@ -10,6 +11,7 @@ import { useDatabaseStructureLocked } from "./databaseStructureLock";
 import { galleryPresentationProperty } from "./galleryViewModel";
 import { TableCalculationMenu } from "./TableCalculationMenu";
 import { tableCalculation, tableCalculationResult, type TableCalculation } from "./tableCalculationModel";
+import { tableLargeCountsSwitch } from "./tableLargeCounts";
 import { tableRowPage } from "./TableGrid";
 import type { TableProjectedRow } from "./tableGridLines";
 import type { TableGroup } from "./tableViewModel";
@@ -26,13 +28,14 @@ type TableSummaryRowProps = {
   /** Where an insert's empty column stands among the columns (tableNewColumn.ts). */
   newColumnAt?: number;
   calculations: Readonly<Record<string, unknown>>;
-  limitLargeCounts: boolean;
+  /** The view's settings, which its columns' 99+ switches are read from (tableLargeCounts.ts). */
+  viewConfig?: Readonly<Record<string, unknown>>;
   pagesById?: Record<string, Page>;
   propertiesByDatabaseId?: Record<string, DbProperty[]>;
   workspaceId: string;
   readOnly: boolean;
   onChange(propertyId: string, calculation: TableCalculation | undefined): void;
-  onLimitLargeCounts(limit: boolean): void;
+  onLimitLargeCounts(propertyId: string, limit: boolean): void;
   /** Its own grid without the rows' gutter, and drawn with no calculation too: a timeline's table (TimelineRows). */
   columns?: string;
 };
@@ -47,7 +50,7 @@ const summaryBounds = { formula: nativeBoardQueryBounds.formula, projection: nat
  * values.
  */
 export function TableSummaryRow({
-  properties, allProperties, rows, widths, newColumnAt, calculations, limitLargeCounts, pagesById, propertiesByDatabaseId, workspaceId, readOnly,
+  properties, allProperties, rows, widths, newColumnAt, calculations, viewConfig, pagesById, propertiesByDatabaseId, workspaceId, readOnly,
   onChange, onLimitLargeCounts, columns,
 }: TableSummaryRowProps) {
   const [openId, setOpenId] = useState<string | null>(null);
@@ -59,10 +62,19 @@ export function TableSummaryRow({
   // where the window has no room under it, as Notion's (seen 2026-11-14 in
   // dark at 1440: a 44×21 "개수 3", its 200×123 menu at its start, under
   // its foot with room there, over its top 646 near the window's end).
-  const place = usePopoverPlacement(menuRef, openId ? (size, viewport) => {
-    const anchor = popoverRectOf(opener.current) ?? { top: 0, bottom: 0, left: 0, right: 0 };
-    return placeAround(anchor, size, viewport, { align: "start", gap: 0 });
-  } : null, [openId], undefined, { kind: "inner" });
+  // Where its button stood as it opened, moved only as the table scrolls
+  // (popoverAnchorHeld): the button, drawn at its column's end, grown or
+  // shrunk by what the menu sets leaves the menu and the lists beside it
+  // where they are, as Notion's (seen 2026-12-07 in Chrome 1440 dpr 2: the
+  // 99+ switch turned a 36×26 "계산" at 935–971 into a 53×21 "개수 20" at
+  // 919–971, its menu stayed at 935, 606.5 and its "수" list at 1131).
+  const held = useMemo(() => {
+    const at = openId ? popoverRectOf(opener.current) : null;
+    return at && popoverAnchorHeld(at);
+  }, [openId]);
+  const place = usePopoverPlacement(menuRef, openId ? (size, viewport) =>
+    placeAround(held ?? { top: 0, bottom: 0, left: 0, right: 0 }, size, viewport, { align: "start", gap: 0 }) : null,
+  [openId, held], undefined, { kind: "inner" });
   // As Notion's, the menu closes on Escape or a press outside it, giving the
   // keys back to its calculation; its own button toggles it.
   useOverlayLayer(openId !== null, {
@@ -75,8 +87,11 @@ export function TableSummaryRow({
   // pieces, dropped for a newer press) and again only when what they count
   // changed: a value, a filter or a calculation picked draws first, the foot
   // following, and a press elsewhere in the table counts nothing again.
-  const counting = useDeferredValue(useMemo(() => ({ rows, calculations, allProperties, pagesById, propertiesByDatabaseId, limitLargeCounts }),
-    [allProperties, calculations, limitLargeCounts, pagesById, propertiesByDatabaseId, rows]));
+  // The switches as last kept: a change to another of the view's settings counts nothing again.
+  const limitLargeCounts = viewConfig?.limitLargeCounts, limitLargeCountsBy = viewConfig?.limitLargeCountsBy;
+  const view = useMemo(() => ({ calculations, limitLargeCounts, limitLargeCountsBy }), [calculations, limitLargeCounts, limitLargeCountsBy]);
+  const counting = useDeferredValue(useMemo(() => ({ rows, calculations, allProperties, pagesById, propertiesByDatabaseId, view }),
+    [allProperties, calculations, pagesById, propertiesByDatabaseId, rows, view]));
   const results = useMemo(() => {
     const counted = counting.allProperties;
     const byId = new Map<string, { calculation: TableCalculation; result: ReturnType<typeof tableCalculationResult> }>();
@@ -84,10 +99,12 @@ export function TableSummaryRow({
     if (!counted.some((property) => tableCalculation(counting.calculations[property.id]))) return byId;
     const pages = counting.rows.map((row) => tableRowPage(row, counted, workspaceId));
     const environment = { properties: counted.map(galleryPresentationProperty), propertiesByDatabaseId: counting.propertiesByDatabaseId,
-      pagesById: counting.pagesById ?? {}, bounds: summaryBounds, limitLargeCounts: counting.limitLargeCounts };
+      pagesById: counting.pagesById ?? {}, bounds: summaryBounds };
     for (const property of counted) {
       const calculation = tableCalculation(counting.calculations[property.id]);
-      if (calculation) byId.set(property.id, { calculation, result: tableCalculationResult(calculation, property, pages, environment) });
+      // Each column's counts as its own switch shows them.
+      const limitLargeCounts = tableLargeCountsSwitch(counting.view, property.id).on;
+      if (calculation) byId.set(property.id, { calculation, result: tableCalculationResult(calculation, property, pages, { ...environment, limitLargeCounts }) });
     }
     return byId;
   }, [counting, workspaceId]);
@@ -132,7 +149,8 @@ export function TableSummaryRow({
             {openId === property.id && (
               <PopoverLayer><div ref={menuRef} className={styles.summaryMenu} style={popoverPlacementStyle(place)}>
                 <TableCalculationMenu label={t("propertyCalculation", { name: property.name })} type={property.type}
-                  calculation={calculation} limitLargeCounts={limitLargeCounts} onLimitLargeCounts={onLimitLargeCounts}
+                  calculation={calculation} largeCounts={tableLargeCountsSwitch(view, property.id)}
+                  onLimitLargeCounts={(limit) => onLimitLargeCounts(property.id, limit)}
                   onPick={(next) => { onChange(property.id, next); setOpenId(null); }} />
               </div></PopoverLayer>
             )}

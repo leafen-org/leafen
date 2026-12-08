@@ -78,25 +78,7 @@ func (parser *workspaceImportInlineParser) linkTarget(raw string) string {
 	if target, source := parser.sitePages.sourceLinkTarget(raw); source {
 		return target
 	}
-	return notionMarkdownReadLinkTarget(raw, parser.sitePages != nil && parser.sitePages.InternalIDs)
-}
-
-// notionMarkdownReadLinkTarget is an address as Notion's Markdown links it, a
-// [text](address) link's, a link preview's source or an address standing
-// bare: one of Notion's naming a page by its ID as a write keeps it
-// (notionMarkdownWrittenAddress); for the MCP (mcp), one of the forms it
-// names a page by too (notionMarkdownPageLinkTarget).
-func notionMarkdownReadLinkTarget(raw string, mcp bool) string {
-	if kept, named := notionMarkdownWrittenAddress(raw); named {
-		return kept
-	}
-	if target := workspaceImportLinkTarget(raw); target != "" {
-		return target
-	}
-	if target := notionMarkdownPageLinkTarget(raw, mcp); target != "" {
-		return target
-	}
-	return notionMarkdownSchemelessLinkTarget(raw)
+	return notionMarkdownReadLinkTarget(raw, parser.sitePages)
 }
 
 // notionMarkdownUserLink is whether a [text](address) link's address is a

@@ -10,7 +10,7 @@ import { useDatabaseLock } from "./databaseStructureLock";
  * left its row page's theme menu as an unlocked one's, and was locked again
  * after a reload, as a full-page database's unlock for oneself does). The
  * server reads the database locked for everyone (the unlock lasts as long as
- * the view, InlineDatabase.tsx). A lock of the page holding it leaves its
+ * the tab, inlineDatabaseUnlockedForMe.ts). A lock of the page holding it leaves its
  * properties and page layout to its own (page_lock_database_structure.go on
  * the server), unlocked for the reader there too.
  */

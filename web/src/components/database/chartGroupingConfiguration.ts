@@ -119,7 +119,18 @@ export function chartGroupChangePatch(property: DbProperty, properties: readonly
     ...(donut ? {} : { chartSort: manual ? undefined : "x_ascending" as const }),
     chartAxisHideEmptyGroups: donut && !ascending ? true : undefined,
     chartFormulaGroup: computed, chartStatusBy: undefined as "group" | undefined,
+    chartAxisRanges: screenNumberGrouping(property, computed),
   };
+}
+
+/**
+ * How numbers picked on the screen split, a number's or a formula's of
+ * numbers, as Notion's views API reads them: each value, with no ranges
+ * (seen 2026-12-08 in Chrome, an X axis, a formula X axis and stacked groups
+ * picked; notion_view_number_grouping.go). None for any other.
+ */
+function screenNumberGrouping(property: DbProperty, computed?: { type: string }) {
+  return property.type === "number" || computed?.type === "number" ? { property: property.id, group_by: "unique" } : undefined;
 }
 
 /**
@@ -148,6 +159,7 @@ export function chartStackChangePatch(property: DbProperty | undefined, properti
     chartStackBy: property?.id, chartStackOrder: undefined, chartHiddenStackGroups: undefined, chartHideEmptyStackGroups: undefined,
     chartStackSort: undefined,
     chartStackFormulaGroup: property?.type === "formula" ? formulaGroup(property, properties) : undefined,
+    chartStackRanges: property && screenNumberGrouping(property, property.type === "formula" ? formulaGroup(property, properties) : undefined),
     chartStackDateBy: undefined as string | undefined, chartStackStatusBy: undefined as "group" | undefined,
   };
 }

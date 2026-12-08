@@ -1,18 +1,22 @@
 {
   "partial": "Některé dokumenty zde prohledáváme jen částečně",
   "searchPlaceholder": "Hledat v {{workspace}}…",
+  "scope": {
+    "label": "Všechny pracovní prostory",
+    "tip": "Hledat ve všech pracovních prostorech, do kterých patříte",
+    "narrowed": "Filtr omezuje toto hledání na tento pracovní prostor",
+    "placeholder": "Hledat ve všech pracovních prostorech…"
+  },
   "quickFind": "Hledat v Leafen",
   "closeSearch": "Zavřít hledání",
   "phoneCancel": "Zrušit",
   "sections": {
     "recentlyViewed": "Nedávno zobrazené",
-    "recentSearches": "Nedávná vyhledávání",
     "pages": "Stránky",
     "favorites": "Oblíbené",
     "results": "Výsledky"
   },
   "searchingDetail": "Vyhledávání…",
-  "searchAgain": "Hledat znovu",
   "searchingPageContent": "Vyhledávání obsahu stránky…",
   "indexBacklog": "Některé nedávné změny se stále indexují a nemusí se ještě zobrazit.",
   "noPagesFound": "Nenalezeny žádné stránky",

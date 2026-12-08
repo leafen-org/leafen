@@ -402,7 +402,7 @@ func readContentGraph(event *core.RequestEvent) error {
 			return err
 		}
 		// What names a page closed to this reader (content_graph_reader_mentions.go).
-		response.Items = graphItemsAsRead(txApp, user.Id, response.Items)
+		response.Items = graphPageAsRead(txApp, user.Id, pageID, response.Items)
 		if err := markPropertyAccessManagers(txApp, user.Id, response.Items); err != nil {
 			return err
 		}

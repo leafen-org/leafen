@@ -78,3 +78,9 @@
   height: 22px;
   color: var(--text-default);
 }
+/* The picker, and the room around it, while a page its key opened stands
+   over it in a peek (PropertyRelationCell openChosen): unseen and let
+   through, back as the peek goes. */
+.underPeek {
+  visibility: hidden;
+}

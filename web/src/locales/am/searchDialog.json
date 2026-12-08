@@ -1,18 +1,22 @@
 {
   "partial": "እዚህ ያሉ አንዳንድ ሰነዶች በከፊል ብቻ ይፈለጋሉ",
   "searchPlaceholder": "በ{{workspace}} ውስጥ ፈልግ…",
+  "scope": {
+    "label": "ሁሉም የስራ ቦታዎች",
+    "tip": "አባል የሆኑባቸውን ሁሉንም የስራ ቦታዎች ይፈልጉ",
+    "narrowed": "ማጣሪያ ይህን ፍለጋ በዚህ የስራ ቦታ ብቻ ያቆየዋል",
+    "placeholder": "በሁሉም የስራ ቦታዎች ይፈልጉ…"
+  },
   "quickFind": "Leafen ፈልግ",
   "closeSearch": "ፍለጋን ዝጋ",
   "phoneCancel": "ይቅር",
   "sections": {
     "recentlyViewed": "በቅርቡ የታዩ",
-    "recentSearches": "የቅርብ ጊዜ ፍለጋዎች",
     "pages": "ገጾች",
     "favorites": "ተወዳጆች",
     "results": "ውጤቶች"
   },
   "searchingDetail": "በመፈለግ ላይ…",
-  "searchAgain": "እንደገና ፈልግ",
   "searchingPageContent": "የገጽ ይዘት በመፈለግ ላይ…",
   "indexBacklog": "አንዳንድ የቅርብ ጊዜ ለውጦች አሁንም በመመዝገብ ላይ ስለሆኑ ገና ላይታዩ ይችላሉ።",
   "noPagesFound": "ምንም ገጽ አልተገኘም",

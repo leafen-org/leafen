@@ -95,7 +95,7 @@
     "members": "Tagok"
   },
   "teamspaceHandle": "{{name}} áthelyezése húzással",
-  "rowHandle": "Húzza át az áthelyezéshez, kattintson a menü megnyitásához",
+  "rowHandle": "Húzd át az áthelyezéshez, kattints a menü megnyitásához",
   "manualSort": {
     "question": "Átvált manuális rendezésre?",
     "yes": "Igen, manuális rendezést használok.",

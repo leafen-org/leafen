@@ -12,15 +12,22 @@
   padding-block: 8px;
 }
 
+/* A color theme's five shades after its name, on a desktop's menu and a
+   phone's whole sheet alike: 12px squares 2 round, each 3 before the next
+   and the last 3 before the row's end, 1 lower than the middle of the name's
+   line (Notion's, read 2026-12-08 in Chrome at 1440 and on a Galaxy A90 in
+   Chrome at 411: 1219–1291 in a row ending at 1302, 320.43–392.43 by
+   395.43, "margin-inline-end: 3px; margin-top: 1px"). */
 .swatches {
   display: inline-flex;
-  gap: 3px;
 }
 
 .swatches i {
   display: inline-block;
-  width: 10px;
-  height: 10px;
+  width: 12px;
+  height: 12px;
+  margin-block-start: 1px;
+  margin-inline-end: 3px;
   border-radius: 2px;
 }
 

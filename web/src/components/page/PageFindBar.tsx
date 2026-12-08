@@ -16,10 +16,12 @@ import { ArrowDown, ArrowUp, Search, X } from "@/icons/leafen";
 import styles from "./PageView.module.css";
 import { chordLetter, primaryModifier } from "@/lib/keyboardShortcuts";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
+import { usePageFloat } from "@/lib/pageFloats";
+import { afterNextPaint, inSlices } from "@/lib/afterPress";
 
+// Drawn by app/pageFind.css, there from the start.
 const FIND_MATCH_HIGHLIGHT = "leafen-page-find-match";
 const FIND_ACTIVE_HIGHLIGHT = "leafen-page-find-active";
-const FIND_STYLE_ID = "leafen-page-find-highlight-style";
 
 type HighlightRegistry = {
   set: (name: string, highlight: unknown) => void;
@@ -83,25 +85,8 @@ function clearPageFindHighlights() {
   api?.registry.delete(FIND_ACTIVE_HIGHLIGHT);
 }
 
-function ensurePageFindHighlightStyle() {
-  if (typeof document === "undefined") return;
-  if (document.getElementById(FIND_STYLE_ID)) return;
-  const style = document.createElement("style");
-  style.id = FIND_STYLE_ID;
-  style.textContent = `
-::highlight(${FIND_MATCH_HIGHLIGHT}) {
-  background: var(--page-find-match-bg, rgba(255, 212, 0, 0.38));
-  color: inherit;
-}
-::highlight(${FIND_ACTIVE_HIGHLIGHT}) {
-  background: var(--page-find-active-bg, rgba(255, 176, 0, 0.72));
-  color: inherit;
-}`;
-  document.head.appendChild(style);
-}
-
-function searchableTextNodes(root: HTMLElement) {
-  const nodes: Text[] = [];
+// The page's text, walked as it is asked for.
+function* searchableTextNodes(root: HTMLElement): Generator<Text> {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
     acceptNode(node) {
       const value = node.nodeValue ?? "";
@@ -123,16 +108,15 @@ function searchableTextNodes(root: HTMLElement) {
     },
   });
 
-  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-    nodes.push(node as Text);
-  }
-  return nodes;
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) yield node as Text;
 }
 
 // The page's matches in order: its drawn text, and in their places the
-// matches of the parts found from their data.
-function pageFindMatches(root: HTMLElement, query: string): FindMatch[] {
-  if (!query) return [];
+// matches of the parts found from their data — walked a few milliseconds at
+// a time (inSlices), so what is typed meanwhile is taken at once and calls
+// the walk off (a page of 30,000 lines all matching took 0.6 s at CPU ×2,
+// 2026-12-08). Null when `signal` called it off.
+async function pageFindMatches(root: HTMLElement, query: string, signal: AbortSignal): Promise<FindMatch[] | null> {
   const matches: FindMatch[] = [];
   const sources = Array.from(root.querySelectorAll(`[${PAGE_FIND_SOURCE_ATTRIBUTE}]`));
   let nextSource = 0;
@@ -144,14 +128,15 @@ function pageFindMatches(root: HTMLElement, query: string): FindMatch[] {
     }
   };
 
-  for (const node of searchableTextNodes(root)) {
+  const walked = await inSlices(searchableTextNodes(root), (node) => {
     takeSourcesBefore(node);
     const text = node.nodeValue ?? "";
     for (const match of pageFindTextRanges(text, query)) {
       const range = new StaticRange({ startContainer: node, startOffset: match.start, endContainer: node, endOffset: match.end });
       matches.push({ range: () => range });
     }
-  }
+  }, { signal });
+  if (!walked) return null;
   takeSourcesBefore(null);
 
   return matches;
@@ -190,6 +175,10 @@ export function PageFindBar({
 }) {
   const { t } = useTranslation("pageFindBar");
   const inputRef = useRef<HTMLInputElement>(null);
+  // It stands at the window's corner, over the sidebar of a narrow window and
+  // over the panel docked beside the page, as it did (pageFloats.ts).
+  const barRef = useRef<HTMLDivElement>(null);
+  usePageFloat(barRef, open);
   const [query, setQuery] = useState("");
   const [matches, setMatches] = useState<FindMatch[]>([]);
   const [activeIndex, setActiveIndex] = useState(-1);
@@ -207,7 +196,6 @@ export function PageFindBar({
 
   useEffect(() => {
     if (!open) return;
-    ensurePageFindHighlightStyle();
     const seededQuery = initialQuery.trim();
     if (seededQuery) setQuery(seededQuery);
     // Its words chosen once drawn, what is typed from the press going in (focusOpenedField).
@@ -223,13 +211,18 @@ export function PageFindBar({
       });
       return () => window.cancelAnimationFrame(frame);
     }
-    const frame = window.requestAnimationFrame(() => {
+    // The bar is drawn first — opened with words chosen, or as a word is
+    // typed — and the page walked after.
+    const walking = new AbortController();
+    afterNextPaint(() => {
       const root = rootRef.current;
-      const nextMatches = root ? pageFindMatches(root, normalizedQuery) : [];
-      setMatches(nextMatches);
-      setActiveIndex(nextMatches.length ? 0 : -1);
-    });
-    return () => window.cancelAnimationFrame(frame);
+      void (root ? pageFindMatches(root, normalizedQuery, walking.signal) : Promise.resolve([])).then((nextMatches) => {
+        if (!nextMatches || walking.signal.aborted) return;
+        setMatches(nextMatches);
+        setActiveIndex(nextMatches.length ? 0 : -1);
+      });
+    }, walking.signal);
+    return () => walking.abort();
   }, [editedHere, normalizedQuery, open, pageId, revision, rootRef]);
 
   useEffect(() => {
@@ -318,6 +311,7 @@ export function PageFindBar({
 
   return (
     <div
+      ref={barRef}
       className={styles.findBar}
       role="dialog"
       aria-label={t("dialog.label")}

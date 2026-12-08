@@ -273,7 +273,7 @@
   "directEditPageName": "පිටු නාමය සෘජුව සංස්කරණය කරන්න",
   "copyViewLinkFailed": "දර්ශන සබැඳිය පිටපත් කළ නොහැකි විය",
   "choosePage": "පිටුව තෝරන්න",
-  "createTemplate": "නව අච්චුව",
+  "createTemplate": "නව ටෙම්ප්ලේටය",
   "currentPage": "වත්මන් පිටුව",
   "dataSourceSettings": "දත්ත මූලාශ්‍ර සැකසුම්",
   "database": "මූලාශ්‍රය",
@@ -297,7 +297,7 @@
   "viewLimitReached": "මෙම දත්ත සමුදායට දැනටමත් උපරිම දර්ශන ගණන ඇත.",
   "edit": "සංස්කරණය කරන්න",
   "editProperties": "ගුණාංග සංස්කරණය කරන්න",
-  "editingTemplateIn": "ඔබ අච්චුවක් සංස්කරණය කරමින් සිටින ස්ථානය",
+  "editingTemplateIn": "ඔබ ටෙම්ප්ලේටයක් සංස්කරණය කරමින් සිටින ස්ථානය",
   "viewingTemplateIn": "ඔබ මෙහි ටෙම්ප්ලේටයක් බලමින් සිටී",
   "templateInDatabase": "{{name}} තුළ ටෙම්ප්ලේටය",
   "filter": "පෙරහන",
@@ -349,7 +349,7 @@
   "pageTemplates": "පිටු ටෙම්ප්ලේට්",
   "newProperty": "නව ගුණාංගය",
   "newPropertyIn": "{{name}} තුළ නව ගුණාංගය",
-  "newTemplate": "නව අච්චුව",
+  "newTemplate": "නව ටෙම්ප්ලේටය",
   "noDateProperty": "පළමුව දින ගුණාංගයක් එකතු කරන්න",
   "noSearchResults": "ප්‍රතිඵල නැත",
   "none": "නැත",
@@ -581,7 +581,7 @@
   "filterOptionsPlaceholder": "විකල්ප එකක් හෝ වැඩි ගණනක් තෝරන්න…",
   "filterNotEqualTo": "නොවේ",
   "layoutTabThisPage": "මෙම පිටුව",
-  "filterThisTemplate": "මෙම අච්චුව",
+  "filterThisTemplate": "මෙම ටෙම්ප්ලේටය",
   "removeSort": "වර්ග කිරීමේ රීතිය ඉවත් කරන්න",
   "value": "අගය",
   "untitled": "නමක් නැති",
@@ -1318,6 +1318,7 @@
     "year": "වර්ෂය"
   },
   "scheduleNeverRuns": "මෙම ස්වයංක්‍රීයකරණය කිසිදාක ක්‍රියාත්මක නොවේ",
+  "scheduleMissingField": "අවශ්‍ය ක්ෂේත්‍ර නොමැත",
   "scheduleChipTitle": "{{chip}}කට වරක්",
   "scheduleChip": {
     "pending": "සංඛ්‍යාතය",
@@ -1393,7 +1394,7 @@
   "customizePageLayout": "පිටු පිරිසැලසුම අභිරුචි කරන්න",
   "templateMenu": {
     "filter": "පෙරහන්…",
-    "title": "අච්චු",
+    "title": "ටෙම්ප්ලේට්",
     "empty": "හිස්",
     "default": "පෙරනිමි",
     "defaultAsk": "සෑම නව පිටුවක්ම “{{name}}” ටෙම්ප්ලේටයෙන් ආරම්භ කරන්නද?",
@@ -1448,6 +1449,7 @@
   "newProject": "නව ව්යාපෘතිය",
   "newMeeting": "නව රැස්වීම",
   "newDoc": "නව ලේඛනය",
+  "newGoal": "නව ඉලක්කය",
   "untitledMeeting": "නව රැස්වීම",
   "dependencyShifted_one": "{{count}} යැපෙන කාර්යයක දිනයන් මාරු කරන ලදී",
   "dependencyShifted_other": "{{count}} යැපෙන කාර්යයන්ගේ දිනයන් මාරු කරන ලදී",
@@ -1470,7 +1472,7 @@
   "automationAllTasks": "සියලු කාර්යයන්",
   "automationReaderTitle": "ස්වයංක්‍රීයකරණ",
   "automationReaderDetail": "අන්තර්ගත බලන්නාගේ ප්‍රවේශයෙන් ස්වයංක්‍රීයකරණ සෑදිය නොහැක.",
-  "automationTemplatePick": "අච්චුව තෝරන්න",
+  "automationTemplatePick": "ටෙම්ප්ලේටය තෝරන්න",
   "automationTemplateEmpty": "හිස්",
   "automationTemplateTo": "{{template}} ලෙස",
   "taskPropertyTypeLocked": "මෙම කාර්ය ගුණාංගය {{type}} වර්ගය භාවිත කරයි.",
@@ -1493,6 +1495,10 @@
     "newItem": {
       "title": "නව කාර්යයක් එක් කරන්න",
       "body": "මෙම දර්ශනයට අයිතමයක් එක් කිරීමට ‘නව’ මත ක්ලික් කරන්න."
+    },
+    "newGoal": {
+      "title": "නව ඉලක්කයක් එක් කරන්න",
+      "body": "මෙම දර්ශනයට අයිතමයක් එක් කිරීමට 'නව' මත ක්ලික් කරන්න."
     },
     "views": {
       "title": "දර්ශන ගවේෂණය කර සාදන්න",
@@ -1522,5 +1528,6 @@
   "multiSourceRemoveSource": "මූලාශ්‍රය ඉවත් කරන්න",
   "multiSourceChangeIcon": "අයිකනය වෙනස් කරන්න",
   "multiSourceName": "පෙරහනේ නම",
-  "multiSourceEmptyPill": "පෙරහන"
+  "multiSourceEmptyPill": "පෙරහන",
+  "pasteLinesStayOut": "මේ ආකාරයේ එක් සෛලයකට පේළි කිහිපයක් ඇතුළත් කළ නොහැකි බැවින් කිසිවක් අලවා නැත. පැතුරුම්පතකින් පිටපත් කළ තීරුවක් පහළ සෛල එක් පේළියක් බැගින් පුරවයි."
 }

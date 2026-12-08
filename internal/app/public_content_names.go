@@ -67,8 +67,13 @@ func oneMarkPerMention(words string) string {
 	return out.String()
 }
 
-// publicTitleAsRead is a page's title, as written, as a visitor reads it.
+// publicTitleAsRead is a page's title, as written, as a visitor reads it: a
+// linked database's page with no name of its own by its source's name now,
+// none where that database is closed to them (madeNamesAsRead).
 func publicTitleAsRead(app core.App, closer func() searchMentionCloser, pageID, title string) string {
+	if read, made := pageMadeNameAsRead(app, closer, pageID, title); made {
+		return read
+	}
 	spans, mentions := pageNameSpans(app, pageID)
 	if !mentions {
 		return title
@@ -97,8 +102,15 @@ func publicSpansAsRead(spans []graphTextSpan, closer func() searchMentionCloser)
 
 // publicPageAsRead puts a public page's own title, and an ordinary page's
 // title spans, as its visitor reads them, so its header draws a mention
-// closed to them as the app does (pagesTitleSpansAsRead).
+// closed to them as the app does (pagesTitleSpansAsRead) — none for one
+// they read without a name (madeNameUnreadPages).
 func publicPageAsRead(app core.App, closer func() searchMentionCloser, page *pageResponse) {
+	// One named only by the name its linked database was made with may have
+	// none to them (public_content_made_names.go).
+	if pageMadeNameUnread(app, closer, page.ID) {
+		page.Title, page.TitleSpans, page.SourceTitles = "", nil, nil
+		return
+	}
 	if readPageKind(page.Kind) == pageKindDatabase && page.Title == "" && !page.ViewBlock {
 		page.SourceTitles = publicSourceTitlesAsRead(app, closer, []string{page.ID})[page.ID]
 	}
@@ -168,7 +180,8 @@ func publicNameAsRead(closer func() searchMentionCloser, title string, spans []g
 // its tree, its search results — as its visitor reads them, with the spans
 // of each spelled by a name holding a mention (publicTitlesSpansAsRead), as
 // the page's own title has them (publicPageAsRead); an untitled full-page
-// database of several sources with its sources' titles.
+// database of several sources with its sources' titles, and none for one
+// its visitor reads without a name (madeNameUnreadPages).
 func publicSummariesAsRead(app core.App, closer func() searchMentionCloser, summaries []publicContentPageSummary) {
 	publicSummariesSourceTitles(app, closer, summaries)
 	titles := make(map[string]*string, len(summaries))
@@ -186,6 +199,7 @@ func publicSummariesAsRead(app core.App, closer func() searchMentionCloser, summ
 			summaries[index].Title = spelledName(read)
 		}
 	}
+	publicSummariesUnnamed(app, closer, summaries)
 }
 
 // publicReadTitleCustomEmoji is the tokens of the workspace emoji the titles
@@ -283,7 +297,8 @@ func publicHeadTitle(app core.App, authorization publicVisibilityAuthorization, 
 // publicLinkedPagesAsRead puts the titles of pages a public page links or
 // mentions as its visitor reads them, an untitled full-page database of
 // several sources with its sources' titles, which name it
-// (publicSourceTitlesAsRead).
+// (publicSourceTitlesAsRead), and none for one its
+// visitor reads without a name (madeNameUnreadPages).
 func publicLinkedPagesAsRead(app core.App, closer func() searchMentionCloser, pages map[string]storedPublicLinkedPage) {
 	titles := make(map[string]*string, len(pages))
 	databases := []string{}
@@ -304,6 +319,15 @@ func publicLinkedPagesAsRead(app core.App, closer func() searchMentionCloser, pa
 	for id, sources := range publicSourceTitlesAsRead(app, closer, databases) {
 		page := pages[id]
 		page.SourceTitles = sources
+		pages[id] = page
+	}
+	ids := make([]string, 0, len(pages))
+	for id := range pages {
+		ids = append(ids, id)
+	}
+	for id := range madeNameUnreadPages(app, closer, ids) {
+		page := pages[id]
+		page.Title, page.SourceTitles = "", nil
 		pages[id] = page
 	}
 }

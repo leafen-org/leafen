@@ -88,10 +88,14 @@ func (scope notionViewFilterScope) applyOfficialViewGrouping(viewType, key strin
 		if _, told := given["hide_empty_groups"]; !told && !notionViewFormulaGroupApplies(property, nested["type"]) {
 			settings["hideEmptyGroups"] = true
 		}
-	} else if typeName != groupType {
-		settings["officialGroupType"] = map[string]any{"property": after, "type": typeName}
+	} else {
+		if typeName != groupType {
+			settings["officialGroupType"] = officialViewGivenOtherType(after, typeName, group)
+		}
+		units = notionViewRollupUnits(property, units)
 	}
-	units = notionViewRollupUnits(property, units)
+	record, _ := settings["officialGroupType"].(map[string]any)
+	otherType := record != nil && record["type"] != "formula"
 	if key == "subGroupBy" {
 		applyOfficialViewGroupUnit(groupType, units, settings)
 		if err := applyOfficialViewSubGroupDates(units, settings); err != nil {
@@ -118,6 +122,22 @@ func (scope notionViewFilterScope) applyOfficialViewGrouping(viewType, key strin
 	if viewType == graphViewTypeBoard {
 		none = mcpBoardNoValueGroup
 	}
+	if otherType {
+		// Given as another type, its sort is the API's alone (officialViewGivenSorting).
+		sorted := map[string]any{}
+		applyOfficialViewGroupSort(groupType, sort, property, group, none, sorted)
+		record[officialViewGivenSortingKey] = sorted
+		officialViewGivenGroupScreenSort(groupType, property, none, settings)
+		return nil
+	}
+	applyOfficialViewGroupSort(groupType, sort, property, group, none, settings)
+	return nil
+}
+
+// applyOfficialViewGroupSort writes the order a group by a property of
+// groupType comes in, given sort (settings: the view's own, a board's
+// sub-groups' own, or what a group given as another type reads back by).
+func applyOfficialViewGroupSort(groupType, sort string, property notionViewProperty, group map[string]any, none string, settings map[string]any) {
 	switch notionViewSortingGroupType(groupType, group) {
 	case "person", "created_by", "last_edited_by", "checkbox":
 		// By hand alone.
@@ -141,7 +161,6 @@ func (scope notionViewFilterScope) applyOfficialViewGrouping(viewType, key strin
 	default:
 		settings["groupSort"] = sort
 	}
-	return nil
 }
 
 // notionViewGroupsByName are an option property's groups, and the group for

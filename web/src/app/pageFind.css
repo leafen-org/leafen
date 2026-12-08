@@ -1,0 +1,14 @@
+/* A page find's matches (PageFindBar), the one it stands on the stronger.
+   They are here from the start rather than added as the bar first opens: a
+   style sheet added at run time with a rule that may match any element — a
+   highlight's — had the browser work out the style of every element of the
+   page again (2026-12-08, a page of 30,000 lines: ⌘F drew its bar after 9 s
+   at CPU ×2; a page of 3,000 lines, 0.85 s of that work). */
+::highlight(leafen-page-find-match) {
+  background: var(--page-find-match-bg, rgba(255, 212, 0, 0.38));
+  color: inherit;
+}
+::highlight(leafen-page-find-active) {
+  background: var(--page-find-active-bg, rgba(255, 176, 0, 0.72));
+  color: inherit;
+}

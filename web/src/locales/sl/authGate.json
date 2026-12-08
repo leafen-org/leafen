@@ -130,6 +130,7 @@
     "loading": "Nalaganje zahteve za povezavo …",
     "loadFailed": "Zahteve za povezavo ni bilo mogoče prebrati. Znova začnite v aplikaciji, ki jo povezujete.",
     "notAllowed": "Aplikacij ni mogoče povezati s tem delovnim prostorom ali z izbranimi stranmi.",
+    "keysOff": "Organizacija tega delovnega prostora ne dovoljuje ključev, zato aplikacij ni mogoče povezati z njim. Obrnite se na skrbnika organizacije.",
     "approveFailed": "Povezave ni bilo mogoče odobriti. Poskusite znova."
   },
   "consentOrigin": {

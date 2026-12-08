@@ -31,8 +31,6 @@ import {
   Globe as PhosphorGlobe,
   House as PhosphorHouse,
   List as PhosphorList,
-  LockSimple as PhosphorLockSimple,
-  LockSimpleOpen as PhosphorLockSimpleOpen,
   Pause as PhosphorPause,
   Play as PhosphorPlay,
   ArrowsInSimple as PhosphorArrowsInSimple,
@@ -70,7 +68,6 @@ import {
 } from "@phosphor-icons/react";
 import { ICON_SIZES, IconSvg, PhosphorIconSvg, smallMark, type LeafenIconProps } from "./iconPrimitives";
 import { ToggleCaretIcon } from "./textMarkIcons";
-import { LockFillIcon } from "./notionMarkIcons";
 import { ViewEyeIcon, ViewEyeSlashIcon } from "./viewIcons";
 
 export type { GlyphFrame, LeafenIconProps, LeafenIconSize } from "./iconPrimitives";
@@ -93,6 +90,7 @@ export * from "./menuActionIcons";
 export * from "./pageActionMarks";
 export * from "./pageGlyphIcons";
 export * from "./chartSettingIcons";
+export * from "./lockIcons";
 
 export const ChevronRight = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorCaretRight} />
@@ -420,13 +418,6 @@ export const GlobeIcon = (p: LeafenIconProps) => (
 
 export const LibraryIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorBooks} />
-);
-
-export const LockIcon = (p: LeafenIconProps) => (p.weight === "fill" ? <LockFillIcon {...p} />
-  : <PhosphorIconSvg {...p} icon={PhosphorLockSimple} />);
-
-export const UnlockIcon = (p: LeafenIconProps) => (
-  <PhosphorIconSvg {...p} icon={PhosphorLockSimpleOpen} />
 );
 
 export const SharePeopleIcon = (p: LeafenIconProps) => (

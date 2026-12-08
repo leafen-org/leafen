@@ -209,7 +209,11 @@ func notionMarkdownLinkBlockTarget(
 	if err != nil || id == "" {
 		return nil, err
 	}
-	if pageID := notionMarkdownLinkPageID(app, id, database); pageID != "" {
+	pageID, err := notionMarkdownLinkPageID(app, id, database)
+	if err != nil {
+		return nil, err
+	}
+	if pageID != "" {
 		containerID := mcpPageAddressDatabaseContainer(app, pageID)
 		if containerID == "" {
 			_, allowed, err := authorizePageMentionTarget(
@@ -273,27 +277,32 @@ func notionMarkdownLinkAddressID(app core.App, workspaceID, origin, address stri
 }
 
 // notionMarkdownLinkPageID is the page an address's ID names: by its own ID
-// or the public API's, a database page by its stored public ID too; "" for
+// or the public API's, as the agent tools read an address
+// (mcpInternalPageID), a database page by its stored public ID too; "" for
 // none, and for a database's link.
-func notionMarkdownLinkPageID(app core.App, id string, database bool) string {
+func notionMarkdownLinkPageID(app core.App, id string, database bool) (string, error) {
 	if database {
-		return ""
+		return "", nil
 	}
-	if pageID, _ := mcpInternalPageID("/p/" + id); pageID != "" {
+	pageID, _, err := mcpInternalPageID("/p/"+id, pageLinkHere(app))
+	if err != nil {
+		return "", err
+	}
+	if pageID != "" {
 		if _, _, there := pageMentionTargetNow(app, pageID); there {
-			return pageID
+			return pageID, nil
 		}
 	}
 	public := notionLinkedID(id)
 	if public == "" {
-		return ""
+		return "", nil
 	}
 	if pageID, found := resolveNotionPageMentionID(app, notionPageMentionRowPrefix+public); found {
 		if _, _, there := pageMentionTargetNow(app, pageID); there {
-			return pageID
+			return pageID, nil
 		}
 	}
-	return ""
+	return "", nil
 }
 
 // notionMarkdownLinkDatabaseID is the database an address's ID names in the

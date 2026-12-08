@@ -25,17 +25,17 @@
   "exporting": "Exportálás…",
   "exported": "Exportálás letöltve",
   "printing": "Nyomtatási ablak megnyitva",
-  "failed": "Nem sikerült exportálni ezt az oldalt. Próbálja újra.",
+  "failed": "Nem sikerült exportálni ezt az oldalt. Próbáld újra.",
   "failure": {
-    "changed": "Az exportálás közben megváltozott ez az oldal vagy egy benne lévő fájl. Próbálja újra.",
-    "storage": "A szerver nem tudta beolvasni az oldal egyik fájlját, ezért az nem lett exportálva. Értesítse a szerver rendszergazdáját.",
-    "busy": "A szerver más feladatokkal volt elfoglalva, ezért az oldal nem lett exportálva. Próbálja újra egy pillanat múlva.",
+    "changed": "Az exportálás közben megváltozott ez az oldal vagy egy benne lévő fájl. Próbáld újra.",
+    "storage": "A szerver nem tudta beolvasni az oldal egyik fájlját, ezért az nem lett exportálva. Értesítsd a szerver rendszergazdáját.",
+    "busy": "A szerver más feladatokkal volt elfoglalva, ezért az oldal nem lett exportálva. Próbáld újra egy pillanat múlva.",
     "permission": "Nincs jogosultsága exportálni ezt az oldalt vagy egy benne lévő oldalt.",
-    "save": "A fájl elkészült, de a böngésző nem tudta menteni. Ellenőrizze a szabad tárhelyet, és próbálja újra.",
+    "save": "A fájl elkészült, de a böngésző nem tudta menteni. Ellenőrizd a szabad tárhelyet, és próbáld újra.",
     "reference": "Hibahivatkozás: {{reference}}"
   },
   "linkOutside": "Az oldalon található csatolt adatbázis vagy kapcsolat az oldalon kívüli adatbázisra mutat, ezért ez az oldal önmagában nem exportálható Leafen-archívumként. Ha a forrásával együtt szeretné exportálni, használja a Munkaterület archívumának exportálása lehetőséget.",
-  "turnedOff": "Az exportálást a szervezete vagy az oldal csapattere kikapcsolta. Ha szüksége van rá, forduljon egy munkaterület-adminisztrátorhoz.",
+  "turnedOff": "Az exportálást a szervezeted vagy az oldal csapattere kikapcsolta. Ha szükséged van rá, fordulj egy munkaterület-adminisztrátorhoz.",
   "includeDatabases": "Adatbázisnézetek",
   "databaseView": {
     "current": "Jelenlegi nézet",

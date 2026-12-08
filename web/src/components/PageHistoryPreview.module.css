@@ -256,15 +256,15 @@
   line-height: 16.8px;
 }
 
-/* An emoji as the editor's callout draws it: a 21.6px line 1.2px in from
-   the place's edges, the emoji on its baseline (Notion's, 2026-11-15). */
+/* An emoji as the editor's callout draws it: its share of the place
+   (typography.css) in its middle, a record icon's line (Notion's). */
 .historyPreviewCalloutIcon[data-emoji="true"] {
   display: block;
-  padding: 1.2px;
-  font-size: 21.6px;
-  line-height: 21.6px;
+  padding: calc(12px - 12px * var(--emoji-share));
+  font-size: calc(24px * var(--emoji-share));
+  line-height: calc(24px * var(--emoji-share));
 }
-.historyPreviewCalloutIcon[data-emoji="true"] > * { font-family: "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol"; }
+.historyPreviewCalloutIcon[data-emoji="true"] > [data-emoji-glyph] { display: block; }
 
 .historyPreviewCalloutBody {
   display: flex;

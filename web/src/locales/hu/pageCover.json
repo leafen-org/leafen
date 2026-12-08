@@ -24,11 +24,11 @@
   "upload": {
     "error": "Nem sikerült feltölteni a képet",
     "defaultFileName": "Borítókép",
-    "idealSize": "Az éles borítóhoz használjon legalább 1500 képpont széles képet.",
+    "idealSize": "Az éles borítóhoz használj legalább 1500 képpont széles képet.",
     "invalid": "Válasszon egy képfájlt"
   },
   "reposition": {
-    "hint": "Húzza a képet az áthelyezéshez"
+    "hint": "Húzd a képet az áthelyezéshez"
   },
   "progress": {
     "preparing": "Előkészítés…",
@@ -96,9 +96,9 @@
     "select": "{{author}} fotójának kiválasztása: {{description}}",
     "loading": "Fotók betöltése…",
     "applying": "Borító alkalmazása…",
-    "empty": "Nem található kép. Próbálkozzon másik kereséssel.",
-    "error": "Nem sikerült betölteni a fotókat. Próbálja újra.",
-    "rateLimited": "A képkeresés elérte a sebességkorlátot. Próbálja újra később.",
+    "empty": "Nem található kép. Próbálkozz másik kereséssel.",
+    "error": "Nem sikerült betölteni a fotókat. Próbáld újra.",
+    "rateLimited": "A képkeresés elérte a sebességkorlátot. Próbáld újra később.",
     "retry": "Újrapróbálás",
     "more": "Továbbiak betöltése",
     "previous": "Előző fotók"

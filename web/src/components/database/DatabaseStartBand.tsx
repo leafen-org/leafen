@@ -82,7 +82,8 @@ function usePlacedNearFoot(ref: RefObject<HTMLDivElement | null>) {
  * 2026-11-06): × and "시작하기" (12px/500, faint) over 32px pills 8px apart —
  * "샘플 페이지 삭제하기" while its example rows are there (to the trash at once,
  * "샘플 페이지 삭제됨 · 실행 취소"), "투어" where Leafen knows the template's
- * tour, and "맞춤 설정", which opens the view's settings. × closes it for good.
+ * tour, and "맞춤 설정", which opens the view's settings. × closes it for good;
+ * leaving the page closes it too (databaseStarterBand.ts).
  */
 export function DatabaseStartBand({ session, band, rowIds, onChange, onReread, onCustomize }: {
   session: Session;

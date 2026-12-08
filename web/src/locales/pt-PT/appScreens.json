@@ -579,7 +579,7 @@
     "title": "Quiz de equipa",
     "lead": "Jogue com as perguntas que a sua equipa adiciona a “Perguntas do quiz” no espaço de trabalho da aplicação.",
     "example": "Exemplo",
-    "table": "Tabela {{n}}",
+    "table": "Mesa {{n}}",
     "name": "Nome",
     "sit": "Sente-se",
     "start": "Iniciar",
@@ -604,11 +604,11 @@
     "blockSure": "Remover este convidado e impedir que volte por esta ligação?",
     "blockYes": "Remover",
     "blockNo": "Cancelar",
-    "blockReason": "Removido de uma tabela de quiz",
-    "full": "Esta tabela está cheia (200 pessoas, até 100 delas convidados). Sente-se noutra tabela ou volte quando houver um lugar livre.",
-    "nearlyFull_one": "A tabela está quase cheia: {{count}} de 200",
-    "nearlyFull_many": "A tabela está quase cheia: {{count}} de 200",
-    "nearlyFull_other": "A tabela está quase cheia: {{count}} de 200"
+    "blockReason": "Removido de uma mesa de quiz",
+    "full": "Esta mesa está cheia (200 pessoas, até 100 delas convidados). Sente-se noutra mesa ou volte quando houver um lugar livre.",
+    "nearlyFull_one": "A mesa está quase cheia: {{count}} de 200",
+    "nearlyFull_many": "A mesa está quase cheia: {{count}} de 200",
+    "nearlyFull_other": "A mesa está quase cheia: {{count}} de 200"
   },
   "office-editor": {
     "loading": "A abrir o documento…",

@@ -282,22 +282,22 @@ button.disclosure {
   justify-content: center;
   width: 20px;
   height: 20px;
-  font-size: 14px;
+  font-size: calc(20px * var(--emoji-share));
   line-height: 1;
   color: var(--sidebar-row-icon);
   pointer-events: none;
 }
-/* An emoji draws as Notion's sidebar draws it (seen 2026-11-01): a 14px line
-   3px in from the box's top left, in the emoji fonts at 500, its glyph
-   running a pixel past the box. */
+/* An emoji draws as Notion's sidebar draws it (seen 2026-11-01 and
+   2026-12-08): its share of the 20px box (typography.css; 14px), as far in
+   from the box's top left as from its other edges, on a record icon's line,
+   its glyph running a pixel past the box. */
 .treeIcon[data-tree-emoji="true"]:not(:global([data-phone="true"]) *) {
   align-items: flex-start;
   justify-content: flex-start;
-  padding-block: 3px 0;
-  padding-inline: 3px 0;
-  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
+  padding-block: calc(10px - 10px * var(--emoji-share)) 0;
+  padding-inline: calc(10px - 10px * var(--emoji-share)) 0;
   font-weight: 500;
-  line-height: 14px;
+  line-height: calc(20px * var(--emoji-share));
 }
 .treeRow[data-has-children="true"]:not([data-hover-stale]):hover .treeIcon,
 .treeRow[data-has-children="true"]:focus-visible .treeIcon,
@@ -346,6 +346,12 @@ button.disclosure {
   height: 20px;
   margin-inline-start: 6px;
   color: var(--text-disabled);
+}
+/* An archived page's or database's title fades to the tertiary text colour
+   before its box, its icon as it is, as Notion's recent pages draw it (seen
+   2026-12-08, 1440 dark: rgb(125, 122, 117) against rgb(188, 186, 182)). */
+.treeTitle[data-archived] {
+  color: var(--text-tertiary);
 }
 /* A row's "+" and "⋯" end 8px in from its edge, as Notion's (seen 2026-11-01). */
 .treeActions {

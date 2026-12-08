@@ -81,9 +81,9 @@
     "latest": "Diese Version von Leafen ist die neueste.",
     "downloading": "Eine neuere Version von Leafen wird im Hintergrund heruntergeladen. Sobald sie bereit ist, kannst du im App-Menü neu starten, um sie zu verwenden.",
     "moveToApplications": "Leafen, das aus seinem Disk-Image oder aus dem Download geöffnet wurde, kann sich nicht selbst aktualisieren. Verschiebe es in den Ordner „Programme“ und öffne es erneut.",
+    "insideZip": "Leafen kann sich nicht selbst aktualisieren, wenn es aus dem ZIP-Ordner heraus geöffnet wurde. Entpacke das ZIP und öffne Leafen aus dem entpackten Ordner.",
     "folderLocked": "Diese/-r Benutzer/-in kann den Ordner, in dem Leafen liegt, nicht ändern, deshalb kann sich die App nicht selbst aktualisieren. Lade die neue Version herunter und ersetze damit Leafen in „Programme“.",
-    "available": "Eine neue Version von Leafen ist verfügbar. Aktualisiere sie im Microsoft Store oder lade die neue ZIP-Datei herunter.",
-    "openDownloadPage": "Downloadseite öffnen?"
+    "folderLockedWindows": "Diese/-r Benutzer/-in kann den Ordner, in dem Leafen liegt, nicht ändern, deshalb kann sich die App nicht selbst aktualisieren. Lade das neue ZIP herunter und lege seinen Ordner an die Stelle von Leafens Ordner."
   },
   "tray": {
     "serving": "Workspace wird bereitgestellt",

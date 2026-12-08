@@ -4,6 +4,7 @@ package main
 
 import (
 	"context"
+	"sync"
 	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -82,7 +83,7 @@ func (t *windowTabs) showChosen(frame *tabFrame, focus bool) {
 // showNow shows a tab's page in its frame, in front of the rest — a page
 // just made with the keyboard once the typing rests (keysOnShow).
 func (t *windowTabs) showNow(frame *tabFrame, tab *appTab, focus bool) {
-	showTabView(frame, tab, focus && keysOnShow(tab))
+	showTabView(frame, tab, focus && keysOnShow(frame, tab))
 	frame.shown = tab
 }
 
@@ -102,6 +103,13 @@ func (t *windowTabs) viewLeft(frame *tabFrame, tab *appTab) {
 // drawn hears a tab's page say its first screen is drawn: the chosen tab
 // of its frame shows now (showChosen).
 func (t *windowTabs) drawn(tab *appTab) {
+	if hold := tab.reloading; hold != nil && hold.loaded {
+		tab.reloading = nil
+		if press := tab.pressDrawn; press != nil {
+			tab.pressDrawn = nil
+			press()
+		}
+	}
 	window := tab.starting
 	if window == nil || tab.startDrawn {
 		return
@@ -132,7 +140,10 @@ func (t *windowTabs) started(tab *appTab, window *application.WebviewWindow, rou
 	if tab.starting != window || tab.startRound != round {
 		return
 	}
-	tab.starting, tab.startDrawn, tab.pressDrawn = nil, false, nil
+	tab.starting, tab.startDrawn = nil, false
+	if tab.reloading == nil {
+		tab.pressDrawn = nil
+	}
 	// Kept in view to follow a step still, it rests when that ends (followRested).
 	if tab.window == window && !time.Now().Before(tab.awakeUntil) {
 		restTabPage(window)
@@ -188,15 +199,58 @@ func (t *windowTabs) followRested(tab *appTab, window *application.WebviewWindow
 
 // forPage does what a press on the strip's sidebar part — its sidebar
 // button, the inbox, "새로" — asks of the shown tab's page, or, while that
-// page is starting or waits to be made (window_tabs_views_ahead.go), once it
-// has drawn its first screen: the strip draws that part from the start, with
+// page is starting, waits to be made (window_tabs_views_ahead.go) or is
+// reloaded by the app (holdThroughReload), once it has drawn its first screen: the strip draws that part from the start, with
 // the sidebar its tab kept (window_tabs_kept.go), and a page still starting
 // has nothing yet to hear it with. The last press made meanwhile is the one
 // done.
 func forPage(tab *appTab, press func()) {
-	if tab.starting == tab.window && tab.window != nil && !tab.startDrawn || tabViewTyped(tab) {
+	if tab.starting == tab.window && tab.window != nil && !tab.startDrawn || tabViewTyped(tab) || tab.reloading != nil {
 		tab.pressDrawn = press
 		return
 	}
 	press()
+}
+
+// reloadHold is a tab's page being reloaded by the app: loaded once the new
+// page has come in its place.
+type reloadHold struct{ loaded bool }
+
+// reloadHoldAtMost is the longest a press waits for a reloaded page.
+const reloadHoldAtMost = time.Minute
+
+// holdThroughReload keeps the strip's sidebar presses for a tab's page while
+// the app reloads it (보기 › 다시 불러오기, ⌘R/Ctrl+R) till the new page has
+// loaded and drawn its first screen, as a starting page's: the strip keeps
+// drawing its sidebar part meanwhile, and a press then went to the page
+// going, or to the new one before it could hear it, and was lost (2026-12-07,
+// the Windows app: "새로" pressed 200 ms after Ctrl+R opened no menu, 3 of 3;
+// as it starts, held so, the menu came each time). Only a first screen drawn
+// after the new page loaded counts: the page going still tells it has one.
+func holdThroughReload(tab *appTab) {
+	window := tab.window
+	if window == nil {
+		return
+	}
+	hold := &reloadHold{}
+	tab.reloading = hold
+	var once sync.Once
+	var stop func()
+	stop = window.OnWindowEvent(pageLoadedEvent, func(*application.WindowEvent) {
+		once.Do(func() {
+			onMain(func() {
+				if stop != nil {
+					stop()
+				}
+				hold.loaded = true
+			})
+		})
+	})
+	time.AfterFunc(reloadHoldAtMost, func() {
+		onMain(func() {
+			if tab.reloading == hold {
+				tab.reloading, tab.pressDrawn = nil, nil
+			}
+		})
+	})
 }

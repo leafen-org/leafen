@@ -15,6 +15,7 @@ import { i18next } from "@/i18n";
  */
 type UntitledRowKinds = {
   taskDatabase?: boolean; sprintStatusPropertyId?: string; projectDatabase?: boolean; meetingDatabase?: boolean; docsDatabase?: boolean;
+  goalDatabase?: boolean;
 };
 
 /** The data sources a graph read gave: the name the server read for their rows (`untitledRowName`) and their kinds. */
@@ -36,7 +37,7 @@ const ownNames = new Map<string, string>();
  * 스프린트" in a Sprints database, "새 프로젝트" in one made as projects,
  * "신규 회의" in one made as meeting notes (Notion's page title, window and
  * path, seen 2026-11-11, its table cell blank), "새 문서" in one from the docs
- * hub, "새 작업" in a task database — Notion's turned into one by hand calls
+ * hub, "새 목표" in one from the goal tracker, "새 작업" in a task database — Notion's turned into one by hand calls
  * an untitled row so in its title's place, window, path, a sub-page's path
  * below it, the sidebar and its template menu (seen 2026-11-26).
  */
@@ -45,6 +46,7 @@ export function databaseKindRowName(source: UntitledRowKinds) {
   if (source.projectDatabase) return String(i18next.t("databaseView:newProject"));
   if (source.meetingDatabase) return String(i18next.t("databaseView:untitledMeeting"));
   if (source.docsDatabase) return String(i18next.t("databaseView:newDoc"));
+  if (source.goalDatabase) return String(i18next.t("databaseView:newGoal"));
   return source.taskDatabase ? String(i18next.t("databaseView:newTask")) : "";
 }
 
@@ -61,7 +63,7 @@ export function rememberDataSourceUntitledRowNames(sources_: readonly (UntitledR
       name: source.untitledRowName?.trim() ?? "",
       kinds: {
         taskDatabase: source.taskDatabase, sprintStatusPropertyId: source.sprintStatusPropertyId, projectDatabase: source.projectDatabase,
-        meetingDatabase: source.meetingDatabase, docsDatabase: source.docsDatabase,
+        meetingDatabase: source.meetingDatabase, docsDatabase: source.docsDatabase, goalDatabase: source.goalDatabase,
       },
     });
     if (own) ownNames.set(source.id, own);

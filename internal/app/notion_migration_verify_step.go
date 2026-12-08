@@ -90,8 +90,9 @@ var notionMigrationVerifyText = map[string]map[string]string{
 		"left:page":                   "페이지 너비·글꼴 %d", "left:rows": "행 페이지 너비·글꼴 %d", "left:database": "행 페이지 레이아웃 %d",
 		"left:board": "보드 열 %d", "left:form": "폼 질문·응답 받기 %d", "left:row_order": "손으로 정한 행 순서 %d",
 		"left:template": "템플릿 너비·글꼴 %d", "left:groups": "보기 그룹 %d", "left:wrap": "표 줄바꿈 %d",
-		"left:view_template": "보기에만 정한 기본 템플릿 %d",
-		"untitled":           "제목 없음",
+		"left:view_template": "보기에만 정한 기본 템플릿 %d", "left:group_calculation": "보드 그룹 머리 계산 %d",
+		"left:calculations": "표·타임라인 바닥 계산 %d",
+		"untitled":          "제목 없음",
 	},
 	accountLanguageEn: {
 		"title": "Checked against Notion", "checked": "Compared with what was read from Notion: %d rows, %d templates, %d database views, %d linked views in pages and row pages.",
@@ -112,8 +113,9 @@ var notionMigrationVerifyText = map[string]map[string]string{
 		"left:page":                   "pages’ width and font %d", "left:rows": "row pages’ width and font %d", "left:database": "row page layouts %d",
 		"left:board": "board columns %d", "left:form": "form questions and who may answer %d", "left:row_order": "rows’ hand order %d",
 		"left:template": "templates’ width and font %d", "left:groups": "view groups %d", "left:wrap": "tables’ wrap %d",
-		"left:view_template": "views’ own default templates %d",
-		"untitled":           "Untitled",
+		"left:view_template": "views’ own default templates %d", "left:group_calculation": "board group heads’ calculation %d",
+		"left:calculations": "table and timeline foot calculations %d",
+		"untitled":          "Untitled",
 	},
 }
 
@@ -191,9 +193,9 @@ func renderNotionMigrationVerify(verify *notionMigrationVerify, language string,
 		if tool != "" {
 			break
 		}
-		if format, known := text["left:"+kind.Kind]; known {
-			left = append(left, strings.Replace(format, "%d", strconv.Itoa(kind.Count), 1))
-		}
+		// A kind with no words of its own here goes by its name.
+		format := cmpOr(text["left:"+kind.Kind], kind.Kind+" %d")
+		left = append(left, strings.Replace(format, "%d", strconv.Itoa(kind.Count), 1))
 	}
 	compared := verify.Rows+verify.Templates+verify.Views+verify.LinkedViews > 0 || verify.RemainingTotal > 0
 	if !compared && len(left) == 0 {

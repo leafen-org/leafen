@@ -360,7 +360,9 @@ the seconds until there is room). A screen's call or file save turned away so
 is asked again after that wait, for up to a minute in all, before the screen
 gets that answer. An app's writes take turns one at a time across the server,
 so people's own saving stays ahead, and each write's body is at most 256 KB
-(`LEAFEN_APP_WRITE_TOO_LARGE`) — write in parts. An app refused more than 100
+(`LEAFEN_APP_WRITE_TOO_LARGE`) — write in parts. A file's bytes keep the file
+upload's own limits instead: its parts (`partBytes`), a file sent whole, a
+screen's `saveFile`. An app refused more than 100
 times a minute for ten minutes in a row is stopped, and the administrators get
 a notice and see why. Administrators see each app's last day of use in its usage window and can
 download its log without anyone's data.

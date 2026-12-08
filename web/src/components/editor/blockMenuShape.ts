@@ -14,7 +14,9 @@ const EVERY_ROW: BlockMenuShape = { turn: true, color: true, comment: true, sugg
  * keep only the link, duplicate, move and delete rows; a table of contents
  * and a link to a page add color to those; a breadcrumb has no turn or
  * color; an equation and a code block no color; a bookmark turns only into a
- * mention, and a button into nothing.
+ * mention, and a button into nothing. A tab block neither turns nor colors,
+ * from its handle or the other button on its tab row's empty part or between
+ * its tabs (Notion's "탭", seen 2026-12-08 in Chrome in two tabs).
  *
  * Several blocks keep only the rows every one of them has, and none comments
  * or suggests, as Notion's (seen 2026-11-13: lines with a divider or a picture
@@ -34,6 +36,7 @@ export function blockMenuShape(type: GraphBlockType | "mixed" | readonly Several
     case "link_to_page":
       return { turn: false, color: true, comment: false, suggest: false };
     case "breadcrumb":
+    case "tab":
       return { turn: false, color: false, comment: true, suggest: true };
     case "equation":
     case "code":

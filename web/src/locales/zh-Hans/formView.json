@@ -23,7 +23,7 @@
   "maxSelections": "最大选项数量",
   "noSelectionLimit": "无限制",
   "selectionHint_other": "（回复者最多可选择 {{count}} 个）",
-  "selectionHintAny": "（可选择任意数量的选项）",
+  "selectionHintAny": "（受访者可以选择任意数量）",
   "desktopOnlyEditing": "表单编辑仅可在桌面端进行。",
   "moveDown": "向下移动",
   "moveUp": "向上移动",

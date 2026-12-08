@@ -21,15 +21,21 @@ import styles from "./DataSourceMark.module.css";
  */
 export function DataSourceMark({ source, size = "regular" }: {
   source: { icon?: string; iconType?: GraphDataSourceIconType | string };
-  /** "small": a 16px row's (a sidebar section's in its customize list), the emoji in proportion. */
-  size?: "regular" | "small";
+  /**
+   * "small": a 16px row's (a sidebar section's in its customize list), the
+   * emoji in proportion; "page": the add window's search list's 18px (Notion's
+   * top results, seen 2026-12-08: a built-in icon 17.28, the cylinder 18);
+   * "micro": a sketch's title line's 12px (SketchSourceMark).
+   */
+  size?: "regular" | "page" | "small" | "micro";
 }) {
   const cylinder = <DatabaseCylinderIcon size={size} aria-hidden="true" />;
   if (!source.icon || !source.iconType || source.iconType === "none") return cylinder;
-  const box = size === "small" ? 16 : 20;
+  const box = size === "micro" ? 12 : size === "small" ? 16 : size === "page" ? 18 : 20;
   const glyph = builtInIcon(source) ? box * BUILT_IN_ICON_SHARE : box - 2;
+  const boxClass = size === "small" ? styles.small : size === "micro" ? styles.micro : size === "page" ? styles.page : "";
   return (
-    <span className={`${styles.mark} ${size === "small" ? styles.small : ""}`} aria-hidden="true" data-data-source-mark="icon">
+    <span className={`${styles.mark} ${boxClass}`} aria-hidden="true" data-data-source-mark="icon">
       <PageIconGlyph page={{ icon: source.icon, iconType: source.iconType as GraphDataSourceIconType }} size={glyph} box={box}
         fallback={cylinder} />
     </span>
@@ -49,6 +55,23 @@ export function LinkedDataSourceMark() {
     <span className={styles.linked} aria-hidden="true" data-data-source-mark="linked">
       <DatabaseCylinderIcon size="regular" />
       <ArrowUpRightIcon size="small" className={styles.linkedBadge} />
+    </span>
+  );
+}
+
+/**
+ * An existing source's mark on its sketch's title line in the add window
+ * (DatabaseStarterPreview's `mark`), as Notion's (seen 2026-12-08 in Chrome
+ * at 1440, dark, dpr 2, two tabs): its own mark in a 12px box — a built-in
+ * icon 11.52, the cylinder in the icons' grey where it has none — in a 14px
+ * place that takes 13 before the name, the linked ↗ 12px at its foot's end
+ * 2px past the place, ringed as LinkedDataSourceMark's.
+ */
+export function SketchSourceMark({ source }: { source: { icon?: string; iconType?: GraphDataSourceIconType | string } }) {
+  return (
+    <span className={styles.sketchSource} aria-hidden="true" data-data-source-mark="sketch">
+      <DataSourceMark source={source} size="micro" />
+      <ArrowUpRightIcon size="micro" className={styles.linkedBadge} />
     </span>
   );
 }

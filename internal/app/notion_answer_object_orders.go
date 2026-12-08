@@ -88,11 +88,14 @@ var notionJSONRoles = map[string]*notionJSONRole{
 	// gave it in (seen 2026-11-12), and the objects in it.
 	"view configuration": {keys: []string{"type"}, byType: notionJSONViewConfigurations},
 	"view property":      {keys: []string{"property_id", "property_name", "visible", "width", "wrap", "status_show_as"}},
-	// A group, as a formula's group of its result, in the same order.
+	// A group, as a formula's group of its result, in the same order; a
+	// number's says how it splits after its name (seen 2026-12-08).
 	"view group": {
 		keys: []string{"type", "property_id", "group_by", "sort", "property_name", "hide_empty_groups", "start_day_of_week",
 			"range_start", "range_end", "range_size"},
 		members: map[string]string{"group_by": "view group"},
+		byType: map[string]*notionJSONRole{"number": {keys: []string{"type", "property_id", "sort", "property_name",
+			"hide_empty_groups", "group_by", "range_start", "range_end", "range_size"}}},
 	},
 	"view subtasks":       {keys: []string{"property_id", "display_mode", "filter_scope", "toggle_column_id"}},
 	"view cover":          {keys: []string{"type", "property_id"}},

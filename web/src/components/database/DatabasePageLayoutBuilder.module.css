@@ -495,8 +495,7 @@
 :is(.frame, [data-layout-phone-area]) .contentPreview > * { padding-bottom: 0; }
 :is(.frame, [data-layout-phone-area]) .contentPreview [data-editor-tail] { display: none; }
 
-/* A row's page icon in the preview picker: its glyph or emoji 18px in a
-   20px place before its name, as Notion's (seen 2026-11-14). */
+/* A row's page icon in the preview picker: its glyph 18px or its emoji its share (typography.css) of a 20px place before its name, as Notion's (seen 2026-11-14). */
 .previewIcon {
   display: inline-flex;
   flex: none;
@@ -505,6 +504,7 @@
   width: 20px;
   height: 20px;
   color: var(--icon-secondary);
-  font-size: 18px;
+  font-size: calc(20px * var(--emoji-share));
   line-height: 1;
 }
+.previewIcon > [data-emoji-glyph] { inline-size: calc((1 + var(--emoji-lead, 0) + var(--emoji-tail, 0)) * 1em); }

@@ -138,7 +138,8 @@
     "joined": "Pridružen",
     "rename": "Preimenuj",
     "changeIcon": "Spremeni ikono",
-    "closedTip": "Pridružitev zasebnemu ekipnemu prostoru zahteva odobritev."
+    "closedTip": "Pridružitev zasebnemu ekipnemu prostoru zahteva odobritev.",
+    "privateTip": "Zasebni timski prostor lahko vidijo ali se mu pridružijo samo povabljeni."
   },
   "general": {
     "descriptionEmpty": "Ni opisa"

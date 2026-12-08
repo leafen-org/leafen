@@ -24,7 +24,7 @@
   "noSelectionLimit": "Cheklanmagan",
   "selectionHint_one": "(Javob beruvchilar {{count}} tagacha variant tanlashi mumkin)",
   "selectionHint_other": "(Javob beruvchilar {{count}} tagacha variant tanlashi mumkin)",
-  "selectionHintAny": "(Istalgancha tanlovga ruxsat beriladi)",
+  "selectionHintAny": "(Javob beruvchilar istalgan sonda tanlashi mumkin)",
   "desktopOnlyEditing": "Formani tahrirlash faqat kompyuterda mumkin.",
   "moveDown": "Pastga ko‘chirish",
   "moveUp": "Yuqoriga ko‘chirish",

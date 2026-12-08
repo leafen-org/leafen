@@ -3,7 +3,7 @@
     "paragraph": {
       "label": "Szöveg",
       "description": "Csak kezdjen el írni egyszerű szöveggel",
-      "placeholder": "Nyomja meg a / billentyűt blokkok beszúrásához"
+      "placeholder": "Nyomd meg a / billentyűt blokkok beszúrásához"
     },
     "child_page": {
       "label": "Oldal",
@@ -81,7 +81,7 @@
     "callout": {
       "label": "Kiemelés",
       "description": "Szöveg kiemelése",
-      "placeholder": "Írjon valamit…"
+      "placeholder": "Írj valamit…"
     },
     "divider": {
       "label": "Elválasztó",

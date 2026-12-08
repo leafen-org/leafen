@@ -17,7 +17,9 @@ import { FirstRunOffline } from "./FirstRunOffline";
  * the address and agents steps); a step with no way past it (the language,
  * the name) takes none. Over it a lost connection says "오프라인" as the top
  * bar does (FirstRunOffline): the bar is under it, and the notice at the
- * window's foot stands under every modal window.
+ * window's foot stands under every modal window. While it shows, a change
+ * on it — every step of the agents step's moving guide — leaves the page
+ * under it as painted, the page area stacking on its own (AppShell.module.css).
  */
 export function FirstRunLayer({ view, data, onEscape, children }: {
   /** What the screen shows: a new one takes the focus in again. */

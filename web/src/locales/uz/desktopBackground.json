@@ -18,6 +18,7 @@
   "commandSearchHelp": "Tezkor tugma ilova yopiq bo‘lsa ham Leafen qidiruvini ochadi.",
   "commandSearchShortcut": "Buyruq qidiruvi tezkor tugmasi",
   "commandSearchShortcutHelp": "Buyruq qidiruvini ochadigan tezkor tugmani belgilang.",
+  "commandSearchShortcutShared": "Agar boshqa ilova (masalan, Notion) xuddi shu tugmalar birikmasidan foydalansa, u birikma o‘sha ilovaga tegadi — to‘qnashuv bo‘lsa, boshqa birikma tanlang.",
   "menuBarIcon": "Leafen’ni menyu satrida ko‘rsatish",
   "menuBarIconHelp": "Ekranning yuqori o‘ng burchagidagi belgi Leafenga tez olib boradi.",
   "shortcutModifierMac": "Tezkor tugmada Option, Control yoki Command bo‘lishi kerak.",

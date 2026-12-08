@@ -196,3 +196,17 @@ export function chosenDatabaseView<View extends { id: string }>(
     ?? views.find((view) => view.id === savedViewId)
     ?? views[0];
 }
+
+/**
+ * The view a database's own page shows among its views (chosenDatabaseView),
+ * read without keeping anything: a view link's, the address's while it
+ * stands, this person's choice, the block's saved view, the first. The
+ * sidebar lights its row, as Notion's follows the view shown — a view tab
+ * pressed moves it there (seen 2026-12-07 in Chrome).
+ */
+export function shownDatabaseViewId(views: readonly { id: string }[], userId: string | undefined, blockId: string, savedViewId: unknown) {
+  const addressed = addressPeeks(blockId) ? null : addressViewId();
+  const chosen = readDatabaseViewChoice(userId, blockId);
+  return (views.find((view) => view.id === linkedViewId) ?? views.find((view) => view.id === addressed)
+    ?? views.find((view) => view.id === chosen) ?? views.find((view) => view.id === savedViewId) ?? views[0])?.id;
+}

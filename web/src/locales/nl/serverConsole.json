@@ -802,7 +802,7 @@
       "databasesCount_other": "{{count}} databases",
       "peopleCount_one": "{{count}} persoon",
       "peopleCount_other": "{{count}} personen",
-      "held": "onder bewaarplicht",
+      "held": "onder wettelijke bewaarplicht",
       "legalHold": "Door een wettelijke bewaarplicht kunnen deze gegevens niet naar de prullenbak worden verplaatst; ze blijven bewaard als gewone workspaces.",
       "trash_one": "De app en de bijbehorende gegevens naar de prullenbak verplaatsen (na {{count}} dag definitief verwijderd)",
       "trash_other": "De app en de bijbehorende gegevens naar de prullenbak verplaatsen (na {{count}} dagen definitief verwijderd)",
@@ -1343,9 +1343,9 @@
     "way": "Hoe het verbindt"
   },
   "unenforcedPolicies": {
-    "notice": "Deze server draait zonder de organisatiemodule, dus de organisatiebeleidsregels in de gegevens worden niet toegepast: {{policies}}. Zolang een bewaarplicht actief is, wordt niets permanent verwijderd. Voer de volledige Leafen-build uit om ze toe te passen.",
+    "notice": "Deze server draait zonder de organisatiemodule, dus de organisatiebeleidsregels in de gegevens worden niet toegepast: {{policies}}. Zolang een wettelijke bewaarplicht actief is, wordt niets permanent verwijderd. Voer de volledige Leafen-build uit om ze toe te passen.",
     "policy": {
-      "legalHolds": "bewaarplichten ({{count}})",
+      "legalHolds": "wettelijke bewaarplichten ({{count}})",
       "dlp": "preventie van gegevensverlies",
       "sharingBlocks": "limieten voor delen",
       "suspendedPeople": "opgeschorte accounts ({{count}})",

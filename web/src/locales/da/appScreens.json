@@ -585,8 +585,8 @@
     "blockNo": "Annuller",
     "blockReason": "Fjernet fra et quizbord",
     "full": "Dette bord er fuldt (200 personer, hvoraf op til 100 er gæster). Sæt dig ved et andet bord, eller sæt dig igen, når en plads bliver ledig.",
-    "nearlyFull_one": "Tabellen er næsten fuld: {{count}} af 200",
-    "nearlyFull_other": "Tabellen er næsten fuld: {{count}} af 200"
+    "nearlyFull_one": "Bordet er næsten fuldt: {{count}} af 200",
+    "nearlyFull_other": "Bordet er næsten fuldt: {{count}} af 200"
   },
   "office-editor": {
     "loading": "Åbner dokumentet …",

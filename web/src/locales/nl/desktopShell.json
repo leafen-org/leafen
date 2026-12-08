@@ -81,9 +81,9 @@
     "latest": "Deze versie van Leafen is de nieuwste.",
     "downloading": "Er wordt op de achtergrond een nieuwere versie van Leafen gedownload. Zodra deze klaar is, kun je via het app-menu opnieuw starten om deze te gebruiken.",
     "moveToApplications": "Leafen dat je opent vanuit de schijfkopie of vanaf de downloadlocatie kan zichzelf niet bijwerken. Verplaats het naar de map Programma's en open het opnieuw.",
+    "insideZip": "Leafen dat vanuit de zip is geopend, kan zichzelf niet bijwerken. Pak de zip uit en open Leafen vanuit de uitgepakte map.",
     "folderLocked": "Deze gebruiker kan de map waarin Leafen staat niet wijzigen, dus de app kan zichzelf niet bijwerken. Download de nieuwe versie en vervang Leafen in Programma's daarmee.",
-    "available": "Er is een nieuwe versie van Leafen beschikbaar. Werk deze bij via de Microsoft Store of download de nieuwe zip.",
-    "openDownloadPage": "De downloadpagina openen?"
+    "folderLockedWindows": "Deze gebruiker kan de map waarin Leafen staat niet wijzigen, dus de app kan zichzelf niet bijwerken. Download de nieuwe zip en zet die map in de plaats van die van Leafen."
   },
   "tray": {
     "serving": "Deze workspace actief",

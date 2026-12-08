@@ -50,7 +50,7 @@ export function useStarterTip() {
   const tip = shown && typeof document !== "undefined" ? createPortal(
     <div ref={tipRef} id={id} role="tooltip" className={`${tipStyles.tip} ${styles.starterTip}`} data-tone={shown.template.tone}
       data-starter-tip={shown.template.key} style={popoverPlacementStyle(place)}>
-      <StarterSketch template={shown.template} titled />
+      <StarterSketch template={shown.template} />
       <p>{label(shown.template.description)}</p>
     </div>, document.body) : null;
   return { rowProps, tip };

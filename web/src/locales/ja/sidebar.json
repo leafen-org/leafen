@@ -181,6 +181,7 @@
     "blankPage": "空のページ",
     "blankDatabase": "空のデータベース",
     "moreOptions": "その他のオプション",
+    "topResults": "上位の結果",
     "newPage": "新規「{{title}}」ページ",
     "newDatabase": "新規「{{title}}」データベース",
     "searchPlaces": "ページに保存...",

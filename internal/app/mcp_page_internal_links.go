@@ -32,15 +32,30 @@ import (
 // writer can read stays a link.
 
 // mcpInternalPageID is the page an address names, or "", and the block its
-// anchor names on it, or "": by its ID, or by the public ID the API names it
-// by (/p/ID, maybe after its title), which the app opens too. An ID holds
-// letters, digits, - and _ alone; a path with any other character after
-// them names no page, as Notion's MCP reads its own address: the old tag
-// `<mention-page url="…/p/ID"/>` in a title it keeps as text, the address
-// standing bare in it running to "…/p/ID\"/", a link to that address and no
-// mention (seen 2026-11-16), while "…/p/ID\"" ends before its quote and
-// mentions the page.
-func mcpInternalPageID(address string) (string, string) {
+// anchor names on it, or "": its last part read as a page link's is
+// (pageLinkPartKnown), known telling what is here — by its ID, whole first,
+// so one of this server's own IDs that ends as a title's address does
+// (starter-<32 hex>, a template's database and rows) names its page or
+// database; or by the public ID the API names it by (/p/ID, maybe after its
+// title), which the app opens too.
+func mcpInternalPageID(address string, known func(id string) (bool, error)) (string, string, error) {
+	part, blockID := mcpInternalPagePart(address)
+	if part == "" {
+		return "", "", nil
+	}
+	pageID, err := pageLinkPartKnown(part, known)
+	return pageID, blockID, err
+}
+
+// mcpInternalPagePart is an address's last part after /p/ or /pages/, or ""
+// for none, a UUID's digits in it in either case, and the block its anchor
+// names. An ID holds letters, digits, - and _ alone; a path with any other
+// character after them names no page, as Notion's MCP reads its own
+// address: the old tag `<mention-page url="…/p/ID"/>` in a title it keeps as
+// text, the address standing bare in it running to "…/p/ID\"/", a link to
+// that address and no mention (seen 2026-11-16), while "…/p/ID\"" ends
+// before its quote and mentions the page.
+func mcpInternalPagePart(address string) (string, string) {
 	parsed, err := url.Parse(strings.TrimSpace(address))
 	if err != nil {
 		return "", ""
@@ -48,11 +63,12 @@ func mcpInternalPageID(address string) (string, string) {
 	path := strings.TrimSuffix(parsed.Path, "/")
 	for _, prefix := range []string{"/pages/", "/p/"} {
 		if id, named := strings.CutPrefix(path, prefix); named && id != "" && !strings.Contains(id, "/") {
-			if public := notionLinkedID(id); public != "" {
-				if own, err := resolvePageOwnPublicID(public); err == nil {
-					id = own
-				}
-			} else if !workspaceImportReferenceIDPattern.MatchString(id) {
+			if lower := strings.ToLower(id); notionLinkedUUIDPattern.MatchString(lower) {
+				id = lower
+			} else if notionLinkedIDPattern.MatchString(lower) {
+				id = id[:len(id)-32] + lower[len(id)-32:]
+			}
+			if !workspaceImportReferenceIDPattern.MatchString(id) && !pageLinkDigitsPattern.MatchString(id) {
 				return "", ""
 			}
 			return id, mcpLinkedBlockID(parsed.Fragment)
@@ -80,6 +96,7 @@ func mcpLinkedBlockID(fragment string) string {
 // the mention its address makes, which the write's boundary names here
 // (notionAddressMention).
 func mentionMCPInternalLinks(
+	app core.App,
 	resolves func(pageID string) (bool, error),
 	site *notionMarkdownSitePages,
 	operations []graphOperation,
@@ -111,10 +128,16 @@ func mentionMCPInternalLinks(
 			// Only a link to this server names one of its pages: another
 			// server's address stays a link, as Notion's MCP keeps one to
 			// another host (seen 2026-11-11).
-			if id, blockID := mcpInternalPageID(span.Link); span.Link != "" && id != "" && !preserve && site.names(span.Link) {
-				readable, err := resolves(id)
+			if span.Link != "" && !preserve && site.names(span.Link) {
+				id, blockID, err := mcpInternalPageID(span.Link, pageLinkHere(app))
 				if err != nil {
 					return err
+				}
+				readable := false
+				if id != "" {
+					if readable, err = resolves(id); err != nil {
+						return err
+					}
 				}
 				if readable {
 					spans = append(spans, mcpPageMentionSpan(span, id, blockID))
@@ -179,7 +202,7 @@ func mcpCreatedBodyInput(
 	prepare = notionCreatedBodyEmptyCodeInput(prepare)
 	return func(app core.App, current pageAuthorization, doc *crdt.Doc, input graphMutationInput) (graphMutationInput, error) {
 		readable := mcpLinkTargetReadable(app, authority, current.Workspace.OwnerID, current.Workspace.WorkspaceID)
-		if err := mentionMCPInternalLinks(readable, mcpSitePages(authority), input.Operations, input.TextUpdates, preserve); err != nil {
+		if err := mentionMCPInternalLinks(app, readable, mcpSitePages(authority), input.Operations, input.TextUpdates, preserve); err != nil {
 			return graphMutationInput{}, err
 		}
 		return prepare(app, current, doc, input)

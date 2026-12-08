@@ -18,8 +18,6 @@ func watchLoginLaunch() {}
 
 func openedAtLogin() bool { return len(os.Args) > 1 && os.Args[1] == "--background" }
 
-func showUnlessOpenedAtLogin(*application.WebviewWindow) {}
-
 // windowsOptions keep a start behind its windows out of the front until a
 // window of the app's shows, as a Mac's is kept (login_launch_darwin.go).
 // Wails activates each window it makes as it centers it, and puts in front a

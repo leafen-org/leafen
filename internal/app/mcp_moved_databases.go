@@ -25,7 +25,7 @@ import (
 // page's content, the page it is in (inline true); database false for an ID
 // that names no database.
 func mcpDatabaseOwnPage(app core.App, id string) (pageID string, database, inline bool, err error) {
-	containerID := strings.TrimSpace(id)
+	containerID := mcpAddressUnwrapped(id)
 	if sourceID, ok := strings.CutPrefix(containerID, mcpDataSourceURLPrefix); ok {
 		if containerID, err = mcpOwningDatabaseContainer(app, sourceID); err != nil && !errors.Is(err, sql.ErrNoRows) {
 			return "", false, false, err

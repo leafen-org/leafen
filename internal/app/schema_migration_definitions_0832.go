@@ -239,6 +239,24 @@ var productMigrationsFrom0832 = []productMigration{
 	{version: 924, name: "native_commercial_license", checksum: nativeCommercialLicenseChecksum,
 		impact: schemaMigrationImpact("BPR-038", "instance-product-export"),
 		up:     ensureNativeCommercialLicenseSchema, validate: validateNativeCommercialLicenseSchema},
+	{version: 925, name: "native_search_named_database_source_words", checksum: nativeSearchNamedDatabaseSourceWordsChecksum,
+		impact:  schemaMigrationImpact("BPR-022", "instance-product-export"),
+		content: requeueSearchNamedDatabaseSourceWords, validate: validateSearchNamedDatabaseSourceWordsRequeued},
+	{version: 926, name: "native_account_search_all_workspaces", checksum: nativeAccountSearchAllWorkspacesChecksum,
+		impact: schemaMigrationImpact("BPR-038", "instance-product-export"), up: ensureNativeAccountSearchWorkspacesSchema,
+		validate: validateNativeAccountSearchWorkspacesSchema},
+	{version: 927, name: "native_search_page_database_first_source_line", checksum: nativeSearchDatabaseFirstSourceLineChecksum,
+		impact:  schemaMigrationImpact("BPR-022", "instance-product-export"),
+		content: requeueSearchPageDatabaseFirstSourceLines, validate: validateSearchPageDatabaseFirstSourceLinesRequeued},
+	{version: 928, name: "native_database_visits", checksum: nativeDatabaseVisitsChecksum,
+		impact: schemaMigrationImpact("BPR-022", "instance-product-export"),
+		up:     ensureNativeDatabaseVisitsSchema, validate: validateNativeDatabaseVisitsSchema},
+	{version: 929, name: "native_mcp_key_life_from", checksum: nativeMCPKeyLifeFromChecksum,
+		impact: schemaMigrationImpact("BPR-020,BPR-021", "instance-product-export"),
+		up:     ensureNativeMCPKeyLifeFromSchema, validate: validateNativeMCPKeyLifeFromSchema},
+	{version: 930, name: "native_key_refresh_left_life", checksum: nativeKeyRefreshLeftLifeChecksum,
+		impact: schemaMigrationImpact("BPR-020,BPR-021", "instance-product-export"),
+		up:     ensureNativeKeyRefreshLeftLifeSchema, validate: validateNativeKeyRefreshLeftLifeSchema},
 }
 
 const (
@@ -333,4 +351,10 @@ const (
 	nativeDatabaseShareContentEditChecksum        = "56a60266fb4f147797ae2c03e98d61493f323f5259d5d24d8638b6475549b020"
 	nativePublicDatabaseRootChecksum              = "f6118c9f460dab9b748ecefb2569553f4368d3d7c9f3b2ce8bac5b0c9e7c446e"
 	nativeCommercialLicenseChecksum               = "a6b91f5c7b3a6929bddda16a1291905ce7603fdccc33f9b58f88901f850dc1f0"
+	nativeSearchNamedDatabaseSourceWordsChecksum  = "9204f811e1174ee67c984f87543eb29532cc386c9fe66080c50ee1d1a6d3aa9e"
+	nativeAccountSearchAllWorkspacesChecksum      = "dfa28d2f644c0a88b01ca07325a55c374755bcd043a368e43bf4e55557d522dc"
+	nativeSearchDatabaseFirstSourceLineChecksum   = "3da724a430275197f9b3eb6f5cec7d5d872f4d70ff44445f144053d944c0d80d"
+	nativeDatabaseVisitsChecksum                  = "3dc333300fc548631e423619348e7f49f1267c2fbefff1a58eda3a058f0588cd"
+	nativeMCPKeyLifeFromChecksum                  = "08c55a91c7eeac4a08fd5b114c68cda66a69d67a7a8e8a8d47cd9e00d1318786"
+	nativeKeyRefreshLeftLifeChecksum              = "0ad2df55e2bbdb1109c20a5618b5476786eda3b5cc0c8b1ceeae7c40491273ae"
 )

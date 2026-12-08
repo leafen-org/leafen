@@ -1,18 +1,22 @@
 {
   "partial": "Einige Dokumente werden hier nur teilweise durchsucht",
   "searchPlaceholder": "In {{workspace}} suchen…",
+  "scope": {
+    "label": "Alle Workspaces",
+    "tip": "Alle Workspaces durchsuchen, denen du angehörst",
+    "narrowed": "Ein Filter beschränkt diese Suche auf diesen Workspace",
+    "placeholder": "Alle Workspaces durchsuchen…"
+  },
   "quickFind": "Leafen durchsuchen",
   "closeSearch": "Suche schließen",
   "phoneCancel": "Abbrechen",
   "sections": {
     "recentlyViewed": "Zuletzt angesehen",
-    "recentSearches": "Letzte Suchanfragen",
     "pages": "Seiten",
     "favorites": "Favoriten",
     "results": "Ergebnisse"
   },
   "searchingDetail": "Suche läuft …",
-  "searchAgain": "Erneut suchen",
   "searchingPageContent": "Seiteninhalt wird durchsucht…",
   "indexBacklog": "Einige kürzliche Änderungen werden noch indexiert und erscheinen möglicherweise noch nicht.",
   "noPagesFound": "Keine Seiten gefunden",

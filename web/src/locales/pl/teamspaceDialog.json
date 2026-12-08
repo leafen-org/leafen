@@ -138,7 +138,8 @@
     "joined": "Dołączono",
     "rename": "Zmień nazwę",
     "changeIcon": "Zmień ikonę",
-    "closedTip": "Dołączenie do prywatnej przestrzeni zespołu wymaga zatwierdzenia."
+    "closedTip": "Dołączenie do prywatnej przestrzeni zespołu wymaga zatwierdzenia.",
+    "privateTip": "Tylko zaproszone osoby mogą zobaczyć prywatną przestrzeń zespołu lub do niej dołączyć."
   },
   "general": {
     "descriptionEmpty": "Brak opisu"

@@ -75,6 +75,20 @@ function holdAlive(): Promise<void> {
   });
 }
 
+/** This document's ID among the browser's tabs, held alive while it lives: other tabs leave what it marks so to it. */
+export function thisTab(): string {
+  void holdAlive();
+  return TAB_ID;
+}
+
+/** The tabs of this browser alive now, this one too: what they mark as theirs is theirs to send. */
+export async function tabsAlive(): Promise<ReadonlySet<string>> {
+  const locks = typeof navigator === "undefined" ? undefined : navigator.locks;
+  const held = (await locks?.query().catch(() => null))?.held ?? [];
+  const prefix = aliveLock("");
+  return new Set(held.flatMap((lock) => (lock.name?.startsWith(prefix) ? [lock.name.slice(prefix.length)] : [])));
+}
+
 function request<T>(made: IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
     made.onsuccess = () => resolve(made.result);

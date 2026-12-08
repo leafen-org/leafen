@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { GraphBlock } from "@/contentGraph";
-import { PageIconGlyph } from "@/components/page/PageIcon";
+import { EmojiGlyph, PageIconGlyph } from "@/components/page/PageIcon";
 import { AnchoredIconPicker, PICKER_WIDTH, usePageIconPickerAnchor } from "@/components/page/AnchoredEmojiPicker";
 import { POPOVER_MARGIN } from "@/lib/popoverPlacement";
 import { takeIconCompanions } from "./blockIconCompanions";
@@ -73,7 +73,7 @@ export function CalloutIcon({ adapter, block }: { adapter: NativeEditorGraphAdap
         {/* A linked picture that can't be shown leaves its place blank, as Notion's
             does for one Markdown named by a character alone (seen 2026-11-11). */}
         {icon ? <PageIconGlyph page={{ ...icon, workspaceId: adapter.workspaceId ?? undefined }} {...calloutGlyphSize(icon.iconType)}
-          fallback={icon.iconType === "image" ? "none" : "💡"} /> : <span data-emoji-glyph="">💡</span>}
+          fallback={icon.iconType === "image" ? "none" : "💡"} /> : <EmojiGlyph emoji="💡" />}
       </button>}
       {open && !adapter.readOnly && anchor ? (
         <AnchoredIconPicker anchor={anchor} marker="callout-icon-picker" rise={!none} onClose={() => setOpen(false)} picker={{

@@ -21,10 +21,10 @@ const vendor = new URL("./vendor/", import.meta.url);
  * published OpenType files (ui/vendor/noto-sans-kr-2.004, kept compressed).
  */
 export const engines = {
-  docx: { app: "wordcraft", version: "0.19.1", build: "cbf2749e5f9ce197",
+  docx: { app: "wordcraft", version: "0.19.1", build: "9be594f245719563",
     hangul: ["fonts/NotoSansKR-Regular.woff2", "fonts/NotoSansKR-Bold.woff2"] },
-  xlsx: { app: "gridcraft", version: "0.20.0", build: "1e8d4f6cb124dea7", hangul: [] },
-  pptx: { app: "deckcraft", version: "0.20.0", build: "27935687ad1ad1bb",
+  xlsx: { app: "gridcraft", version: "0.20.0", build: "acb53b913f21dfef", hangul: [] },
+  pptx: { app: "deckcraft", version: "0.20.0", build: "be77e323bcc52491",
     hangul: ["vendor/noto-sans-kr-2.004/NotoSansKR-Regular.otf.gz", "vendor/noto-sans-kr-2.004/NotoSansKR-Bold.otf.gz"] },
 };
 

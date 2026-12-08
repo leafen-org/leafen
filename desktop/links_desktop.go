@@ -21,9 +21,17 @@ func singleInstance() *application.SingleInstanceOptions {
 		digest := sha256.Sum256([]byte(dir))
 		id += ".dev-" + hex.EncodeToString(digest[:6])
 	}
+	// A start that hands its request to the app running lets it come in
+	// front (window_tabs_take_front_windows.go).
+	passFrontToRunningApp(id)
 	return &application.SingleInstanceOptions{
 		UniqueID: id,
 		OnSecondInstanceLaunch: func(data application.SecondInstanceData) {
+			// Started again as it ends, it starts again once it has ended,
+			// with that start's link (window_tabs_start_again.go).
+			if len(data.Args) > 0 && startAgainOnceEnded(data.Args[1:]) {
+				return
+			}
 			opened := false
 			for _, arg := range data.Args {
 				if strings.Contains(arg, "://") {

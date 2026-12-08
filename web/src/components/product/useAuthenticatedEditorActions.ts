@@ -13,7 +13,7 @@ import {
   type GraphBlock,
   type GraphOperation,
 } from "@/contentGraph";
-import { DEFAULT_DATABASE_TITLE } from "@/components/editor/databaseTitles";
+import { DEFAULT_DATABASE_TITLE, linkedDatabaseName } from "@/components/editor/databaseTitles";
 import { moveEditorBlock, placeNewDatabase, type EditorDatabaseChoice } from "@/components/editor/editorGraphModel";
 import type { EditorDatabaseStartActions, EditorPageStarterActions } from "@/components/editor/editorRuntimeTypes";
 import { caretAsks, focusEditable, getEditable, selectEditableContents } from "@/components/editor/focus";
@@ -35,7 +35,7 @@ import { databaseStartFollowed } from "@/lib/databaseStartRefusal";
 import { overlayPendingGraphOperations } from "./pendingGraphOverlay";
 import { noteSourceLinkStep, withLinkedSourceFrame } from "./sourceLinkStep";
 import type { Bootstrap, Page, Session } from "@/types";
-import { useStarterDatabaseSources } from "@/lib/starterDatabaseSources";
+import { useDatabaseStartSources, useStarterDatabaseSources } from "@/lib/starterDatabaseSources";
 
 type EditorGraphWrites = {
   commit: (pageId: string, operations: GraphOperation[]) => Promise<boolean>;
@@ -258,7 +258,7 @@ export function useAuthenticatedEditorActions({
   const starterWork = useRef<AbortController | null>(null);
   useEffect(() => () => { starterWork.current?.abort(); starterWork.current = null; }, [selectedPageId, session.user.id]);
 
-  function startPageDatabase(view: FullPageDatabaseStart, source?: DatabaseContainerSource, signal?: AbortSignal, template?: DatabaseStarterSelection, templateName?: string) {
+  function startPageDatabase(view: FullPageDatabaseStart, source?: DatabaseContainerSource, signal?: AbortSignal, template?: DatabaseStarterSelection, name?: string) {
     const graph = readGraph();
     if (!selectedPage || selectedPage.kind === "database" || signal?.aborted) return false;
     const roots = graph.blocks.filter((block) => !block.parentId);
@@ -266,9 +266,12 @@ export function useAuthenticatedEditorActions({
       block.type !== "paragraph" || readText(block.id).length !== 0)) return false;
     const lineIds = roots.map(block => block.id);
     // A blank database or one of its views shows at once (fullPageDatabase.ts).
-    if (!template && !source && view !== "form") return startPageDatabaseHere(view, lineIds);
+    if (!template && !source && view !== "form" && !name) return startPageDatabaseHere(view, lineIds);
+    // `name`, a template's, or the words typed in the start window for a new one, which takes the page's title and them, as
+    // Notion's new database there (seen 2026-12-08).
+    const named = !template && name ? { name: (typedPageTitle(selectedPage.id, selectedPage.title ?? "") ?? selectedPage.title ?? "") + name } : {};
     return startChosenPageDatabase(template ? { kind: "template", selection: template } : source ? { kind: "source", source }
-      : { kind: "view", view }, lineIds, templateName);
+      : { kind: "view", view, ...named }, lineIds, name);
   }
 
   // A template's, a source's or a form's database shows at once too (a press
@@ -292,11 +295,13 @@ export function useAuthenticatedEditorActions({
     const titleBefore = typedPageTitle(pageId, selectedPage.title ?? "") ?? selectedPage.title ?? "";
     sendTypedPageTitles();
     const here = () => currentPage.current === pageId && signedIn.current.user.id === session.user.id;
-    // A source's page goes by "〈source〉 보기", an untitled one's template by its name — a title typed stays (Notion's,
-    // seen 2026-11-29) — an untitled form's by "새 폼" (fullPageDatabase.ts). A source's page as it was goes to the
-    // trash (databaseStartTrashesPage).
-    const named: { title?: string } = choice.kind === "source" ? { title: i18next.t("editor:starter.linkedTitle", { title: choice.source.title }) }
+    // A source's page goes by "〈source〉 보기" — an untitled source's "새 데이터베이스 보기", as the server names it;
+    // made " 보기", its window, tab, sidebar row and head said so till the server's name came (the Windows app,
+    // 2026-12-07) — an untitled one's template by its name — a title typed stays (Notion's, seen 2026-11-29) — an
+    // untitled form's by "새 폼" (fullPageDatabase.ts). A source's page as it was goes to the trash (databaseStartTrashesPage).
+    const named: { title?: string } = choice.kind === "source" ? { title: linkedDatabaseName(undefined, choice.source.title) }
       : choice.kind === "template" && templateName && !titleBefore.trim() ? { title: templateName }
+      : choice.kind === "view" && choice.name ? { title: choice.name }
       : choice.kind === "view" && choice.view === "form" && !titleBefore.trim() ? { title: i18next.t("editor:starter.formDefaults.newForm") } : {};
     const listed = (change: (page: Page) => Page) =>
       setData?.(current => ({ ...current, pages: current.pages.map(item => item.id === pageId ? change(item) : item) }));
@@ -345,12 +350,10 @@ export function useAuthenticatedEditorActions({
 
   const startTemplate = (selection: DatabaseStarterSelection, signal: AbortSignal, name?: string) =>
     Promise.resolve(startPageDatabase("table", undefined, signal, selection, name));
-  const startDatabase = (view: FullPageDatabaseStart = "table", signal?: AbortSignal) => Promise.resolve(startPageDatabase(view, undefined, signal));
+  const startDatabase = (view: FullPageDatabaseStart = "table", signal?: AbortSignal, words?: string) => Promise.resolve(startPageDatabase(view, undefined, signal, undefined, words));
   const startLinkedDatabase = (source: DatabaseContainerSource, signal: AbortSignal) => Promise.resolve(startPageDatabase(source.viewType, source, signal));
-  const loadDatabaseSourcePage = useCallback(async (query: string, cursor: string | undefined, signal: AbortSignal, limit?: number, first?: readonly string[]) => {
-    if (!selectedPage) return { items: [] };
-    return api.databaseContainerSources(session, selectedPage.workspaceId, query, { cursor, limit: limit ?? (cursor || query ? 25 : 4), signal, first });
-  }, [selectedPage, session]);
+  // A new database's start panel: sources to build on, or every source for a waiting linked view (useDatabaseStartSources).
+  const startPanelSources = useDatabaseStartSources(session, selectedPage?.workspaceId);
 
   const loadDatabaseSources = useCallback(async (query: string, signal: AbortSignal) => !selectedPage ? []
     : (await api.databaseContainerSources(session, selectedPage.workspaceId, query, { limit: 25, signal })).items, [selectedPage, session]);
@@ -479,7 +482,7 @@ export function useAuthenticatedEditorActions({
     startDatabase,
     startLinkedDatabase,
     startTemplate,
-    loadDatabaseSourcePage,
+    loadDatabaseSourcePage: startPanelSources.loadDatabaseSources,
     // What an empty page's starter and a new database's start panel do.
     pageStarter: {
       previewAuthor: session.user, onStartDatabase: startDatabase, onStartLinkedDatabase: startLinkedDatabase,
@@ -487,7 +490,7 @@ export function useAuthenticatedEditorActions({
     } satisfies EditorPageStarterActions,
     databaseStart: {
       previewAuthor: session.user, applyTemplate: applyTemplateInPlace, linkSource: linkSourceInPlace,
-      loadDatabaseSources: loadDatabaseSourcePage,
+      ...startPanelSources,
     } satisfies EditorDatabaseStartActions,
   };
 }

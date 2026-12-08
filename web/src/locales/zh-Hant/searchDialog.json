@@ -1,18 +1,22 @@
 {
   "partial": "這裡有些文件只會搜尋部分內容",
   "searchPlaceholder": "在 {{workspace}} 中搜尋…",
+  "scope": {
+    "label": "所有工作空間",
+    "tip": "搜尋你所屬的所有工作空間",
+    "narrowed": "篩選條件讓此搜尋僅限於這個工作空間",
+    "placeholder": "搜尋所有工作空間…"
+  },
   "quickFind": "搜尋 Leafen",
   "closeSearch": "關閉搜尋",
   "phoneCancel": "取消",
   "sections": {
     "recentlyViewed": "最近檢視",
-    "recentSearches": "最近搜尋",
     "pages": "頁面",
     "favorites": "最愛",
     "results": "結果"
   },
   "searchingDetail": "搜尋中…",
-  "searchAgain": "重新搜尋",
   "searchingPageContent": "正在搜尋頁面內容…",
   "indexBacklog": "部分最近變更仍在建立索引中，可能尚未顯示。",
   "noPagesFound": "找不到頁面",

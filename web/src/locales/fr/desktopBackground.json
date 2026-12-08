@@ -18,6 +18,7 @@
   "commandSearchHelp": "Un raccourci ouvre la recherche de Leafen même quand l’application est fermée.",
   "commandSearchShortcut": "Raccourci de la recherche rapide",
   "commandSearchShortcutHelp": "Définissez le raccourci qui ouvre la recherche rapide.",
+  "commandSearchShortcutShared": "Si une autre application (comme Notion) utilise le même raccourci, c’est elle qui le reçoit. En cas de conflit, choisissez un autre raccourci.",
   "menuBarIcon": "Afficher Leafen dans la barre de menu",
   "menuBarIconHelp": "Une icône en haut à droite de l’écran vous mène vite à Leafen.",
   "shortcutModifierMac": "Le raccourci doit contenir Option, Control ou Command",

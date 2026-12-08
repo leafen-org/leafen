@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { SettingsRowMenu } from "./SettingsRowMenu";
 import { ListNotice } from "./SettingsRowNotice";
 import { confirmAction } from "@/components/ConfirmActionDialog";
-import type { MCPConnectionListItem } from "@/mcpConnectionListWire.generated";
+import type { MCPConnectionListItem, MCPConnectionListWorkspace } from "@/mcpConnectionListWire.generated";
 import type { Session, Workspace } from "@/types";
 import { styles } from "./workspaceSettingsOverviewStyles";
 import { useWorkspaceAIConnections } from "./useWorkspaceAIConnections";
@@ -25,6 +25,7 @@ import { useRowNotice } from "@/lib/useNoticeFor";
 import { agentEntryNames, agentServerLatinName } from "@/lib/agentEntryNames";
 import { fetchRuntimeConfig } from "@/lib/runtimeConfigService";
 import { QuickAddressNote } from "../remoteAccess/QuickAddressNote";
+import { useKeyRefusalWords } from "./KeyRefusalNotice";
 
 // How few places left before the connection limit is said.
 const CAPACITY_NOTICE_LEFT = 4;
@@ -62,6 +63,7 @@ export function WorkspaceAIConnections({
   onNavigate?: (path: string) => void;
 }) {
   const { t } = useTranslation("workspaceSettingsDialog");
+  const refusalWords = useKeyRefusalWords();
   const sectionId = useId();
   const connections = useWorkspaceAIConnections({ session, workspace });
   const copyNotice = useCopyNotice();
@@ -166,11 +168,11 @@ export function WorkspaceAIConnections({
   }, [awaitingUntil, connectedCount, refreshSection]);
   // Each workspace by its name, as the server reads them for the
   // connection (2026-10-16: workspaces besides this one showed their ids).
-  const workspaceNames = (connection: MCPConnectionListItem) => (connection.workspaces ?? [])
-    .map((place) => place.name || (place.id === workspace.id ? workspace.name : place.id)).join(", ");
-  const blockedNames = (connection: MCPConnectionListItem) => (connection.workspaces ?? [])
-    .filter((place) => place.blocked)
-    .map((place) => place.name || (place.id === workspace.id ? workspace.name : place.id)).join(", ");
+  const placeNames = (connection: MCPConnectionListItem, held: (place: MCPConnectionListWorkspace) => boolean = () => true) =>
+    (connection.workspaces ?? []).filter(held)
+      .map((place) => place.name || (place.id === workspace.id ? workspace.name : place.id)).join(", ");
+  const workspaceNames = (connection: MCPConnectionListItem) => placeNames(connection);
+  const blockedNames = (connection: MCPConnectionListItem) => placeNames(connection, (place) => Boolean(place.blocked));
   // A row's action that failed (disconnect, taking back the migration rights)
   // sits under that row until it reads otherwise or the next one starts.
   const [rowNotice, setRowNotice] = useRowNotice<string>((id) => {
@@ -234,11 +236,14 @@ export function WorkspaceAIConnections({
                       {connection.pages ? t("agents.pagesShown", { count: connection.pages }) : t("agents.noPagesShown")}
                     </a>
                   </> : null}
-                  {/* An OAuth connection renews itself while its agent uses it; a key ends on its day. */}
-                  {(connection.accessScope || connection.pages !== undefined) && (connection.clientId !== connection.id || connection.expiresAt) ? " · " : ""}
-                  {connection.clientId !== connection.id
-                    ? t("keyRenewsShown")
-                    : connection.expiresAt ? t("keyExpiresShown", { date: displayDate(connection.expiresAt) }) : ""}
+                  {/* An OAuth connection renews itself while its agent uses it; a key ends on its day,
+                      or says it has no expiry, cut off here like any other. */}
+                  {connection.accessScope || connection.pages !== undefined ? " · " : ""}
+                  <span data-connection-key-end={connection.clientId !== connection.id ? "renews" : connection.expiresAt ? "date" : "never"}>
+                    {connection.clientId !== connection.id
+                      ? t("keyRenewsShown")
+                      : connection.expiresAt ? t("keyExpiresShown", { date: displayDate(connection.expiresAt) }) : t("keyNoExpiry")}
+                  </span>
                 </span>
                 {connection.reconnect ? (
                   <span className={styles.errorText} data-connection-reconnect>{t("agents.reconnectNeeded")}</span>
@@ -252,6 +257,16 @@ export function WorkspaceAIConnections({
                     {t("agents.blockedByAdmin", { workspaces: blockedNames(connection) })}
                   </span>
                 ) : null}
+                {/* Where its organizations' key policy refuses its key now, and what is left to do
+                    (internal/app/mcp_connection_list_key_policy.go). */}
+                {(["keysOff", "keyDays"] as const).map((refusal) => {
+                  const names = placeNames(connection, (place) => place.keyRefusal === refusal);
+                  return names ? (
+                    <span key={refusal} className={styles.errorText} data-connection-key-refused={refusal}>
+                      {refusalWords(refusal, connection.kind === "token" ? "page" : "connect", names)}
+                    </span>
+                  ) : null;
+                })}
                 {/* When it was made, as Notion's connection list dates each, tells two of one name apart. */}
                 <span>
                   <span data-connection-made>{t("agents.made", { date: displayDate(connection.createdAt) })}</span>
@@ -370,7 +385,7 @@ export function WorkspaceAIConnections({
           </div>
         ) : null}
 
-        <WorkspaceManualKeys connections={connections} workspaceId={workspace.id} capacityFull={capacityFull} copy={copyMCPText}
+        <WorkspaceManualKeys session={session} connections={connections} workspaceId={workspace.id} capacityFull={capacityFull} copy={copyMCPText}
           onOpenPage={openConnectionPage}
           onChooseApps={appPlatform ? (id) => setAppsFor({ id, name: t("connectionApps.newKeyName") }) : undefined} />
       </details>

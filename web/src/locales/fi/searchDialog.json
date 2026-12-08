@@ -1,18 +1,22 @@
 {
   "partial": "Jotkin asiakirjat ovat täällä vain osittain haettavissa",
   "searchPlaceholder": "Hae kohteesta {{workspace}}…",
+  "scope": {
+    "label": "Kaikki työtilat",
+    "tip": "Hae kaikista työtiloistasi",
+    "narrowed": "Suodatin rajaa haun tähän työtilaan",
+    "placeholder": "Hae kaikista työtiloista…"
+  },
   "quickFind": "Hae Leafenista",
   "closeSearch": "Sulje haku",
   "phoneCancel": "Peruuta",
   "sections": {
     "recentlyViewed": "Viimeksi katsotut",
-    "recentSearches": "Viimeisimmät haut",
     "pages": "Sivut",
     "favorites": "Suosikit",
     "results": "Tulokset"
   },
   "searchingDetail": "Haetaan...",
-  "searchAgain": "Hae uudelleen",
   "searchingPageContent": "Haetaan sivun sisältöä...",
   "indexBacklog": "Joidenkin viimeaikaisten muutosten indeksointi on vielä kesken, joten ne eivät välttämättä näy vielä.",
   "noPagesFound": "Sivuja ei löytynyt",

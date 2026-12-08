@@ -247,6 +247,7 @@ func readPublicContentSnapshotTransaction(
 	}
 	publicListedAsRead(app, closer, authorization, pages)
 	publicGraphNamesAsRead(graph.Items, closer)
+	graphMadeNameAsRead(app, closer, pageID, graph.Items)
 	// Their titles' emoji show to the visitor (public_content_custom_emoji.go).
 	customEmoji, err := publicReadTitleCustomEmoji(app, input.SourceKind, authorization, now, &pageResponse, pages)
 	if err != nil {
@@ -337,10 +338,12 @@ func searchPublicSiteContentTransaction(
 		rows = rows[:maxPublicContentSearchResults]
 	}
 	// Each found as its title is searched, named as the visitor reads it
-	// (public_content_names.go).
+	// (public_content_names.go); one they read without a name isn't found
+	// (public_content_made_names.go).
 	now := time.Now().UTC()
-	results := publicSearchFound(app, publicContentPageSummaries(rows), rows, input.Query)
-	publicSummariesAsRead(app, publicVisitorCloser(app, authorization, now), results)
+	closer := publicVisitorCloser(app, authorization, now)
+	results := publicSearchNamed(app, closer, publicSearchFound(app, publicContentPageSummaries(rows), rows, input.Query))
+	publicSummariesAsRead(app, closer, results)
 	customEmoji, err := publicReadTitleCustomEmoji(app, publicContentSourceSite, authorization, now, nil, results)
 	if err != nil {
 		return publicContentSearchResponse{}, err

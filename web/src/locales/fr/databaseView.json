@@ -474,8 +474,8 @@
   "removesProperties": "Supprime {{names}}",
   "type": "Type",
   "viewName": "Nom de la vue",
-  "viewSettings": "Afficher les paramètres",
-  "viewSettingsLabel": "Afficher les paramètres",
+  "viewSettings": "Paramètres de la vue",
+  "viewSettingsLabel": "Paramètres de la vue",
   "viewTypes": {
     "table": "Table",
     "board": "Kanban",
@@ -1354,6 +1354,7 @@
     "year": "Année"
   },
   "scheduleNeverRuns": "Cette automatisation ne fonctionnera jamais",
+  "scheduleMissingField": "Champs obligatoires manquants",
   "scheduleChipTitle": "Tous les {{chip}}",
   "scheduleChip": {
     "pending": "fréquence",
@@ -1492,6 +1493,7 @@
   "newProject": "Nouveau projet",
   "newMeeting": "Nouvelle réunion",
   "newDoc": "Nouveau document",
+  "newGoal": "Nouvel objectif",
   "untitledMeeting": "Nouvelle réunion",
   "dependencyShifted_one": "Les dates de {{count}} tâche dépendante ont été décalées",
   "dependencyShifted_many": "Les dates de {{count}} tâches dépendantes ont été décalées",
@@ -1542,6 +1544,10 @@
       "title": "Ajouter une tâche",
       "body": "Cliquez sur Nouveau pour ajouter un élément à cette vue."
     },
+    "newGoal": {
+      "title": "Ajouter un objectif",
+      "body": "Cliquez sur « Nouveau » pour ajouter un élément à cette vue."
+    },
     "views": {
       "title": "Explorer et créer des vues",
       "body": "Affichez les mêmes pages dans la mise en page adaptée à votre travail."
@@ -1570,5 +1576,6 @@
   "multiSourceRemoveSource": "Supprimer la source",
   "multiSourceChangeIcon": "Modifier l’icône",
   "multiSourceName": "Nom du filtre",
-  "multiSourceEmptyPill": "Filtrer"
+  "multiSourceEmptyPill": "Filtrer",
+  "pasteLinesStayOut": "Plusieurs lignes ne peuvent pas tenir dans une seule cellule de ce type, donc rien n’a été collé. Une colonne copiée depuis un tableur remplit les cellules en dessous, une ligne par cellule."
 }

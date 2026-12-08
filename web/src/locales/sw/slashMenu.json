@@ -18,16 +18,16 @@
     "Apps": "Programu"
   },
   "itemStatus": "{{label}}, {{position}} kati ya {{total}}. Bonyeza Enter ili kuingiza.",
-  "listStatus_one": "Amri {{count}} ya kizuizi inapatikana",
-  "listStatus_other": "Amri {{count}} za vizuizi zinapatikana",
-  "noBlocks": "Hakuna vitalu vilivyopatikana",
-  "noBlocksFor": "Hakuna vizuizi vilivyopatikana kwa “{{query}}”",
+  "listStatus_one": "Amri {{count}} ya bloku inapatikana",
+  "listStatus_other": "Amri {{count}} za bloku zinapatikana",
+  "noBlocks": "Hakuna bloku zilizopatikana",
+  "noBlocksFor": "Hakuna bloku zilizopatikana kwa “{{query}}”",
   "inlineEmoji": "Emoji",
   "filteredResults": "Matokeo yaliyochujwa",
   "suggested": "Mapendekezo",
   "newMark": "Mpya",
   "appMark": "Programu · {{app}}",
-  "appBlockDescription": "Kizuizi kinachoonyeshwa na programu ya {{app}} katika fremu yake yenyewe.",
+  "appBlockDescription": "Bloku inayoonyeshwa na programu ya {{app}} katika fremu yake yenyewe.",
   "appActionDescription": "Hufanya kitendo cha {{app}} hapa.",
   "betaMark": "Beta"
 }

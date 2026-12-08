@@ -99,7 +99,7 @@ export function HomeRecentVisits({ session, workspaceId, onCreatePage, canCreate
             return (
               <a key={page.id} className={styles.card} href={href} data-home-page={page.id}>
                 <span className={styles.cardBand} aria-hidden="true" />
-                <span className={styles.cardIcon} aria-hidden="true"><PageIconGlyph page={page} size={28} /></span>
+                <span className={styles.cardIcon} aria-hidden="true"><PageIconGlyph page={page} size={28} emojiBox={28} /></span>
                 <span className={styles.cardTitle}>{pageNames.title(page) ? <PageTitleText page={page} /> : t("untitled")}</span>
                 <span className={styles.cardFoot}>
                   <PersonAvatar userId={editor} name={editorName(editor, session.user.id)} size={16} />
@@ -220,7 +220,7 @@ export function HomeRecentEdits({ session, workspaceId }: { session: Session; wo
               <li key={edit.pageId}>
                 <a className={styles.homeRow} href={pageHref(edit.pageId)} data-home-page={edit.pageId}>
                   <span className={styles.myTaskIcon} aria-hidden="true">
-                    <PageIconGlyph page={listedPageIcon(page, edit)} size={18} /></span>
+                    <PageIconGlyph page={listedPageIcon(page, edit)} size={18} emojiBox={20} /></span>
                   <span className={styles.myTaskTitle}>{pageNames.listed(page, titleWithClosedMentions(edit.title, edit.titleSpans) || edit.untitledName, undefined,
                     listedPageNameKind(edit))}</span>
                   {page ? <PlaceLine place={pagePlace(page, pagesById)} className={styles.homeRowNote} /> : null}

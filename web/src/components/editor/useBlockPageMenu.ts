@@ -94,10 +94,20 @@ export function useBlockPageMenu(adapter: NativeEditorGraphAdapter, block: Graph
   };
   // A full-page database's line is the database's, as Notion's (seen 2026-11-05): no turn but into an inline one (BlockHandle),
   // its lock, "추가 옵션" for its name and CSV, no "보관". Once a favorite it has no favorite row, and its name and CSV
-  // stand in the menu with the room (seen 2026-11-06).
+  // stand in the menu with the room (seen 2026-11-06). A full-page view block's line (Page.viewBlock — a linked view's
+  // turned into a page) is the view block's, as an inline one's (useBlockDatabaseMenu): "이름 바꾸기 ⌘⇧R" then
+  // "보기 잠금" in the menu, no CSV merge, and "복제 ⌘D" alone (Notion's, seen 2026-12-08 in Chrome, two tabs at
+  // different times, in two workspaces).
   const database = page.kind === "database";
-  const folded = database && !favorite ? "more" as const : "top" as const;
+  const viewBlock = database && page.viewBlock === true;
+  const folded = database && !favorite && !viewBlock ? "more" as const : "top" as const;
   const lockable = database && !adapter.readOnly;
+  const lockRow = (label: "lockDatabase" | "lockViews", en: string): BlockMenuDatabaseRow => ({ id: "lock", label: t(`databaseView:${label}`), en,
+    place: "top", attributes: { "data-database-lock": "unlocked" }, switched: false,
+    run: () => change(async (signal) => {
+      const result = pageChangeLanded(await pageMenu.onPageMetadataChange(page, { isLocked: true }, signal));
+      if (typeof result === "object") context.onPageChange(result);
+    }, "rowMenu:toast.couldntChangePageLock", undefined, true) });
   const rows: (BlockMenuDatabaseRow | false)[] = [
     editable && { id: "edit-icon", label: t("blockHandle:database.editIcon"), en: "edit icon", place: "top", run: ask("icon") },
     !(database && favorite) && { id: "favorite", label: t(favorite ? "rowMenu:actions.removeFromFavorites" : "rowMenu:actions.addToFavorites"),
@@ -105,14 +115,10 @@ export function useBlockPageMenu(adapter: NativeEditorGraphAdapter, block: Graph
       run: () => change(() => pageMenu.onFavoriteChange(page.id, !favorite), "rowMenu:toast.couldntUpdateFavorites") },
     // Switched on, the menu stays open as a locked database's, which has no lock row: the lock
     // beside the database's title takes it off (Notion's line, seen 2026-11-05, as an inline one's).
-    lockable && !page.isLocked && { id: "lock", label: t("databaseView:lockDatabase"), en: "lock database", place: "top",
-      attributes: { "data-database-lock": "unlocked" }, switched: false,
-      run: () => change(async (signal) => {
-        const result = pageChangeLanded(await pageMenu.onPageMetadataChange(page, { isLocked: true }, signal));
-        if (typeof result === "object") context.onPageChange(result);
-      }, "rowMenu:toast.couldntChangePageLock", undefined, true) },
+    lockable && !viewBlock && !page.isLocked && lockRow("lockDatabase", "lock database"),
     editable && { id: "rename", label: t("blockHandle:media.rename"), en: "rename", place: folded, run: ask("rename"), shortcut: "renamePage" },
-    database && editable && !!openImport && { id: "merge-csv", label: t("blockHandle:database.mergeCSV"), en: "merge with csv", place: folded,
+    lockable && viewBlock && !page.isLocked && lockRow("lockViews", "lock views"),
+    database && !viewBlock && editable && !!openImport && { id: "merge-csv", label: t("blockHandle:database.mergeCSV"), en: "merge with csv", place: folded,
       run: () => { onDone(); openImport({ pageId: page.id, title: page.title ?? "", format: "csv", mergeIntoPage: true }); } },
     { id: "open-tab", label: t("blockHandle:database.openInNewTab"), en: "open in new tab", place: "open", shortcut: "openInNewTab",
       run: () => { onDone(); openPageInNewTab(page, session?.user.id); } },
@@ -133,7 +139,8 @@ export function useBlockPageMenu(adapter: NativeEditorGraphAdapter, block: Graph
   return {
     header: t(database ? "blockHandle:database.title" : "blockHandle:page.header"),
     page: true,
-    copiesWithoutContent: database,
+    // A view block's copy is one press (BlockMenuDatabase.copiesWithoutContent).
+    copiesWithoutContent: database && !viewBlock,
     structureLocked: lockedForMeHere(page),
     // "전환" lists a line's choices but "페이지 위치", "페이지" checked, and
     // turns the page back into a line holding its blocks (Notion's, seen

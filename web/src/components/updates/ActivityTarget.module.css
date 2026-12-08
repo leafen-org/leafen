@@ -1,6 +1,7 @@
 /* The page a workspace update names (ActivityTarget), as Notion's link
    (seen 2026-11-15): 1px about it, its icon box 18px wide and tall,
-   standing on the text's top, its emoji 0.9 of the box, 2px and a space
+   standing on the text's top, its emoji the box's share (PageIconGlyph
+   emojiBox, as Notion's record icon: 12.6 or 16.2), 2px and a space
    before the name, and 3px after a name that has an icon before it. A
    pointer on it lays the hover's ground under it, square (2026-11-16). */
 .target {
@@ -23,7 +24,6 @@ a.target:hover {
   height: 18px;
   margin-inline-end: 2px;
   vertical-align: text-top;
-  font-size: 16.2px;
   line-height: 1;
 }
 

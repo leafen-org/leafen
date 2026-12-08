@@ -27,7 +27,9 @@ export function outboxRememberingEmpty(storage: OutboxStorageModel, tabId: strin
   const noting = async <T>(read: () => Promise<T>, empty: (value: T) => boolean): Promise<T> => {
     const before = writes;
     const value = await read();
-    if (before === writes && empty(value)) emptyAt = clock();
+    // One that found something ends it: another tab wrote without its signal (stopped, or gone, before it).
+    if (!empty(value)) emptyAt = null;
+    else if (before === writes) emptyAt = clock();
     return value;
   };
   const writing = async <T>(write: () => Promise<T>): Promise<T> => {

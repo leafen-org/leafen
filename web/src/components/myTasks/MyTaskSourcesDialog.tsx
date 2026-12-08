@@ -17,7 +17,7 @@ import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
  */
 export function MyTaskDatabaseIcon({ icon, iconType }: Pick<DatabaseMyTaskSource, "icon" | "iconType">) {
   return <span aria-hidden="true" style={{ display: "inline-flex", flex: "none", alignItems: "center", justifyContent: "center", width: 20, height: 20 }}>
-    <PageIconGlyph page={{ icon, iconType: iconType || "none" }} size={18} box={20} fallback="database" />
+    <PageIconGlyph emojiBox={20} page={{ icon, iconType: iconType || "none" }} size={18} box={20} fallback="database" />
   </span>;
 }
 

@@ -89,9 +89,15 @@ func (t *windowTabs) takeSaid(tab *appTab, title, icon, page string) bool {
 // the window's title is that tab's name (7.43.0's tab bar sets the window's
 // title to its shown tab's), so a page renamed in another window renames
 // this one's title with its tabs (2026-11-13: it kept the old name till its
-// page read the change). A tab with no name yet leaves the title as it is.
+// page read the change). A tab with no name yet leaves the title as it is,
+// and the title the window has is not given again: a tab's page tells what
+// it shows at each change, its name with it, and the same title was set
+// 21–23 times for the sidebar folded and opened ten times, on Windows each
+// a WM_SETTEXT on the app's thread, up to 180 ms (the Windows VM,
+// 2026-12-07).
 func titleWindow(frame *tabFrame) {
-	if tab := frame.active; tab != nil && tab.title != "" && frame.window != nil {
+	if tab := frame.active; tab != nil && tab.title != "" && frame.window != nil && tab.title != frame.titled {
+		frame.titled = tab.title
 		frame.window.SetTitle(tab.title)
 	}
 }

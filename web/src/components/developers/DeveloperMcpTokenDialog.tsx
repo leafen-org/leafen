@@ -3,8 +3,7 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { useWorkspaceAIConnections } from "@/components/settings/useWorkspaceAIConnections";
 import { KeyLifetimeRow } from "@/components/settings/KeyLifetimeRow";
-import type { PersonalAccessTokenLifetime } from "@/lib/personalAccessTokens";
-import { heldKeyDays, keyLifetimeOffered } from "@/lib/heldKeyDays";
+import { type AgentKeyLifetime, keyLifetimeOffered, useHeldKeyDays } from "@/lib/heldKeyDays";
 import { connectionKey } from "@/lib/agentConnection";
 import { changeMcpToken, rememberMcpTokenKey } from "@/lib/mcpTokens";
 import { X } from "@/icons/leafen";
@@ -16,7 +15,7 @@ import dialogStyles from "@/components/settings/DeveloperSettings.module.css";
  * "+ 새 MCP 토큰" on its tab, as Notion makes one there (its documentation:
  * a token an MCP client sends as a bearer, with no sign-in): its name and
  * how long it lives, a year unless chosen, as Notion's personal access
- * tokens — then straight to the token's
+ * tokens, or with no expiry, as an agent's key may — then straight to the token's
  * page, as Notion goes (seen 2026-11-09), which shows the key until it is
  * left and chooses its tools. It acts as the person who makes it, with every
  * tool on, as the settings' manual tokens do.
@@ -31,9 +30,9 @@ export function DeveloperMcpTokenDialog({ session, workspace, onClose, onMade }:
   const connections = useWorkspaceAIConnections({ session, workspace });
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
-  const [lifetime, setLifetime] = useState<PersonalAccessTokenLifetime>("1y");
+  const [lifetime, setLifetime] = useState<AgentKeyLifetime>("1y");
   // Within the days the workspace's organization holds keys to, the longest unless chosen.
-  const heldDays = heldKeyDays(connections.keyDays, workspace.id);
+  const heldDays = useHeldKeyDays(session, workspace.id);
   // The token it sends as its bearer, held for its page to show.
   const made = connectionKey(connections.createdConnectionUri);
   const madeId = connections.createdConnectionId;
@@ -75,11 +74,11 @@ export function DeveloperMcpTokenDialog({ session, workspace, onClose, onMade }:
               data-developer-mcp-token-description onChange={(event) => setDescription(event.target.value)} />
             <span className={dialogStyles.dialogNote}>{t("developerTools.mcpTokenDescriptionHint")}</span>
           </label>
-          <KeyLifetimeRow value={lifetime} onChange={setLifetime} heldDays={heldDays} />
+          <KeyLifetimeRow value={lifetime} onChange={setLifetime} heldDays={heldDays} endless />
           {connections.error ? <div className={dialogStyles.error} role="alert">{connections.error}</div> : null}
           <div className={dialogStyles.dialogActions}>
             <button type="button" className={dialogStyles.primary} disabled={busy || !name.trim()} data-developer-mcp-token-create
-              onClick={() => void connections.createManualConnection({ clientName: name.trim(), expiresIn: keyLifetimeOffered(lifetime, heldDays) })}>{t("developerTools.mcpTokenCreate")}</button>
+              onClick={() => void connections.createManualConnection({ clientName: name.trim(), expiresIn: keyLifetimeOffered(lifetime, heldDays, true) })}>{t("developerTools.mcpTokenCreate")}</button>
           </div>
         </div>
       </section>

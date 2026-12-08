@@ -53,7 +53,7 @@
 }
 
 .group[data-hidden="true"] .name {
-  color: var(--text-tertiary);
+  opacity: 0.4;
 }
 
 /* Its ⠿ an 18x24 box 8px in with the 16px glyph, the name 6px past it
@@ -74,6 +74,7 @@
   min-width: 0;
   overflow: hidden;
   color: var(--text-default);
+  font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -88,7 +89,7 @@
    1440). */
 .eye {
   composes: tool from "./DatabaseMenuRowTool.module.css";
-  color: var(--text-secondary);
+  color: var(--icon-primary);
 }
 
 .eye:focus-visible {

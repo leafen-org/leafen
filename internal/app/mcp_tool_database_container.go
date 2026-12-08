@@ -27,7 +27,7 @@ type mcpDatabaseContainerLocation struct {
 }
 
 func parseMCPDatabaseIdentifier(raw string) (string, bool) {
-	raw = strings.TrimSpace(raw)
+	raw = mcpAddressUnwrapped(raw)
 	// A database's address names it at its block (mcpDatabaseAddress).
 	if databaseID, ok := mcpDatabaseLinkID(raw); ok {
 		raw = databaseID
@@ -180,12 +180,6 @@ func loadMCPDatabaseContainerMembers(app core.App, containerID string, shown boo
 // leaving out the sources it links from other databases.
 func loadMCPDatabaseContainerOwnMembers(app core.App, containerID string) ([]string, error) {
 	return loadMCPDatabaseContainerOwn(app, containerID, false)
-}
-
-// loadMCPDatabaseContainerShownOwnMembers is those an agent is shown
-// (loadMCPDatabaseContainerShownMembers).
-func loadMCPDatabaseContainerShownOwnMembers(app core.App, containerID string) ([]string, error) {
-	return loadMCPDatabaseContainerOwn(app, containerID, true)
 }
 
 func loadMCPDatabaseContainerOwn(app core.App, containerID string, shown bool) ([]string, error) {

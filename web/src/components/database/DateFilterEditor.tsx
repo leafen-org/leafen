@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { CalendarDate } from "@internationalized/date";
 import { activeDateLocale } from "@/lib/i18n";
 import type { DbProperty, FilterOperator, RelativeDateFilterValue, ViewFilter } from "@/lib/types";
 import { dateRangeFilterValue } from "@/shared/database/queryFilterPolicy";
@@ -242,16 +243,16 @@ function DateRangeFilterValue({ filter, property, onChange }: { filter: ViewFilt
     <div ref={valueRef} className={styles.value} data-date-filter-value="range">
       <div className={styles.range}>
         {/* Each with its "ⓧ" while it holds text, which empties it and its end and lets the caret go; Enter in the
-            start gives the caret to the end (Notion's, seen 2026-12-02 twice), past words that read as no day too
-            (2026-12-03 twice). */}
-        <span className={rangeStyles.rangeEnd} data-range-part="start" data-due={due === "start" ? "" : undefined}>
-          <DateTextInput className={styles.field} value={range.start ?? ""} placeholder={labels.parts.start} onFocus={() => setDue("start")}
-            dateFormat="year_month_day" ariaLabel={labels.rangeStartFor(property.name)} clear={{ className: rangeStyles.rangeClear }}
-            onEnter={focusRangeEnd} enterPastRefused onChange={(start) => write({ ...range, start: start ?? undefined })} />
+            start gives the caret to the end once its words read (Notion's, seen 2026-12-02 twice); words that read as
+            no day keep it in the start, marked (2026-12-08 twice). */}
+        <span className={rangeStyles.rangeEnd} data-range-part="start" data-due={due === "start" ? "" : undefined} data-field-box="">
+          <DateTextInput className={rangeStyles.rangeInput} value={range.start ?? ""} placeholder={labels.parts.start} onFocus={() => setDue("start")}
+            dateFormat="year_month_day" ariaLabel={labels.rangeStartFor(property.name)} clear={{ row: true }}
+            onEnter={focusRangeEnd} onChange={(start) => write({ ...range, start: start ?? undefined })} />
         </span>
-        <span className={rangeStyles.rangeEnd} data-range-part="end" data-due={due === "end" ? "" : undefined}>
-          <DateTextInput className={styles.field} value={range.end ?? ""} placeholder={labels.parts.end} onFocus={() => setDue("end")}
-            dateFormat="year_month_day" ariaLabel={labels.rangeEndFor(property.name)} clear={{ className: rangeStyles.rangeClear }}
+        <span className={rangeStyles.rangeEnd} data-range-part="end" data-due={due === "end" ? "" : undefined} data-field-box="">
+          <DateTextInput className={rangeStyles.rangeInput} value={range.end ?? ""} placeholder={labels.parts.end} onFocus={() => setDue("end")}
+            dateFormat="year_month_day" ariaLabel={labels.rangeEndFor(property.name)} clear={{ row: true }}
             onChange={(end) => write({ ...range, end: end ?? undefined })} />
         </span>
       </div>
@@ -262,21 +263,26 @@ function DateRangeFilterValue({ filter, property, onChange }: { filter: ViewFilt
 
 /**
  * A month of days, from the week's first day, as Notion's filter calendar (seen
- * 2026-10-01): its month and ‹ › at the top, six weeks of 28px days, the
- * first and last marked days filled and those between tinted; one only
- * shown opens on its first marked day's month.
+ * 2026-10-01): its month and ‹ › at the top, six weeks of 28px days, each in
+ * a 32px place that takes no press, the first and last marked days filled
+ * and those between tinted; one only shown opens on its first marked day's
+ * month.
  */
-export function DateFilterCalendar({ start, end, due, onPick, phone }: {
+export function DateFilterCalendar({ start, end, due, onPick, phone, month }: {
   start?: string; end?: string; onPick?(day: string): void;
   /** A range's end set next: the days past its other end are dim and take no press, and the other end, set last, is drawn lighter (Notion's, seen 2026-11-12). */
   due?: RangeEnd;
   /** In a phone's sheet: the card's 36px days on a 44px grid, today a red circle, its weekdays a 44px row (Notion's, seen 2026-10-23 and 2026-11-11),
-   * its month and "‹ ›" placed in the head as Notion's caption (DateFilterPhoneCalendar.module.css). */
+   * its month and "‹ ›" in boxes of their own placed in the head as Notion's caption (DateFilterPhoneCalendar.module.css). */
   phone?: boolean;
+  /** The month the person left it at, kept by its owner while the calendar is closed (the search's date menu): shown
+   * over the rules below, its days marked or not, until the owner lets it go; `onMove` hears each move of its
+   * focused day — "‹ ›", a key or a day picked. */
+  month?: { moved: CalendarDate | null; onMove(date: CalendarDate): void };
 }) {
   const { t } = useTranslation("propertyCell");
   const labels = dateFilterLabels();
-  const [focused, setFocused] = useState(() => readCivilDate(start ?? "") ?? civilDate(new Date()));
+  const [focused, setFocused] = useState(() => month?.moved ?? readCivilDate(start ?? "") ?? civilDate(new Date()));
   // Its first day moved — "이번" turned "지난" — the month shown moves to it (Notion's, seen 2026-11-06); with
   // no day marked any more — a condition switched to one that starts empty, its day or a range's both ends
   // cleared — it goes back to today's month (Notion's, seen 2026-12-03 in two tabs at different times), and a
@@ -285,19 +291,24 @@ export function DateFilterCalendar({ start, end, due, onPick, phone }: {
   if (shown.start !== start || shown.end !== end) {
     setShown({ start, end });
     const first = readCivilDate(start ?? "");
-    if (first && start !== shown.start) setFocused(first);
-    else if (!start && !end) setFocused(civilDate(new Date()));
+    // A month the person moved to stays (`month`).
+    if (!month?.moved && first && start !== shown.start) setFocused(first);
+    else if (!month?.moved && !start && !end) setFocused(civilDate(new Date()));
   }
+  const moveFocus = (next: CalendarDate) => {
+    month?.onMove(next);
+    setFocused(next);
+  };
   const weekStart = useWeekStartDay();
   return <div data-date-filter-calendar>
-    <NativeDateCalendar value={readCivilDate(start ?? "")} focusedValue={focused} onFocusChange={setFocused}
-      onPick={onPick ? date => onPick(date.toString()) : undefined} weekStart={weekStart}
+    <NativeDateCalendar value={readCivilDate(start ?? "")} focusedValue={focused} onFocusChange={moveFocus}
+      onPick={onPick ? date => { month?.onMove(date); onPick(date.toString()); } : undefined} weekStart={weekStart}
       label={t("editDateProperty")} previousLabel={labels.previousMonth} nextLabel={labels.nextMonth}
       classes={phone ? { root: styles.phoneCalendar, head: `${styles.phoneCalendarHead} ${styles.filterHead}`,
-        title: `${styles.phoneMonth} ${phoneStyles.month}`, shift: `${styles.shift} ${phoneStyles.shift}`,
+        title: `${styles.phoneMonth} ${phoneStyles.month}`, nav: phoneStyles.nav, shift: styles.shift,
         weekdays: `${styles.phoneWeekdays} ${styles.filterWeekdays}`, grid: `${styles.phoneDays} ${styles.filterDays}`,
         day: `${styles.day} ${styles.phoneDay}` } : {
-        root: styles.calendar, head: styles.calendarHead, title: styles.month, shift: styles.shift,
+        root: styles.calendar, head: styles.calendarHead, title: styles.month, nav: styles.calendarNav, shift: styles.shift,
         weekdays: styles.weekdays, grid: styles.days, day: styles.day }}
       isSelected={date => date.toString() === start || date.toString() === end}
       isUnavailable={due ? date => rangeDayClosed({ start, end }, due, date.toString()) : undefined}

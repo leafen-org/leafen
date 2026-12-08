@@ -86,7 +86,7 @@ export function TopBar({
   onPresentationChange,
   onPageMetadataChange,
   onDuplicatePage,
-  databasePage,
+  databasePage, madeTitle,
   exportDatabase,
   inlineDatabase,
   trailingCrumb, verifiedMark,
@@ -127,8 +127,8 @@ export function TopBar({
     signal: AbortSignal,
   ) => Promise<boolean | Page | void>;
   onDuplicatePage?: (page: Page, signal: AbortSignal) => Promise<Page>;
-  /** A database's page; "linked" a linked database's, whose lock locks its views. */
-  databasePage?: boolean | "linked";
+  /** A database's page; "linked" a linked database's, whose lock locks its views; madeTitle, one named by its made name alone (SharePage). */
+  databasePage?: boolean | "linked"; madeTitle?: boolean;
   /** The database a database page exports (RowMenu's). */
   exportDatabase?: { id: string; title: string; linked?: boolean };
   /** The block of an inline database opened alone, which its menu and ⌘⇧P work on (RowMenu's). */
@@ -435,7 +435,7 @@ export function TopBar({
                 anchorRef={shareTriggerRef}
                 initialInvite={shareInvite}
                 initialTab={shareTab}
-                page={inlineDatabase ? { ...page, shareTitle: pageTitle } : page} /* a database opened alone, shared on its own, names its window (shareSubjectOf) */
+                page={inlineDatabase ? { ...page, shareTitle: pageTitle } : madeTitle ? { ...page, madeTitle } : page} /* a database opened alone, shared on its own, names its window (shareSubjectOf) */
                 pages={pages ?? [page]}
                 session={session}
                 onStatus={onStatus}

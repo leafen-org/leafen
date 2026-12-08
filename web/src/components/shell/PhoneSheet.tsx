@@ -22,6 +22,7 @@ import windowStyles from "./PhoneSheetWindow.module.css";
 import { useInSheetWindow } from "./sheetWindow";
 import { followSheetFocus } from "./sheetFocusReturn";
 import { followKeyboardShortening } from "@/lib/softKeyboard";
+import { holdSheetMenuOverKeyboard } from "./sheetMenuKeyboard";
 import { mergeStyleModules } from "@/lib/styleModules";
 import { imeComposing } from "@/lib/fieldKeyBoundary";
 
@@ -381,12 +382,15 @@ export function PhoneSheetMenu({ label, zIndex, marks, className, onClose, child
   const tone = useContext(SheetContext)?.tone ?? "actions";
   const context = useMemo(() => ({ layer: layerIndex ?? 1000, tone, marks, nameHead: () => undefined }), [layerIndex, tone, marks]);
   const windowed = useInSheetWindow();
+  // A field in it typed in under a soft keyboard leaves it where Notion's stands (sheetMenuKeyboard.ts).
+  const menuRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => holdSheetMenuOverKeyboard(menuRef.current), []);
   // A short list goes over a darker shade than a sheet, as Notion's on both phones (PhoneSheet.module.css).
   const menu = (
     <SheetContext.Provider value={context}>
       <Backdrop className={`${styles.shade} ${styles.menuShade}`} style={layer}
         onClick={() => { if (!opening()) onClose(); }} data-phone-sheet-shade data-press-keeps-focus data-react-aria-top-layer="" />
-      <div className={[styles.menu, className, windowed ? `${windowStyles.window} ${windowStyles.rows}` : ""].filter(Boolean).join(" ")} style={layer}
+      <div ref={menuRef} className={[styles.menu, className, windowed ? `${windowStyles.window} ${windowStyles.rows}` : ""].filter(Boolean).join(" ")} style={layer}
         role="dialog" aria-label={label} data-phone-sheet-menu data-marks={marks} data-react-aria-top-layer="" data-sheet-window={windowed ? "true" : undefined}
         onKeyDown={(event) => { if (event.key === "Escape") { event.stopPropagation(); onClose(); } }}>
         {children}

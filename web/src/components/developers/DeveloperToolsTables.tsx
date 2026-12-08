@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { request } from "@/apiTransport";
 import { appRegistrationOperations, type AppRegistration, type AppRegistrationListResponse } from "@/appRegistrationWire.generated";
@@ -6,6 +6,7 @@ import { confirmAction } from "@/components/ConfirmActionDialog";
 import { WorkspaceIconGlyph } from "@/components/page/PageIcon";
 import { PersonAvatar } from "@/components/people/PersonAvatar";
 import { PersonalAccessTokenDialog } from "@/components/settings/PersonalAccessTokenDialog";
+import { KeyRefusalTableRow } from "@/components/settings/KeyRefusalNotice";
 import { ArrowDown, CheckIcon, FilterIcon, GlobeIcon, Plus, Search } from "@/icons/leafen";
 import { useOverlayLayer } from "@/lib/overlayLayer";
 import { placeAround, popoverPlacementStyle, popoverRectOf, usePopoverPlacement } from "@/lib/popoverPlacement";
@@ -33,7 +34,7 @@ const date = (value: number) => new Intl.DateTimeFormat(activeDateLocale(), { da
 /** A workspace's icon in a small grey square, as Notion's beside its name. */
 export function WorkspaceMark({ workspace }: { workspace: Pick<Workspace, "name" | "icon"> }) {
   return <span className={styles.workspaceMark} aria-hidden="true">
-    <WorkspaceIconGlyph icon={workspace.icon} size={12} fallback={nameInitial(workspace.name)} /></span>;
+    <WorkspaceIconGlyph icon={workspace.icon} size={12} emojiBox={16} fallback={nameInitial(workspace.name)} /></span>;
 }
 
 /** The bar over a list, as Notion's: its filter, search, then the tab's blue "+" button. */
@@ -209,8 +210,8 @@ export function DeveloperConnectionsTab({ session, workspace, creating, onCreati
         <Table rows={shown.length + shownInternal.length} empty={t("developerTools.connectionsEmpty")} columns={[t("developerTools.columns.connection"),
           t("developerTools.columns.workspaces"), t("developerTools.columns.authType"), t("developerTools.columns.owner"),
           t("developerTools.columns.created")]}>
-          {shownInternal.map((connection) => (
-            <tr key={connection.id} data-internal-connection-row={connection.id} className={styles.openRow} tabIndex={0}
+          {shownInternal.map((connection) => (<Fragment key={connection.id}>
+            <tr data-internal-connection-row={connection.id} className={styles.openRow} tabIndex={0}
               onClick={() => pushRoute(developerConnectionHref(connection.id))}
               onKeyDown={(event) => { if (fieldEnter(event)) pushRoute(developerConnectionHref(connection.id)); }}>
               <td>
@@ -228,7 +229,9 @@ export function DeveloperConnectionsTab({ session, workspace, creating, onCreati
                 : <span className={styles.person}><PersonAvatar userId={connection.creator.id} size={20} /><span {...ownWords()}>{connection.creator.name}</span></span>}</td>
               <td>{date(connection.createdAt)}</td>
             </tr>
-          ))}
+            {/* Where the organization's key policy refuses its token, why, and that its page makes it again. */}
+            <KeyRefusalTableRow refusal={connection.keyRefusal} next="page" workspaces={workspace.name} columns={5} />
+          </Fragment>))}
           {shown.map((app) => (
             // A row opens its connection's page, as Notion's.
             <tr key={app.id} data-app-registration={app.id} className={styles.openRow} tabIndex={0}
@@ -305,8 +308,8 @@ export function DeveloperTokensTab({ session, workspace }: { session: Session; w
         <Table rows={shown.length} empty={t("developerTools.tokensEmpty")} columns={[t("developerTools.columns.name"),
           t("developerTools.columns.workspace"), t("developerTools.columns.capabilities"), t("developerTools.columns.status"),
           t("developerTools.columns.createdDate"), t("developerTools.columns.lastUsed"), ""]}>
-          {shown.map((token) => (
-            <tr key={token.id} data-personal-access-token={token.id} data-status={token.status}>
+          {shown.map((token) => (<Fragment key={token.id}>
+            <tr data-personal-access-token={token.id} data-status={token.status}>
               <td><strong {...ownWords()}>{token.name}</strong></td>
               <td {...ownWords()}>{workspace.name}</td>
               <td>{t("developerTools.capabilitiesPerson")}</td>
@@ -319,7 +322,8 @@ export function DeveloperTokensTab({ session, workspace }: { session: Session; w
                   {t("personalAccessTokenRevoke")}</button> : null}
               </td>
             </tr>
-          ))}
+            <KeyRefusalTableRow refusal={token.keyRefusal} next="new" workspaces={workspace.name} columns={7} />
+          </Fragment>))}
         </Table>
       ) : null}
       {error ? <p className={styles.error} role="alert">{error}</p> : null}
@@ -375,7 +379,7 @@ export function DeveloperMcpTokensTab({ session, workspace }: { session: Session
             // A row opens its token's page, as Notion's: its square (its
             // icon, or its first letter), its name and description, where it was made beside its
             // workspace's mark, and "MCP 토큰" (seen 2026-11-09).
-            <tr key={connection.id} data-mcp-connection={connection.id} className={styles.openRow} tabIndex={0}
+            <Fragment key={connection.id}><tr data-mcp-connection={connection.id} className={styles.openRow} tabIndex={0}
               onClick={() => pushRoute(developerMcpTokenHref(connection.id))}
               onKeyDown={(event) => { if (fieldEnter(event)) pushRoute(developerMcpTokenHref(connection.id)); }}>
               <td>
@@ -396,6 +400,13 @@ export function DeveloperMcpTokensTab({ session, workspace }: { session: Session
               <td><Me session={session} /></td>
               <td>{date(connection.createdAt)}</td>
             </tr>
+            {/* Where its organizations' key policy refuses its key, as the agent list says it. */}
+            {(["keysOff", "keyDays"] as const).map((refusal) => {
+              const names = connection.workspaces.filter((place) => place.keyRefusal === refusal).map((place) => place.name || place.id).join(", ");
+              return names ? <KeyRefusalTableRow key={refusal} refusal={refusal} next={connection.kind === "token" ? "page" : "connect"}
+                workspaces={names} columns={5} /> : null;
+            })}
+            </Fragment>
           ))}
         </Table>
       ) : null}

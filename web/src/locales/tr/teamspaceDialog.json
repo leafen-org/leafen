@@ -134,7 +134,8 @@
     "joined": "Katıldınız",
     "rename": "Yeniden adlandır",
     "changeIcon": "Simgeyi değiştir",
-    "closedTip": "Özel bir ekip alanına katılmak için onay gerekir."
+    "closedTip": "Özel bir ekip alanına katılmak için onay gerekir.",
+    "privateTip": "Özel bir ekip alanını yalnızca davet edilen kişiler görebilir veya katılabilir."
   },
   "general": {
     "descriptionEmpty": "Açıklama yok"

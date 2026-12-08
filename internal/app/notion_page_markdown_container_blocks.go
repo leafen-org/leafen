@@ -198,7 +198,7 @@ func notionMarkdownGroup(name string, attributes map[string]string, body []strin
 				title = "<empty-block/>"
 			}
 			if icon := attributes["icon"]; icon != "" {
-				title = `<tab-name icon="` + icon + `">` + title
+				title = notionMarkdownTabIconLine(icon, title)
 			}
 			out = append(out, tabs+"\t"+title)
 			out = append(out, notionMarkdownFlow(children, level+2)...)

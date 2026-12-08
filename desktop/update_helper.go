@@ -1,33 +1,36 @@
-//go:build darwin && !ios
+//go:build (darwin && !ios) || windows
 
 package main
 
 import (
-	"errors"
 	"flag"
 	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
-	"syscall"
 	"time"
 
 	"leafen.org/leafen/internal/app"
 )
 
-// runUpdateHelper switches the Mac app to the staged version once the app
-// with the given process has ended (updater_darwin.go): it keeps a copy of
-// the data — also outside the data folder (update_copy_darwin.go) — and the
-// old app, puts the new app in place, starts it and waits for it to come up.
+// runUpdateHelper switches the app to the staged version once the app with
+// the given process has ended (updater_switch.go): it keeps a copy of the
+// data — also outside the data folder (update_copy.go) — and the old app,
+// puts the new app in place, starts it and waits for it to come up.
 // Whatever stops the switch — the data not copied, the new
 // app not put in place, the new version not coming up or its data update
-// failing — the old app and its data come back, the version is skipped and
-// the old app starts, so a start the person asked for is never lost. With
+// failing — the old app and its data come back and the old app starts, so a
+// start the person asked for is never lost; a version that didn't come up is
+// skipped, one that never ran waits for the next start (update_tries.go). With
 // --watch it waits on a version already switched to whose first helper ended
-// before it came up, the same way. It runs from its own whole copy of the app
-// (update_keep_darwin.go), one helper at a time.
+// before it came up, the same way. It runs from its own copy of the app's
+// program (update_keep_*.go), one helper at a time; never in a store's app,
+// which its store updates.
 func runUpdateHelper(args []string) int {
+	if packagedApp() {
+		return 2
+	}
 	flags := flag.NewFlagSet("apply-update", flag.ContinueOnError)
 	pid := flags.Int("pid", 0, "the app's process to wait for")
 	background := flags.Bool("background", false, "start the app behind its window, as it was opened at login")
@@ -96,7 +99,7 @@ func (run *updateSwitch) switchVersions(pid int) int {
 		return run.notSwitched("the data couldn't be kept: " + err.Error())
 	}
 	// And outside the data folder, where an app uninstaller doesn't reach
-	// (update_copy_darwin.go).
+	// (update_copy.go).
 	keepOutside(run.dir, keptData, data, staged)
 	old := filepath.Join(keep, filepath.Base(run.target))
 	if err := swapInto(run.target, staged.Payload, old); err != nil {
@@ -107,24 +110,26 @@ func (run *updateSwitch) switchVersions(pid int) int {
 	_ = writeJSON(filepath.Join(run.dir, updatePendingHealth), staged)
 	_ = os.Remove(filepath.Join(run.dir, "healthy-"+staged.Version))
 	_ = os.Remove(filepath.Join(run.dir, "updating-"+staged.Version))
+	_ = os.Remove(filepath.Join(run.dir, "broken-"+staged.Version))
 	started, ended, err := startInstalled(run.target, run.background)
 	if err != nil {
-		return run.rollBack(data, keep, "the new version didn't start: "+err.Error())
+		return run.rollBack(data, keep, "the new version didn't start: "+err.Error(), false)
 	}
-	if cameUp(run.dir, staged.Version, func() bool {
+	outcome := cameUp(run.dir, staged.Version, func() bool {
 		select {
 		case <-ended:
 			return true
 		default:
 			return false
 		}
-	}) {
+	})
+	if outcome == switchUp {
 		run.switched()
 		return run.finish(false)
 	}
 	_ = started.Process.Kill()
 	waitForExit(started.Process.Pid, 30*time.Second)
-	return run.rollBack(data, keep, "the new version didn't start")
+	return run.rollBack(data, keep, outcome.reason(), outcome == switchLate)
 }
 
 // watch waits on this version, which a switch put in place, as the helper
@@ -140,44 +145,71 @@ func (run *updateSwitch) watch(pid int) int {
 		run.target = pending.Target
 	}
 	switchLog(run.dir, "watching %s, whose switch's helper ended before it came up", pending.Version)
-	if cameUp(run.dir, pending.Version, func() bool { return !processAlive(pid) }) {
+	outcome := cameUp(run.dir, pending.Version, func() bool { return !processAlive(pid) })
+	if outcome == switchUp {
 		run.switched()
 		return run.finish(false)
 	}
-	_ = syscall.Kill(pid, syscall.SIGKILL)
+	killProcess(pid)
 	waitForExit(pid, 30*time.Second)
 	data, err := localDataDir()
 	if err != nil {
-		abandonVersion(run.dir, pending.Version, "the new version didn't start")
+		abandonVersion(run.dir, pending.Version, outcome.reason())
 		return run.finish(true)
 	}
-	return run.rollBack(data, filepath.Join(run.dir, "rollback", pending.From), "the new version didn't start")
+	return run.rollBack(data, filepath.Join(run.dir, "rollback", pending.From), outcome.reason(), outcome == switchLate)
+}
+
+// switchOutcome is how a started version's wait ended: it came up; it ended,
+// or said its server couldn't start, before it came up — its own fault —; or
+// it still ran without a word when the wait was over, which a slow first
+// start can make (a virus scanner reading the new program).
+type switchOutcome int
+
+const (
+	switchUp switchOutcome = iota
+	switchFailed
+	switchLate
+)
+
+func (outcome switchOutcome) reason() string {
+	if outcome == switchLate {
+		return "the new version didn't come up in time"
+	}
+	return "the new version didn't start"
 }
 
 // cameUp waits for a started version to say it came up: two minutes, and
 // on while its server says it is bringing the data up to date
 // (MarkUpdating), up to half an hour; ended says it has ended.
-func cameUp(dir, version string, ended func() bool) bool {
-	healthy := filepath.Join(dir, "healthy-"+version)
-	updating := filepath.Join(dir, "updating-"+version)
-	said := func() bool {
-		_, err := os.Stat(healthy)
+func cameUp(dir, version string, ended func() bool) switchOutcome {
+	marked := func(prefix string) bool {
+		_, err := os.Stat(filepath.Join(dir, prefix+version))
 		return err == nil
 	}
 	began := time.Now()
 	stillUpdating := func() bool {
-		info, err := os.Stat(updating)
+		info, err := os.Stat(filepath.Join(dir, "updating-"+version))
 		return err == nil && time.Since(info.ModTime()) < updateProgressFresh && time.Since(began) < updateHealthWaitUpdating
 	}
 	for deadline := began.Add(updateHealthWait); time.Now().Before(deadline) || stillUpdating(); time.Sleep(time.Second) {
-		if said() {
-			return true
-		}
-		if ended() {
-			return said()
+		switch {
+		case marked("healthy-"):
+			return switchUp
+		case marked("broken-"), ended():
+			if marked("healthy-") {
+				return switchUp
+			}
+			return switchFailed
 		}
 	}
-	return said()
+	if marked("healthy-") {
+		return switchUp
+	}
+	if marked("broken-") || ended() {
+		return switchFailed
+	}
+	return switchLate
 }
 
 // switched clears what the switch waited with and its copy outside the
@@ -185,7 +217,7 @@ func cameUp(dir, version string, ended func() bool) bool {
 // next switch.
 func (run *updateSwitch) switched() {
 	version := run.staged.Version
-	for _, name := range []string{"healthy-" + version, "updating-" + version, updatePendingHealth, updateHandOff} {
+	for _, name := range []string{"healthy-" + version, "updating-" + version, updatePendingHealth, updateHandOff, updateTriesFile} {
 		_ = os.Remove(filepath.Join(run.dir, name))
 	}
 	_ = os.RemoveAll(filepath.Join(run.dir, version))
@@ -193,19 +225,23 @@ func (run *updateSwitch) switched() {
 	switchLog(run.dir, "%s came up", version)
 }
 
-// notSwitched gives the version up before anything was switched; the old
-// app, still in place with its data, starts again.
+// notSwitched puts the switch off before anything was switched — the
+// version waits for the person's next start, or is given up after its last
+// try (update_tries.go) —; the old app, still in place with its data, starts
+// again and goes on as it is.
 func (run *updateSwitch) notSwitched(reason string) int {
 	dropOutside(run.dir, run.staged.From)
-	abandonVersion(run.dir, run.staged.Version, reason)
+	putOff(run.dir, run.staged, reason, true)
 	return run.finish(true)
 }
 
 // rollBack puts the old app and its data back after the new version didn't
 // come up — what the new version left goes into failed-<version> until the
-// next start — gives the version up and starts the old app. The copy outside
-// the data folder goes once the data is back whole.
-func (run *updateSwitch) rollBack(data, keep, reason string) int {
+// next start — and starts the old app. A version that failed is given up; one
+// that was only late goes back where it was fetched and waits for the next
+// start (update_tries.go). The copy outside the data folder goes once the
+// data is back whole.
+func (run *updateSwitch) rollBack(data, keep, reason string, late bool) int {
 	version := run.staged.Version
 	failed := filepath.Join(run.dir, "failed-"+version)
 	_ = os.RemoveAll(failed)
@@ -222,10 +258,30 @@ func (run *updateSwitch) rollBack(data, keep, reason string) int {
 	} else {
 		switchLog(run.dir, "no whole data copy to put back")
 	}
-	_ = os.Remove(filepath.Join(run.dir, "healthy-"+version))
-	_ = os.Remove(filepath.Join(run.dir, "updating-"+version))
+	for _, mark := range []string{"healthy-", "updating-", "broken-"} {
+		_ = os.Remove(filepath.Join(run.dir, mark+version))
+	}
+	if late && run.stageAgain(filepath.Join(failed, filepath.Base(run.target)), reason) {
+		return run.finish(true)
+	}
 	abandonVersion(run.dir, version, reason)
 	return run.finish(true)
+}
+
+// stageAgain puts a late version's app back where it was fetched and makes
+// it ready again, put off to the next start; it answers whether the version
+// went to putOff, which may still give it up.
+func (run *updateSwitch) stageAgain(app, reason string) bool {
+	staged := *run.staged
+	if os.MkdirAll(filepath.Dir(staged.Payload), 0o700) != nil || moveAside(app, staged.Payload) != nil {
+		return false
+	}
+	_ = os.Remove(filepath.Join(run.dir, updatePendingHealth))
+	if writeJSON(filepath.Join(run.dir, updateStagedFile), staged) != nil {
+		return false
+	}
+	putOff(run.dir, &staged, reason, true)
+	return true
 }
 
 // finish removes the helper's own copy of the app, lets the lock go and,
@@ -264,70 +320,6 @@ func removeOwnCopy(dir string) {
 	if err == nil && strings.HasPrefix(executable, copied+string(os.PathSeparator)) {
 		_ = os.RemoveAll(copied)
 	}
-}
-
-// swapInto puts incoming in target's place and moves what was there to
-// outgoing. Whatever has to be copied between disks is copied while the app
-// is still whole: incoming goes beside target first, the switch itself is
-// two renames in one folder, and the old app leaves after (2026-10-18: moved
-// out first, a power cut while the new app was copied in from another disk
-// left no app at all). When the last step fails, incoming is in place and
-// what was there is still beside it.
-func swapInto(target, incoming, outgoing string) error {
-	coming, going := target+updateSiblingNew, target+updateSiblingOld
-	_ = os.RemoveAll(coming)
-	_ = os.RemoveAll(going)
-	if err := moveAside(incoming, coming); err != nil {
-		return err
-	}
-	if err := os.Rename(target, going); err != nil {
-		_ = moveAside(coming, incoming)
-		return err
-	}
-	if err := os.Rename(coming, target); err != nil {
-		_ = os.Rename(going, target)
-		_ = moveAside(coming, incoming)
-		return err
-	}
-	return moveAside(going, outgoing)
-}
-
-// undoSwap puts the app that was at target back after swapInto failed:
-// when its last step failed, the new app is in place and the old one beside
-// it.
-func undoSwap(target, incoming string) {
-	going := target + updateSiblingOld
-	if _, err := os.Stat(going); err != nil {
-		return
-	}
-	if _, err := os.Stat(target); err == nil && moveAside(target, incoming) != nil {
-		_ = os.RemoveAll(target)
-	}
-	_ = os.Rename(going, target)
-}
-
-// restoreApp puts the old app back in target's place, the new one going to
-// aside, whatever the swap back meets.
-func restoreApp(target, old, aside string) error {
-	if _, err := os.Stat(old); err != nil {
-		return err
-	}
-	err := swapInto(target, old, aside)
-	if err == nil {
-		return nil
-	}
-	// The last step failed: the old app is in place, the new one beside it,
-	// which the next start clears.
-	if _, oldThere := os.Stat(old); oldThere != nil {
-		if _, newBeside := os.Stat(target + updateSiblingOld); newBeside == nil {
-			return nil
-		}
-	}
-	// Otherwise the new app is still in place: it goes, the old one comes.
-	if _, there := os.Stat(target); there == nil && moveAside(target, aside) != nil && os.RemoveAll(target) != nil {
-		return err
-	}
-	return moveAside(old, target)
 }
 
 // moveAside moves a file or folder, copying when the two places are on
@@ -384,19 +376,19 @@ func copyTree(from, to string) error {
 // when the app it replaces had been opened at login — answering it and a
 // channel closed once it has ended.
 func startInstalled(target string, background bool) (*exec.Cmd, <-chan struct{}, error) {
-	entries, err := os.ReadDir(filepath.Join(target, "Contents", "MacOS"))
-	if err != nil || len(entries) == 0 {
-		return nil, nil, errors.New("the app holds no program")
+	program, err := installedProgram(target)
+	if err != nil {
+		return nil, nil, err
 	}
 	// Its output goes nowhere rather than into a pipe that would close with
 	// the helper.
-	command := exec.Command(filepath.Join(target, "Contents", "MacOS", entries[0].Name()))
+	command := exec.Command(program)
 	if background {
 		command.Args = append(command.Args, "--background")
 	}
 	command.Env = os.Environ()
 	detach(command)
-	if err := command.Start(); err != nil {
+	if err := startDetached(command); err != nil {
 		return nil, nil, err
 	}
 	ended := make(chan struct{})

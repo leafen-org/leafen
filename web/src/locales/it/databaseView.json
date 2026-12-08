@@ -474,8 +474,8 @@
   "removesProperties": "Elimina {{names}}",
   "type": "Tipo",
   "viewName": "Nome della vista",
-  "viewSettings": "Visualizza le impostazioni",
-  "viewSettingsLabel": "Visualizza le impostazioni",
+  "viewSettings": "Impostazioni della vista",
+  "viewSettingsLabel": "Impostazioni della vista",
   "viewTypes": {
     "table": "Tabella",
     "board": "Bacheca",
@@ -1354,6 +1354,7 @@
     "year": "Anno"
   },
   "scheduleNeverRuns": "Questa automazione non verrà mai eseguita",
+  "scheduleMissingField": "Campi obbligatori mancanti",
   "scheduleChipTitle": "Ogni {{chip}}",
   "scheduleChip": {
     "pending": "frequenza",
@@ -1492,6 +1493,7 @@
   "newProject": "Nuovo progetto",
   "newMeeting": "Nuova riunione",
   "newDoc": "Nuovo documento",
+  "newGoal": "Nuovo obiettivo",
   "untitledMeeting": "Nuova riunione",
   "dependencyShifted_one": "Sono state spostate le date di {{count}} attività dipendente",
   "dependencyShifted_many": "Sono state spostate le date di {{count}} attività dipendenti",
@@ -1542,6 +1544,10 @@
       "title": "Aggiungi una nuova attività",
       "body": "Clicca su Nuovo per aggiungere un elemento a questa vista."
     },
+    "newGoal": {
+      "title": "Aggiungi un nuovo obiettivo",
+      "body": "Clicca su Nuovo per aggiungere un elemento a questa vista."
+    },
     "views": {
       "title": "Esplora e crea viste",
       "body": "Mostra le stesse pagine con il layout più adatto al lavoro."
@@ -1570,5 +1576,6 @@
   "multiSourceRemoveSource": "Rimuovi fonte dati",
   "multiSourceChangeIcon": "Modifica icona",
   "multiSourceName": "Nome del filtro",
-  "multiSourceEmptyPill": "Filtra"
+  "multiSourceEmptyPill": "Filtra",
+  "pasteLinesStayOut": "Più righe non possono essere inserite in un'unica cella di questo tipo, quindi non è stato incollato nulla. Una colonna copiata da un foglio di calcolo riempie le celle sottostanti, una riga per cella."
 }

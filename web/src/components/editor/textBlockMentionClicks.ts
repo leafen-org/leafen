@@ -10,7 +10,7 @@ import { i18next } from "@/i18n";
 import type { DateMentionTarget } from "./DateMentionEditor";
 import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 import type { MentionCardTarget } from "./MentionCard";
-import { dataSourcePreviewOnce, databasePreviewOnce } from "./pagePreviews";
+import { dataSourcePreviewOnce, databasePreviewOnce, pagePreviewKnown } from "./pagePreviews";
 import { openPageMention } from "./publicRichtext";
 import { inlineStartX } from "@/lib/readingDirection";
 
@@ -80,9 +80,15 @@ export function openTextBlockMention(event: MouseEvent<HTMLElement>, context: {
     });
     return;
   }
-  // A page of the reader's own list pressed in a side peek opens in it (openInSidePeek).
+  // A page the reader can open pressed in a side peek opens in it (openInSidePeek): one of their own
+  // list, or one it lacks that its preview, read as its mention came on screen
+  // (unlistedMentionedPages.ts), says they can — a database's page, as Notion's
+  // row mention opens in the peek, a row of the database beside it or of one
+  // on another page alike (seen 2026-12-07 in Chrome at 1440, two tabs).
   const pageId = mention.dataset.mention === "page" ? mention.dataset.pageId : undefined;
-  const listed = Boolean(pageId) && adapter.moveContext?.pages.some((page) => page.id === pageId && !page.inTrash);
+  const known = pageId && adapter.session ? pagePreviewKnown(adapter.session, pageId) : undefined;
+  const listed = Boolean(pageId) && (adapter.moveContext?.pages.some((page) => page.id === pageId && !page.inTrash)
+    || Boolean(known && !known.inTrash));
   const plainPress = event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey;
   if ((mention.dataset.mention === "page" || mention.dataset.databasePageId) && adapter.readOnly) {
     if (pageId && listed && plainPress && !event.altKey && openInSidePeek(pageId, mention)) event.preventDefault();
@@ -92,8 +98,8 @@ export function openTextBlockMention(event: MouseEvent<HTMLElement>, context: {
   if (pageId) {
     event.preventDefault();
     closeMenu();
-    // ⌥Click opens a page of the reader's own list in a side peek, as
-    // Notion's does (seen 2026-10-02); another opens as a click does.
+    // ⌥Click opens a page the reader can open in a side peek, as Notion's
+    // does (seen 2026-10-02); another opens as a click does.
     if (plainPress && listed && event.altKey) {
       openPagePeek(pageId);
       return;

@@ -81,9 +81,9 @@
     "latest": "Esta cópia do Leafen é a versão mais recente.",
     "downloading": "Uma versão mais recente do Leafen está a ser transferida em segundo plano. Quando estiver pronta, o menu da aplicação permite reiniciar para essa versão.",
     "moveToApplications": "O Leafen aberto a partir da imagem de disco ou do local onde foi transferido não se consegue atualizar sozinho. Mova-o para a pasta Aplicações e abra-o novamente.",
+    "insideZip": "O Leafen aberto de dentro do ficheiro zip não consegue atualizar-se. Extraia o zip e abra o Leafen a partir da pasta extraída.",
     "folderLocked": "Este utilizador não pode alterar a pasta onde o Leafen se encontra, pelo que a aplicação não consegue atualizar-se. Transfira a nova versão e substitua o Leafen em Aplicações por ela.",
-    "available": "Está disponível uma nova versão do Leafen. Atualize-a a partir da Microsoft Store ou transfira o novo zip.",
-    "openDownloadPage": "Abrir a página de transferência?"
+    "folderLockedWindows": "Este utilizador não pode alterar a pasta onde o Leafen está, por isso a aplicação não consegue atualizar-se. Transfira o novo zip e coloque a respetiva pasta no lugar da pasta do Leafen."
   },
   "tray": {
     "serving": "A servir este espaço de trabalho",

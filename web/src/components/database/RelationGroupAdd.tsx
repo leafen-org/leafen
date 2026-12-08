@@ -72,8 +72,8 @@ export function RelationGroupAdd({ environment, property, className, keepsFocus 
 
   const placesById = useMemo(() => pagesByIdOf(appPages ?? []) as unknown as Record<string, Page>, [appPages]);
   // In the relation picker's order and found as it finds them (relationPageOrder.ts): Notion's
-  // lists are one search of the database (seen 2026-11-12), the pages the reader visited first.
-  const visited = useRelationPageVisits(open, context.workspaceId);
+  // lists are one search of the database (seen 2026-11-12), the pages the reader opened first.
+  const visited = useRelationPageVisits(open);
   const ordered = useMemo(() => !open ? [] : relationPagesInOrder(Object.values(snapshot.pagesById)
     .filter((page) => page.parentType === "database" && page.parentId === targetId && !page.inTrash), visited), [open, snapshot.pagesById, targetId, visited]);
   const pages = useMemo(() => relationPagesFound(ordered, query, pageNames.title).slice(0, 50), [ordered, query, pageNames]);

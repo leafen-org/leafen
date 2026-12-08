@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "app.leafen.officeeditor",
   "slug": "office-editor",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "name": { "en": "Office Editor", "ko": "오피스 편집기" },
   "description": {
     "en": "Opens Word, Excel and PowerPoint (docx, xlsx, pptx) files on pages to edit them in the browser with WordCraft, GridCraft and DeckCraft, saving them in their own format.",

@@ -134,7 +134,8 @@
     "joined": "Deltar",
     "rename": "Byt namn",
     "changeIcon": "Ändra ikon",
-    "closedTip": "Att gå med i ett privat teamutrymme kräver godkännande."
+    "closedTip": "Att gå med i ett privat teamutrymme kräver godkännande.",
+    "privateTip": "Endast inbjudna personer kan se eller gå med i ett privat teamutrymme."
   },
   "general": {
     "descriptionEmpty": "Ingen beskrivning"

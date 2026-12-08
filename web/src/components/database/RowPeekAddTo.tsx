@@ -157,9 +157,10 @@ export function RowPeekAddTo({ snapshot, title, containerTitle, session, addTo, 
         aria-haspopup="dialog" aria-expanded={anchor !== undefined} onClick={() => setAnchor(movePopoverAnchorOf(buttonRef.current))}>
         <span className={styles.addToLabel}>{t(moving || !madeHere ? "sidebar:addWindow.moveTo" : "sidebar:addWindow.addTo")}</span>
         {/* The database's own icon, as Notion's "옮기기 ✅ 작업 트래커" (seen 2026-11-09); none, the database mark. */}
-        {wikiPage ? <span aria-hidden="true" className={styles.addToIcon}><PageIconGlyph page={wikiPage} size={16} /></span>
+        {wikiPage ? <span aria-hidden="true" className={styles.addToIcon}><PageIconGlyph page={wikiPage} size={16} emojiBox={16} /></span>
           : source?.id === dataSourceId && source.icon && source.iconType !== "none"
-          ? <span aria-hidden="true" className={styles.addToIcon}><PageIconGlyph page={{ icon: source.icon, iconType: source.iconType as Page["iconType"] }} size={16} fallback="database" /></span>
+          ? <span aria-hidden="true" className={styles.addToIcon}><PageIconGlyph page={{ icon: source.icon, iconType: source.iconType as Page["iconType"] }} size={16}
+            emojiBox={16} fallback="database" /></span>
           : <DatabaseCylinderIcon size="small" aria-hidden="true" />}
         <span className={styles.addToTitle}>{name || t("databaseView:databaseFallbackTitle")}</span>
         <ChevronDown size="tiny" className={styles.addToChevron} aria-hidden="true" />

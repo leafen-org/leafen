@@ -66,8 +66,8 @@
   "dimmed": {
     "copyContents": "Un oaspete fără acces complet nu poate copia conținutul acestei pagini.",
     "export": "Un oaspete fără acces complet nu poate exporta această pagină.",
-    "copyContentsOff": "Exporturile sunt dezactivate de organizația dumneavoastră sau de spațiul de echipă al acestei pagini, așa că nici conținutul ei nu poate fi copiat.",
-    "exportsOff": "Exporturile sunt dezactivate de organizația dvs. sau de spațiul de echipă al acestei pagini.",
+    "copyContentsOff": "Exporturile sunt dezactivate de organizația ta sau de spațiul de echipă al acestei pagini, așa că nici conținutul ei nu poate fi copiat.",
+    "exportsOff": "Exporturile sunt dezactivate de organizația ta sau de spațiul de echipă al acestei pagini.",
     "move": "Mutarea acestei pagini necesită acces complet la ea.",
     "moveAbove": "Mutarea acestei pagini necesită acces de editare la pagina de deasupra ei.",
     "trash": "Pentru a muta această pagină la coș, este nevoie de drept de editare la pagina părinte."
@@ -92,11 +92,11 @@
     "wordCount_one": "{{count}} cuvânt",
     "wordCount_few": "{{count}} cuvinte",
     "wordCount_other": "{{count}} de cuvinte",
-    "cannotEdit": "Această pagină este restricționată, așa că nu o puteți edita."
+    "cannotEdit": "Această pagină este restricționată, așa că nu o poți edita."
   },
   "toast": {
-    "subscribedAllComments": "V-ați abonat la toate comentariile",
-    "subscribedRepliesAndMentions": "V-ați abonat la răspunsuri și @mențiuni",
+    "subscribedAllComments": "Te-ai abonat la toate comentariile",
+    "subscribedRepliesAndMentions": "Te-ai abonat la răspunsuri și @mențiuni",
     "copiedLink": "Linkul paginii a fost copiat în clipboard",
     "couldntChangeIcon": "Nu s-a putut schimba pictograma",
     "couldntChangeCover": "Nu s-a putut schimba coperta.",
@@ -174,12 +174,12 @@
     "capabilities": "Capabilități",
     "disconnect": "Deconectează",
     "removeTitle": "Elimină {{name}}",
-    "removeDetail": "{{name}} se va deconecta de la această pagină. Continuați?",
+    "removeDetail": "{{name}} se va deconecta de la această pagină. Continui?",
     "removeConfirm": "Confirmă",
     "added": "{{name}} are acum acces la această pagină și la paginile din interiorul ei.",
-    "unlinkInheritedTitle": "Deconectați {{name}} și nu mai urmați partajarea paginii părinte?",
+    "unlinkInheritedTitle": "Deconectezi {{name}} și nu mai urmezi partajarea paginii părinte?",
     "unlinkInheritedDetail": "Această pagină nu va mai urma setările de partajare ale paginii părinte și își va păstra propriile setări. Un administrator poate readuce setările paginii părinte mai târziu.",
-    "unlinkInheritedConfirm": "Deconectați și dezvinculați",
+    "unlinkInheritedConfirm": "Deconectează și dezvinculează",
     "capability": {
       "read_content": {
         "yes": "Poate citi conținut",
@@ -214,14 +214,14 @@
     "detailSources_other": "{{count}} de surse de date se mută în coșul de gunoi împreună cu toate paginile din ele",
     "restore": "Restaurează",
     "sprintsTitle": "Ștergi {{name}}?",
-    "sprintsDetail": "Sprinturile {{name}} sunt conectate. Dacă le lăsați în urmă, pot apărea probleme după separare.",
-    "sprintsAlone": "Ștergeți doar {{name}}",
-    "sprintsBoth": "Ștergeți și sprinturile {{name}}"
+    "sprintsDetail": "Sprinturile {{name}} sunt conectate. Dacă le lași în urmă, pot apărea probleme după separare.",
+    "sprintsAlone": "Șterge doar {{name}}",
+    "sprintsBoth": "Șterge și sprinturile {{name}}"
   },
   "phone": {
     "page": "Pagină",
     "title": "Acțiuni",
-    "customize": "Personalizați pagina",
+    "customize": "Personalizează pagina",
     "updates": "Actualizări pagină",
     "pageLocked": "Pagină blocată"
   },

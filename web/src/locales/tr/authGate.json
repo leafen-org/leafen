@@ -126,6 +126,7 @@
     "loading": "Bağlantı isteği yükleniyor…",
     "loadFailed": "Bağlantı isteği okunamadı. Bağlanmak istediğiniz uygulamadan yeniden başlatın.",
     "notAllowed": "Bu çalışma alanına veya seçilen sayfalara uygulama bağlanamaz.",
+    "keysOff": "Bu çalışma alanının organizasyonu anahtarlara izin vermiyor, bu yüzden uygulamalar buraya bağlanamıyor. Organizasyon yöneticinizle iletişime geçin.",
     "approveFailed": "Bağlantıya izin verilemedi. Yeniden deneyin."
   },
   "consentOrigin": {

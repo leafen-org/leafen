@@ -16,7 +16,7 @@
     "deletePageForever": "Padam {{title}} selamanya"
   },
   "confirm": {
-    "legalHoldError": "Penahanan undang-undang yang aktif melindungi halaman ini, jadi ia tidak boleh dipadam. Ia boleh dipadam selepas penahanan itu dilepaskan.",
+    "legalHoldError": "Pegangan undang-undang yang aktif melindungi halaman ini, jadi ia tidak boleh dipadam. Ia boleh dipadam selepas pegangan itu dilepaskan.",
     "legalHoldErrorDatabase": "Pegangan undang-undang yang aktif melindungi pangkalan data ini, jadi ia tidak boleh dipadam. Ia boleh dipadam setelah pegangan itu dilepaskan.",
     "deletePage": "Padam halaman ini selamanya?",
     "restoreToPrivate": "Pulihkan halaman ini?",
@@ -52,7 +52,7 @@
     "searchPages": "Cari halaman"
   },
   "retention": "Halaman dipadam secara automatik selepas 30 hari dalam Tong Sampah",
-  "retentionHeld": "— tetapi bukan halaman yang dilindungi oleh tahanan undang-undang aktif, yang kekal sehingga tahanan itu dilepaskan.",
+  "retentionHeld": "— tetapi bukan halaman yang dilindungi oleh pegangan undang-undang aktif, yang kekal sehingga pegangan itu dilepaskan.",
   "phone": {
     "nothingToShow": "Tiada hasil untuk dipaparkan",
     "searchClear": "Kosongkan carian",

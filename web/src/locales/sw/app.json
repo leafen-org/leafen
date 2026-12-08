@@ -7,8 +7,6 @@
     "ready": "Leafen {{version}} iko tayari. Itatumika unapoanzisha upya programu.",
     "securityReady": "Sasisho la usalama, Leafen {{version}}, liko tayari. Anzisha upya programu ili kulitumia.",
     "restart": "Anzisha upya sasa",
-    "available": "Leafen {{version}} imetolewa. Isasishe kutoka Microsoft Store, au pakua zip mpya.",
-    "securityAvailable": "Sasisho la usalama, Leafen {{version}}, limetolewa. Lisasishe kutoka Microsoft Store, au pakua zip mpya.",
     "openDownload": "Fungua ukurasa wa kupakua",
     "securityOut": "Sasisho la usalama, Leafen {{version}}, limetoka. Pakua, kisha uanzishe upya app ili litekelezwe.",
     "fetch": "Pakua sasa",
@@ -19,6 +17,7 @@
     "openStore": "Fungua {{store}}",
     "rolledBack": "Leafen {{version}} haikuanza, kwa hivyo programu ilirudi kwenye toleo la awali na data ya kabla ya sasisho.",
     "moveToApplications": "Leafen {{version}} imetoka. Leafen iliyofunguliwa kutoka kwenye picha ya diski au mahali ilipopakuliwa haiwezi kujisasisha yenyewe: ihamishe kwenye folda ya Programu na uifungue tena.",
+    "insideZip": "Leafen {{version}} imetolewa. Leafen inayofunguliwa kutoka ndani ya faili yake ya zip haiwezi kujisasisha yenyewe: toa faili za zip, kisha fungua Leafen kutoka kwenye folda uliyotoa faili hizo.",
     "folderLocked": "Leafen {{version}} imetoka. Mtumiaji huyu hawezi kubadilisha folda ambayo Leafen iko, kwa hivyo pakua toleo jipya na uibadilishe.",
     "dismiss": "Ondoa"
   },

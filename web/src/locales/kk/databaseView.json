@@ -925,12 +925,12 @@
   "findAction": "Әрекеттерді іздеу…",
   "noActionsFound": "Әрекеттер табылмады",
   "confirmationMessage": "Растау хабарламасы",
-  "confirmationContinue": "Жалғастыру түймесінің мәтіні",
-  "confirmationCancel": "Бас тарту түймесінің мәтіні",
+  "confirmationContinue": "Жалғастыру батырмасының мәтіні",
+  "confirmationCancel": "Бас тарту батырмасының мәтіні",
   "insertPositionForAction": "{{number}}-әрекетті кірістіру орны",
   "insertPosition": {
-    "button_above": "Түйменің үстінде",
-    "button_below": "Түйменің астында",
+    "button_above": "Батырманың үстінде",
+    "button_below": "Батырманың астында",
     "page_top": "Беттің жоғарғы жағында",
     "page_bottom": "Беттің төменгі жағында"
   },
@@ -1318,6 +1318,7 @@
     "year": "Жыл"
   },
   "scheduleNeverRuns": "Бұл автоматтандыру ешқашан орындалмайды.",
+  "scheduleMissingField": "Міндетті өрістер жоқ",
   "scheduleChipTitle": "Әр {{chip}}",
   "scheduleChip": {
     "pending": "жиілік",
@@ -1448,6 +1449,7 @@
   "newProject": "Жаңа жоба",
   "newMeeting": "Жаңа кездесу",
   "newDoc": "Жаңа құжат",
+  "newGoal": "Жаңа мақсат",
   "untitledMeeting": "Жаңа кездесу",
   "dependencyShifted_one": "{{count}} тәуелді тапсырманың күндері жылжытылды.",
   "dependencyShifted_other": "{{count}} тәуелді тапсырманың күндері жылжытылды.",
@@ -1494,6 +1496,10 @@
       "title": "Жаңа тапсырма қосу",
       "body": "Осы көрініске элемент қосу үшін «Жаңа» түймесін басыңыз."
     },
+    "newGoal": {
+      "title": "Жаңа мақсат қосу",
+      "body": "«Жаңа» түймесін басып, осы көрініске элемент қосыңыз."
+    },
     "views": {
       "title": "Көріністерді шолу және жасау",
       "body": "Бірдей беттерді жұмысқа ыңғайлы орналасуда көрсетуге болады."
@@ -1522,5 +1528,6 @@
   "multiSourceRemoveSource": "Дереккөзді жою",
   "multiSourceChangeIcon": "Белгішені өзгерту",
   "multiSourceName": "Сүзгі атауы",
-  "multiSourceEmptyPill": "Сүзгі"
+  "multiSourceEmptyPill": "Сүзгі",
+  "pasteLinesStayOut": "Бірнеше жолды осы түрдегі бір ұяшыққа салу мүмкін емес, сондықтан ештеңе қойылмады. Электрондық кестеден көшірілген баған төмендегі ұяшықтарды әр жолға бір-бірден толтырады."
 }

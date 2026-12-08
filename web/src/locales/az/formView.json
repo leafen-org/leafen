@@ -24,7 +24,7 @@
   "noSelectionLimit": "Limitsiz",
   "selectionHint_one": "(Cavab verənlər ən çoxu {{count}} seçim edə bilər)",
   "selectionHint_other": "(Cavab verənlər ən çoxu {{count}} seçim edə bilər)",
-  "selectionHintAny": "(İstənilən sayda seçimə icazə verilir)",
+  "selectionHintAny": "(Cavab verənlər istənilən sayda seçə bilərlər)",
   "desktopOnlyEditing": "Formanın redaktəsi yalnız masaüstündə mümkündür.",
   "moveDown": "Aşağı köçür",
   "moveUp": "Yuxarı köçür",

@@ -40,7 +40,7 @@ import { offeredGroupProperty, sortableProperty } from "./arrangeChoices";
 import {
   tableColumnFrozenEdge,
   tableColumnWrapped,
-  tableConfigAfterCalculation,
+  tableConfigAfterCalculation, tableConfigAfterLargeCounts, tableLargeCountsSwitch,
   tableColumnFreezable,
   tableConfigAfterFreeze,
   tableConfigAfterGroup,
@@ -548,8 +548,8 @@ export function TablePropertyMenu({
         )}
         {submenu.kind === "calculate" && (
           <TableCalculationMenu label={t("calculate")} type={property.type} calculation={tableCalculation(calculations[property.id])}
-            focusOnOpen={submenu.keyboard} litOnOpen limitLargeCounts={config.limitLargeCounts === true}
-            onLimitLargeCounts={(limit) => onViewConfig({ ...config, limitLargeCounts: limit || undefined })}
+            focusOnOpen={submenu.keyboard} litOnOpen largeCounts={tableLargeCountsSwitch(config, property.id)}
+            onLimitLargeCounts={(limit) => onViewConfig(tableConfigAfterLargeCounts(config, property.id, limit))}
             onPick={(next) => view(tableConfigAfterCalculation(config, property.id, next))} />
         )}
       </TablePropertySide>
@@ -576,7 +576,7 @@ export function TablePropertyMenu({
           edit={{ title: t("editProperty"), content: advanced }}
           sort={{ ascending: t(ascending), descending: t(descending), onSort: (direction) => view(tableConfigAfterSort(config, property.id, direction)) }}
           calculation={{ title: t("calculateSheet"), type: property.type, picked: tableCalculation(calculations[property.id]),
-            limitLargeCounts: { on: config.limitLargeCounts === true, set: (limit) => onViewConfig({ ...config, limitLargeCounts: limit || undefined }) },
+            limitLargeCounts: { ...tableLargeCountsSwitch(config, property.id), set: (limit) => onViewConfig(tableConfigAfterLargeCounts(config, property.id, limit)) },
             onPick: (next) => view(tableConfigAfterCalculation(config, property.id, next)) }}
           status={{ title: t("statusShowAs"), checkbox: statusCheckbox, choices: { checkbox: t("statusShowAsCheckbox"), select: t("statusShowAsSelect") },
             onPick: (checkbox) => view(tableConfigAfterStatusDisplay(config, property.id, checkbox, properties)) }}

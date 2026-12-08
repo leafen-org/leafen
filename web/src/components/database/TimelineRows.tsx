@@ -413,7 +413,7 @@ const TimelineTableRow = memo(function TimelineTableRow({ item, title, editingNe
         >
           <PeekHalo itemId={item.row.id} style={{ borderRadius: 6 }} />
           <PageIconGlyph page={{ icon: item.row.icon ?? "", iconType: item.row.iconType, workspaceId: item.row.workspaceId,
-            kind: item.row.kind, notionIcon: item.row.notionIcon, hasContent: item.row.hasContent }} size={18} />
+            kind: item.row.kind, notionIcon: item.row.notionIcon, hasContent: item.row.hasContent }} size={18} emojiBox={20} />
           <span><ArchivedRowTitle archived={Boolean(item.row.archivedAt)}>{title}</ArchivedRowTitle></span>
           {/* Its open discussions after its name, as a table's title (Notion's timeline table, seen 2026-11-15). */}
           <RowCommentCount rowId={item.row.id} insideButton />

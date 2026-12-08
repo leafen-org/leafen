@@ -253,9 +253,9 @@ func createPageDuplicationTarget(
 	target.Set("owner", job.OwnerID)
 	target.Set("workspace", job.WorkspaceID)
 	target.Set("teamspace_id", targetTeamspaceID)
-	title := source.GetString("title")
-	if item.SourcePageID == job.SourceRootPageID {
-		title = job.Title
+	title, err := pageDuplicationSourceTitle(app, job, item, source)
+	if err != nil {
+		return err
 	}
 	target.Set("title", title)
 	titleSpans, err := pageDuplicationTitleSpans(app, job.ID, keptPageTitleSpans(source, title))
@@ -440,7 +440,7 @@ func copyPageDuplicationBlockWindow(
 	blocks = slices.DeleteFunc(blocks, func(block pageDuplicationSourceBlock) bool {
 		return block.TargetID == "" || (block.ParentID != "" && block.TargetParentID == "")
 	})
-	if err := standingPageDuplicationBlocks(job, blocks); err != nil {
+	if err := standingPageDuplicationBlocks(app, job, item, blocks); err != nil {
 		return err
 	}
 	// Without sources in the trash; one left in another workspace waits.

@@ -37,14 +37,18 @@
     "movedCountTo_few": "S-au mutat {{count}} pagini în {{place}}",
     "movedCountTo_other": "S-au mutat {{count}} de pagini în {{place}}",
     "movedTo": "S-a mutat {{title}} în {{place}}",
-    "go": "Vizitați",
+    "movedOne": "Am mutat {{title}}",
+    "movedCount_one": "Am mutat {{count}} pagină",
+    "movedCount_few": "Am mutat {{count}} pagini",
+    "movedCount_other": "Am mutat {{count}} de pagini",
+    "go": "Vizitează",
     "undo": "Anulează"
   },
-  "privateConfirm": "Doriți să faceți această pagină privată?",
+  "privateConfirm": "Vrei să faci această pagină privată?",
   "privateConfirmDetail": "Nimeni în afară de tine nu va putea deschide această pagină.",
-  "intoTeamspaceConfirm": "Mutați această pagină în {{teamspace}}?",
+  "intoTeamspaceConfirm": "Muți această pagină în {{teamspace}}?",
   "intoTeamspaceConfirmDetail": "Partajarea sa este înlocuită de accesul membrilor din {{teamspace}}.",
-  "intoTeamspaceConfirmAction": "Mutați",
+  "intoTeamspaceConfirmAction": "Mută",
   "intoTeamspaceFallback": "acest spațiu de echipă",
   "tree": {
     "expand": "Extinde",
@@ -52,8 +56,8 @@
     "empty": "Nu conține pagini"
   },
   "copy": {
-    "notice": "Paginile nu pot fi mutate între spații de lucru, dar le puteți duplica.",
-    "searchPlaceholder": "Duplicați pagina…",
+    "notice": "Paginile nu pot fi mutate între spații de lucru, dar le poți duplica.",
+    "searchPlaceholder": "Duplică pagina…",
     "title": "Pagina va fi duplicată, nu mutată",
     "stays": "Originalul rămâne aici neatins, iar o copie este creată în spațiul de lucru pe care l-ați ales.",
     "mayDiffer": "Copia nu poate prelua totul: linkurile, relațiile, permisiunile, istoricul versiunilor și alte părți se pot strica.",
@@ -109,5 +113,5 @@
     "menuLabel": "Spații de lucru",
     "pagesStayIn": "Setările de securitate ale acestui spațiu de lucru împiedică mutarea sau duplicarea paginilor sale în alte spații de lucru."
   },
-  "privateConfirmAction": "Mutați în privat"
+  "privateConfirmAction": "Mută în privat"
 }

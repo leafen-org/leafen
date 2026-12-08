@@ -1,7 +1,7 @@
 import { type CSSProperties, Fragment, type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
-  ComposeIcon, EyeSlashIcon, LinkIcon, MoveIcon, MoveToTopIcon, OpenInNew, SidePeekIcon, SmileIcon, Star, StarSlashIcon, Trash,
+  ArchiveIcon, ComposeIcon, EyeSlashIcon, LinkIcon, MoveIcon, MoveToTopIcon, OpenInNew, SidePeekIcon, SmileIcon, Star, StarSlashIcon, Trash,
 } from "@/icons/leafen";
 import { NativeActionMenu, NativeActionMenuItem, NativeMenuSeparator } from "@/lib/nativeActionMenu";
 import { useOverlayLayer } from "@/lib/overlayLayer";
@@ -17,7 +17,7 @@ import { usePeopleDirectoryRevision } from "@/lib/workspacePeopleDirectory";
 import type { Page, Session } from "@/types";
 
 export type LibrarySelectionMenuAction =
-  | "favorite" | "moveTop" | "removeRecent" | "icon" | "rename" | "newTab" | "sidePeek" | "copyLink" | "move" | "trash";
+  | "favorite" | "moveTop" | "removeRecent" | "icon" | "rename" | "newTab" | "sidePeek" | "copyLink" | "move" | "archive" | "trash";
 
 type Entry = { key: LibrarySelectionMenuAction; icon: ReactNode; label: string; hint?: string };
 
@@ -33,21 +33,23 @@ const NO_PAGE = { id: "", updatedAt: "", lastEditedBy: "" };
  * "개인 페이지 상단으로 이동" where the menu was opened from the row itself
  * (its handle or a right click — the bar's "…" leaves it to the bar's own
  * button; seen 2026-11-16 in both tabs), "최근 항목에서 제거" (in 최근), edit icon, rename | open in a new tab, in side peek | copy link,
- * move, trash, over the foot a sidebar row's menu has — "최종 편집 일시", the
+ * move, archive, trash, over the foot a sidebar row's menu has — "최종 편집 일시", the
  * editor's face and name, when — and its title's words and characters; for
- * several: "최근 항목에서 제거", edit icon | copy every link, move, trash,
+ * several: "최근 항목에서 제거", edit icon | copy every link, move, archive, trash,
  * over their titles' words (LibrarySelectionBar counts them). A database
- * chosen alone is headed "데이터베이스" — favorite | the two opens | copy
- * link, over the same foot without words; several databases only copy every
- * link, and pages and databases together, headed "블록 N개",
- * copy every link over their words (Notion, seen 2026-11-16 at 1440 in the
- * private pages, the recents and from the bar alike; its "데이터베이스 사용법"
+ * chosen alone — full-page, or a page's own opened alone — has the same rows
+ * headed "데이터베이스", over the same foot without words; several are
+ * headed "데이터베이스", and pages and databases together — a full-page one
+ * with one opened alone too — "블록 N개", with no "아이콘 편집" while one
+ * opened alone is among them, the words of the pages' titles alone under
+ * them (Notion, seen 2026-12-08 in Chrome in a Business workspace, two tabs
+ * at different times; archive shows there alone, and its "데이터베이스 사용법"
  * at the foot opens Notion's help center and is left out). It opens
  * at the pointer, or beside a row's handle, its rows as a page's own "…"
  * (28px).
  */
 export function LibrarySelectionMenu({
-  anchor, count, kind, page, session, favorite, recents, topLabel, canEdit, editable, counts, onAction, onClose,
+  anchor, count, kind, blocks = false, page, session, favorite, recents, topLabel, canEdit, editable, archive, counts, onAction, onClose,
 }: {
   /**
    * Where it opens: at the point, or beside a row's handle — to its left, 5
@@ -59,6 +61,8 @@ export function LibrarySelectionMenu({
   anchor: { x: number; y: number; beside?: { left: number; right: number; top: number; bottom: number } };
   count: number;
   kind: LibrarySelectionKind;
+  /** A database a page's body holds, opened alone, is among several chosen: they take no icon here. */
+  blocks?: boolean;
   /** The one page or database chosen, whose last edit the foot names. */
   page: Page | null;
   session: Session;
@@ -72,7 +76,10 @@ export function LibrarySelectionMenu({
   canEdit: boolean;
   /** The pages chosen are the workspace's own, not a database's rows, which these actions don't reach. */
   editable: boolean;
-  counts: string;
+  /** Its "보관" row, "보관 취소" for one archived; none where the reader archives nothing here. */
+  archive?: "archive" | "unarchive";
+  /** The pages' titles' words and characters, none where no page is chosen. */
+  counts?: string;
   onAction: (action: LibrarySelectionMenuAction, menu: DOMRect | null) => void;
   onClose: () => void;
 }) {
@@ -104,38 +111,27 @@ export function LibrarySelectionMenu({
     { key: "sidePeek", icon: <SidePeekIcon size="regular" aria-hidden="true" />, label: t("rowMenu:actions.openInSidePeek"), hint: menuKeyHint("⌥Click") },
   ];
   const copyLinks: Entry = { key: "copyLink", icon: <LinkIcon size="regular" aria-hidden="true" />, label: t("library:selection.copyLinks") };
-  const groups: Entry[][] = kind !== "page" ? (single && database ? [
-    favoriteEntry, opens, [{ key: "copyLink", icon: <LinkIcon size="regular" aria-hidden="true" />, label: t("rowMenu:actions.copyLink") }],
-  ] : [[copyLinks]]) : single ? [
+  const removeRecent: Entry[] = recents ? [{ key: "removeRecent", icon: <EyeSlashIcon size="regular" weight="regular" aria-hidden="true" />, label: t("library:selection.removeRecent") }] : [];
+  const iconEntry: Entry = { key: "icon", icon: <SmileIcon size="regular" aria-hidden="true" />, label: t("rowMenu:actions.editIcon") };
+  // A database leaves "최근" as a page does, as Notion's (seen 2026-12-08 in Chrome, two tabs: one opened alone from a page's body).
+  const places: Entry[] = changes ? [
+    { key: "move", icon: <MoveIcon size="regular" aria-hidden="true" />, label: t("rowMenu:actions.moveTo"), hint: menuKeyHint("⌘⇧P") },
+    ...(archive ? [{ key: "archive" as const, icon: <ArchiveIcon size="regular" aria-hidden="true" />,
+      label: t(archive === "unarchive" ? "rowMenu:actions.unarchive" : "rowMenu:actions.archive") }] : []),
+    { key: "trash", icon: <Trash size="regular" aria-hidden="true" />, label: t("rowMenu:actions.moveToTrash"), hint: "Del" },
+  ] : [];
+  const groups: Entry[][] = single ? [
     [
       ...favoriteEntry,
       ...(topLabel ? [{ key: "moveTop" as const, icon: <MoveToTopIcon size="regular" aria-hidden="true" />, label: topLabel }] : []),
-      ...(recents ? [{ key: "removeRecent" as const, icon: <EyeSlashIcon size="regular" weight="regular" aria-hidden="true" />, label: t("library:selection.removeRecent") }] : []),
-      ...(changes ? [
-        { key: "icon" as const, icon: <SmileIcon size="regular" aria-hidden="true" />, label: t("rowMenu:actions.editIcon") },
-        { key: "rename" as const, icon: <ComposeIcon size="regular" aria-hidden="true" />, label: t("rowMenu:actions.rename"), hint: menuKeyHint("⌘⇧R") },
-      ] : []),
+      ...removeRecent,
+      ...(changes ? [iconEntry, { key: "rename" as const, icon: <ComposeIcon size="regular" aria-hidden="true" />, label: t("rowMenu:actions.rename"), hint: menuKeyHint("⌘⇧R") }] : []),
     ],
     opens,
-    [
-      { key: "copyLink", icon: <LinkIcon size="regular" aria-hidden="true" />, label: t("rowMenu:actions.copyLink") },
-      ...(changes ? [
-        { key: "move" as const, icon: <MoveIcon size="regular" aria-hidden="true" />, label: t("rowMenu:actions.moveTo"), hint: menuKeyHint("⌘⇧P") },
-        { key: "trash" as const, icon: <Trash size="regular" aria-hidden="true" />, label: t("rowMenu:actions.moveToTrash"), hint: "Del" },
-      ] : []),
-    ],
+    [{ key: "copyLink", icon: <LinkIcon size="regular" aria-hidden="true" />, label: t("rowMenu:actions.copyLink") }, ...places],
   ] : [
-    [
-      ...(recents ? [{ key: "removeRecent" as const, icon: <EyeSlashIcon size="regular" weight="regular" aria-hidden="true" />, label: t("library:selection.removeRecent") }] : []),
-      ...(changes ? [{ key: "icon" as const, icon: <SmileIcon size="regular" aria-hidden="true" />, label: t("rowMenu:actions.editIcon") }] : []),
-    ],
-    [
-      copyLinks,
-      ...(changes ? [
-        { key: "move" as const, icon: <MoveIcon size="regular" aria-hidden="true" />, label: t("rowMenu:actions.moveTo"), hint: menuKeyHint("⌘⇧P") },
-        { key: "trash" as const, icon: <Trash size="regular" aria-hidden="true" />, label: t("rowMenu:actions.moveToTrash"), hint: "Del" },
-      ] : []),
-    ],
+    [...removeRecent, ...(changes && !blocks ? [iconEntry] : [])],
+    [copyLinks, ...places],
   ];
   const needle = query.trim().toLowerCase();
   const shown = groups.map((group) => group.filter((entry) => !needle || entry.label.toLowerCase().includes(needle)))
@@ -176,12 +172,12 @@ export function LibrarySelectionMenu({
       {single && page ? (
         <RowMenuEditedFoot name={editorName(editorId, session.user.id)} editorId={editorId} via={via} at={edited.updatedAt}
           counts={database ? undefined : counts} activity={pageEditedActivity({ ...page, ...edited }, session.user.id)} marker="library-selection-edited" />
-      ) : database ? null : (
+      ) : counts ? (
         <>
           <div className={rowMenuStyles.divider} role="separator" />
           <div className={styles.menuCounts} data-library-selection-counts>{counts}</div>
         </>
-      )}
+      ) : null}
     </div></PopoverLayer>
   );
 }

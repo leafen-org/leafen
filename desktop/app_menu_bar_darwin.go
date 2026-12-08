@@ -3,8 +3,6 @@
 package main
 
 import (
-	"strconv"
-
 	"github.com/wailsapp/wails/v3/pkg/application"
 
 	"leafen.org/leafen/internal/app"
@@ -216,12 +214,6 @@ func applicationMenu(background *Background, words shellWords, update string, pe
 		_ = background.app.Browser.OpenURL(whatsNewAddress)
 	})
 	return menu, settings
-}
-
-// downloadingLabel is the update line while a new version downloads, with
-// its whole percent, as Notion's line has it.
-func downloadingLabel(words shellWords, percent int) string {
-	return words.say("menu.app.downloadingUpdate", "percent", strconv.Itoa(percent))
 }
 
 // redrawUpdateLine draws the app menu's update line again at once when a

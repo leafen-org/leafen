@@ -3,6 +3,7 @@
 package main
 
 import (
+	"net/url"
 	"strconv"
 	"time"
 
@@ -143,7 +144,7 @@ func (t *windowTabs) takeSpare(frame *tabFrame, fresh *appTab, behind bool) *app
 func (t *windowTabs) goSpare(frame *tabFrame, tab *appTab) {
 	addTabView(frame, tab)
 	t.startAwake(tab, tab.window)
-	tab.going = tab.id + "." + strconv.Itoa(tab.startRound)
+	tab.going, tab.wentThere = tab.id+"."+strconv.Itoa(tab.startRound), false
 	tab.window.DispatchWailsEvent(&application.CustomEvent{Name: spareTabGoEvent,
 		Data: map[string]any{"window": tab.window.Name(), "path": tab.path, "token": tab.going}})
 	t.planSpare()
@@ -151,16 +152,58 @@ func (t *windowTabs) goSpare(frame *tabFrame, tab *appTab) {
 
 // spareGoneAstray takes a tab that took the spare page and never said its
 // page went there (its page started over meanwhile): it opens the page
-// afresh, the page shown before it staying in front till then.
+// afresh, the page shown before it staying in front till then. One that
+// told it is at the tab's page (spareWent), only slow to draw it, shows as
+// far as it has come: opened afresh, a new page's tab lost what it held —
+// what was typed after its ⌘N, the next ⌘N and the title typed after them —
+// its page at its title 1.2 s after the press but drawn there only 5 s on,
+// the window's thread busy (the Windows VM, 2026-12-07). Its word may be on
+// its way still while the pages' words come late (pageWordsLate): it is
+// waited for as long again, once — opened afresh 0.2 s before its word
+// came, the pages' words then 6 s late, a new page's tab held none of the
+// 52 keys typed after the next ⌘N (the same VM).
 func (t *windowTabs) spareGoneAstray(tab *appTab) bool {
-	if tab.going == "" || tab.window == nil || tab.host == nil {
+	if tab.going == "" || tab.wentThere || tab.window == nil || tab.host == nil {
+		delete(astrayWaited, tab)
 		return false
 	}
+	if late := pageWordsLate(); late > 0 && astrayWaited[tab] != tab.going {
+		astrayWaited[tab] = tab.going
+		frame, window := tab.host, tab.window
+		time.AfterFunc(late, func() {
+			onMain(func() {
+				if frame.active == tab && tab.window == window && tab.host == frame && frame.shown != tab && !t.spareGoneAstray(tab) {
+					t.showNow(frame, tab, frame.waitFocus)
+				}
+			})
+		})
+		return true
+	}
+	delete(astrayWaited, tab)
 	tab.going = ""
 	tab.window.SetURL(tab.path)
 	t.startAwake(tab, tab.window)
 	t.showChosen(tab.host, tab.host.waitFocus)
 	return true
+}
+
+// astrayWaited are the tabs whose spare page's word was waited for once
+// more, by the page it went to (spareGoneAstray).
+var astrayWaited = map[*appTab]string{}
+
+// spareWent takes the page of a tab that took the spare telling where it is
+// before it has drawn there — its address (Report), or that it holds what is
+// typed for the tab's page just made (Holding): at the tab's page, it has
+// gone there.
+func spareWent(tab *appTab, path string) {
+	if tab.going == "" {
+		return
+	}
+	told, err := url.Parse(path)
+	wanted, err2 := url.Parse(tab.path)
+	if err == nil && err2 == nil && told.Path == wanted.Path {
+		tab.wentThere = true
+	}
 }
 
 // dropSpare ends the spare page.

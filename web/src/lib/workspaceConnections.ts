@@ -1,7 +1,8 @@
 import { request } from "@/apiTransport";
+import type { KeyRefusal } from "@/lib/keyRefusal";
 import type { Session } from "@/types";
 
-/** A connection added to a workspace: an app that reached it through the Notion-compatible OAuth. */
+/** A connection added to a workspace: an API token connection, or an app that reached it through the Notion-compatible OAuth. */
 export type WorkspaceConnection = {
   id: string;
   name: string;
@@ -10,6 +11,10 @@ export type WorkspaceConnection = {
   /** The pages it reaches: those chosen for it and those it made; 0 reaches none. */
   pages: number;
   canDisconnect: boolean;
+  /** An API token connection's ("token") or one that connected by OAuth ("integration"). */
+  kind: "token" | "integration";
+  /** Where its organization's key policy refuses its key now (internal/app/key_list_policy.go). */
+  keyRefusal?: KeyRefusal;
 };
 
 export type WorkspaceConnections = {

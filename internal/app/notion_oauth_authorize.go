@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
@@ -38,13 +39,16 @@ type notionOAuthRequestInput struct {
 // (set by the server's administrator, who configures these apps), where it
 // goes back and that address's host as the card shows it, with whether it
 // is a program on the computer that started the connection
-// (mcp_oauth_consent_client.go).
+// (mcp_oauth_consent_client.go) — and the person's workspaces whose
+// organizations turned keys off, where it can't connect
+// (notionOAuthKeysOffWorkspaces).
 type notionOAuthRequestResponse struct {
-	ClientName  string   `json:"clientName"`
-	RedirectURI string   `json:"redirectUri"`
-	ReturnHost  string   `json:"returnHost"`
-	ReturnsHere bool     `json:"returnsHere"`
-	Scopes      []string `json:"scopes"`
+	ClientName        string   `json:"clientName"`
+	RedirectURI       string   `json:"redirectUri"`
+	ReturnHost        string   `json:"returnHost"`
+	ReturnsHere       bool     `json:"returnsHere"`
+	Scopes            []string `json:"scopes"`
+	KeysOffWorkspaces []string `json:"keysOffWorkspaces"`
 }
 
 // notionOAuthAuthorizeRedirect is where the person goes back: the address
@@ -117,7 +121,8 @@ func notionOAuthAuthorizeFailure(event *core.RequestEvent, code, message string)
 // readNotionOAuthRequest names, for the person answering, the integration
 // asking and where it goes back.
 func readNotionOAuthRequest(event *core.RequestEvent) error {
-	if _, ok := authenticatedUser(event); !ok {
+	user, ok := authenticatedUser(event)
+	if !ok {
 		return apiError(event, http.StatusUnauthorized, errorCodeUnauthorized, "Login required.")
 	}
 	var input notionOAuthRequestInput
@@ -140,8 +145,12 @@ func readNotionOAuthRequest(event *core.RequestEvent) error {
 		name = client.ID
 	}
 	returnHost, returnsHere := oauthConsentReturnPlace(redirectURI)
+	keysOff, err := notionOAuthKeysOffWorkspaces(event.App, user.Id, time.Now().UnixMilli())
+	if err != nil {
+		return apiErrorFrom(event, http.StatusInternalServerError, "LEAFEN_NOTION_OAUTH_FAILED", "Couldn't read the Notion connection request.", err)
+	}
 	return event.JSON(http.StatusOK, notionOAuthRequestResponse{
 		ClientName: name, RedirectURI: redirectURI, ReturnHost: returnHost, ReturnsHere: returnsHere,
-		Scopes: append([]string{}, notionOAuthDefaultScopes...),
+		Scopes: append([]string{}, notionOAuthDefaultScopes...), KeysOffWorkspaces: keysOff,
 	})
 }

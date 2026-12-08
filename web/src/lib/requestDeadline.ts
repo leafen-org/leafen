@@ -106,7 +106,7 @@ export async function fetchWithDeadline(
   // A caller's own signal — given, or a Request's — still cancels it.
   const callerSignal = init.signal ?? (typeof Request !== "undefined" && input instanceof Request ? input.signal : undefined);
   // A read asked or cut off as the page goes waits till it stays; a change
-  // asked then outlives the page (lib/leavingRequests.ts).
+  // asked then outlives the page while the browser has room for it (lib/leavingRequests.ts).
   const asked = asPageStands(input, init);
   if (asked.waits) await untilPageStays(callerSignal);
   try {
@@ -115,6 +115,8 @@ export async function fetchWithDeadline(
     if (!readCutAsPageGoes(input, init, callerSignal)) throw cause;
     await untilPageStays(callerSignal);
     return fetchOnce(fetcher, input, init, waitMs, callerSignal);
+  } finally {
+    asked.settled();
   }
 }
 

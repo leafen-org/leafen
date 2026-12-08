@@ -391,7 +391,7 @@ export function TrashView({
           ) : entries.length === 0 ? <TrashNoMatches searched={Boolean(query.trim())} /> : entries.map((entry) => {
             // A data source kept in its database shows a data source's icon, as Notion's (seen 2026-11-12);
             // a page its own icon at the page size, 18 in the row's 20px box, as Notion's and the sidebar's (seen 2026-11-16).
-            const glyph = entry.page ? <PageIconGlyph page={entry.page} size={18} />
+            const glyph = entry.page ? <PageIconGlyph emojiBox={20} page={entry.page} size={18} />
               : entry.source ? <DatabaseCylinderIcon size="regular" aria-hidden="true" /> : <TableIcon size="regular" aria-hidden="true" />;
             const text = (
               <>

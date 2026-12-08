@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { useLibraryPages, usePageVisitsNow } from "@/components/library/useLibraryData";
 import { pageArchiveRoot } from "@/lib/pageArchive";
+import { listedLinkedView } from "./databaseTitles";
 import type { BlockPickerSnapshot } from "./blockPickerModel";
 import type { MentionVisit } from "./mentionLead";
 
@@ -31,7 +32,8 @@ export function useMentionVisits(snapshot: BlockPickerSnapshot, on: boolean): Me
     // A row of a page's own database names it as the server's row search
     // does, the page's only one; with several the page alone, until that
     // search finds the row (withMentionLead).
-    const held = container.kind === "database" ? [] : (inlineDatabases ?? []).filter((database) => database.pageId === container.id);
+    const held = container.kind === "database" ? [] : (inlineDatabases ?? []).filter((database) => database.pageId === container.id
+      && !listedLinkedView(database));
     return [{ row: {
       rowId: visit.pageId, title: row.title, icon: row.icon, iconType: row.iconType, containerPageId: container.id,
       containerTitle: container.title, untitledName: row.untitledName, editedAt: Date.parse(row.updatedAt) || 0,

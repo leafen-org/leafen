@@ -522,7 +522,7 @@
       "svg_file_cleaned_other": "{{count}} file SVG — datang tanpa skrip dan tautan luarnya",
       "table_row_blocks_omitted_other": "{{count}} halaman dengan baris tabel yang memuat blok yang tidak ditampilkan Notion — blok tersebut tidak ikut dipindahkan",
       "property_setting_omitted_other": "{{count}} properti dengan pengaturan yang tidak dapat dipertahankan Leafen, seperti tindakan tombol, perhitungan rollup, atau format mata uang",
-      "formats_not_read_other": "Tampilan Notion belum dibaca — lebar penuh halaman, baris, dan templat, teks kecil dan font, tata letak halaman, urutan, penyembunyian, dan warna kolom papan, pembungkusan, baris yang diurutkan secara manual, serta judul, deskripsi, dan pertanyaan formulir datang dengan bawaan Leafen, templat default yang diatur hanya untuk satu tampilan datang sebagai default database, dan formulir datang tanpa menerima jawaban. Apakah kondisi tampilan menyebut properti yang dihapus di Notion juga tidak dapat diketahui",
+      "formats_not_read_other": "Tampilan Notion belum dibaca — lebar penuh halaman, baris, dan templat, teks kecil dan font, tata letak halaman, urutan, penyembunyian, dan warna kolom papan beserta jumlah atau perhitungan di kepalanya, pembungkusan teks, perhitungan kaki tabel dan lini masa, urutan baris yang diatur manual, serta judul, deskripsi, dan pertanyaan formulir akan memakai nilai default Leafen; templat default yang ditetapkan untuk satu tampilan saja akan menjadi default database, dan formulir akan datang tanpa menerima jawaban. Apakah kondisi tampilan menyebut properti yang dihapus di Notion juga tidak dapat diketahui",
       "person_not_member_other": "{{count}} orang Notion tanpa anggota yang mewakilinya — nilai mereka tetap memakai nama Notion, dan baris yang mereka buat atau ubah menampilkan orang yang mengimpor",
       "sharing_not_moved_other": "Berbagi dan izin tidak ikut berpindah — di Leafen, seperti di Notion, ruang tim dan berbagi menentukan siapa yang dapat melihat apa",
       "history_not_moved_other": "Riwayat versi tidak ikut dipindahkan — konten datang sebagaimana adanya saat pemindahan",
@@ -769,11 +769,14 @@
       "database_other": "{{count}} database — tata letak halaman",
       "board_other": "{{count}} tampilan papan — urutan grup · grup tersembunyi · warna kolom · jumlah",
       "groups_other": "{{count}} tampilan berkelompok — urutan grup · grup tersembunyi",
+      "group_calculation_other": "{{count}} tampilan papan — perhitungan kepala grup",
       "wrap_other": "{{count}} tampilan tabel — bungkus teks",
+      "calculations_other": "{{count}} tampilan tabel dan lini masa — perhitungan kaki",
       "form_other": "{{count}} formulir — pertanyaan · siapa yang boleh menjawab",
       "view_template_other": "{{count}} tampilan — kumpulan templat default hanya untuk tampilan ini",
       "row_order_other": "{{count}} tampilan — urutan baris"
     },
+    "otherKind_other": "{{count}} tampilan — {{name}}",
     "body": "Agen Anda meminta Leafen membaca ini di Notion yang sudah Anda masuki, lalu Leafen mencocokkannya. Leafen tidak membaca teks halaman.",
     "copied": "Disalin. Tempelkan ke agent Anda."
   },

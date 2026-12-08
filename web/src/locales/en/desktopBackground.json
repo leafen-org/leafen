@@ -18,6 +18,7 @@
   "commandSearchHelp": "A shortcut opens Leafen’s search even when the app is closed.",
   "commandSearchShortcut": "Command Search shortcut",
   "commandSearchShortcutHelp": "Set the shortcut that opens Command Search.",
+  "commandSearchShortcutShared": "If another app (such as Notion) uses the same shortcut, that app gets it — if they clash, choose a different shortcut.",
   "menuBarIcon": "Show Leafen in menu bar",
   "menuBarIconHelp": "An icon at the top right of the screen gets you to Leafen quickly.",
   "shortcutModifierMac": "The shortcut needs Option, Control or Command in it",

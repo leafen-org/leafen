@@ -78,7 +78,7 @@ func notionMCPSearchPlaced(app core.App, notion notionMCPSearchInput) string {
 		return ""
 	}
 	if raw := strings.TrimSpace(notion.DataSourceURL); raw != "" {
-		dataSourceID, ok := parseMCPDataSourceIdentifier(raw)
+		dataSourceID, ok := mcpLocalDataSourceID(app, raw)
 		if !ok {
 			return ""
 		}
@@ -248,26 +248,38 @@ func mcpSearchTakeListed(
 }
 
 // mcpSearchTake merges the workspaces' matches in the search's order from
-// where each was taken to (heads), up to want more. A workspace whose
-// matches run out while it has more ends the page where its later ones
-// could come.
+// where each was taken to (heads), up to want more (workspaceSearchTakeAcross).
 func mcpSearchTake(runs []*mcpSearchRun, heads []int, want int) []mcpSearchTaken {
+	steps := make([]*workspaceSearchQueryStep, len(runs))
+	for index, run := range runs {
+		if run != nil {
+			steps[index] = &run.step
+		}
+	}
+	return workspaceSearchTakeAcross(steps, heads, want)
+}
+
+// workspaceSearchTakeAcross merges workspaces' matches in the search's order
+// from where each was taken to (heads), up to want more: by a match's tier,
+// or its time for a time sort, matches alike coming from the workspace given
+// first. A workspace whose matches run out while it has more ends the page
+// where its later ones could come.
+func workspaceSearchTakeAcross(steps []*workspaceSearchQueryStep, heads []int, want int) []mcpSearchTaken {
 	taken := []mcpSearchTaken{}
 	for len(taken) < want {
 		best := -1
-		for index, run := range runs {
-			if run != nil && heads[index] < len(run.step.Found) &&
-				(best < 0 || run.step.Found[heads[index]].Score < runs[best].step.Found[heads[best]].Score) {
+		for index, step := range steps {
+			if step != nil && heads[index] < len(step.Found) &&
+				(best < 0 || step.Found[heads[index]].Score < steps[best].Found[heads[best]].Score) {
 				best = index
 			}
 		}
 		if best < 0 {
 			break
 		}
-		// Matches alike (a tier) come in no order between workspaces.
-		next := runs[best].step.Found[heads[best]].Score
-		for index, run := range runs {
-			if run != nil && heads[index] == len(run.step.Found) && run.step.HasMore && next > run.step.Last.Score {
+		next := steps[best].Found[heads[best]].Score
+		for index, step := range steps {
+			if step != nil && heads[index] == len(step.Found) && step.HasMore && next > step.Last.Score {
 				return taken
 			}
 		}
@@ -378,18 +390,25 @@ func mcpSearchTakenOf(taken []mcpSearchTaken, index int) int {
 }
 
 // mcpSearchPlaceAfter is where a workspace's search goes on from after a
-// page took some of its matches: after the last taken; after all it found
+// page took some of its matches (workspaceSearchPlaceAfter).
+func mcpSearchPlaceAfter(place mcpSearchPlace, run mcpSearchRun, taken []mcpSearchTaken, index int) (mcpSearchPlace, error) {
+	return workspaceSearchPlaceAfter(place, run.step, mcpSearchTakenOf(taken, index), run.after)
+}
+
+// workspaceSearchPlaceAfter is where a workspace's search goes on from after
+// a page took count of its matches: after the last taken; after all it found
 // once all are taken (those an answer doesn't list too); where it was when
 // none are.
-func mcpSearchPlaceAfter(place mcpSearchPlace, run mcpSearchRun, taken []mcpSearchTaken, index int) (mcpSearchPlace, error) {
-	count := mcpSearchTakenOf(taken, index)
+func workspaceSearchPlaceAfter(
+	place mcpSearchPlace, step workspaceSearchQueryStep, count int, after func(workspaceSearchCandidate) (string, error),
+) (mcpSearchPlace, error) {
 	switch {
-	case count == len(run.step.Found) && (!run.step.HasMore || count == 0):
+	case count == len(step.Found) && (!step.HasMore || count == 0):
 		return mcpSearchPlace{WorkspaceID: place.WorkspaceID, Done: true}, nil
 	case count == 0:
 		return place, nil
 	}
-	next, err := run.after(run.step.Found[count-1])
+	next, err := after(step.Found[count-1])
 	return mcpSearchPlace{WorkspaceID: place.WorkspaceID, Cursor: next}, err
 }
 

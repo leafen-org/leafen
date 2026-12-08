@@ -24,7 +24,7 @@
   "noSelectionLimit": "Ubegrenset",
   "selectionHint_one": "(Respondentene kan velge opptil {{count}} alternativ)",
   "selectionHint_other": "(Respondentene kan velge opptil {{count}} alternativer)",
-  "selectionHintAny": "(Ubegrenset antall valg)",
+  "selectionHintAny": "(Respondentene kan velge så mange de vil)",
   "desktopOnlyEditing": "Redigering av skjemaer fungerer bare på datamaskinen.",
   "moveDown": "Flytt ned",
   "moveUp": "Flytt opp",

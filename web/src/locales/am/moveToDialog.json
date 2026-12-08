@@ -36,6 +36,9 @@
     "movedCountTo_one": "{{count}} ገጽ ወደ {{place}} ተንቀሳቅሷል",
     "movedCountTo_other": "{{count}} ገጾች ወደ {{place}} ተንቀሳቅሰዋል",
     "movedTo": "{{title}} ወደ {{place}} ተንቀሳቅሷል",
+    "movedOne": "{{title}} ተዛውሯል",
+    "movedCount_one": "{{count}} ገጽ ተዛውሯል",
+    "movedCount_other": "{{count}} ገጾች ተዛውረዋል",
     "go": "ይጎብኙ",
     "undo": "ቀልብስ"
   },

@@ -1354,6 +1354,7 @@
     "year": "Ano"
   },
   "scheduleNeverRuns": "Esta automação nunca será executada",
+  "scheduleMissingField": "Faltam campos obrigatórios",
   "scheduleChipTitle": "A cada {{chip}}",
   "scheduleChip": {
     "pending": "frequência",
@@ -1492,6 +1493,7 @@
   "newProject": "Novo projeto",
   "newMeeting": "Nova reunião",
   "newDoc": "Novo documento",
+  "newGoal": "Novo objetivo",
   "untitledMeeting": "Nova reunião",
   "dependencyShifted_one": "As datas de {{count}} tarefa dependente foram alteradas",
   "dependencyShifted_many": "As datas de {{count}} tarefas dependentes foram alteradas",
@@ -1542,6 +1544,10 @@
       "title": "Adicionar uma nova tarefa",
       "body": "Clique em Novo para adicionar um item a esta vista."
     },
+    "newGoal": {
+      "title": "Adicionar um novo objetivo",
+      "body": "Clique em Novo para adicionar um item a esta vista."
+    },
     "views": {
       "title": "Explorar e criar vistas",
       "body": "Mostre as mesmas páginas no layout que melhor se adequa ao trabalho."
@@ -1570,5 +1576,6 @@
   "multiSourceRemoveSource": "Remover origem",
   "multiSourceChangeIcon": "Alterar ícone",
   "multiSourceName": "Nome do filtro",
-  "multiSourceEmptyPill": "Filtro"
+  "multiSourceEmptyPill": "Filtro",
+  "pasteLinesStayOut": "Não é possível colocar várias linhas numa única célula deste tipo, por isso nada foi colado. Uma coluna copiada de uma folha de cálculo preenche as células abaixo, uma linha em cada."
 }

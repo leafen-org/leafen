@@ -293,7 +293,11 @@ func collectPageReminders(
 					desired[reminder.Key] = reminder
 				}
 			}
-			if targets := blockTextPageTargets(text); len(targets) > 0 {
+			targets, err := blockTextPageTargets(app, text)
+			if err != nil {
+				return nil, nil, nil, "", "", err
+			}
+			if len(targets) > 0 {
 				pageTargets[block.ID] = targets
 			}
 			// A to-do's assignees are told as its mentions are, as Notion's

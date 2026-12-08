@@ -24,7 +24,7 @@
   "noSelectionLimit": "Bila kikomo",
   "selectionHint_one": "(Wajibu wanaweza kuchagua hadi {{count}} chaguo)",
   "selectionHint_other": "(Wajibu wanaweza kuchagua hadi {{count}} chaguo)",
-  "selectionHintAny": "(Idadi yoyote ya machaguo inaruhusiwa)",
+  "selectionHintAny": "(Washiriki wanaweza kuchagua idadi yoyote)",
   "desktopOnlyEditing": "Uhariri wa fomu unafanyika kwenye kompyuta ya mezani pekee.",
   "moveDown": "Sogeza chini",
   "moveUp": "Sogeza juu",

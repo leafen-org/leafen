@@ -11,40 +11,56 @@ import (
 // notion.so, at app.notion.com, with a block's anchor — to the row and to
 // the database became /p/ and the copy's ID, the anchor the copied block's,
 // in the body and in the database's text cell alike; a link to a page
-// outside the copied page kept its address). Here a link naming, by an
-// address of this server's — the app's /p/ID or the title before the ID,
-// the API's /pages/ID, leafen://page/ID, whatever host before them — a page,
-// a row page or a database the copy carries goes to the copy's app address,
-// /p/ and its 32 hexadecimal digits, its anchor at the copied block; any
-// other link stays as written. A copied page's mention names the copied
-// block of its anchor the same way. The rule holds wherever a copy carries
-// text: a body's text (remapPageDuplicationTextDelta), a database's cells,
-// titles and descriptions and a template's cells (remapPageDuplicationSpans),
-// a block's own rich text (rewritePageDuplicationReferences), a copied
-// row page's body and a copied database's renamed mentions.
+// outside the copied page kept its address). The copy's link is a link in
+// the app, whatever the original's form: Notion's public API reads every
+// copied link relative — the page alone and at a block alike, written in
+// its JSON (/ID) or its Markdown (its app's address, relative or full, or
+// notion.so's with the title) — where the original's Markdown link reads
+// its app's full address, and its query is gone (seen 2026-12-08 twice, in
+// two tabs). Here a link naming, by an address of this server's — the
+// app's /p/ID or the title before the ID, the API's /pages/ID,
+// leafen://page/ID, whatever host before them — a page, a row page or a
+// database the copy carries becomes the app's own link to the copy, /p/ and
+// its ID, at the copied block (#block-ID) where its anchor names one, as a
+// link the app or the API's JSON writes is kept (notionAppPageLink); so it
+// reads as one of those does, relative (notionAPITextLink), and not as a
+// Markdown link kept at the app's address, which reads with this server's
+// address before it. Any other link stays as written. A copied page's
+// mention names the copied block of its anchor the same way. The rule holds
+// wherever a copy carries text: a body's text (remapPageDuplicationTextDelta),
+// a database's cells, titles and descriptions and a template's cells
+// (remapPageDuplicationSpans), a block's own rich text
+// (rewritePageDuplicationReferences), a copied row page's body and a copied
+// database's renamed mentions. The link's ID is read as the server reads a
+// page link's (pageLinkPartKnown), what the copy carries telling what is
+// here: whole first, so a template's database or row (starter-<32 hex>) is
+// its own, then by the ID's digits.
 
-// pageDuplicationLinkNames is the page, row page or database (by its page or
-// its block) a link names on this server, and the block its anchor names,
-// or "" for a link that names none here.
-func pageDuplicationLinkNames(link string) (string, string) {
+// pageDuplicationLinkPart is the last part of a link's address on this
+// server, "" for a link that names nothing here, and the block its anchor
+// names.
+func pageDuplicationLinkPart(link string) (string, string) {
 	address := strings.TrimSpace(link)
 	if len(address) > len("leafen://page/") && strings.EqualFold(address[:len("leafen://page/")], "leafen://page/") {
 		_, fragment, _ := strings.Cut(address, "#")
-		return linkedPageID(address), mcpLinkedBlockID(fragment)
+		return linkedPagePart(address), mcpLinkedBlockID(fragment)
 	}
-	return mcpInternalPageID(address)
+	return mcpInternalPagePart(address)
 }
 
-// collectPageDuplicationLink adds what a link names to the pages and blocks
-// a copy maps: its target as a page and as a database's block, and its
-// anchor's block.
+// collectPageDuplicationLink adds what a link may name to the pages and
+// blocks a copy maps: each ID its part may name as a page and as a
+// database's block, and its anchor's block.
 func collectPageDuplicationLink(link string, pageIDs, blockIDs map[string]struct{}) {
-	pageID, blockID := pageDuplicationLinkNames(link)
-	if pageID == "" {
+	part, blockID := pageDuplicationLinkPart(link)
+	if part == "" {
 		return
 	}
-	pageIDs[pageID] = struct{}{}
-	blockIDs[pageID] = struct{}{}
+	readings, _ := pageLinkPartReadings(part)
+	for _, id := range readings {
+		pageIDs[id] = struct{}{}
+		blockIDs[id] = struct{}{}
+	}
 	if blockID != "" {
 		blockIDs[blockID] = struct{}{}
 	}
@@ -54,8 +70,12 @@ func collectPageDuplicationLink(link string, pageIDs, blockIDs map[string]struct
 // (pages: of pages and row pages; blocks: of blocks, a database by its
 // block), or "" for one naming nothing the copy carries.
 func pageDuplicationLinkCopy(link string, pages, blocks map[string]string) string {
-	pageID, blockID := pageDuplicationLinkNames(link)
-	if pageID == "" {
+	part, blockID := pageDuplicationLinkPart(link)
+	if part == "" {
+		return ""
+	}
+	pageID, err := pageLinkPartKnown(part, func(id string) (bool, error) { return pages[id] != "" || blocks[id] != "", nil })
+	if err != nil || pageID == "" {
 		return ""
 	}
 	target := pages[pageID]
@@ -65,30 +85,19 @@ func pageDuplicationLinkCopy(link string, pages, blocks map[string]string) strin
 	if target == "" {
 		return ""
 	}
-	public, err := pageOwnPublicID(target)
-	if err != nil {
-		public = target
-	}
-	address := "/p/" + strings.ReplaceAll(public, "-", "")
-	parsed, err := url.Parse(strings.TrimSpace(link))
-	if err == nil && parsed.RawQuery != "" && !strings.HasPrefix(strings.ToLower(link), "leafen://") {
-		address += "?" + parsed.RawQuery
-	}
+	address := "/p/" + target
 	if blockID == "" {
 		return address
 	}
-	fragment := ""
-	if err == nil {
-		fragment = parsed.Fragment
-	}
-	copied := blocks[blockID]
-	if copied == "" {
-		return address + "#" + fragment
-	}
-	if strings.HasPrefix(fragment, "block-") {
+	if copied := blocks[blockID]; copied != "" {
 		return address + "#block-" + copied
 	}
-	return address + "#" + strings.ReplaceAll(copied, "-", "")
+	// An anchor naming a block the copy doesn't carry stays as written.
+	fragment := ""
+	if parsed, err := url.Parse(strings.TrimSpace(link)); err == nil {
+		fragment = parsed.Fragment
+	}
+	return address + "#" + fragment
 }
 
 // collectPageDuplicationTextTargets adds what a run of text names — its

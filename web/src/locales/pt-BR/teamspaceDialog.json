@@ -136,7 +136,8 @@
     "joined": "Entrou",
     "rename": "Renomear",
     "changeIcon": "Alterar o ícone",
-    "closedTip": "Entrar em um espaço de equipe particular requer aprovação."
+    "closedTip": "Entrar em um espaço de equipe particular requer aprovação.",
+    "privateTip": "Somente pessoas convidadas podem ver ou entrar em um espaço de equipe particular."
   },
   "general": {
     "descriptionEmpty": "Sem descrição"

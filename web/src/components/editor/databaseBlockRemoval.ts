@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { api } from "@/api";
 import { i18next } from "@/i18n";
 import type { ContentGraph, GraphBlock } from "@/contentGraph";
@@ -11,6 +12,7 @@ import type { EditorPageMenu, NativeEditorGraphAdapter } from "./editorRuntimeTy
 import { childPageBlockPageId } from "./useBlockPageMenu";
 import { pageMapOf } from "@/lib/pageIndex";
 import { pageChangeLanded, sayPageChangeFailure } from "@/lib/pageChangeFailureWords";
+import { databaseTrashRead, readDatabaseTrashAhead, useDatabaseTrashAhead } from "@/lib/databaseTrashAhead";
 
 const DATABASE_BLOCKS = new Set(["inline_database", "child_database"]);
 
@@ -180,12 +182,42 @@ export async function confirmDatabasePageTrash(session: Session, pageId: string)
 /** What a database that can't be read is taken to hold, so that it asks. */
 const ONE_SOURCE: DatabaseSources = { all: 1, live: 1 };
 
+/** A full-page database's page as its question counts it: as read ahead of the press (lib/databaseTrashAhead.ts), else read now. */
+function readDatabasePage(session: Session, pageId: string) {
+  return databaseTrashRead(session, "databasePage", pageId, () => api.contentGraph(session, pageId));
+}
+
+/**
+ * Reads a full-page database's page ahead of a press that may send it to
+ * the trash — while its "⋯" is open, its row or its line chosen — so the
+ * question shows in the press's frame; until the returned forget.
+ */
+export function readDatabasePageTrashAhead(session: Session, pageId: string) {
+  return readDatabaseTrashAhead(session, "databasePage", pageId, () => api.contentGraph(session, pageId));
+}
+
+/**
+ * The full-page databases the chosen blocks would take off the page — their
+ * lines, or a block holding one — read ahead while they stay chosen, for the
+ * block menu's "삭제" and the Delete key to ask in the press's frame.
+ */
+export function useDatabaseLinesTrashAhead(adapter: Pick<NativeEditorGraphAdapter, "graph" | "moveContext" | "session">, chosen: ReadonlySet<string>) {
+  const latest = useRef(adapter);
+  latest.current = adapter;
+  useDatabaseTrashAhead(() => {
+    const { graph, moveContext, session } = latest.current;
+    // On a page with no page's line, nothing more is looked at.
+    if (!session || !moveContext || chosen.size === 0 || !graph.blocks.some((block) => block.type === "child_page" || block.type === "child_database")) return [];
+    return removedDatabasePages(graph, [...chosen], moveContext.pages).map((page) => readDatabasePageTrashAhead(session, page.id));
+  }, [chosen, adapter.session?.user?.id]);
+}
+
 /**
  * The sources of its own a full-page database's page holds, which go to the
  * trash with it: none where it only links others' sources.
  */
 async function databasePageOwnSources(session: Session, pageId: string): Promise<DatabaseSources> {
-  const read = await api.contentGraph(session, pageId).catch(() => null);
+  const read = await readDatabasePage(session, pageId).catch(() => null);
   const blocks = read?.items.flatMap((item) => item.kind === "block" ? [item.value] : []) ?? [];
   if (!read || read.hasMore || !blocks.some((block) => DATABASE_BLOCKS.has(block.type))) return ONE_SOURCE;
   const shown = new Set(read.items.flatMap((item) => item.kind === "dataSource" ? [item.value.id] : []));
@@ -207,27 +239,38 @@ export async function confirmDatabasePagesTrash(session: Session, pageIds: reado
 }
 
 /**
- * A task database with sprints then asks whether they go with it, as Notion's
- * (seen 2026-11-04): "{이름}만 삭제", "{이름} 스프린트 삭제" or 취소. The answer
- * is the pages to send too; null when cancelled.
+ * A full-page database to the trash from its row's or its page's menu:
+ * asked first (confirmDatabasePageTrash), then, a task database with
+ * sprints, whether they go with it, as Notion's (seen 2026-11-04): "{이름}만
+ * 삭제", "{이름} 스프린트 삭제" or 취소 — its sprints read behind the first
+ * question, so its answer goes on at once. The answer is the other pages to
+ * send with it; null when cancelled.
  */
-export async function confirmDatabaseSprintsTrash(session: Session, pageId: string, title: string): Promise<string[] | null> {
-  const read = await api.contentGraph(session, pageId).catch(() => null);
-  const sources = read?.items.flatMap((item) => item.kind === "dataSource" ? [item.value] : []) ?? [];
-  for (const source of sources) {
-    const sprints = await readDatabaseSprints(session, pageId, source.id).catch(() => null);
-    if (!sprints?.enabled) continue;
-    const name = title || untitledPageDisplayTitle({ kind: "database", viewBlock: false });
-    const answer = await confirmActions({
-      message: i18next.t("rowMenu:trashDatabase.sprintsTitle", { name }), detail: i18next.t("rowMenu:trashDatabase.sprintsDetail", { name }),
-      actions: [
-        { value: "alone", label: i18next.t("rowMenu:trashDatabase.sprintsAlone", { name }), danger: true },
-        { value: "both", label: i18next.t("rowMenu:trashDatabase.sprintsBoth", { name }) },
-      ],
-    });
-    if (!answer) return null;
-    return answer === "both" ? [sprints.sprintsPageId, sprints.boardPageId].filter(Boolean) : [];
-  }
-  return [];
+export async function confirmDatabasePageTrashWithSprints(session: Session, pageId: string, title: string): Promise<string[] | null> {
+  const sprints = readDatabasePageSprints(session, pageId);
+  if (!await confirmDatabasePageTrash(session, pageId)) return null;
+  const enabled = (await sprints).find((state) => state?.enabled);
+  if (!enabled) return [];
+  return confirmDatabaseSprintsTrash(enabled, title);
 }
 
+/** The sprints of each of a full-page database's sources, one that can't be read none. */
+async function readDatabasePageSprints(session: Session, pageId: string) {
+  const read = await readDatabasePage(session, pageId).catch(() => null);
+  const sources = read?.items.flatMap((item) => item.kind === "dataSource" ? [item.value] : []) ?? [];
+  return Promise.all(sources.map((source) => readDatabaseSprints(session, pageId, source.id).catch(() => null)));
+}
+
+/** Whether a task database's sprints go with it: the pages to send too; null when cancelled. */
+async function confirmDatabaseSprintsTrash(sprints: { sprintsPageId: string; boardPageId: string }, title: string): Promise<string[] | null> {
+  const name = title || untitledPageDisplayTitle({ kind: "database", viewBlock: false });
+  const answer = await confirmActions({
+    message: i18next.t("rowMenu:trashDatabase.sprintsTitle", { name }), detail: i18next.t("rowMenu:trashDatabase.sprintsDetail", { name }),
+    actions: [
+      { value: "alone", label: i18next.t("rowMenu:trashDatabase.sprintsAlone", { name }), danger: true },
+      { value: "both", label: i18next.t("rowMenu:trashDatabase.sprintsBoth", { name }) },
+    ],
+  });
+  if (!answer) return null;
+  return answer === "both" ? [sprints.sprintsPageId, sprints.boardPageId].filter(Boolean) : [];
+}

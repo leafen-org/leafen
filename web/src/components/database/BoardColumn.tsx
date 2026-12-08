@@ -51,7 +51,7 @@ import { TemplateIconGlyph } from "./databaseViewShared";
 import { arrowAlongRow } from "@/lib/readingDirection";
 import { useNewPageExtra } from "./tableNewRowExtra";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
-import { cappedCount } from "@/lib/countCap";
+import { BoardGroupCountButton, type BoardGroupCount } from "./boardGroupCalculation";
 
 type SubitemPresentation = Pick<CardViewSubitemPresentation, "childCountByParent" | "childrenPropertyId" | "mode" | "scope">;
 
@@ -101,7 +101,7 @@ export type BoardColumnProps = {
   draggingId: string | null;
   fitImage: boolean;
   groupEditable: boolean;
-  countHidden?: boolean;
+  countHidden?: boolean; groupCount?: BoardGroupCount;
   /** Its groups are people: each named after their avatar, with no chip, as Notion's (seen 2026-11-12). */
   personGroups?: boolean;
   pagesById: Record<string, Page>;
@@ -512,7 +512,7 @@ export function BoardColumn(props: BoardColumnProps) {
         ) : (
           <span className={styles.boardNoGroup}>{column.label}</span>
         )}
-        {!props.countHidden && <span className={styles.boardCount}>{cappedCount(column.rows.length + (props.drafting ? 1 : 0))}</span>}
+        {!props.countHidden && <BoardGroupCountButton count={column.rows.length + (props.drafting ? 1 : 0)} groupKey={column.key} shown={props.groupCount} />}
         {/* At the head's end "⋯" and then "+", as Notion's board (seen 2026-10-25). */}
         {!readOnly && (
           <button type="button" className={styles.boardGroupMore} data-board-group-actions

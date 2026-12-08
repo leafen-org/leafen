@@ -321,7 +321,7 @@ export function createJsonApiTransport(options: JsonApiTransportOptions = {}) {
       throwResponseError({ error: { code: workspaceMembershipErrorCodes.dataEpochChanged } }, 409);
     }
 
-    // A write made as the page goes outlives it (lib/pageLeaving.ts).
+    // A write made as the page goes asks to outlive it, as the browser has room (lib/leavingRequests.ts).
     const outlives = pageLeaving() && method !== "GET" && method !== "HEAD" ? { keepalive: true } : {};
     // A read goes past the browser's own cache, which never answers one of
     // these: Chrome holds a read of an address while another read of it is

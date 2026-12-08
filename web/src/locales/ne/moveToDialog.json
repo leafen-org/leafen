@@ -36,6 +36,9 @@
     "movedCountTo_one": "{{count}} पृष्ठ {{place}} मा सारियो",
     "movedCountTo_other": "{{count}} पृष्ठहरू {{place}} मा सारिए",
     "movedTo": "{{title}} लाई {{place}} मा सारियो",
+    "movedOne": "{{title}} सारियो",
+    "movedCount_one": "{{count}} पृष्ठ सारियो",
+    "movedCount_other": "{{count}} पृष्ठहरू सारियो",
     "go": "खोल्नुहोस्",
     "undo": "पूर्ववत गर्नुहोस्"
   },

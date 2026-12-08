@@ -13,7 +13,6 @@ int leafenTabsAdoptFrame(void *frame, int stripHeight, double zoom);
 void leafenTabsSetZoom(void *window, double zoom);
 void leafenTabsContentSize(void *frame, int *width, int *height);
 void leafenTabsPlaceFrame(void *frame, bool hasFrame, double x, double y, double width, double height, bool hasPoint, int px, int py);
-bool leafenTabsFrameRect(void *frame, double *x, double *y, double *width, double *height);
 bool leafenTabsStripPoint(void *frame, int px, int py, int stripHeight, int margin, bool *window);
 void leafenTabsSetGrip(void *frame, double left, double top, double right, double bottom);
 void leafenTabsAddView(void *frame, void *tab, int stripHeight);
@@ -153,12 +152,26 @@ func placeFrame(frame *application.WebviewWindow, kept *savedFrame) {
 		px, py = C.int(kept.At[0]), C.int(kept.At[1])
 	}
 	C.leafenTabsPlaceFrame(native, C.bool(kept.Frame != nil), x, y, width, height, C.bool(kept.At != nil), px, py)
+	// Kept zoomed, it is zoomed again over its own frame, which it goes back
+	// to unzoomed (keptPlace).
+	if kept.Maximized && kept.Frame != nil {
+		zoomPlaced(native)
+	}
 }
 
-// maximizeFrameOnShow: a Mac window is kept by its frame, as its windows
-// brought back are (placeFrame); one opened beside a zoomed window takes
-// the room that window's frame leaves it (cascadeFrame).
-func maximizeFrameOnShow(*application.WebviewWindow) {}
+// maximizeFrameOnShow zooms a new window, still hidden, over the frame it
+// was placed at, which it unzooms to — opened beside a zoomed window
+// (cascadeFrame) or from a tab dragged out of one — as Notion's app
+// maximizes, on a Mac zooms, a new window when the window it opens from is
+// (7.46.1 getDesiredWindowDisplayState: isMaximized of the focused
+// window). It opened at the frame beside the zoomed one, not zoomed (the
+// Mac test app, 2026-12-08). One brought back zoomed is zoomed as it is
+// placed (placeFrame).
+func maximizeFrameOnShow(frame *application.WebviewWindow) {
+	if native := frame.NativeWindow(); native != nil {
+		zoomPlaced(native)
+	}
+}
 
 // fullScreenOnShow: macOS has a window shown while the app's window in
 // front is in full screen enter a full screen of its own, in a Space of its
@@ -168,19 +181,6 @@ func fullScreenOnShow(*application.WebviewWindow) {}
 
 // uncoverFrame: a Mac frame shows as it is shown (window_tabs_strip_drawn.go).
 func uncoverFrame(*tabFrame) {}
-
-// frameRect is where a frame is on the screen, to keep.
-func frameRect(frame *application.WebviewWindow) *[4]float64 {
-	native := frame.NativeWindow()
-	if native == nil {
-		return nil
-	}
-	var x, y, width, height C.double
-	if !bool(C.leafenTabsFrameRect(native, &x, &y, &width, &height)) {
-		return nil
-	}
-	return &[4]float64{float64(x), float64(y), float64(width), float64(height)}
-}
 
 // stripPointIn says whether a screen point a strip gave (from the top left
 // of the main screen) is over a frame's strip or within so many points
@@ -195,7 +195,8 @@ func stripPointIn(frame *application.WebviewWindow, px, py, margin int) (onStrip
 	return onStrip, bool(window)
 }
 
-// frameMaximized: a Mac window's zoom isn't kept.
+// frameMaximized: a Mac window's strip draws no maximize button; its zoom
+// is kept apart from its frame (keptPlace).
 func frameMaximized(*application.WebviewWindow) bool { return false }
 
 // stripEdge: a Mac window sizes by its own edges, none over the strip (tab_strip_edge.js).
@@ -214,6 +215,8 @@ func noteKeysAtStart(*tabFrame, *appTab) {}
 const spareInputRest = 0
 
 func inputRested(time.Duration) bool { return true }
+
+func keysComing(time.Duration) bool { return false }
 
 // addTabView puts a tab's web view in its frame, behind the shown one.
 func addTabView(frame *tabFrame, tab *appTab) {
@@ -242,6 +245,9 @@ func focusTabView(frame *tabFrame, tab *appTab) {
 		C.leafenTabsFocusView(outer, inner)
 	}
 }
+
+// raiseFrame brings a frame in front, the keys in it (focusFrame).
+func raiseFrame(window *application.WebviewWindow) { window.Focus() }
 
 // takeKeysTabView gives the keyboard to the chosen tab's page starting in
 // view under the shown one (showChosen): what is typed meanwhile goes to it,

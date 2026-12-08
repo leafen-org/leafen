@@ -18,6 +18,7 @@
   "commandSearchHelp": "Skrót otwiera wyszukiwanie w Leafen nawet po zamknięciu aplikacji.",
   "commandSearchShortcut": "Skrót wyszukiwania poleceń",
   "commandSearchShortcutHelp": "Ustaw skrót, który otwiera wyszukiwanie poleceń.",
+  "commandSearchShortcutShared": "Jeśli inna aplikacja (np. Notion) używa tego samego skrótu, skrót trafi do niej — w razie kolizji wybierz inny skrót.",
   "menuBarIcon": "Pokaż Leafen na pasku menu",
   "menuBarIconHelp": "Ikona w prawym górnym rogu ekranu szybko przenosi do Leafen.",
   "shortcutModifierMac": "Skrót musi zawierać klawisz Option, Control lub Command",

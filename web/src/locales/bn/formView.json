@@ -24,7 +24,7 @@
   "noSelectionLimit": "সীমাহীন",
   "selectionHint_one": "(উত্তরদাতারা সর্বোচ্চ {{count}}টি নির্বাচন করতে পারবেন)",
   "selectionHint_other": "(উত্তরদাতারা সর্বোচ্চ {{count}}টি নির্বাচন করতে পারবেন)",
-  "selectionHintAny": "(যেকোনো সংখ্যক পছন্দ নির্বাচন করা যাবে)",
+  "selectionHintAny": "(উত্তরদাতারা যেকোনো সংখ্যক নির্বাচন করতে পারেন)",
   "desktopOnlyEditing": "ফর্ম সম্পাদনা কেবল ডেস্কটপে সম্ভব।",
   "moveDown": "নিচে সরান",
   "moveUp": "উপরে সরান",

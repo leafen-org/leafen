@@ -807,7 +807,7 @@
     "retrySameContentChangeNow": "Thử lại thay đổi nội dung đó ngay bây giờ.",
     "changeTooLargeForOneChange": "Nội dung này quá lớn để thay đổi cùng một lúc. Mỗi thay đổi chứa tối đa 64 MB, bao gồm cả văn bản.",
     "pageKeepsWhatItHadBefore": "Trang vẫn giữ nguyên như trước.",
-    "makeTheChangeInParts": "Hãy thực hiện từng phần: trước tiên xóa từng phần các thành phần nội dung bên trong một khối đóng/mở hoặc mục lớn, sau đó dán văn bản dài theo từng phần.",
+    "makeTheChangeInParts": "Hãy thực hiện từng phần: trước tiên xóa từng phần các thành phần nội dung bên trong một thành phần đóng/mở hoặc mục lớn, sau đó dán văn bản dài theo từng phần.",
     "sameSizeIsRefusedAgain": "Cùng kích thước đó sẽ bị từ chối lần nữa; sau khi tách nhỏ, có thể thử lại an toàn.",
     "linkCannotBeKeptHere": "Thay đổi này liên kết một trang hoặc thành phần nội dung không thể liên kết tại đây.",
     "chooseAnotherPageOrRefresh": "Chọn một trang khác hoặc làm mới trang rồi thử lại.",

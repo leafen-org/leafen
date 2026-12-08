@@ -43,6 +43,26 @@ export function popoverRectOf(element: Element | null | undefined): PopoverRect 
 }
 
 /**
+ * A list beside a menu's row as its placing reads it: level with the row,
+ * against the box the menu is drawn in, both read again at each placing and
+ * the box what places it again (its moves and size), so the list goes where
+ * its menu goes — placed again for the window's size, or for its own near the
+ * window's edge — rather than staying where it opened (2026-12-07: a column
+ * foot's calculate menu that moved 15px left its "수" list 11px off it).
+ */
+export function popoverBesideRow(row: Element | null | undefined, menu: Element | null | undefined): PopoverRect | null {
+  const at = popoverAnchorOf(row), box = popoverAnchorOf(menu);
+  if (!at || !box) return null;
+  return {
+    get contextElement() { return box.contextElement; },
+    get top() { return at.top; },
+    get bottom() { return at.bottom; },
+    get left() { return box.left; },
+    get right() { return box.right; },
+  };
+}
+
+/**
  * Where an opener stood as its popover opened, moved only as what holds it
  * scrolls: the opener redrawn, grown or shrunk meanwhile leaves the popover
  * where it is. Notion's inline equation window stays so while its TeX is

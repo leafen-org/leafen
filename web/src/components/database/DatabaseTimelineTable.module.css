@@ -310,7 +310,7 @@
   color: var(--text-default);
   outline: none;
 }
-.timelineTableRow > span {
+.timelineTableRow > span:not([data-emoji-glyph]) {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;

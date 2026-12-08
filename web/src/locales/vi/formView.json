@@ -23,7 +23,7 @@
   "maxSelections": "Lựa chọn tối đa",
   "noSelectionLimit": "Không giới hạn",
   "selectionHint_other": "(Người trả lời có thể chọn tối đa {{count}})",
-  "selectionHintAny": "(Có thể chọn bất kỳ số lượng lựa chọn nào)",
+  "selectionHintAny": "(Người trả lời có thể chọn bất kỳ số lượng nào)",
   "desktopOnlyEditing": "Chỉ có thể chỉnh sửa biểu mẫu trên máy tính để bàn.",
   "moveDown": "Di chuyển xuống",
   "moveUp": "Di chuyển lên",

@@ -16,7 +16,8 @@ import (
 // yes, as for what they do there. The connection reaches all their
 // workspaces with everything they may do, as `leafen connect` makes one, and
 // its key lives as long as the screen's key life says (expiresIn, as a
-// connection code's), within its organizations' days.
+// connection code's) — or doesn't end, chosen so —, within its
+// organizations' days.
 
 func registerMCPDeviceConnectionScreenRoutes(event *core.ServeEvent) {
 	event.Router.POST(apiRoot+mcpDeviceConnectionPath+"/find", findMCPDeviceConnectionOnScreen)
@@ -60,7 +61,7 @@ func mcpDeviceConnectionOnScreen(event *core.RequestEvent, input *mcpDeviceConne
 	_ = event.BindBody(input)
 	if !mcpTokenLifetimeKnown(input.ExpiresIn) {
 		return mcpDeviceConnection{}, mcpDevicePlan{}, personAsk{}, true, apiError(event, http.StatusBadRequest, errorCodeMCPDeviceConnectionInvalid,
-			"expiresIn is 7d, 30d, 90d, 180d or 1y, or left out for a year.")
+			"expiresIn is 7d, 30d, 90d, 180d, 1y or never (no expiry), or left out for a year.")
 	}
 	limiter := mcpDeviceConnectionLimiterOf(event.App)
 	now := time.Now()

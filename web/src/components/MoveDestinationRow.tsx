@@ -56,7 +56,7 @@ export function MoveDestinationRow<T>({
       {({ labelProps, placeProps, descriptionProps }) => <>
       <span className={styles.icon}>
         {destination.type === "page"
-          ? <PageIconGlyph page={destination.page} size={onToggle ? 16 : 18} database={onToggle ? "table" : "cylinder"} />
+          ? <PageIconGlyph emojiBox={20} page={destination.page} size={onToggle ? 16 : 18} database={onToggle ? "table" : "cylinder"} />
           : destination.place.teamspaceId
             ? <MoveTeamspaceGlyph place={destination.place} />
             : owner ? <PersonAvatar userId={owner.id} name={owner.name} size={16} /> : <Home size="regular" aria-hidden="true" />}

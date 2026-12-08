@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { CaretRightFill, DragHandleIcon, LockIcon, SidePeekIcon } from "@/icons/leafen";
 import { hasExplicitPageIcon, PageIconGlyph } from "@/components/page/PageIcon";
 import { usePageNames } from "@/lib/pageNames";
-import { PageTitleText } from "@/components/page/TitleWithCustomEmoji";
+import { LibraryRowIcon, LibraryRowTitle } from "./LibraryRowHead";
 import { libraryAgoLabel } from "@/lib/relativeTime";
 import { closePagePeek } from "@/lib/pagePeek";
 import { leaveSidePeek } from "@/lib/sidePeekMotion";
@@ -139,7 +139,7 @@ export function LibraryRows({
     if (source.kind === "page") {
       return (
         <button type="button" className={styles.sourceButton} onClick={openPage(source.page)}>
-          <PageIconGlyph page={source.page} size={16} />
+          <PageIconGlyph page={source.page} size={16} emojiBox={18} />
           <span className={styles.cellText}>{librarySourceTitle(source, sourceNames)}</span>
         </button>
       );
@@ -197,7 +197,7 @@ export function LibraryRows({
               {bareRow(page) ? null : (
                 <button type="button" className={styles.nameIcon} aria-label={changeIconLabel}
                   onClick={(event) => { if (!onEditIcon?.(page, event.currentTarget.getBoundingClientRect())) openPage(page)(event); }}>
-                  <PageIconGlyph page={page} size={18} />
+                  <LibraryRowIcon page={page} size={18} emojiBox={20} />
                 </button>
               )}
               <button type="button" className={styles.nameTitle} data-library-name
@@ -205,15 +205,15 @@ export function LibraryRows({
                   const cell = event.currentTarget.parentElement?.getBoundingClientRect();
                   if (!cell || !onEditName(page, cell)) openPage(page)(event);
                 }}>
-                <span className={styles.pageTitle}><PageTitleText page={page} /></span>
+                <LibraryRowTitle page={page} />
               </button>
               <LibraryRowOpen pageId={page.id} label={openRowLabel} closeLabel={closeRowLabel}
                 onOpen={(event) => (onPeekPage && !event.metaKey && !event.ctrlKey ? onPeekPage(page) : openPage(page)(event))} />
             </span>
           ) : (
             <button type="button" className={styles.pageButton} onClick={openPage(page)}>
-              {bareRow(page) ? null : <PageIconGlyph page={page} size={18} />}
-              <span className={styles.pageTitle}><PageTitleText page={page} /></span>
+              {bareRow(page) ? null : <LibraryRowIcon page={page} size={18} emojiBox={20} />}
+              <LibraryRowTitle page={page} />
             </button>
           )}
         </span>

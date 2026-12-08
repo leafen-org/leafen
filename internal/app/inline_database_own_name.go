@@ -75,6 +75,17 @@ func inlineDatabaseNamesOfSeveral(app core.App, closer func() searchMentionClose
 	return names, nil
 }
 
+// markSearchDatabaseNamesDirty queues the search entries a graph change's
+// names change: its databases' names of their own
+// (markSearchInlineDatabaseNamesDirty) and the linked databases' pages
+// named by a source it renames (markSearchLinkedPagesDirty).
+func markSearchDatabaseNamesDirty(app core.App, operations []graphOperation) error {
+	if err := markSearchInlineDatabaseNamesDirty(app, operations); err != nil {
+		return err
+	}
+	return markSearchLinkedPagesDirty(app, operations)
+}
+
 // markSearchInlineDatabaseNamesDirty queues the search entries of the
 // databases whose blocks a graph change writes with a name of their own, as
 // a source renamed queues its database's (schema_baseline.json).

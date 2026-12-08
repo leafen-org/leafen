@@ -403,10 +403,12 @@ export function FormQuestionFields({
               {question.required && <span className={styles.required} aria-hidden="true">*</span>}
             </label>
             {question.description && <p className={styles.questionDescription} lang={lang} {...ownWords()}>{question.description}</p>}
-            {/* How many a person's or a page's question takes, as Notion's says to its respondent (seen 2026-11-06). */}
-            {property.type === "person" || property.type === "relation" ? <span className={styles.questionHint}>
-              {formQuestionMostSelections(question, property) === undefined ? t("formView:pickAnyHint")
-                : t("formView:pickMostHint", { count: formQuestionMostSelections(question, property) })}</span> : null}
+            {/* How many a multi-select's, a person's or a page's question takes, as Notion's says to its respondent
+                (seen 2026-11-06; a multi-select's 2026-12-08) — not a multi-select of one, a single choice there. */}
+            {property.type === "person" || property.type === "relation" || (property.type === "multi_select" && question.maxSelections !== 1)
+              ? <span className={styles.questionHint}>
+                {formQuestionMostSelections(question, property) === undefined ? t("formView:pickAnyHint")
+                  : t("formView:pickMostHint", { count: formQuestionMostSelections(question, property) })}</span> : null}
             {/* A one-answer choice can be taken back, as Notion's (seen 2026-11-05). */}
             {question.optionsDisplay !== "dropdown" && !disabled && (property.type === "select" || property.type === "status"
               || (property.type === "multi_select" && question.maxSelections === 1))

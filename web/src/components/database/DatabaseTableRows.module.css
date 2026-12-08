@@ -322,12 +322,12 @@
 /* A files value: its files 8px apart on one line, each narrowed to no less
    than its icon's 40px, or, wrapped, one under another 6px apart from 6px
    down, each at most the cell's width; one file is one line, the row 37
-   either way. Its "+" takes no room and shows to the keyboard only —
+   either way. Its "+" takes no room and shows to the keyboard only, as
+   any table cell's "+" (DatabasePeopleDateCells)—
    Notion's cell shows none under the pointer (seen 2026-11-14: three files
    at 40, 40 and 88 in a 200px cell unwrapped; wrapped, at 6, 36 and 66 in a
    96px row, its line under them). */
 .cell .cellEditor [data-file-attachments] {
-  --cell-edit-trigger-shown: 0;
   gap: 8px;
 }
 .cell .cellEditor [data-file-attachments] > .fileChip {
@@ -364,8 +364,8 @@
 }
 .cell[data-wrap="true"] .relationChip .relationPageIcon {
   display: inline-flex;
-  margin-inline-end: 6px;
-  vertical-align: -4px;
+  margin-inline-end: 4px;
+  vertical-align: -5px;
 }
 .cell[data-wrap="true"] .relationChip :is(.relationChipLink, .relationChipText) {
   overflow: visible;

@@ -115,7 +115,7 @@ export function AutomationTargetDatabasePicker({ number, value, warnEmpty = fals
   const typed = (words: string) => { setQuery(words); setShownCount(words.trim() ? SEARCH_SHOWN_AT_FIRST : SHOWN_AT_FIRST); };
   // A source's mark: 16px on the desktop's list, 24 on a phone's, as Notion's (seen 2026-11-16 on an A90 at 411).
   const markOf = (option: Option, onPhone = false) => "icon" in option && option.icon
-    ? <PageIconGlyph page={option.icon} size={onPhone ? 24 : 16} box={onPhone ? 24 : undefined} fallback="database" />
+    ? <PageIconGlyph page={option.icon} size={onPhone ? 24 : 16} emojiBox={onPhone ? 24 : 18} box={onPhone ? 24 : undefined} fallback="database" />
     : <DatabaseCylinderIcon size={onPhone ? "large" : "small"} aria-hidden="true" />;
   return <>
     <button ref={button} type="button" className={`${styles.targetButton} ${chipStyles.chip}`} aria-label={t("targetDatabaseForAction", { number })}

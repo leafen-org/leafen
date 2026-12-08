@@ -136,7 +136,8 @@
     "joined": "A rejoint l’équipe",
     "rename": "Renommer",
     "changeIcon": "Modifier l’icône",
-    "closedTip": "Rejoindre un espace d’équipe privé nécessite une approbation."
+    "closedTip": "Rejoindre un espace d’équipe privé nécessite une approbation.",
+    "privateTip": "Seules les personnes invitées peuvent voir un espace d’équipe privé ou le rejoindre."
   },
   "general": {
     "descriptionEmpty": "Aucune description"

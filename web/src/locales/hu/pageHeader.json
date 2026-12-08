@@ -39,7 +39,7 @@
     "addOwner": "Tulajdonos hozzáadása",
     "removeOwner": "{{name}} eltávolítása",
     "remove": "Ellenőrzés eltávolítása",
-    "failed": "Nem sikerült frissíteni a hitelesítést. Próbálja újra.",
+    "failed": "Nem sikerült frissíteni a hitelesítést. Próbáld újra.",
     "peopleLoadFailed": "Nem sikerült betölteni a személyeket",
     "loadFailed": "Nem sikerült betölteni a hitelesítést"
   },

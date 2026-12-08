@@ -16,6 +16,7 @@ import type { PageTitleBase } from "@/lib/pageTitleFollow";
 import type { TextSpan } from "@/lib/types";
 import { usePageActionAccess } from "@/lib/pageActionAccessContext";
 import { useRowHasOpener } from "@/components/database/databaseRowOpeners";
+import { FullRowAtItsAddress } from "@/components/database/FullRowAtItsAddress";
 import { useLentRowSiblings } from "@/components/database/lentRowSiblings";
 import { RowPeekSiblingKeys } from "@/components/database/rowPeekSiblingKeys";
 import { untitledPageDisplayTitle } from "@/lib/pageTitle";
@@ -26,6 +27,7 @@ import { workspacePeopleListed } from "@/lib/workspacePeopleDirectory";
 import { isKnownPeopleDatabasePage, subscribePeopleDatabasePages } from "@/lib/peopleDatabasePage";
 import { usePublishWikiPageMenuHost } from "./wikiPageMenuHost";
 import { usePageLockState } from "./usePageLockState";
+import { pageLockHoldsBody } from "./pageLockHoldsBody";
 import { PeekedInlineDatabaseAsk, usePeekedInlineDatabase } from "./usePeekedInlineDatabase";
 
 // A form a button opened, beside or over the page (`?pf=<link>&pfm=s|c`).
@@ -94,6 +96,9 @@ export function AuthenticatedPagePeek({
   // the screen opens, opens in that view's peek above the page it came from.
   // One opened to be put somewhere (My tasks, the sidebar's "+") is this peek's, whatever view is on the screen.
   const heldByView = (useRowHasOpener(peeked ? pageId : null) || Boolean(search.get("pp"))) && search.get(ADD_TO_PEEK_PARAM) !== "true";
+  // One opened whole over the open page (`pm=f`) that no view there opens goes to its own address (FullRowAtItsAddress).
+  const wholeAt = pageId && peekMode === "full" && route.kind === "page" && route.pageId && !pages.some(({ id }) => id === pageId) ? pageId : null;
+  const wholeHeld = useRowHasOpener(wholeAt);
   // One a view on the screen opens its own way (My tasks, Home's) steps through that view's rows with ⌃⇧K and ⌃⇧J,
   // its bar showing no ∧ ∨, as Notion's (RowPeekSiblingKeys).
   const lentSiblings = useLentRowSiblings(peeked && !database ? pageId : null);
@@ -113,6 +118,9 @@ export function AuthenticatedPagePeek({
   const formMode = search.get(FORM_PEEK_MODE_PARAM);
   if (formToken && (formMode === "s" || formMode === "c")) {
     return <Suspense fallback={null}><FormPeek token={formToken} mode={formMode === "c" ? "center" : "side"} session={session} /></Suspense>;
+  }
+  if (wholeAt && !wholeHeld && route.kind === "page" && route.pageId) {
+    return <FullRowAtItsAddress session={session} rowId={wholeAt} openPageId={route.pageId} />;
   }
   // The people list's peek is its person's, which it opens itself (PeopleView): read here as
   // a page or a row too, its person's ID came back "not found" twice beside it.
@@ -165,12 +173,13 @@ export function AuthenticatedPagePeek({
     </Suspense>;
   }
   if (!page) return null;
-  // An inline database of the page, opened alone in the peek.
+  // An inline database of the page, opened alone in the peek: its page's lock
+  // holds it no more than opened alone, as Notion's (pageLockHoldsBody).
   const databaseBlockId = database?.blockId;
   if (databaseBlockId) {
     return (
       <PagePeek page={page} mode={modeParam === "c" ? "center" : "side"} session={session} inlineDatabaseBlockId={databaseBlockId}
-        organizationId={organizationId} canEdit={access.canEdit} readOnly={lock.lockedForMe || !access.canEdit} lock={lock}
+        organizationId={organizationId} canEdit={access.canEdit} readOnly={pageLockHoldsBody(page, lock.lockedForMe, databaseBlockId) || !access.canEdit} lock={lock}
         onClose={closePagePeek}
         onOpenMode={(mode) => {
           const full = inlineDatabaseFullPageHref(page.id, databaseBlockId);

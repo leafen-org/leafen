@@ -12,7 +12,8 @@ import { newPagePeekHref, openPagePeek } from "@/lib/pagePeek";
 import { pushRoute } from "@/lib/router";
 import { markFreshPage } from "@/components/page/freshPages";
 import { editorBlockDragPayload } from "@/components/editor/editorDragModel";
-import { ArchivedMarkIcon, DotsHorizontal, DragHandleIcon, Plus, SidebarChevronRight } from "@/icons/leafen";
+import { DotsHorizontal, DragHandleIcon, Plus, SidebarChevronRight } from "@/icons/leafen";
+import { ArchivedRowMark } from "@/components/page/ArchivedRowMark";
 import { showTypedPageTitle, usePageNames } from "@/lib/pageNames";
 import { TitleWithCustomEmoji, usePageDisplayTitle } from "@/components/page/TitleWithCustomEmoji";
 import { holdTypingWhile, requestPageTitleFocus } from "@/lib/pageTitleFocus";
@@ -31,7 +32,7 @@ import { styles } from "./sidebarStyles";
 import { pageActionHintKey, usePageActionAccess } from "@/lib/pageActionAccessContext";
 import { useSectionOrder } from "./sidebarSectionOrder";
 import { scrollIntoViewNearest } from "@/lib/scrollIntoViewNearest";
-import { untitledPageDisplayTitle } from "../../lib/pageTitle";
+import { pageRenameBox, untitledPageDisplayTitle } from "../../lib/pageTitle";
 import { SidebarFavoriteDatabaseRow } from "./SidebarFavoriteDatabaseRow";
 import { inlineStartX } from "@/lib/readingDirection";
 import { pressedHere } from "@/lib/ownPresses";
@@ -116,7 +117,7 @@ function PageTreeItemComponent({
   const expansionKey = listCopy ? `${listCopy}:${pageId}` : pageId;
   // The row's own part of the tree's state: it draws again only when that changes.
   const { page: rowPage, childIds, databases, links, active, expanded, favorite, menuPages } = usePageTreeRow(store, {
-    pageId, expansionKey, menuOpen,
+    pageId, expansionKey, menuOpen, archivedToo: listCopy === "recent",
   });
   // A touch screen's shown sidebar — a phone's open drawer, a tablet's
   // sidebar — reads its rows' access once the page has come up, so a row it
@@ -438,17 +439,11 @@ function PageTreeItemComponent({
             <PageIconGlyph page={page} size={18} />
           </span>
         </span>
-        <span id={titleId} className={styles.treeTitle} data-tree-title="true" {...ownWords("words", pageTitle)}>
+        <span id={titleId} className={styles.treeTitle} data-tree-title="true" data-archived={page.archivedAt ? "" : undefined} {...ownWords("words", pageTitle)}>
           <TitleWithCustomEmoji text={pageTitle} named={rowPage} workspaceId={page.workspaceId} />
         </span>
-        {/* A page in an archived teamspace is marked with no words or tip, as
-            Notion's recents mark it (seen 2026-11-14); an archived page says so. */}
-        {page.archivedAt || inArchivedTeamspace ? (
-          <span className={styles.treeArchive} title={page.archivedAt ? t("pageTreeItem:archived") : undefined}
-            aria-label={page.archivedAt ? t("pageTreeItem:archivedPage") : undefined} aria-hidden={page.archivedAt ? undefined : true} data-tree-archived>
-            <ArchivedMarkIcon size="small" aria-hidden="true" />
-          </span>
-        ) : null}
+        {/* An archived page's title fades with the box after it; a page of an archived teamspace takes the box alone (ArchivedRowMark). */}
+        {page.archivedAt || inArchivedTeamspace ? <ArchivedRowMark className={styles.treeArchive} place="tree" label={Boolean(page.archivedAt)} /> : null}
         <span className={styles.treeActions}>
           {/* A locked page's row looks and acts as any other's here, as Notion's (seen 2026-10-31).
               A guest's rows have no "+", even where they may edit, as Notion's (seen 2026-10-08, 2026-11-12);
@@ -502,7 +497,7 @@ function PageTreeItemComponent({
       </div>
       {/* Outside the row, so the row hears none of the popover's clicks and keys. */}
       {renameAt ? (
-        <PageRenamePopover page={page} title={page.title} titleSpans={page.titleSpans} untitled={untitledPageDisplayTitle(page)} at={renameAt} kept={pageTitleKept(pageId, () => store.get().pagesById[pageId])}
+        <PageRenamePopover page={page} {...pageRenameBox(page, untitledPageDisplayTitle(page))} at={renameAt} kept={pageTitleKept(pageId, () => store.get().pagesById[pageId])}
           onTitleChange={saveTitle} onTitleShown={(title) => showTypedPageTitle(pageId, title, page.title)} onPresentationChange={savePresentation} onClose={endRename} />
       ) : null}
       {expanded ? (
@@ -513,7 +508,7 @@ function PageTreeItemComponent({
             childIndex) => child.kind === "page" ? (
             <PageTreeItem key={child.id} pageId={child.id} depth={depth + 1} index={childIndex} setSize={childIds.length + databases.length + links.length} />
           ) : child.kind === "link" ? <SidebarPageLinkRow key={child.link.blockId} link={child.link} depth={depth + 1} /> : session ? (
-            <SidebarFavoriteDatabaseRow key={child.database.containerId} session={session} depth={depth + 1} database={child.database} />
+            <SidebarFavoriteDatabaseRow key={child.database.containerId} session={session} depth={depth + 1} database={child.database} archivedShown={listCopy === "recent"} />
           ) : null)}</> : null}</SidebarRowContents>
         </div>
       ) : null}

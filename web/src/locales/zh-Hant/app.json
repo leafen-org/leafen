@@ -7,8 +7,6 @@
     "ready": "Leafen {{version}} 已準備就緒。重新啟動應用程式後即會套用。",
     "securityReady": "安全性更新 Leafen {{version}} 已準備就緒。請重新啟動應用程式以套用。",
     "restart": "立即重新啟動",
-    "available": "Leafen {{version}} 已推出。請從 Microsoft Store 更新，或下載新的 zip。",
-    "securityAvailable": "Leafen {{version}} 安全性更新已推出。請從 Microsoft Store 更新，或下載新的 zip。",
     "openDownload": "打開下載頁面",
     "securityOut": "Leafen {{version}} 安全性更新已發布。請下載後重新啟動應用程式以套用。",
     "fetch": "立即下載",
@@ -19,6 +17,7 @@
     "openStore": "打開{{store}}",
     "rolledBack": "Leafen {{version}} 無法啟動，因此應用程式已還原至先前的版本，以及更新前的資料。",
     "moveToApplications": "Leafen {{version}} 版已推出。從磁碟映像檔或下載位置直接開啟的 Leafen 無法自行更新：請將它移到「應用程式」資料夾，然後重新開啟。",
+    "insideZip": "Leafen {{version}} 已推出。從 zip 內開啟的 Leafen 無法自行更新：請解壓縮 zip，然後從解壓縮後的資料夾開啟 Leafen。",
     "folderLocked": "Leafen {{version}} 版已推出。此使用者無法變更 Leafen 所在的資料夾，請下載新版本並加以替換。",
     "dismiss": "關閉"
   },

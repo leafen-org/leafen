@@ -9,7 +9,7 @@
   "viewSecretOpen": "Deschide",
   "viewSecretWrong": "Acesta nu este secretul. Încă câteva încercări greșite vor închide acest link.",
   "pageNotFound": "Pagina nu a putut fi găsită",
-  "pageNotFoundBody": "Verificați linkul. Pagina poate fi mutată sau ștearsă ori nu aveți acces.",
+  "pageNotFoundBody": "Verifică linkul. Pagina poate fi mutată sau ștearsă ori nu ai acces.",
   "linkAccess": {
     "canEdit": "Membrii organizației acestei pagini pot edita această pagină.",
     "canComment": "Membrii organizației acestei pagini pot lăsa comentarii pe această pagină.",

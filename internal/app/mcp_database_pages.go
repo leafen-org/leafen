@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -304,31 +305,34 @@ func loadMCPDataSourceTemplates(app core.App, location mcpDataSourceLocation) ([
 }
 
 // mcpCreatePagesDataSource is the data source a notion-create-pages parent
-// names: its data source, or a database with one source of its own.
+// names: its data source, as every data source tool reads one
+// (mcpLocalDataSourceID) — the address fetch gives a database of one source
+// too, which read as a data source of the database's ID and was found
+// nowhere — or a database with one source of its own, or a
+// linked one showing one source, whose new page goes in the database it
+// shows, as its "새로 만들기" puts one there (it read as holding none).
 func mcpCreatePagesDataSource(app core.App, parent notionMCPCreatePagesParent) (string, error) {
 	if raw := strings.TrimSpace(parent.DataSourceID); raw != "" {
-		if id, ok := parseMCPDataSourceURL(raw); ok {
+		if id, ok := mcpLocalDataSourceID(app, raw); ok {
 			return id, nil
 		}
-		if strings.Contains(raw, "://") || strings.ContainsAny(raw, "/?#") {
-			return "", mcpInvalid("that is an address, not an ID: give the ID notion-fetch shows")
-		}
-		return raw, nil
+		return "", mcpInvalid("data_source_id names a data source as notion-fetch gives it: its collection:// URL, its ID, or its database's address while it holds one")
 	}
 	databaseID, ok := resolveMCPDatabaseID(app, parent.DatabaseID)
 	if !ok || !mcpDatabaseContainerExists(app, databaseID) {
 		return "", errMCPPageMissing
 	}
-	sources, err := loadMCPDatabaseContainerShownOwnMembers(app, databaseID)
+	sources, err := loadMCPDatabaseContainerShownMembers(app, databaseID)
 	if err != nil {
 		return "", failedBecause(errMCPToolFailed, err)
 	}
-	if len(sources) != 1 {
-		return "", fmt.Errorf(
-			"%w: this database has %d data sources; name one with data_source_id", errMCPToolInvalid, len(sources),
-		)
+	own := slices.DeleteFunc(slices.Clone(sources), func(source mcpDatabaseContainerMember) bool { return source.SourceContainerID != "" })
+	if len(own) == 1 || len(own) == 0 && len(sources) == 1 {
+		return append(own, sources...)[0].DataSourceID, nil
 	}
-	return sources[0], nil
+	return "", fmt.Errorf(
+		"%w: this database has %d data sources; name one with data_source_id", errMCPToolInvalid, len(sources),
+	)
 }
 
 // createMCPDatabasePages makes database pages in one data source, each with

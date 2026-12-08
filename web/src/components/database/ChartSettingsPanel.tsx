@@ -13,7 +13,7 @@ import { ChartNumberCalculationMenu, chartNumberAggregateFor, chartNumberTitle }
 import { ChartChoiceList, ChartChoiceRow, ChartPopover, ChartRow, ChartSwitchRow, ChartTextField, type ChartChoice } from "./ChartPanelMenus";
 import { ChartRangeMenu, ChartReferenceLinesMenu } from "./ChartReferenceLines";
 import { ChartNumberColorMenu, ChartStyleOptions, ChartThemeMenu, chartTextColorName } from "./ChartStyleOptions";
-import { chartAxisSorts, chartOfferedSort, chartSortFamily, chartStackSorts, type ChartSortFamily } from "./chartSortChoices";
+import { chartAxisSorts, chartOfferedSort, chartShownAxisSort, chartSortFamily, chartStackSorts, type ChartSortFamily } from "./chartSortChoices";
 import { ChartTypeIcon } from "./chartTypeIcons";
 import { isChartGroupableProperty } from "./chartViewBuckets";
 import {
@@ -136,9 +136,10 @@ export function ChartSettingsPanel({ view, properties, disabled, subitemsRow, on
     : t(family === "number" ? ascending ? "valueAscending" : "valueDescending" : family === "text" ? ascending ? "alphaAscending" : "alphaDescending"
       : ascending ? "ascending" : "descending", { name: nameOf(prop) });
   const xSorts = chartAxisSorts(xFamily, datedX), xOwn = { manual: "manual", ascending: "x_ascending", descending: "x_descending" };
-  // The sort shown and ✓ is the chart's own where the views API gave one; its groups drag while drawn by hand
-  // (chartShownSort; Notion's, seen 2026-11-18: an axis by hand under a chart descending lists them with handles).
-  const xSort = chartOfferedSort<string>(settings.shownSort, xSorts, xOwn);
+  // The sort shown and ✓ is the chart's own where the views API gave one, none where its menu lists it not; its groups
+  // drag while drawn by hand (chartShownSort; Notion's, seen 2026-11-18: an axis by hand under a chart descending lists
+  // them with handles).
+  const xSort = chartShownAxisSort<string>(settings.shownSort, settings.sortGiven, xSorts, xOwn);
   const xDrawnByHand = chartOfferedSort<string>(settings.sort, xSorts, xOwn) === "manual";
   const sortName = (sort: string) => sort === "x_ascending" || sort === "x_descending" ? ownName(xFamily, sort === "x_ascending", groupProp)
     : sort === "y_ascending" ? t("valueAscending", { name: valuesName })
@@ -367,7 +368,7 @@ export function ChartSettingsPanel({ view, properties, disabled, subitemsRow, on
       {head(t("data"))}
       {row("x", <ChartViewIcon size="regular" />, t("showAs"), nameOf(groupProp))}
       {row("y", <ChartPieCutoutIcon size="regular" />, t("splitBy"), yName, yRowsDisabled)}
-      {row("sort", <SortIcon size="regular" className={styles.sideways} />, t("sortBy"), sortName(xSort))}
+      {row("sort", <SortIcon size="regular" className={styles.sideways} />, t("sortBy"), xSort && sortName(xSort))}
       {subitemsRow}
     </div>}
     {axes && (() => {
@@ -380,7 +381,7 @@ export function ChartSettingsPanel({ view, properties, disabled, subitemsRow, on
         {row("x", <ArrowTurnDownRightIcon size="regular" />, t("showAs"), unitName(groupProp, settings.dateBy, settings.statusBy))}
         {/* By week, the day a week starts on, "한 주를 시작할 요일 › 일요일" (Notion's, seen 2026-11-12). */}
         {datedX && settings.dateBy === "week" && row("weekStart", <FlagIcon size="regular" />, t("databaseView:groupWeekStart"), weekday(settings.weekStart))}
-        {row("sort", <SortIcon size="regular" className={styles.sideways} />, t("sortBy"), sortName(xSort))}
+        {row("sort", <SortIcon size="regular" className={styles.sideways} />, t("sortBy"), xSort && sortName(xSort))}
         {/* "0 값 생략" writes the chart's own and its X axis's, a chart or an axis that said nothing too (Notion's, seen 2026-11-18). */}
         <ChartSwitchRow icon={<EyeSlashIcon size="regular" weight="regular" />} label={t("omitZero")} marker="omitZero" disabled={disabled}
           checked={settings.hideEmptyGroups} onChange={(on) => update({ chartHideEmptyGroups: on || undefined, chartAxisHideEmptyGroups: on, chartEmptyGroupsUnsaid: undefined })} />

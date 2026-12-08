@@ -51,7 +51,7 @@ export function ShareLinkedClosedDialog({ names, pages, busy, onAllow, onClose }
             <li key={page.id}><a className={styles.page} href={pageHref(page.id)} target="_blank" rel="noopener noreferrer"
               data-share-linked-closed-page={page.id}>
               <span className={styles.pageIcon}>
-                <PageIconGlyph page={{ id: page.id, icon: page.icon, iconType: page.iconType as never, kind: page.kind }} size={20} />
+                <PageIconGlyph page={{ id: page.id, icon: page.icon, iconType: page.iconType as never, kind: page.kind }} size={20} emojiBox={24} />
               </span>
               <span className={styles.pageTitle}>{page.title || untitledPageDisplayTitle({ kind: page.kind })}</span>
             </a></li>

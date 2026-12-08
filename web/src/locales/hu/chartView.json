@@ -40,7 +40,7 @@
   "noData": "Nincs adat",
   "noDataInRange": "Nincs adat a tengelytartomány miatt",
   "noGroupProperty": "Még nincs mit ábrázolni",
-  "noGroupPropertyDesc": "Adjon hozzá egy kiválasztás, állapot, személy, jelölőnégyzet, dátum, szám vagy szöveg tulajdonságot a diagram csoportosításához.",
+  "noGroupPropertyDesc": "Adj hozzá egy kiválasztás, állapot, személy, jelölőnégyzet, dátum, szám vagy szöveg tulajdonságot a diagram csoportosításához.",
   "total": "Összesen",
   "unsupportedAggregateDesc": "A(z) {{aggregate}} nem számítható ki a(z) {{property}} tulajdonságból. Válasszon kompatibilis tulajdonságot vagy számítást.",
   "unsupportedAggregateTitle": "Ez a diagramszámítás nem érhető el",
@@ -224,7 +224,7 @@
     "year": "Év"
   },
   "propertyByDate": "{{property}} ({{unit}})",
-  "clickToView": "Kattintson az adatok megtekintéséhez.",
+  "clickToView": "Kattints az adatok megtekintéséhez.",
   "propertyValue": "{{property}} ({{aggregate}})",
   "distinct": "Egyedi",
   "uniqueValues": "Egyedi értékek"

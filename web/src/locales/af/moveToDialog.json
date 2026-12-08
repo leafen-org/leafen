@@ -36,6 +36,9 @@
     "movedCountTo_one": "Het {{count}} bladsy na {{place}} geskuif",
     "movedCountTo_other": "Het {{count}} bladsye na {{place}} geskuif",
     "movedTo": "Het {{title}} na {{place}} geskuif",
+    "movedOne": "{{title}} geskuif",
+    "movedCount_one": "{{count}} bladsy geskuif",
+    "movedCount_other": "{{count}} bladsye geskuif",
     "go": "Besoek",
     "undo": "Ongedaan maak"
   },

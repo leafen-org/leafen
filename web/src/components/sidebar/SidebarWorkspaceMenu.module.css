@@ -342,11 +342,11 @@
   display: block;
   color: var(--text-secondary);
 }
-/* A workspace's own icon has no tint: an emoji 14px (Notion's, seen 2026-11-11). */
+/* A workspace's own icon has no tint: an emoji its share of the 20px box (typography.css; 14px, Notion's, seen 2026-11-11). */
 .profileWorkspaceIcon[data-workspace-icon]:not([data-workspace-icon="letter"]),
 .workspaceMenu .profileWorkspaceIcon[data-workspace-icon]:not([data-workspace-icon="letter"]) {
   background: none;
-  font-size: 14px;
+  font-size: calc(20px * var(--emoji-share));
 }
 /* "게스트" as Notion's chip in its menu and on its switcher: the shared
    yellow tag (people/NameTag.module.css). */

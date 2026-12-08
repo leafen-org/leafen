@@ -138,8 +138,10 @@ func (scope notionViewFilterScope) officialViewChartFormat(chartType string, con
 		return spec.fallback
 	}
 	axes := chartType == "bar" || chartType == "horizontal_bar" || chartType == "line"
+	// A bar or line chart along numbers with no sort of its own reads going up, as it draws; one given "manual"
+	// reads back so, as Notion's (seen 2026-12-08: bars, sideways bars and line given "manual" along numbers).
 	configuration["sort"] = choice("sort")
-	if propertyID, _ := config["chartGroupBy"].(string); axes && scope.byID[propertyID].NativeType == graphValueTypeNumber && configuration["sort"] == "manual" {
+	if propertyID, _ := config["chartGroupBy"].(string); axes && scope.byID[propertyID].NativeType == graphValueTypeNumber && config["chartSort"] == nil {
 		configuration["sort"] = "x_ascending"
 	}
 	configuration["hide_empty_groups"] = config["chartHideEmptyGroups"] == true
@@ -166,8 +168,9 @@ func (scope notionViewFilterScope) officialViewChartFormat(chartType string, con
 	case axes:
 		if property, ok := config["chartStackBy"].(string); ok && property != "" {
 			if group, ok := scope.officialViewGroupBy(property, config, "chartStackBy").(map[string]any); ok {
-				// Stacked groups come ascending unless sorted otherwise, as Notion's (seen 2026-10-05);
-				// a formula's or rollup's say so in their group_by alone (seen 2026-11-12).
+				// Stacked groups come ascending unless sorted otherwise, as Notion's (seen 2026-10-05),
+				// read as their group's type reads a sort (notionViewAxisSort); a formula's or rollup's
+				// say so in their group_by alone, as its result family's (seen 2026-11-12).
 				order, _ := config["chartStackSort"].(string)
 				if !slices.Contains(notionViewChartSeriesSorts, order) {
 					order = "ascending"
@@ -176,7 +179,8 @@ func (scope notionViewFilterScope) officialViewChartFormat(chartType string, con
 					family, _ := formula["type"].(string)
 					formula["sort"] = map[string]any{"type": notionViewAxisSort(family, order)}
 				} else {
-					group["sort"] = map[string]any{"type": order}
+					groupType, _ := group["type"].(string)
+					group["sort"] = map[string]any{"type": notionViewAxisSort(groupType, order)}
 				}
 				configuration["stack_by"] = group
 			}
@@ -300,7 +304,9 @@ func (scope notionViewFilterScope) applyOfficialViewChartFormat(field string, va
 			if !slices.Contains(notionViewChartSeriesSorts, order) {
 				return true, notionViewFieldCheck(false, field)
 			}
-			if order != "ascending" {
+			// Kept as its group's type reads it back, which the screen then draws.
+			groupType, _ := group["type"].(string)
+			if order = notionViewAxisSort(groupType, order); order != "ascending" {
 				config["chartStackSort"] = order
 			}
 		}

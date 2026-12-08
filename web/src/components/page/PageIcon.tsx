@@ -186,6 +186,7 @@ export function PageIconGlyph({
   page: given,
   size = 16,
   box,
+  emojiBox,
   fallback = "file",
   database = "table",
 }: {
@@ -193,6 +194,11 @@ export function PageIconGlyph({
   size?: number;
   /** The box a picture or workspace emoji icon is drawn against; size and 2 more if not given. */
   box?: number;
+  /**
+   * The box of Notion's record icon an emoji draws in where the place's rule
+   * doesn't size it (EmojiGlyph): a menu's or a list's row's 20px.
+   */
+  emojiBox?: number;
   fallback?: PageGlyphFallback;
   database?: DatabaseGlyph;
 }) {
@@ -206,7 +212,7 @@ export function PageIconGlyph({
   if (page.iconType === "image" || page.iconType === "custom_emoji") {
     return <PagePictureIcon page={page} size={size} box={box} fallback={fallback} database={database} />;
   }
-  return pageGlyph(page, size, fallback, database);
+  return pageGlyph(page, size, fallback, database, emojiBox);
 }
 
 /** A person's photo, read from the list of people, or the page's glyph while they have none. */
@@ -232,12 +238,31 @@ function PagePictureIcon({ page, size, box, fallback, database }: {
 }
 
 /**
- * A page's icon drawn without a picture: its emoji, built-in icon or the
- * place's glyph. An emoji is marked as one, for a page in a serif or mono
- * font to draw it from the emoji fonts (typography.css).
+ * An emoji icon as Notion's record icon draws it (seen 2026-12-08 in Chrome
+ * at a page's head, a page block, a breadcrumb, a callout, the sidebar, the
+ * "@" and "[[" menus and a board's, a gallery's and a table's titles): a box
+ * of a line of the interface font, the emoji's size high, and the emoji on it
+ * in the emoji fonts (typography.css), so the emoji stands where Notion's
+ * does whatever the place's font.
  */
-function pageGlyph(page: PageIconSource, size: number, fallback: PageGlyphFallback, database: DatabaseGlyph = "table"): ReactNode {
-  if (page.iconType === "emoji" && page.icon) return <span data-emoji-glyph="">{page.icon}</span>;
+export function EmojiGlyph({ emoji, box }: { emoji: string; box?: number }) {
+  // A box under 28px holds the emoji at its share (typography.css --emoji-share), a larger one at its size;
+  // with no box the place's own rule sizes it.
+  const share = box !== undefined && box < 28;
+  return (
+    <span data-emoji-glyph="" data-emoji-box={share ? "" : undefined} data-emoji-fill={box !== undefined && !share ? "" : undefined}
+      style={box !== undefined ? { "--emoji-box": `${box}px` } as CSSProperties : undefined}>
+      <span data-emoji-face="">{emoji}</span>
+    </span>
+  );
+}
+
+/**
+ * A page's icon drawn without a picture: its emoji, built-in icon or the
+ * place's glyph.
+ */
+function pageGlyph(page: PageIconSource, size: number, fallback: PageGlyphFallback, database: DatabaseGlyph = "table", emojiBox?: number): ReactNode {
+  if (page.iconType === "emoji" && page.icon) return <EmojiGlyph emoji={page.icon} box={emojiBox} />;
   const nativeIcon = builtInIcon(page);
   if (nativeIcon) return <BuiltInIconGlyph icon={nativeIcon} size={size} />;
   // A database with no icon of its own is its table, a size up and centred
@@ -268,17 +293,20 @@ function pageGlyph(page: PageIconSource, size: number, fallback: PageGlyphFallba
 export function PageIcon({
   page,
   size = 16,
+  emojiBox,
   fallback = "file",
   className,
 }: {
   page: PageIconSource;
   size?: number;
+  /** The box an emoji draws in (PageIconGlyph). */
+  emojiBox?: number;
   fallback?: "file" | "database" | "none" | ReactNode;
   className?: string;
 }) {
   return (
     <span className={className} aria-hidden="true">
-      <PageIconGlyph page={page} size={size} fallback={fallback} />
+      <PageIconGlyph page={page} size={size} emojiBox={emojiBox} fallback={fallback} />
     </span>
   );
 }
@@ -302,15 +330,21 @@ export function workspaceIconKind(icon: string | undefined): "letter" | "emoji" 
  * A workspace's icon: an emoji, a built-in icon, a linked picture, or a
  * picture uploaded as it, read as the workspace's files are — by its
  * members, and outside it by anyone signed in (the server's
- * held_icon_files.go). A built-in icon or a picture fills `size`.
+ * held_icon_files.go). A built-in icon or a picture fills `size`; an emoji
+ * is a record icon's, as Notion draws a workspace's (seen 2026-12-08 in
+ * Chrome: the sidebar's 22px box holding 19.8 on a 2x screen, its settings'
+ * 64 its size), its share of `emojiBox` where the place doesn't size it.
  */
 export function WorkspaceIconGlyph({
   icon,
   size = 16,
+  emojiBox,
   fallback,
 }: {
   icon?: string;
   size?: number;
+  /** The box an emoji draws in (EmojiGlyph). */
+  emojiBox?: number;
   fallback: string;
 }) {
   const cleanIcon = icon?.trim();
@@ -322,7 +356,7 @@ export function WorkspaceIconGlyph({
   // A built-in icon from the picker's "아이콘" tab, kept as "name:color".
   const native = storedIconType(cleanIcon ?? "") === "icon" ? parseNativeIconValue(cleanIcon) : undefined;
   if (native) return <BuiltInIconGlyph icon={native} size={size} />;
-  return cleanIcon || fallback;
+  return cleanIcon ? <EmojiGlyph emoji={cleanIcon} box={emojiBox} /> : fallback;
 }
 
 // An uploaded workspace icon, signed for the reader; its place stays empty

@@ -93,13 +93,13 @@
   "automationInvalid": "Nevalidă",
   "automationGoneProperty": "Proprietate ștearsă",
   "automationGonePropertyNamed": "Proprietatea {{name}} ștearsă",
-  "automationGonePropertyTip": "Restabiliți sau ștergeți proprietatea pentru a activa această automatizare",
+  "automationGonePropertyTip": "Restabilește sau șterge proprietatea pentru a activa această automatizare",
   "automationInvalidActiveCaption": "Rezolvă erorile sau elimină pașii care eșuează, altfel automatizarea se suspendă la eșec.",
   "automationInvalidPausedCaption": "Rezolvă erorile sau elimină pașii care eșuează pentru a o reactiva.",
-  "automationRestoreProperty": "Restabiliți proprietatea",
+  "automationRestoreProperty": "Restabilește proprietatea",
   "automationRestorePropertyFailed": "Nu s-a putut restabili proprietatea",
   "automationDeleteCondition": "Șterge condiția",
-  "automationDeleteAction": "Ștergeți acțiunea",
+  "automationDeleteAction": "Șterge acțiunea",
   "automationSummary": {
     "event": "Când {{trigger}}, {{actions}}",
     "schedule": "{{trigger}}, {{actions}}",
@@ -170,7 +170,7 @@
     "dlp": "Regulile de date ale organizației tale au blocat o acțiune. Modifică acțiunea, apoi reactiveaz-o.",
     "delivery": "O notificare, un e-mail sau un webhook nu a putut fi trimis după mai multe încercări. Verifică destinația, apoi reactiveaz-o.",
     "webhooks_off": "Webhook-urile din automatizări sunt dezactivate în setările acestui spațiu de lucru. Activează-le, apoi reactiveaz-o.",
-    "email_off": "Acest server nu trimite încă e-mailuri. Un administrator configurează e-mailul serverului din Setări → Server → Livrare e-mail sau eliminați pasul de e-mail; apoi activați din nou automatizarea.",
+    "email_off": "Acest server nu trimite încă e-mailuri. Un administrator configurează e-mailul serverului din Setări → Server → Livrare e-mail sau elimină pasul de e-mail; apoi activează din nou automatizarea.",
     "unknown": "S-a oprit după o eroare. Deschide-o și verifică, apoi reactiveaz-o."
   },
   "automationSaveFailed": "Nu s-a putut salva automatizarea",
@@ -230,7 +230,7 @@
   "webhookHeaderKeyForAction": "Cheie antet pentru acțiunea {{number}}, antetul {{header}}",
   "webhookHeaderValueForAction": "Valoare antet pentru acțiunea {{number}}, antetul {{header}}",
   "webhookPropertiesForAction": "Proprietăți conținut webhook pentru acțiunea {{number}}",
-  "automationChooseValues": "Alegeți",
+  "automationChooseValues": "Alege",
   "closeAutomations": "Închide automatizările",
   "confirmDeleteAutomation": "Ștergi {{name}}?",
   "editAutomationNamed": "Editează {{name}}",
@@ -977,7 +977,7 @@
   "automationSelectedPages_other": "{{count}} de pagini selectate",
   "automationUseFilter": "Selectează pagini cu un filtru",
   "automationAllPages": "Toate paginile",
-  "automationAddChange": "Editați o proprietate",
+  "automationAddChange": "Editează o proprietate",
   "automationFilteredPages_one": "Pagini cu {{count}} filtru",
   "automationFilteredPages_few": "Pagini cu {{count}} filtre",
   "automationFilteredPages_other": "Pagini cu {{count}} de filtre",
@@ -1252,7 +1252,7 @@
   },
   "actionChipProblems": {
     "destination": "Alege unde duce acest pas sau șterge-l, pentru a activa automatizarea",
-    "general": "Rezolvați erorile acestui pas sau ștergeți-l pentru a activa automatizarea"
+    "general": "Rezolvă erorile acestui pas sau șterge-l pentru a activa automatizarea"
   },
   "notifyPickedPeople": "Trimite o notificare unor persoane specifice",
   "recipientKindChoose": "Selectează destinatari",
@@ -1325,7 +1325,7 @@
   "automationTriggerValue": "Introdu o valoare",
   "automationTriggerOperatorFor": "Condiție pentru {{name}}",
   "automationAnyPropertyEdited": "Orice proprietate editată",
-  "automationReplaceTitle": "Înlocuiți alte declanșatoare?",
+  "automationReplaceTitle": "Înlocuiești alte declanșatoare?",
   "automationReplaceDetail": "Adăugarea „Orice proprietate editată” înlocuiește toate celelalte declanșatoare de proprietăți.",
   "automationReplace": "Înlocuiește",
   "automationScopeTitle": "Pentru paginile din",
@@ -1335,8 +1335,8 @@
   "automationScopeFilters_one": "{{count}} filtru",
   "automationScopeFilters_few": "{{count}} filtre",
   "automationScopeFilters_other": "{{count}} de filtre",
-  "automationFixToActivate": "Remediați erorile pentru a activa",
-  "automationFixToSave": "Remediați erorile pentru a salva",
+  "automationFixToActivate": "Remediază erorile pentru a activa",
+  "automationFixToSave": "Remediază erorile pentru a salva",
   "automationActivate": "Activează",
   "automationCreated": "{{name}} a fost creată",
   "automationEventsGroup": "Eveniment",
@@ -1354,6 +1354,7 @@
     "year": "An"
   },
   "scheduleNeverRuns": "Această automatizare nu se va executa niciodată",
+  "scheduleMissingField": "Câmpuri obligatorii lipsă",
   "scheduleChipTitle": "În fiecare {{chip}}",
   "scheduleChip": {
     "pending": "frecvență",
@@ -1492,6 +1493,7 @@
   "newProject": "Proiect nou",
   "newMeeting": "Ședință nouă",
   "newDoc": "Document nou",
+  "newGoal": "Obiectiv nou",
   "untitledMeeting": "Ședință nouă",
   "dependencyShifted_one": "Datele pentru {{count}} sarcină dependentă au fost decalate",
   "dependencyShifted_few": "Datele pentru {{count}} sarcini dependente au fost decalate",
@@ -1540,7 +1542,11 @@
     "progress": "Pasul {{current}} din {{count}}",
     "newItem": {
       "title": "Adaugă o sarcină nouă",
-      "body": "Faceți clic pe „Nou” pentru a adăuga un element în această vizualizare."
+      "body": "Fă clic pe „Nou” pentru a adăuga un element în această vizualizare."
+    },
+    "newGoal": {
+      "title": "Adaugă un obiectiv nou",
+      "body": "Dă clic pe Nou pentru a adăuga un element în această vizualizare."
     },
     "views": {
       "title": "Explorează și creează vizualizări",
@@ -1570,5 +1576,6 @@
   "multiSourceRemoveSource": "Elimină sursa",
   "multiSourceChangeIcon": "Schimbă pictograma",
   "multiSourceName": "Numele filtrului",
-  "multiSourceEmptyPill": "Filtru"
+  "multiSourceEmptyPill": "Filtru",
+  "pasteLinesStayOut": "Mai multe rânduri nu pot intra într-o singură celulă de acest tip, așa că nu s-a lipit nimic. O coloană copiată dintr-un tabel completează celulele de dedesubt, câte un rând în fiecare."
 }

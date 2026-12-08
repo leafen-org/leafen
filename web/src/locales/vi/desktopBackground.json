@@ -18,6 +18,7 @@
   "commandSearchHelp": "Một phím tắt mở tìm kiếm của Leafen ngay cả khi ứng dụng đã đóng.",
   "commandSearchShortcut": "Phím tắt Tìm kiếm lệnh",
   "commandSearchShortcutHelp": "Đặt phím tắt mở Tìm kiếm lệnh.",
+  "commandSearchShortcutShared": "Nếu một ứng dụng khác (ví dụ Notion) dùng cùng phím tắt thì ứng dụng đó sẽ nhận phím tắt — nếu trùng nhau, hãy chọn phím tắt khác.",
   "menuBarIcon": "Hiển thị Leafen trên thanh menu",
   "menuBarIconHelp": "Biểu tượng ở góc trên bên phải màn hình giúp bạn mở Leafen nhanh.",
   "shortcutModifierMac": "Phím tắt cần có Option, Control hoặc Command.",

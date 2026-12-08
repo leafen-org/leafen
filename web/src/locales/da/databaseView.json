@@ -464,9 +464,9 @@
   "turnOffDependenciesQuestion": "Slå afhængigheder fra?",
   "removesProperties": "Sletter {{names}}",
   "type": "Type",
-  "viewName": "Se navn",
-  "viewSettings": "Se indstillinger",
-  "viewSettingsLabel": "Se indstillinger",
+  "viewName": "Visningens navn",
+  "viewSettings": "Visningsindstillinger",
+  "viewSettingsLabel": "Visningsindstillinger",
   "viewTypes": {
     "table": "Tabel",
     "board": "Tavle",
@@ -1318,6 +1318,7 @@
     "year": "År"
   },
   "scheduleNeverRuns": "Denne automatisering bliver aldrig kørt",
+  "scheduleMissingField": "Mangler obligatoriske felter",
   "scheduleChipTitle": "Hver {{chip}}",
   "scheduleChip": {
     "pending": "Hyppighed",
@@ -1448,6 +1449,7 @@
   "newProject": "Nyt projekt",
   "newMeeting": "Nyt møde",
   "newDoc": "Nyt dokument",
+  "newGoal": "Nyt mål",
   "untitledMeeting": "Nyt møde",
   "dependencyShifted_one": "Flyttede datoerne for {{count}} afhængig opgave",
   "dependencyShifted_other": "Flyttede datoerne for {{count}} afhængige opgaver",
@@ -1494,6 +1496,10 @@
       "title": "Tilføj en ny opgave",
       "body": "Klik på Ny for at føje et element til denne visning."
     },
+    "newGoal": {
+      "title": "Tilføj et nyt mål",
+      "body": "Klik på Ny for at føje et element til denne visning."
+    },
     "views": {
       "title": "Udforsk og opret visninger",
       "body": "Vis de samme sider i det layout, der passer til arbejdet."
@@ -1522,5 +1528,6 @@
   "multiSourceRemoveSource": "Fjern kilde",
   "multiSourceChangeIcon": "Skift ikon",
   "multiSourceName": "Filternavn",
-  "multiSourceEmptyPill": "Filtrér"
+  "multiSourceEmptyPill": "Filtrér",
+  "pasteLinesStayOut": "Flere linjer kan ikke være i én celle af denne type, så der blev ikke indsat noget. En kolonne kopieret fra et regneark udfylder cellerne nedenunder, én linje i hver."
 }

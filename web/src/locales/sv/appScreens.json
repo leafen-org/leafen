@@ -560,7 +560,7 @@
     "title": "Teamfrågesport",
     "lead": "Spela med de frågor som ditt team lägger till under ”Quizfrågor” i appens arbetsyta.",
     "example": "Exempel",
-    "table": "Tabell {{n}}",
+    "table": "Bord {{n}}",
     "name": "Namn",
     "sit": "Sitt ner",
     "start": "Starta",
@@ -583,10 +583,10 @@
     "blockSure": "Vill du ta bort den här gästen och hindra personen från att komma tillbaka via den här länken?",
     "blockYes": "Ta bort",
     "blockNo": "Avbryt",
-    "blockReason": "Borttagen från en frågesporttabell",
-    "full": "Den här tabellen är full (200 personer, varav upp till 100 gäster). Sitt ner vid en annan tabell, eller igen när en plats blir ledig.",
-    "nearlyFull_one": "Tabellen är nästan full: {{count}} av 200",
-    "nearlyFull_other": "Tabellen är nästan full: {{count}} av 200"
+    "blockReason": "Borttagen från ett frågesportbord",
+    "full": "Det här bordet är fullt (200 personer, varav upp till 100 gäster). Sitt ner vid ett annat bord, eller igen när en plats blir ledig.",
+    "nearlyFull_one": "Bordet är nästan fullt: {{count}} av 200",
+    "nearlyFull_other": "Bordet är nästan fullt: {{count}} av 200"
   },
   "office-editor": {
     "loading": "Öppnar dokumentet …",

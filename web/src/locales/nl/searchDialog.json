@@ -1,18 +1,22 @@
 {
   "partial": "Sommige documenten hier worden slechts gedeeltelijk doorzocht",
   "searchPlaceholder": "Zoeken in {{workspace}}…",
+  "scope": {
+    "label": "Alle workspaces",
+    "tip": "Zoek in alle workspaces waarvan je lid bent",
+    "narrowed": "Een filter beperkt deze zoekopdracht tot deze workspace",
+    "placeholder": "In alle workspaces zoeken…"
+  },
   "quickFind": "Zoeken in Leafen",
   "closeSearch": "Zoekopdracht sluiten",
   "phoneCancel": "Annuleren",
   "sections": {
     "recentlyViewed": "Recent weergegeven",
-    "recentSearches": "Recente zoekopdrachten",
     "pages": "Pagina's",
     "favorites": "Favorieten",
     "results": "Resultaten"
   },
   "searchingDetail": "Zoeken...",
-  "searchAgain": "Opnieuw zoeken",
   "searchingPageContent": "Pagina-inhoud zoeken...",
   "indexBacklog": "Sommige recente wijzigingen worden nog geïndexeerd en zijn mogelijk nog niet zichtbaar.",
   "noPagesFound": "Geen pagina's gevonden",

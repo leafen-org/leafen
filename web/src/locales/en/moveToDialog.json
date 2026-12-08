@@ -36,6 +36,9 @@
     "movedCountTo_one": "Moved {{count}} page to {{place}}",
     "movedCountTo_other": "Moved {{count}} pages to {{place}}",
     "movedTo": "Moved {{title}} to {{place}}",
+    "movedOne": "{{title}} moved",
+    "movedCount_one": "{{count}} page moved",
+    "movedCount_other": "{{count}} pages moved",
     "go": "Visit",
     "undo": "Undo"
   },

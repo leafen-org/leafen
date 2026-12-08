@@ -138,8 +138,8 @@ export function whenPageTitleCanTakeFocus(pageId: string, title: () => HTMLEleme
 // what came next landed on nothing or on the window's first button, and an
 // Enter there left for the full page with the typing (2026-11-04).
 let held: HTMLTextAreaElement | null = null;
-// Whether a press went elsewhere while something was held.
-let heldLeft = false;
+// Whether a press went elsewhere while something was held, and whether it waits for a place in the page shown (holdingTypingForAnotherPage).
+let heldLeft = false, heldForPlace = false;
 function noteLeftHeld(event: PointerEvent) { if (held && event.target !== held) heldLeft = true; }
 // What a paste into the field brought, or a key pressed there that is no
 // typing (heldKey: a shortcut, Escape, Tab, an arrow), and where among what
@@ -161,9 +161,7 @@ const ASK_AGAIN_MS = 500;
  * a page still opening put its caret down up to 0.15 s after the body
  * showed, on a NAS-class server).
  */
-export function pageBodyReady() {
-  askAgain?.();
-}
+export function pageBodyReady() { askAgain?.(); }
 // Whether a syllable is being composed in the field.
 let composing = false;
 // How long a syllable left half made holds up the title or body taking over.
@@ -212,7 +210,7 @@ export function holdTypingForNewPage(focus = true, forNewTab = false) {
   }
   held.value = "";
   held.toggleAttribute("data-for-new-tab", forNewTab);
-  heldPastes = []; heldLeft = false; untaken = null;
+  heldPastes = []; heldLeft = false; heldForPlace = false; untaken = null;
   document.addEventListener("pointerdown", noteLeftHeld, true);
   if (focus) held.focus({ preventScroll: true });
 }
@@ -353,10 +351,12 @@ function holdTypingForBody(point: { x: number; y: number }, leaving = making > 0
   afterFocusWait(() => { if (field && held === field) dropHeldTyping(); });
 }
 
-/** Whether what is typed is being held for a page opening now, or is to be once the press is over. */
-export function holdingTyping() {
-  return waitingToHold() || (held !== null && document.activeElement === held);
-}
+/** Whether what is typed is being held — for a page opening now, or for a place in the page shown — or is to be once the press is over. */
+export function holdingTyping() { return waitingToHold() || (held !== null && document.activeElement === held); }
+
+/** Whether what is held is for a page being made or opened elsewhere, the page shown being left: a press there isn't its own. What waits for a place
+ *  in it (holdTypingUntilFocus: its title's caret as it opens, a line still coming, a field) gives way to a press there, as on Notion's page. */
+export function holdingTypingForAnotherPage() { return holdingTyping() && (making > 0 || (held !== null && !heldForPlace)); }
 
 /** Whether a syllable is being made in what is held. */
 export function holdingComposition() { return composing && holdingTyping(); }
@@ -451,7 +451,7 @@ function holdTypingUntilFocus(start = "", from: HTMLElement | null = null, retry
   holdTypingForNewPage();
   const field = held;
   if (!field) return;
-  field.value = start;
+  field.value = start; heldForPlace = true;
   const stop = () => {
     document.removeEventListener("focusin", deliver, true);
     field.removeEventListener("compositionend", ask);

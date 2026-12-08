@@ -1,9 +1,9 @@
 {
   "buttons": {
-    "addBlockBelow": "Danna don ƙara toshe a ƙasa, danna {{key}} don ƙara ɗaya a sama",
+    "addBlockBelow": "Danna don ƙara tubali a ƙasa, danna {{key}} don ƙara ɗaya a sama",
     "dragHint": "Ja don motsawa, danna don buɗe menu",
     "clickHint": "Danna don buɗe menu",
-    "closeBlockActions": "Rufe ayyukan toshe"
+    "closeBlockActions": "Rufe ayyukan tubali"
   },
   "menu": {
     "ariaLabel": "Ayyukan tubali",
@@ -16,8 +16,8 @@
     "wrapCode": "Naɗa lambar",
     "codeLanguage": "Harshe",
     "formatCode": "Tsara lambar",
-    "copyLinkToBlock": "Kwafi hanyar haɗi zuwa toshe",
-    "copiedBlockLink": "An kwafi hanyar haɗi zuwa toshe zuwa allon kwafi",
+    "copyLinkToBlock": "Kwafi hanyar haɗi zuwa tubali",
+    "copiedBlockLink": "An kwafi hanyar haɗi zuwa tubali zuwa allon kwafi",
     "copyAllLinks": "Kwafi hanyoyin haɗi zuwa duka",
     "moveTo": "Matsar zuwa",
     "comment": "Yi sharhi",
@@ -61,8 +61,8 @@
     "beta": "Beta",
     "blockCount_one": "{{count}} tubali",
     "blockCount_other": "{{count}} tubalai",
-    "blockCountView_one": "block {{count}} · {{view}}",
-    "blockCountView_other": "block {{count}} · {{view}}"
+    "blockCountView_one": "tubali {{count}} · {{view}}",
+    "blockCountView_other": "tubalai {{count}} · {{view}}"
   },
   "turnMenu": {
     "columns": "Ginshiƙai",

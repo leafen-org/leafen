@@ -460,17 +460,13 @@ func contentGraphDeletedTextBlockIDs(
 	if !deletes {
 		return []string{}, nil
 	}
-	metadata, err := structuralMetadata(document)
-	if err != nil {
-		return nil, err
-	}
 	// The blocks go as the change takes them, each operation after the ones
 	// before it: a block moved out of one before it goes stays, with its
 	// text (2026-10-29: Markdown that rewrote a list item and the item under
 	// it left the moved item empty).
-	parents := make(map[string]structuralBlockMetadata, len(metadata))
-	for id, entry := range metadata {
-		parents[id] = structuralBlockMetadata{ParentID: entry.ParentID}
+	parents := newStructuralMetadataView(document)
+	if _, err := parents.all(); err != nil {
+		return nil, err
 	}
 	parentOf := func(parentID *string) string {
 		if parentID == nil {
@@ -483,18 +479,18 @@ func contentGraphDeletedTextBlockIDs(
 	for _, operation := range operations {
 		switch {
 		case operation.Kind == graphOperationKindUpsertBlock && operation.Block != nil:
-			parents[operation.Block.ID] = structuralBlockMetadata{ParentID: parentOf(operation.Block.ParentID)}
+			parents.set(operation.Block.ID, structuralBlockMetadata{ParentID: parentOf(operation.Block.ParentID)})
 		case operation.Kind == graphOperationKindMoveBlock && operation.Move != nil:
-			if _, exists := parents[operation.Move.BlockID]; exists {
-				parents[operation.Move.BlockID] = structuralBlockMetadata{ParentID: parentOf(operation.Move.ParentID)}
+			if _, exists, _ := parents.get(operation.Move.BlockID); exists {
+				parents.set(operation.Move.BlockID, structuralBlockMetadata{ParentID: parentOf(operation.Move.ParentID)})
 			}
 		case operation.Kind == graphOperationKindDeleteBlock && operation.Deletion != nil:
-			ids, err := collectStructuralSubtree(parents, operation.Deletion.BlockID)
+			ids, err := parents.subtree(operation.Deletion.BlockID)
 			if err != nil {
 				return nil, err
 			}
 			for _, id := range ids {
-				delete(parents, id)
+				parents.remove(id)
 				if _, duplicate := seen[id]; duplicate {
 					continue
 				}

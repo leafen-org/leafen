@@ -1,18 +1,22 @@
 {
   "partial": "Unele documente de aici sunt căutate doar parțial",
   "searchPlaceholder": "Caută în {{workspace}}…",
+  "scope": {
+    "label": "Toate spațiile de lucru",
+    "tip": "Caută în toate spațiile de lucru din care faci parte",
+    "narrowed": "Un filtru limitează această căutare la acest spațiu de lucru",
+    "placeholder": "Caută în toate spațiile de lucru…"
+  },
   "quickFind": "Caută în Leafen",
   "closeSearch": "Închide căutarea",
   "phoneCancel": "Anulează",
   "sections": {
     "recentlyViewed": "Vizualizate recent",
-    "recentSearches": "Căutări recente",
     "pages": "Pagini",
     "favorites": "Favorite",
     "results": "Rezultate"
   },
   "searchingDetail": "Se caută...",
-  "searchAgain": "Caută din nou",
   "searchingPageContent": "Se caută în conținutul paginii...",
   "indexBacklog": "Unele modificări recente sunt încă în curs de indexare și este posibil să nu apară încă.",
   "noPagesFound": "Nicio pagină găsită",
@@ -89,7 +93,7 @@
     "commandSearch": "Căutare comenzi",
     "commandSearchEdit": "Clic pentru a edita scurtătura",
     "commandSearchTipHeader": "Caută oriunde",
-    "commandSearchTip": "Căutați oricând, chiar și cu Leafen minimizat: apăsați {{shortcut}} sau faceți clic pe <icon></icon> din bara de meniu."
+    "commandSearchTip": "Caută oricând, chiar și cu Leafen minimizat: apasă {{shortcut}} sau fă clic pe <icon></icon> din bara de meniu."
   },
   "settings": {
     "label": "Setări căutare",

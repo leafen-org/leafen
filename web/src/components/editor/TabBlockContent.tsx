@@ -318,8 +318,14 @@ export function TabBlockContent({
               data-active={active ? "true" : undefined} role="tab" aria-label={label} aria-selected={active}
               aria-controls={active ? panelId : undefined} tabIndex={active ? 0 : -1}
               onClick={() => activateTab(index)} onDoubleClick={() => beginRename(item)}
+              // The other button opens the tab it presses and its menu, the
+              // block's choice left as it was, as Notion's (seen 2026-12-08 in
+              // Chrome, two tabs: the pressed tab opened under its menu and
+              // stayed open after Escape; a block chosen before stayed chosen,
+              // none chosen by the press).
               onContextMenu={(event) => {
                 event.preventDefault();
+                activateTab(index);
                 openMenu(item, event.currentTarget);
               }}
               onKeyDown={(event) => {

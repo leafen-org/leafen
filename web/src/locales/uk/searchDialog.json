@@ -1,18 +1,22 @@
 {
   "partial": "Деякі документи тут шукаються лише частково",
   "searchPlaceholder": "Пошук у {{workspace}}…",
+  "scope": {
+    "label": "Усі робочі простори",
+    "tip": "Пошук у всіх робочих просторах, до яких ви належите",
+    "narrowed": "Фільтр обмежує пошук лише цим робочим простором",
+    "placeholder": "Пошук у всіх робочих просторах…"
+  },
   "quickFind": "Пошук у Leafen",
   "closeSearch": "Закрити пошук",
   "phoneCancel": "Скасувати",
   "sections": {
     "recentlyViewed": "Нещодавно переглянуті",
-    "recentSearches": "Нещодавні пошуки",
     "pages": "Сторінки",
     "favorites": "Обране",
     "results": "Результати"
   },
   "searchingDetail": "Пошук…",
-  "searchAgain": "Повторити пошук",
   "searchingPageContent": "Пошук у вмісті сторінки…",
   "indexBacklog": "Деякі останні зміни ще індексуються, тому можуть поки не відображатися.",
   "noPagesFound": "Сторінок не знайдено",

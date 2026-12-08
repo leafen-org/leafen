@@ -7,8 +7,6 @@
     "ready": "Leafen {{version}} ya está listo. Se aplicará cuando reinicies la app.",
     "securityReady": "La actualización de seguridad, Leafen {{version}}, ya está lista. Reinicia la app para aplicarla.",
     "restart": "Reiniciar ahora",
-    "available": "Ya está disponible Leafen {{version}}. Actualízalo desde Microsoft Store o descarga el nuevo ZIP.",
-    "securityAvailable": "Ya está disponible una actualización de seguridad, Leafen {{version}}. Actualízala desde Microsoft Store o descarga el nuevo ZIP.",
     "openDownload": "Abrir página de descarga",
     "securityOut": "Ya está disponible una actualización de seguridad, Leafen {{version}}. Descárgala y reinicia la app para aplicarla.",
     "fetch": "Descargar ahora",
@@ -19,6 +17,7 @@
     "openStore": "Abrir {{store}}",
     "rolledBack": "Leafen {{version}} no se inició, así que la app volvió a la versión anterior y a los datos de antes de la actualización.",
     "moveToApplications": "Leafen {{version}} ya está disponible. Leafen abierto desde su imagen de disco o desde la descarga no puede actualizarse solo: muévelo a la carpeta Aplicaciones y vuelve a abrirlo.",
+    "insideZip": "Leafen {{version}} ya está disponible. Leafen abierto desde dentro de su ZIP no puede actualizarse por sí solo: extrae el ZIP y luego abre Leafen desde la carpeta extraída.",
     "folderLocked": "Leafen {{version}} ya está disponible. Este usuario no puede cambiar la carpeta en la que está Leafen, así que descarga la nueva versión y reemplázala.",
     "dismiss": "Descartar"
   },

@@ -126,6 +126,7 @@
     "loading": "Die verbindingsversoek word gelaai…",
     "loadFailed": "Kon nie die verbindingsversoek lees nie. Begin weer by die app waarmee jy verbind.",
     "notAllowed": "Apps kan nie aan hierdie werkruimte of die gekose bladsye gekoppel word nie.",
+    "keysOff": "Hierdie werkruimte se organisasie laat nie sleutels toe nie, so programme kan nie daarmee verbind word nie. Vra die organisasie se administrateur.",
     "approveFailed": "Kon nie die verbinding toelaat nie. Probeer weer."
   },
   "consentOrigin": {

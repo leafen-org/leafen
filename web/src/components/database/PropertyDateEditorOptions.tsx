@@ -106,7 +106,7 @@ export function DateChoiceRow({ label, choices, selected, disabled, onChoose, da
           </PhoneSheetGroup>
         </PhoneSheet>
       ) : open && (
-        <CellMenuPortal beside triggerRef={rowRef} onClose={close} ariaLabel={label} className={styles.choiceMenu}
+        <CellMenuPortal beside="row" triggerRef={rowRef} onClose={close} ariaLabel={label} className={styles.choiceMenu}
           backdropClassName={cellStyles.menuBackdrop} width={width}>
           {placed => <DateEditorChoices choices={choices} selected={selected} label={label} open={placed}
             onChoose={value => { onChoose(value); close(); }} />}
@@ -164,7 +164,7 @@ export function DateZoneRow({ zone, offset = "", current, disabled, label: ownLa
       <ChoiceRowButton rowRef={rowRef} label={label} current={offset ? offsetShortName(offset) : timeZoneShortName(zone)} open={open}
         disabled={disabled} onOpen={() => { setQuery(""); setOpen(true); }} data={{ "data-date-time-zone": zone }} />
       {open && (
-        <CellMenuPortal beside triggerRef={rowRef} onClose={close} ariaLabel={label} className={`${styles.choiceMenu} ${styles.zoneMenu}`}
+        <CellMenuPortal beside="row" triggerRef={rowRef} onClose={close} ariaLabel={label} className={`${styles.choiceMenu} ${styles.zoneMenu}`}
           backdropClassName={cellStyles.menuBackdrop} width={342}>
           {placed => <DateZoneChoices groups={groups} zone={zone} offset={offset} query={query} onQuery={setQuery}
             open={placed} label={label} searchLabel={t("timeZone.search")}

@@ -65,6 +65,11 @@ export const ArrowLineDownIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorArrowLineDown} />
 );
 
+/** An up arrow under a line: a move to the top, as Notion's form "그룹 상단으로 옮기기" (arrowLineUp, seen 2026-12-08). */
+export const ArrowLineUpIcon = (p: LeafenIconProps) => (
+  <PhosphorIconSvg {...p} icon={PhosphorArrowLineUp} />
+);
+
 export const ConnectionsIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorSquaresFour} />
 );

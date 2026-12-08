@@ -13,11 +13,11 @@
     "pageOpenedFromCache": "Az oldal a helyi gyorsítótárból nyílt meg",
     "pageStyleSaved": "Oldalstílus mentve",
     "titleSaved": "Cím mentve",
-    "retryAfterBodySync": "Próbálja újra, miután az oldal törzse szinkronizálódott",
+    "retryAfterBodySync": "Próbáld újra, miután az oldal törzse szinkronizálódott",
     "linkedDatabaseAdded": "Kapcsolt adatbázis hozzáadva",
     "databaseStartFailed": "Nem sikerült az oldalt adatbázissá alakítani",
     "pageContent": "Oldal tartalma",
-    "pageContentPlaceholder": "Írjon valamit"
+    "pageContentPlaceholder": "Írj valamit"
   },
   "collaboration": {
     "connecting": "Élő együttműködés csatlakoztatása…",
@@ -37,7 +37,7 @@
       "unknown": "{{when}} megváltoztak a szerver adatai: biztonsági mentésből állították vissza, vagy egy másik szerver adatai léptek a helyükre."
     },
     "causeUnread": "A szervert biztonsági mentésből állították vissza, vagy egy másik szerver vette át a helyét.",
-    "typed": "Amit beírt, nem került be az oldalba. Először itt válaszoljon.",
+    "typed": "Amit beírtál, nem került be az oldalba. Először itt válaszolj.",
     "body": "Az ezen az eszközön lévő tartalom korábbi, ezért már nem egyezik a szerverrel. A szerver felülírásának elkerülésére ez az eszköz nem küldi el a módosításait, és amíg itt nem válaszol, semmi, amit beír, nem kerül be egyetlen oldalba sem.",
     "counting": "El nem küldött módosítások számlálása…",
     "countFailed": "Nem sikerült megállapítani, vannak-e el nem küldött módosítások. Ha vannak, a szerverről való újratöltéskor eltűnnek.",
@@ -47,7 +47,7 @@
     "later": "Később",
     "take": "Újratöltés a szerverről",
     "taking": "Újratöltés a szerverről…",
-    "failed": "Nem sikerült eltávolítani ezen eszköz másolatait. Próbálja újra."
+    "failed": "Nem sikerült eltávolítani ezen eszköz másolatait. Próbáld újra."
   },
   "disconnected": "A kapcsolat megszakadt · A módosításokat a kapcsolat helyreállása után küldjük el",
   "disconnectedReadOnly": "A kapcsolat megszakadt · Újracsatlakozás",
@@ -65,12 +65,12 @@
   "retry": "Újrapróbálás",
   "retrying": "Ellenőrzés…",
   "dismiss": "Bezárás",
-  "refusedEdits": "Ezt az oldalt már nem szerkesztheti, ezért az itt végzett, elküldeni nem sikerült módosítások törlődtek. Másolja át az oldalt az itteni állapotában, hogy megőrizze őket.",
+  "refusedEdits": "Ezt az oldalt már nem szerkesztheted, ezért az itt végzett, elküldeni nem sikerült módosítások törlődtek. Másold át az oldalt az itteni állapotában, hogy megőrizd őket.",
   "keptChangeRefused": "A szerver nem fogadott el egy ezen az eszközön tárolt módosítást, ezért az törlődött innen.",
   "dlpRefusedEdits": "A szervezeted adatvesztés-megelőzési irányelve egy érzékeny kifejezést tilt a beírt szövegben, ezért ez az oldal nem kerül mentésre. Ha eltávolítod a kifejezést, mentésre kerül; addig csak ezen az eszközön marad.",
   "dlpRefusedEditsInLine": "A szervezeted adatvesztés-megelőzési irányelve egy érzékeny kifejezést tilt a(z) „{{line}}” szöveggel kezdődő sorban, ezért ez az oldal nem kerül mentésre. Ha eltávolítod a kifejezést abból a sorból, mentésre kerül; addig csak ezen az eszközön marad.",
-  "lockRefusedKept": "Az itt végzett, elküldeni nem sikerült módosítások törlődtek. Másolja ki a beírt szöveget, hogy megőrizze.",
-  "unsavedChanges": "A módosítását nem sikerült ezen az eszközön megtartani, és még nincs mentve. Tartsa nyitva ezt a lapot — újra elküldjük, amint a szerver vagy ez az eszköz fogadni tudja.",
+  "lockRefusedKept": "Az itt végzett, elküldeni nem sikerült módosítások törlődtek. Másold ki a beírt szöveget, hogy megőrizd.",
+  "unsavedChanges": "A módosításodat nem sikerült ezen az eszközön megtartani, és még nincs mentve. Tartsd nyitva ezt a lapot — újra elküldjük, amint a szerver vagy ez az eszköz fogadni tudja.",
   "copyRefusedEdits": "Másolás",
   "refusedEditsCopied": "Az oldal az itteni állapotában másolva",
   "refusedEditsNotCopied": "Nem sikerült az oldalt az itteni állapotában másolni.",
@@ -92,10 +92,10 @@
     "tipPending_one": "{{count}} szerkesztés szinkronizálódik, amikor legközelebb online lesz. Ez ezen az eszközön van tárolva.",
     "tipPending_other": "{{count}} szerkesztés szinkronizálódik, amikor legközelebb online lesz. Ezek ezen az eszközön vannak tárolva.",
     "tipReadOnly": "Nincs kapcsolat a szerverrel. Újracsatlakozás…",
-    "retryHint": "Nyomja meg, ha most megpróbál újra csatlakozni."
+    "retryHint": "Nyomd meg, ha most megpróbálsz újra csatlakozni."
   },
   "offlineMark": {
     "title": "Nincs kapcsolat a szerverrel",
-    "body": "Csatlakozzon újra a szerverhez, hogy mindent használhasson."
+    "body": "Csatlakozz újra a szerverhez, hogy mindent használhass."
   }
 }

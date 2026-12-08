@@ -26,7 +26,7 @@
   "selectionHint_few": "(Respondenti môžu vybrať až {{count}} možnosti)",
   "selectionHint_many": "(Respondenti môžu vybrať až {{count}} možnosti)",
   "selectionHint_other": "(Respondenti môžu vybrať až {{count}} možností)",
-  "selectionHintAny": "(Môžete vybrať ľubovoľný počet možností)",
+  "selectionHintAny": "(Respondenti môžu vybrať ľubovoľný počet)",
   "desktopOnlyEditing": "Úprava formulára funguje iba na počítači.",
   "moveDown": "Presunúť nadol",
   "moveUp": "Presunúť nahor",

@@ -19,7 +19,7 @@
     "date": "tarehe",
     "list": "orodha",
     "page": "ukurasa",
-    "block": "kizuizi",
+    "block": "bloku",
     "person": "mtu",
     "undefined": "Haijafafanuliwa",
     "unknown": "haijulikani"
@@ -235,7 +235,7 @@
     "date": "orodha ya tarehe",
     "person": "orodha ya watu",
     "page": "orodha ya kurasa",
-    "block": "orodha ya vizuizi",
+    "block": "orodha ya bloku",
     "list": "orodha ya orodha"
   }
 }

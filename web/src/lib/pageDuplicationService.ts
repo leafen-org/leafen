@@ -46,6 +46,26 @@ export function pageCopyTitle(title: string) {
 }
 
 /**
+ * A name and its formatting as its copy's (pageCopyTitle): the formatting of
+ * the words it keeps kept and its number plain, as the server respells it
+ * (duplicate_copy_title.go duplicateCopyName).
+ */
+export function copyNameWithSpans<Span extends { text: string }>(title: string, spans: readonly Span[] | undefined) {
+  const named = pageCopyTitle(title);
+  if (!named || !spans?.length) return { title: named, spans: undefined };
+  const kept = named === `${title} (1)` ? title.length : named.lastIndexOf("(");
+  const respelled: (Span | { text: string })[] = [];
+  let remaining = kept;
+  for (const span of spans) {
+    if (remaining <= 0) break;
+    const text = span.text.slice(0, remaining);
+    remaining -= text.length;
+    respelled.push({ ...span, text });
+  }
+  return { title: named, spans: [...respelled, { text: named.slice(kept) }] };
+}
+
+/**
  * The copy of a page as the list shows it until the server has made it
  * (a press answers on the next frame): named and
  * placed as the server makes it, right after its page beside it, or last in

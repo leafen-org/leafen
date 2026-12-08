@@ -7,8 +7,6 @@
     "ready": "Leafen {{version}} on valmis. Se otetaan käyttöön, kun käynnistät sovelluksen uudelleen.",
     "securityReady": "Tietoturvapäivitys, Leafen {{version}}, on valmis. Ota se käyttöön käynnistämällä sovellus uudelleen.",
     "restart": "Käynnistä nyt uudelleen",
-    "available": "Leafen {{version}} on julkaistu. Päivitä se Microsoft Storesta tai lataa uusi zip.",
-    "securityAvailable": "Tietoturvapäivitys Leafen {{version}} on julkaistu. Päivitä se Microsoft Storesta tai lataa uusi zip.",
     "openDownload": "Avaa lataussivu",
     "securityOut": "Turvapäivitys Leafen {{version}} on julkaistu. Lataa se ja ota se käyttöön käynnistämällä sovellus uudelleen.",
     "fetch": "Lataa nyt",
@@ -19,6 +17,7 @@
     "openStore": "Avaa {{store}}",
     "rolledBack": "Leafen {{version}} ei käynnistynyt, joten sovellus palautettiin edelliseen versioon ja päivitystä edeltäviin tietoihin.",
     "moveToApplications": "Leafen {{version}} on julkaistu. Levykuvasta tai latauspaikastaan avattu Leafen ei voi päivittää itseään: siirrä se Ohjelmat-kansioon ja avaa se uudelleen.",
+    "insideZip": "Leafen {{version}} on julkaistu. Zip-tiedoston sisältä avattu Leafen ei voi päivittää itseään: pura zip-tiedosto ja avaa Leafen sitten puretusta kansiosta.",
     "folderLocked": "Leafen {{version}} on julkaistu. Tämä käyttäjä ei voi vaihtaa kansiota, jossa Leafen on, joten lataa uusi versio ja korvaa sillä nykyinen Leafen.",
     "dismiss": "Hylkää"
   },

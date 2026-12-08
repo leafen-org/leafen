@@ -30,6 +30,7 @@ import { leavingPageHeld, onLeavingPageGone } from "@/lib/pageLeftAfterPaint";
 import { afterNextPaint } from "@/lib/afterPress";
 import { withDatabaseNamesKept } from "@/lib/databaseNamesKept";
 import { pageListReadBegins } from "@/lib/pagesMadeAheadOfLists";
+import { withPlainTextsUnsent } from "@/lib/pagePlainTextUnsent";
 
 // A list read a later one retired.
 const retiredRead = Symbol("retired bootstrap read");
@@ -91,9 +92,11 @@ export function useAuthenticatedBootstrap({
   // change after it worked out again from the list before it at every draw,
   // the list new each time, and the app drew itself over and over until
   // React stopped it ("문제가 발생했습니다", 2026-11-14).
+  // A page's plain text this device has and the server hasn't taken stays over
+  // what any change brings of its page, a read the server answered late too (pagePlainTextUnsent.ts).
   const listNow = useRef(list);
   const [setData] = useState(() => (change: SetStateAction<Bootstrap>) => {
-    listNow.current = typeof change === "function" ? change(listNow.current) : change;
+    listNow.current = withPlainTextsUnsent(typeof change === "function" ? change(listNow.current) : change);
     setList(listNow.current);
   });
   // What is shown: the list. Its pages' edit times known after it are kept

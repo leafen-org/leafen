@@ -36,6 +36,9 @@
     "movedCountTo_one": "{{count}} പേജ് {{place}} എന്നതിലേക്ക് നീക്കി",
     "movedCountTo_other": "{{count}} പേജുകൾ {{place}} എന്നതിലേക്ക് നീക്കി",
     "movedTo": "{{title}} {{place}} എന്നതിലേക്ക് നീക്കി",
+    "movedOne": "{{title}} നീക്കി",
+    "movedCount_one": "{{count}} പേജ് നീക്കി",
+    "movedCount_other": "{{count}} പേജുകൾ നീക്കി",
     "go": "സന്ദർശിക്കുക",
     "undo": "പഴയപടിയാക്കുക"
   },

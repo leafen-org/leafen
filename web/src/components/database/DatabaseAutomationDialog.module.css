@@ -319,18 +319,27 @@
   font-weight: 500;
 }
 
+/* The chip: its words 6 in and 2 before a whole 16px "⌄", 4 short of its end, as Notion's (seen 2026-12-08 in Chrome at
+   1440, dpr 1, two tabs: "일 ⌄" 42.13 across and "주기 ⌄" 54.2 — 4 in, the words in 2 on each side, the "⌄" right after —
+   and its phone's the same). */
 .scheduleChip {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
   height: 20px;
-  padding: 0 4px;
+  padding-block: 0;
+  padding-inline: 6px 4px;
   border: 0;
   border-radius: 4px;
   background: var(--border-subtle);
   color: var(--text-default);
   font: inherit;
   font-size: 14px;
+}
+
+/* Its "⌄" in the icons' grey, as Notion's (seen the same day: rgb(173, 169, 163) in the dark theme). */
+.scheduleChip svg {
+  color: var(--icon-secondary);
 }
 
 /* "+ 새 조건": a ringed 46px row 1px in from the cards' sides, its "+" in a

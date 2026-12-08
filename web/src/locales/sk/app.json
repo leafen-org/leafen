@@ -7,8 +7,6 @@
     "ready": "Leafen {{version}} je pripravený. Použije sa po reštarte aplikácie.",
     "securityReady": "Bezpečnostná aktualizácia Leafenu {{version}} je pripravená. Reštartujte aplikáciu, aby sa použila.",
     "restart": "Reštartovať teraz",
-    "available": "Vyšla verzia {{version}} aplikácie Leafen. Aktualizujte ju z Microsoft Store alebo si stiahnite nový zip.",
-    "securityAvailable": "Vyšla bezpečnostná aktualizácia aplikácie Leafen {{version}}. Aktualizujte ju z Microsoft Store alebo si stiahnite nový zip.",
     "openDownload": "Otvoriť stiahnutie",
     "securityOut": "Vyšla bezpečnostná aktualizácia Leafen {{version}}. Stiahnite ju a potom reštartujte aplikáciu, aby sa použila.",
     "fetch": "Stiahnuť teraz",
@@ -19,6 +17,7 @@
     "openStore": "Otvoriť {{store}}",
     "rolledBack": "Leafen {{version}} sa nespustil, takže aplikácia sa vrátila k predchádzajúcej verzii a k údajom spred aktualizácie.",
     "moveToApplications": "Vyšiel Leafen {{version}}. Leafen spustený z diskového obrazu alebo z miesta stiahnutia sa nedokáže sám aktualizovať: presuňte ho do priečinka Aplikácie a znova ho otvorte.",
+    "insideZip": "Vyšla verzia Leafen {{version}}. Leafen spustený priamo zo zipu sa nedokáže sám aktualizovať: rozbaľte zip a potom otvorte Leafen z rozbaleného priečinka.",
     "folderLocked": "Vyšiel Leafen {{version}}. Tento používateľ nemôže zmeniť priečinok, v ktorom je Leafen, preto stiahnite novú verziu a nahraďte ju.",
     "dismiss": "Zavrieť"
   },

@@ -1,8 +1,7 @@
 import { bytesToBase64 } from "./collaborationCrdtCodec";
 import { newId } from "./ids";
 import { localEncryptionMode } from "./localLock";
-import { leavingOverflow } from "./nativeLeavingOverflow";
-import { serverScopedName } from "./serverOrigin";
+import { leavingOverflow, leavingTextListName as storageName } from "./nativeLeavingOverflow";
 import { appendYgoRecoveryUpdate, replayYgoRecoveryUpdates as replayKeptCopy } from "./ygoRecoveryLog";
 
 /*
@@ -37,8 +36,6 @@ const ELSEWHERE = "@";
 const ELSEWHERE_SETTLES_MS = 60_000;
 
 type WrittenDown = Record<string, string[]>;
-
-const storageName = (userId: string) => serverScopedName(`leafen:leaving-page-text:${userId}`);
 
 function readWrittenDown(userId: string): WrittenDown {
   try {
@@ -96,6 +93,23 @@ async function entryText(userId: string, entry: string): Promise<string | null> 
   if (text !== null) return text;
   if (Date.now() - Number(key.split(":")[2]) > ELSEWHERE_SETTLES_MS) return null;
   throw new Error("Text kept elsewhere is not whole yet.");
+}
+
+/**
+ * Names text kept elsewhere again in the list, under its page, when no list
+ * names it (nativeLeavingUnnamed.ts): it is taken in then as text a tab gone
+ * left. Whether the list could be written; undefined when `key` isn't a page's text.
+ */
+export function nameKeptTextAgain(userId: string, key: string): boolean | undefined {
+  const [kind, pageId] = key.split(":");
+  if (kind !== "text" || !pageId) return undefined;
+  try {
+    const written = readWrittenDown(userId);
+    localStorage.setItem(storageName(userId), JSON.stringify({ ...written, [pageId]: [...(written[pageId] ?? []), `${ELSEWHERE}${key}`] }));
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function dropElsewhere(userId: string, entries: readonly string[]) {

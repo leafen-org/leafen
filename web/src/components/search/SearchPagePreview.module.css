@@ -179,13 +179,13 @@
   display: flex;
   gap: 6px;
 }
+/* Its icon's 18px box holds an emoji at a record icon's share of it (typography.css). */
 .calloutIcon {
   display: inline-flex;
   flex: 0 0 18px;
   align-items: center;
   justify-content: center;
   height: 18px;
-  font-size: 15.6px;
 }
 
 .code {

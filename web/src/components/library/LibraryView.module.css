@@ -309,6 +309,37 @@
   white-space: nowrap;
 }
 
+/* An archived row's title fades to the tertiary text colour, its icon to half
+   strength, and the filled archive box follows the title 5px after it in the
+   disabled grey, centred on its line, the row's other cells as they are, as
+   Notion's library draws it (seen 2026-12-08, 1440 dark: the title
+   rgb(125, 122, 117) against rgb(240, 239, 237), the 22px icon box at
+   opacity 0.5, the 16px box rgb(95, 94, 89)) — ArchivedRowMark. */
+.pageTitle[data-archived] {
+  color: var(--text-tertiary);
+}
+
+.archivedIcon {
+  display: inline-flex;
+  opacity: 0.5;
+}
+
+.archivedMark {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  margin-inline-start: 5px;
+  color: var(--text-disabled);
+}
+
+/* The read-only name keeps its 6px gap, the box still 5px after the title. */
+.pageButton .archivedMark {
+  margin-inline-start: -1px;
+}
+
 .source {
   display: flex;
   align-items: center;

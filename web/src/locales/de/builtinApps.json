@@ -286,10 +286,10 @@
     "description": "Ein Quiz an einem Tisch für das Team und seine Gäste, mit Fragen, die das Team hinzufügt.",
     "guests": {
       "names": {
-        "table-1": "Tabelle 1",
-        "table-2": "Tabelle 2",
-        "table-3": "Tabelle 3",
-        "table-4": "Tabelle 4"
+        "table-1": "Tisch 1",
+        "table-2": "Tisch 2",
+        "table-3": "Tisch 3",
+        "table-4": "Tisch 4"
       }
     }
   },

@@ -5,35 +5,35 @@
         "operation": "Încărcarea adreselor de e-mail ale contului",
         "deniedEffect": "Adresele de e-mail nu au fost încărcate; adresele salvate nu au fost modificate.",
         "uncertainEffect": "Leafen nu a putut confirma adresele de e-mail actuale.",
-        "stateCheckAction": "Reconectați-vă și reîmprospătați lista de e-mailuri înainte de a face o modificare."
+        "stateCheckAction": "Reconectează-te și reîmprospătează lista de e-mailuri înainte de a face o modificare."
       },
       "update": {
         "operation": "Administrarea adreselor de e-mail ale contului",
         "deniedEffect": "Solicitarea de e-mail nu a fost acceptată; adresele salvate nu au fost modificate.",
         "uncertainEffect": "Leafen nu a putut confirma dacă solicitarea de e-mail a fost finalizată.",
-        "stateCheckAction": "Reîmprospătați lista de e-mailuri și verificați mesajul de verificare înainte de a încerca din nou."
+        "stateCheckAction": "Reîmprospătează lista de e-mailuri și verifică mesajul de verificare înainte de a încerca din nou."
       }
     },
     "accountLanguage": {
       "save": {
         "operation": "Salvarea limbii contului",
-        "deniedEffect": "Limba dumneavoastră nu a fost salvată.",
-        "uncertainEffect": "Leafen nu a putut confirma dacă limba dumneavoastră a fost salvată.",
-        "stateCheckAction": "Apăsați din nou „Continuă”."
+        "deniedEffect": "Limba ta nu a fost salvată.",
+        "uncertainEffect": "Leafen nu a putut confirma dacă limba ta a fost salvată.",
+        "stateCheckAction": "Apasă din nou „Continuă”."
       }
     },
     "accountNotifications": {
       "read": {
         "operation": "Încărcarea setărilor de notificare",
         "deniedEffect": "Setările de notificare nu au putut fi încărcate, iar setările salvate nu au fost modificate.",
-        "uncertainEffect": "Leafen nu a putut confirma ce notificări primiți.",
-        "stateCheckAction": "Închideți și redeschideți setările pentru a încărca setările de notificare înainte de a le modifica."
+        "uncertainEffect": "Leafen nu a putut confirma ce notificări primești.",
+        "stateCheckAction": "Închide și redeschide setările pentru a încărca setările de notificare înainte de a le modifica."
       },
       "update": {
         "operation": "Modificarea setărilor de notificare",
         "deniedEffect": "Setările de notificare nu au fost modificate, iar setările anterioare sunt păstrate.",
         "uncertainEffect": "Leafen nu a putut confirma dacă setările de notificare s-au modificat.",
-        "stateCheckAction": "Închideți și redeschideți setările pentru a verifica setările de notificare înainte de a le modifica din nou."
+        "stateCheckAction": "Închide și redeschide setările pentru a verifica setările de notificare înainte de a le modifica din nou."
       }
     },
     "accountProfile": {
@@ -41,13 +41,13 @@
         "operation": "Încărcarea profilului contului",
         "deniedEffect": "Numele și fotografia nu au putut fi încărcate, iar profilul salvat nu a fost modificat.",
         "uncertainEffect": "Leafen nu a putut confirma numele și fotografia actuale.",
-        "stateCheckAction": "Închideți și redeschideți setările pentru a încărca profilul înainte de a-l modifica."
+        "stateCheckAction": "Închide și redeschide setările pentru a încărca profilul înainte de a-l modifica."
       },
       "update": {
         "operation": "Salvarea profilului contului",
         "deniedEffect": "Profilul nu a fost modificat.",
         "uncertainEffect": "Leafen nu a putut confirma dacă profilul contului a fost salvat.",
-        "stateCheckAction": "Reîncărcați profilul contului și istoricul de audit înainte de a încerca din nou."
+        "stateCheckAction": "Reîncarcă profilul contului și istoricul de audit înainte de a încerca din nou."
       }
     },
     "accountSecurity": {
@@ -61,7 +61,7 @@
         "operation": "Schimbare parolă cont",
         "deniedEffect": "Parola nu a fost schimbată, iar sesiunile curente rămân valabile.",
         "uncertainEffect": "Leafen nu a putut confirma dacă parola a fost schimbată și dacă alte sesiuni au fost închise.",
-        "stateCheckAction": "Reîncărcați securitatea contului și conectați-vă din nou dacă sesiunea actuală nu mai funcționează."
+        "stateCheckAction": "Reîncarcă securitatea contului și conectează-te din nou dacă sesiunea actuală nu mai funcționează."
       },
       "read": {
         "operation": "Încărcare securitate cont",
@@ -153,13 +153,13 @@
         "operation": "Încarcă setările jurnalului de solicitări",
         "deniedEffect": "Setările jurnalului de solicitări nu au fost încărcate; nicio setare nu a fost modificată.",
         "uncertainEffect": "Leafen nu a putut confirma setările actuale ale jurnalului de cereri.",
-        "stateCheckAction": "Reîncărcați setările jurnalului de cereri înainte de a le modifica."
+        "stateCheckAction": "Reîncarcă setările jurnalului de cereri înainte de a le modifica."
       },
       "save": {
         "operation": "Salvarea setărilor jurnalului de cereri",
         "deniedEffect": "Setările jurnalului de cereri nu au fost modificate.",
         "uncertainEffect": "Leafen nu a putut confirma dacă setările jurnalului de cereri au fost salvate.",
-        "stateCheckAction": "Reîncărcați setările jurnalului de cereri pentru a vedea setările în vigoare înainte de a salva din nou."
+        "stateCheckAction": "Reîncarcă setările jurnalului de cereri pentru a vedea setările în vigoare înainte de a salva din nou."
       }
     },
     "administratorNetworkProxy": {
@@ -167,13 +167,13 @@
         "operation": "Încărcarea proxy-ului de rețea",
         "deniedEffect": "Proxy-ul de rețea nu a fost încărcat; nicio setare nu a fost modificată.",
         "uncertainEffect": "Leafen nu a putut confirma proxy-ul de rețea actual.",
-        "stateCheckAction": "Reîncărcați proxy-ul de rețea înainte de a-l modifica."
+        "stateCheckAction": "Reîncarcă proxy-ul de rețea înainte de a-l modifica."
       },
       "save": {
         "operation": "Salvarea proxy-ului de rețea",
         "deniedEffect": "Proxy-ul de rețea nu a fost modificat.",
         "uncertainEffect": "Leafen nu a putut confirma dacă proxy-ul de rețea a fost salvat.",
-        "stateCheckAction": "Reîncărcați proxy-ul de rețea pentru a vedea cel în vigoare înainte de a salva din nou."
+        "stateCheckAction": "Reîncarcă proxy-ul de rețea pentru a vedea cel în vigoare înainte de a salva din nou."
       }
     },
     "administratorSettings": {
@@ -181,13 +181,13 @@
         "operation": "Încărcare setări server",
         "deniedEffect": "Setările nu au fost încărcate, iar setările salvate nu au fost modificate.",
         "uncertainEffect": "Leafen nu a putut confirma setările actuale ale serverului.",
-        "stateCheckAction": "Reîncărcați setările înainte de a face modificări."
+        "stateCheckAction": "Reîncarcă setările înainte de a face modificări."
       },
       "save": {
         "operation": "Salvare setări server",
         "deniedEffect": "Setările noi nu au fost acceptate; setările salvate anterior rămân în vigoare.",
         "uncertainEffect": "Leafen nu a putut confirma dacă setările noi au fost salvate.",
-        "stateCheckAction": "Reîncărcați setările și comparați valorile actuale înainte de a încerca din nou."
+        "stateCheckAction": "Reîncarcă setările și compară valorile actuale înainte de a încerca din nou."
       }
     },
     "auth": {
@@ -195,53 +195,53 @@
         "operation": "Verificare stare de conectare",
         "deniedEffect": "Nu a fost stabilită nicio sesiune de conectare, iar datele contului nu au fost modificate.",
         "uncertainEffect": "Leafen nu a putut confirma starea actuală de conectare.",
-        "stateCheckAction": "Reîncărcați pagina, apoi conectați-vă din nou."
+        "stateCheckAction": "Reîncarcă pagina, apoi conectează-te din nou."
       },
       "deviceCode": {
         "operation": "Conectarea acestui dispozitiv",
-        "deniedEffect": "Nu v-ați conectat, iar datele contului nu au fost modificate.",
+        "deniedEffect": "Nu te-ai conectat, iar datele contului nu au fost modificate.",
         "uncertainEffect": "Leafen nu a putut confirma dacă acest dispozitiv a fost conectat.",
-        "stateCheckAction": "Conectați-vă din nou cu un cod nou."
+        "stateCheckAction": "Conectează-te din nou cu un cod nou."
       },
       "emailVerification": {
         "operation": "Verificare adresă de e-mail",
         "deniedEffect": "Adresa de e-mail nu a fost verificată, iar conectarea la cont nu s-a efectuat.",
         "uncertainEffect": "Leafen nu a putut confirma dacă verificarea adresei de e-mail a fost finalizată.",
-        "stateCheckAction": "Încercați să vă conectați; dacă nu funcționează, deschideți din nou linkul din e-mail."
+        "stateCheckAction": "Încearcă să te conectezi; dacă nu funcționează, deschide din nou linkul din e-mail."
       },
       "mfa": {
         "operation": "Finalizare verificare în doi pași",
-        "deniedEffect": "Nu v-ați conectat, iar solicitarea MFA rămâne nefinalizată.",
+        "deniedEffect": "Nu te-ai conectat, iar solicitarea MFA rămâne nefinalizată.",
         "uncertainEffect": "Leafen nu a putut confirma dacă verificarea în doi pași a fost finalizată.",
-        "stateCheckAction": "Începeți din nou procesul de conectare."
+        "stateCheckAction": "Începe din nou procesul de conectare."
       },
       "passwordResetConfirm": {
         "operation": "Modificare parolă",
         "deniedEffect": "Parola nu a fost modificată.",
         "uncertainEffect": "Leafen nu a putut confirma dacă parola a fost modificată.",
-        "stateCheckAction": "Încercați să vă conectați cu noua parolă; dacă nu funcționează, obțineți un link de resetare nou."
+        "stateCheckAction": "Încearcă să te conectezi cu noua parolă; dacă nu funcționează, obține un link de resetare nou."
       },
       "passwordResetRequest": {
         "operation": "Solicitare resetare parolă",
         "deniedEffect": "Niciun mesaj de resetare a parolei nu a fost acceptat pentru livrare.",
         "uncertainEffect": "Leafen nu a putut confirma dacă solicitarea de resetare a fost acceptată.",
-        "stateCheckAction": "Așteptați e-mailul înainte de a face o altă solicitare."
+        "stateCheckAction": "Așteaptă e-mailul înainte de a face o altă solicitare."
       },
       "providerExchange": {
         "operation": "Conectare cu un cont extern",
-        "deniedEffect": "Nu v-ați conectat, iar datele contului nu au fost modificate.",
+        "deniedEffect": "Nu te-ai conectat, iar datele contului nu au fost modificate.",
         "uncertainEffect": "Leafen nu a putut confirma rezultatul conectării externe.",
-        "stateCheckAction": "Conectați-vă din nou în același mod."
+        "stateCheckAction": "Conectează-te din nou în același mod."
       },
       "serverSetup": {
         "operation": "Configurare server Leafen",
         "deniedEffect": "Contul de administrator nu a fost creat.",
         "uncertainEffect": "Leafen nu a putut confirma dacă configurarea serverului a fost finalizată.",
-        "stateCheckAction": "Reîncărcați pagina și verificați starea configurării înainte de a încerca din nou."
+        "stateCheckAction": "Reîncarcă pagina și verifică starea configurării înainte de a încerca din nou."
       },
       "signIn": {
         "operation": "Conectare",
-        "deniedEffect": "Nu v-ați conectat, iar datele contului nu au fost modificate.",
+        "deniedEffect": "Nu te-ai conectat, iar datele contului nu au fost modificate.",
         "uncertainEffect": "Leafen nu a putut confirma dacă conectarea s-a finalizat.",
         "stateCheckAction": "Reîmprospătează pagina și conectează-te din nou."
       },
@@ -263,13 +263,13 @@
         "operation": "Încărcare conținut pagină",
         "deniedEffect": "Conținutul paginii nu a fost încărcat, iar conținutul salvat nu a fost modificat.",
         "uncertainEffect": "Leafen nu a putut confirma conținutul actual al paginii.",
-        "stateCheckAction": "Reîncărcați pagina înainte de a edita."
+        "stateCheckAction": "Reîncarcă pagina înainte de a edita."
       },
       "update": {
         "operation": "Salvare conținut pagină",
         "deniedEffect": "Modificarea nu a fost acceptată; cel mai recent conținut de pe server rămâne în vigoare.",
         "uncertainEffect": "Leafen nu a putut confirma dacă conținutul a fost salvat.",
-        "stateCheckAction": "Reîncărcați conținutul cel mai recent și comparați-l înainte de a încerca din nou."
+        "stateCheckAction": "Reîncarcă conținutul cel mai recent și compară-l înainte de a încerca din nou."
       }
     },
     "databaseAutomation": {
@@ -277,7 +277,7 @@
         "operation": "Salvare automatizare bază de date",
         "deniedEffect": "Automatizarea nu a fost modificată.",
         "uncertainEffect": "Leafen nu a putut confirma dacă modificarea automatizării bazei de date a fost salvată.",
-        "stateCheckAction": "Reîncărcați automatizarea înainte de a încerca din nou."
+        "stateCheckAction": "Reîncarcă automatizarea înainte de a încerca din nou."
       }
     },
     "enterpriseDlp": {
@@ -285,7 +285,7 @@
         "operation": "Salvare politică DLP",
         "deniedEffect": "Noua politică DLP nu a fost salvată; politica anterioară rămâne în vigoare.",
         "uncertainEffect": "Leafen nu a putut confirma dacă politica DLP a fost salvată.",
-        "stateCheckAction": "Reîncărcați politica DLP și istoricul de audit al organizației înainte de a încerca din nou."
+        "stateCheckAction": "Reîncarcă politica DLP și istoricul de audit al organizației înainte de a încerca din nou."
       }
     },
     "enterpriseSaml": {
@@ -293,7 +293,7 @@
         "operation": "Verificare domeniu SAML",
         "deniedEffect": "Domeniul rămâne în așteptare; configurația SAML, istoricul de audit și sesiunile de conectare nu au fost modificate.",
         "uncertainEffect": "Leafen nu a putut confirma starea actuală a verificării domeniului SAML.",
-        "stateCheckAction": "Reîncărcați starea domeniului SAML înainte de a încerca din nou."
+        "stateCheckAction": "Reîncarcă starea domeniului SAML înainte de a încerca din nou."
       }
     },
     "file": {
@@ -301,7 +301,7 @@
         "operation": "Ștergere fișier",
         "deniedEffect": "Fișierul nu a fost șters și nu a fost modificat.",
         "uncertainEffect": "Leafen nu a putut confirma dacă fișierul a fost șters.",
-        "stateCheckAction": "Reîncărcați fișierul și referințele sale înainte de a decide dacă să reîncercați."
+        "stateCheckAction": "Reîncarcă fișierul și referințele sale înainte de a decide dacă să reîncerci."
       },
       "upload": {
         "operation": "Încarcă fișierul",
@@ -409,7 +409,7 @@
         "operation": "Salvare preferințe de statistici",
         "deniedEffect": "Noile preferințe nu au fost acceptate.",
         "uncertainEffect": "Leafen nu a putut confirma dacă preferințele au fost salvate.",
-        "stateCheckAction": "Reîncărcați preferințele și comparați-le înainte de a încerca din nou."
+        "stateCheckAction": "Reîncarcă preferințele și compară-le înainte de a încerca din nou."
       }
     },
     "pageMutation": {
@@ -417,25 +417,25 @@
         "operation": "Salvare în siguranță a unei modificări offline",
         "deniedEffect": "Modificarea nu a fost salvată pe acest dispozitiv.",
         "uncertainEffect": "Leafen nu a putut confirma dacă modificarea a fost salvată pe acest dispozitiv sau pe server.",
-        "stateCheckAction": "Copiați conținutul editat, apoi reîncărcați și comparați starea salvată."
+        "stateCheckAction": "Copiază conținutul editat, apoi reîncarcă și compară starea salvată."
       },
       "legacy": {
         "operation": "Migrare modificări offline",
         "deniedEffect": "Modificările offline mai vechi rămân în locul în care au fost stocate și nu au fost trimise.",
         "uncertainEffect": "Leafen nu a putut confirma care modificări offline mai vechi au fost migrate.",
-        "stateCheckAction": "Păstrați acest tab deschis și reîncărcați înainte de a edita din nou."
+        "stateCheckAction": "Păstrează acest tab deschis și reîncarcă înainte de a edita din nou."
       },
       "refresh": {
         "operation": "Reîncărcare modificări recuperate",
         "deniedEffect": "Modificările recuperate nu au fost afișate, iar datele salvate nu au fost înlocuite.",
         "uncertainEffect": "Leafen nu a putut confirma starea actuală a paginii după recuperare.",
-        "stateCheckAction": "Reîncărcați pagina înainte de a face o altă modificare."
+        "stateCheckAction": "Reîncarcă pagina înainte de a face o altă modificare."
       },
       "replay": {
         "operation": "Trimitere modificări offline",
         "deniedEffect": "Modificarea din coadă rămâne în așteptare și nu a fost confirmată de server.",
         "uncertainEffect": "Leafen nu a putut confirma care modificări din coadă au ajuns la server.",
-        "stateCheckAction": "Păstrați acest tab deschis, reconectați-vă și reîncărcați înainte de a edita din nou."
+        "stateCheckAction": "Păstrează acest tab deschis, reconectează-te și reîncarcă înainte de a edita din nou."
       }
     },
     "publicContent": {
@@ -443,19 +443,19 @@
         "operation": "Căutare site public",
         "deniedEffect": "Rezultatele căutării nu au fost încărcate, iar conținutul publicat nu a fost modificat.",
         "uncertainEffect": "Leafen nu a putut confirma rezultatele actuale ale căutării.",
-        "stateCheckAction": "Verificați starea site-ului înainte de a căuta din nou."
+        "stateCheckAction": "Verifică starea site-ului înainte de a căuta din nou."
       },
       "sharedPage": {
         "operation": "Încărcare pagină partajată",
         "deniedEffect": "Pagina partajată nu a fost încărcată, iar conținutul publicat nu a fost modificat.",
         "uncertainEffect": "Leafen nu a putut confirma starea actuală a paginii partajate.",
-        "stateCheckAction": "Verificați linkul de partajare înainte de a încerca din nou."
+        "stateCheckAction": "Verifică linkul de partajare înainte de a încerca din nou."
       },
       "site": {
         "operation": "Încărcare site public",
         "deniedEffect": "Site-ul public nu a fost încărcat, iar conținutul publicat nu a fost modificat.",
         "uncertainEffect": "Leafen nu a putut confirma site-ul public actual.",
-        "stateCheckAction": "Verificați adresa site-ului înainte de a încerca din nou."
+        "stateCheckAction": "Verifică adresa site-ului înainte de a încerca din nou."
       }
     },
     "publicForm": {
@@ -469,25 +469,25 @@
         "operation": "Salvare setări formular",
         "deniedEffect": "Setările formularului nu au fost confirmate ca salvate.",
         "uncertainEffect": "Leafen nu a putut confirma configurația actuală a formularului.",
-        "stateCheckAction": "Reîncărcați setările formularului înainte de a salva din nou."
+        "stateCheckAction": "Reîncarcă setările formularului înainte de a salva din nou."
       },
       "definitionRead": {
         "operation": "Încărcare formular",
         "deniedEffect": "Formularul nu a fost încărcat și nu a fost trimis niciun răspuns.",
         "uncertainEffect": "Leafen nu a putut confirma definiția actuală a formularului.",
-        "stateCheckAction": "Reîncărcați formularul înainte de a introduce un răspuns."
+        "stateCheckAction": "Reîncarcă formularul înainte de a introduce un răspuns."
       },
       "optionsRead": {
         "operation": "Încărcare opțiuni formular",
         "deniedEffect": "Opțiunile solicitate nu au fost încărcate, iar răspunsul în curs de redactare nu a fost trimis.",
         "uncertainEffect": "Leafen nu a putut confirma opțiunile actuale.",
-        "stateCheckAction": "Reîncărcați opțiunile înainte de a trimite formularul."
+        "stateCheckAction": "Reîncarcă opțiunile înainte de a trimite formularul."
       },
       "responseSubmit": {
         "operation": "Trimitere răspuns formular",
         "deniedEffect": "Răspunsul nu a fost acceptat.",
         "uncertainEffect": "Leafen nu a putut confirma dacă răspunsul a fost acceptat.",
-        "stateCheckAction": "Verificați rezultatul formularului înainte de a trimite din nou răspunsul."
+        "stateCheckAction": "Verifică rezultatul formularului înainte de a trimite din nou răspunsul."
       }
     },
     "runtimeConfig": {
@@ -495,7 +495,7 @@
         "operation": "Încărcare configurație runtime",
         "deniedEffect": "Configurația runtime nu a fost încărcată; setările serverului salvate nu au fost modificate.",
         "uncertainEffect": "Leafen nu a putut confirma configurația runtime actuală, așa că sunt active valori de rezervă sigure.",
-        "stateCheckAction": "Reîncărcați pagina pentru a citi configurația actuală a serverului."
+        "stateCheckAction": "Reîncarcă pagina pentru a citi configurația actuală a serverului."
       }
     },
     "syncStatus": {
@@ -503,19 +503,19 @@
         "operation": "Sincronizare modificări în așteptare",
         "deniedEffect": "Modificările în așteptare rămân în coadă și nu au fost confirmate de server.",
         "uncertainEffect": "Leafen nu a putut confirma care modificări în așteptare au ajuns la server.",
-        "stateCheckAction": "Păstrați acest tab deschis, reconectați-vă și verificați starea salvată înainte de a reîncerca."
+        "stateCheckAction": "Păstrează acest tab deschis, reconectează-te și verifică starea salvată înainte de a reîncerca."
       },
       "pendingRead": {
         "operation": "Verificare modificări în așteptare",
         "deniedEffect": "Numărul modificărilor în așteptare nu a fost încărcat; modificările din coadă nu au fost eliminate.",
         "uncertainEffect": "Leafen nu a putut confirma câte modificări sunt încă în așteptare.",
-        "stateCheckAction": "Păstrați acest tab deschis și verificați din nou starea sincronizării."
+        "stateCheckAction": "Păstrează acest tab deschis și verifică din nou starea sincronizării."
       },
       "retry": {
         "operation": "Reîncercare sincronizare",
         "deniedEffect": "Sincronizarea nu a fost confirmată; modificările în așteptare rămân în coadă.",
         "uncertainEffect": "Leafen nu a putut confirma rezultatul ultimei sincronizări.",
-        "stateCheckAction": "Verificați starea salvată și conexiunea înainte de a reîncerca."
+        "stateCheckAction": "Verifică starea salvată și conexiunea înainte de a reîncerca."
       }
     },
     "workspace": {
@@ -523,26 +523,26 @@
         "operation": "Creare spațiu de lucru",
         "deniedEffect": "Un spațiu de lucru nou nu a fost creat, iar datele existente nu au fost modificate.",
         "uncertainEffect": "Leafen nu a putut confirma dacă spațiul de lucru a fost creat.",
-        "stateCheckAction": "Reîncărcați lista spațiilor de lucru și verificați dacă noul spațiu de lucru apare înainte de a încerca din nou."
+        "stateCheckAction": "Reîncarcă lista spațiilor de lucru și verifică dacă noul spațiu de lucru apare înainte de a încerca din nou."
       },
       "delete": {
         "operation": "Ștergere definitivă a spațiului de lucru",
         "deniedEffect": "Ștergerea nu a fost acceptată; spațiul de lucru și datele existente nu au fost modificate.",
         "uncertainEffect": "Leafen nu a putut confirma dacă spațiul de lucru a fost șters.",
-        "stateCheckAction": "Reîncărcați lista spațiilor de lucru înainte de a încerca din nou."
+        "stateCheckAction": "Reîncarcă lista spațiilor de lucru înainte de a încerca din nou."
       },
       "member": {
         "add": {
           "operation": "Adăugare membru în spațiul de lucru",
           "deniedEffect": "Membrul nu a fost adăugat și nimic nu a fost modificat.",
           "uncertainEffect": "Leafen nu a putut confirma dacă membrul spațiului de lucru a fost adăugat.",
-          "stateCheckAction": "Reîncărcați membrii, activitatea și istoricul de audit înainte de a încerca din nou."
+          "stateCheckAction": "Reîncarcă membrii, activitatea și istoricul de audit înainte de a încerca din nou."
         },
         "revoke": {
           "operation": "Eliminare membru din spațiul de lucru",
           "deniedEffect": "Membrul nu a fost eliminat și nimic nu a fost modificat.",
           "uncertainEffect": "Leafen nu a putut confirma dacă membrul spațiului de lucru a fost eliminat.",
-          "stateCheckAction": "Reîncărcați membrii, activitatea și istoricul de audit înainte de a încerca din nou."
+          "stateCheckAction": "Reîncarcă membrii, activitatea și istoricul de audit înainte de a încerca din nou."
         }
       },
       "settings": {
@@ -550,7 +550,7 @@
           "operation": "Salvare setări spațiu de lucru",
           "deniedEffect": "Modificarea setărilor nu a fost salvată; setările anterioare rămân în vigoare.",
           "uncertainEffect": "Leafen nu a putut confirma dacă setările spațiului de lucru au fost salvate.",
-          "stateCheckAction": "Reîncărcați setările spațiului de lucru, activitatea și istoricul de audit înainte de a încerca din nou."
+          "stateCheckAction": "Reîncarcă setările spațiului de lucru, activitatea și istoricul de audit înainte de a încerca din nou."
         }
       }
     },
@@ -559,43 +559,43 @@
         "operation": "Anulare export spațiu de lucru",
         "deniedEffect": "Exportul nu a fost anulat și este posibil să ruleze în continuare.",
         "uncertainEffect": "Leafen nu a putut confirma dacă exportul a fost anulat.",
-        "stateCheckAction": "Reîmprospătați starea exportului înainte de a anula din nou."
+        "stateCheckAction": "Reîmprospătează starea exportului înainte de a anula din nou."
       },
       "download": {
         "operation": "Descărcare export spațiu de lucru",
         "deniedEffect": "Arhiva nu a fost descărcată; exportul de pe server nu a fost modificat.",
         "uncertainEffect": "Leafen nu a putut confirma dacă descărcarea arhivei s-a finalizat.",
-        "stateCheckAction": "Verificați lista de descărcări înainte de a descărca din nou."
+        "stateCheckAction": "Verifică lista de descărcări înainte de a descărca din nou."
       },
       "job": {
         "operation": "Export spațiu de lucru",
         "deniedEffect": "Arhiva nu a fost creată; spațiul de lucru sursă nu a fost modificat.",
         "uncertainEffect": "Leafen nu a putut confirma existența unei arhive utilizabile pentru această sarcină.",
-        "stateCheckAction": "Porniți un export de înlocuire din spațiul de lucru actual."
+        "stateCheckAction": "Pornește un export de înlocuire din spațiul de lucru actual."
       },
       "poll": {
         "operation": "Așteptare export spațiu de lucru",
         "deniedEffect": "Cea mai recentă stare a exportului nu a fost încărcată; sarcina de export nu a fost modificată.",
         "uncertainEffect": "Leafen nu a putut confirma starea actuală a exportului.",
-        "stateCheckAction": "Reîmprospătați starea exportului înainte de a efectua altă acțiune."
+        "stateCheckAction": "Reîmprospătează starea exportului înainte de a efectua altă acțiune."
       },
       "retry": {
         "operation": "Reîncercare export spațiu de lucru",
         "deniedEffect": "Reîncercarea nu a fost acceptată; sarcina de export existentă nu a fost modificată.",
         "uncertainEffect": "Leafen nu a putut confirma dacă reîncercarea a fost acceptată.",
-        "stateCheckAction": "Reîmprospătați starea exportului înainte de a reîncerca."
+        "stateCheckAction": "Reîmprospătează starea exportului înainte de a reîncerca."
       },
       "start": {
         "operation": "Pornire export spațiu de lucru",
         "deniedEffect": "O nouă sarcină de export nu a fost acceptată; spațiul de lucru nu a fost modificat.",
         "uncertainEffect": "Leafen nu a putut confirma dacă o sarcină de export a fost acceptată.",
-        "stateCheckAction": "Reîmprospătați cea mai recentă stare a exportului înainte de a porni o altă sarcină."
+        "stateCheckAction": "Reîmprospătează cea mai recentă stare a exportului înainte de a porni o altă sarcină."
       },
       "status": {
         "operation": "Încărcare stare export spațiu de lucru",
         "deniedEffect": "Cea mai recentă stare a exportului nu a fost încărcată; sarcina de export nu a fost modificată.",
         "uncertainEffect": "Leafen nu a putut confirma starea actuală a exportului.",
-        "stateCheckAction": "Reîncărcați dialogul de export înainte de a efectua altă acțiune."
+        "stateCheckAction": "Reîncarcă dialogul de export înainte de a efectua altă acțiune."
       }
     },
     "workspaceImport": {
@@ -603,7 +603,7 @@
         "operation": "Anulare import",
         "deniedEffect": "Importul nu a fost anulat și este posibil să ruleze încă.",
         "uncertainEffect": "Leafen nu a putut confirma dacă importul a fost anulat.",
-        "stateCheckAction": "Reîmprospătați starea importului înainte de a anula din nou."
+        "stateCheckAction": "Reîmprospătează starea importului înainte de a anula din nou."
       },
       "job": {
         "operation": "Importă un fișier",
@@ -657,13 +657,13 @@
         "operation": "Încărcarea licenței comerciale",
         "deniedEffect": "Licența comercială nu a fost încărcată; nu s-a schimbat nimic.",
         "uncertainEffect": "Leafen nu a putut confirma ce fișier de licență are acest server.",
-        "stateCheckAction": "Reîncărcați licența înainte de a o modifica."
+        "stateCheckAction": "Reîncarcă licența înainte de a o modifica."
       },
       "save": {
         "operation": "Adăugarea, înlocuirea, eliminarea sau verificarea fișierului de licență",
         "deniedEffect": "Fișierul de licență a rămas neschimbat.",
         "uncertainEffect": "Leafen nu a putut confirma dacă modificarea a fost salvată.",
-        "stateCheckAction": "Reîncărcați licența pentru a vedea fișierul în vigoare înainte de a încerca din nou."
+        "stateCheckAction": "Reîncarcă licența pentru a vedea fișierul în vigoare înainte de a încerca din nou."
       }
     }
   },
@@ -700,9 +700,9 @@
   },
   "meanings": {
     "addressNotLeafen": "Această adresă nu ajunge acum la Leafen: altceva a răspuns în locul ei.",
-    "temporaryAddressAskNew": "Este o adresă temporară care se schimbă de fiecare dată când Leafen pornește din nou. Introduceți în banda de sus adresa nouă pe care v-o dă un administrator, pentru a continua de acolo.",
-    "askLeafenAddressNow": "Verificați adresa sau, dacă adresa Leafen s-a schimbat, introduceți adresa nouă în banda de sus pentru a continua de acolo.",
-    "safeRetryAtLeafenAddress": "Nimic nu a ajuns la Leafen, așa că puteți repeta operațiunea în siguranță la adresa Leafen.",
+    "temporaryAddressAskNew": "Este o adresă temporară care se schimbă de fiecare dată când Leafen pornește din nou. Introdu în banda de sus adresa nouă pe care ți-o dă un administrator, pentru a continua de acolo.",
+    "askLeafenAddressNow": "Verifică adresa sau, dacă adresa Leafen s-a schimbat, introdu adresa nouă în banda de sus pentru a continua de acolo.",
+    "safeRetryAtLeafenAddress": "Nimic nu a ajuns la Leafen, așa că poți repeta operațiunea în siguranță la adresa Leafen.",
     "samlAccountCreationOff": "Această organizație nu creează conturi noi la conectarea cu contul companiei.",
     "samlAccountCreationOffNext": "Roagă administratorul organizației să te invite.",
     "samlRetryAfterInvite": "Conectează-te din nou după ce ai fost invitat.",
@@ -724,32 +724,32 @@
     "anotherServerOperationTemporarilyLockedFile": "O altă operațiune de server a blocat temporar stocarea fișierelor.",
     "anotherServerOperationTemporarilyLockedPage": "O altă operațiune de server a blocat temporar stocarea conținutului paginilor.",
     "anotherServerOperationTemporarilyLockedProduct": "O altă operațiune de server a blocat temporar stocarea produselor.",
-    "askOrganizationAdministratorToAllow": "Rugați un administrator al organizației sau proprietarul spațiului de echipă să permită acest lucru.",
-    "askServerAdministratorCheckEmailDelivery": "Rugați administratorul serverului să verifice livrarea e-mailurilor, apoi încercați din nou.",
+    "askOrganizationAdministratorToAllow": "Roagă un administrator al organizației sau proprietarul spațiului de echipă să permită acest lucru.",
+    "askServerAdministratorCheckEmailDelivery": "Roagă administratorul serverului să verifice livrarea e-mailurilor, apoi încearcă din nou.",
     "backupArtifactNotCompleteYet": "Fișierul copiei de rezervă nu este încă complet.",
     "backupStateNoLongerPermitsControl": "Starea actuală a copiei de rezervă nu mai permite această acțiune.",
     "causeCouldNotDetermined": "Cauza nu a putut fi determinată.",
     "changeSaveReceiptAndSynchronizationState": "Modificarea nu a fost salvată, iar conținutul paginii a rămas neschimbat.",
-    "checkCurrentBackupBeforeRetrying": "Verificați copia de rezervă actuală înainte de a încerca din nou.",
-    "checkCurrentJobStateBeforeDeciding": "Verificați starea actuală a sarcinii înainte de a decide dacă reîncercați.",
-    "checkCurrentListBeforeTryingDifferent": "Verificați lista actuală înainte de a încerca un alt element.",
-    "checkCurrentServerSettingsBeforeTrying": "Verificați setările actuale ale serverului înainte de a încerca din nou.",
-    "checkCurrentServerSetupStateBefore": "Verificați starea actuală a configurării serverului înainte de a încerca din nou.",
-    "checkCurrentStateAndUseNew": "Verificați starea actuală și porniți o copie de rezervă nouă numai dacă aveți nevoie de ea.",
-    "checkEmailAndPassword": "Verificați e-mailul și parola.",
-    "checkServerSecretStorageThenSave": "Verificați stocarea secretelor pe server, apoi salvați din nou aceleași setări.",
-    "checkServerStateThenLoadSettings": "Verificați starea serverului, apoi încărcați din nou setările.",
-    "createNewBackupAndInspectServer": "Creați o copie de rezervă nouă și inspectați stocarea serverului dacă eroarea se repetă.",
+    "checkCurrentBackupBeforeRetrying": "Verifică copia de rezervă actuală înainte de a încerca din nou.",
+    "checkCurrentJobStateBeforeDeciding": "Verifică starea actuală a sarcinii înainte de a decide dacă reîncerci.",
+    "checkCurrentListBeforeTryingDifferent": "Verifică lista actuală înainte de a încerca un alt element.",
+    "checkCurrentServerSettingsBeforeTrying": "Verifică setările actuale ale serverului înainte de a încerca din nou.",
+    "checkCurrentServerSetupStateBefore": "Verifică starea actuală a configurării serverului înainte de a încerca din nou.",
+    "checkCurrentStateAndUseNew": "Verifică starea actuală și pornește o copie de rezervă nouă numai dacă ai nevoie de ea.",
+    "checkEmailAndPassword": "Verifică e-mailul și parola.",
+    "checkServerSecretStorageThenSave": "Verifică stocarea secretelor pe server, apoi salvează din nou aceleași setări.",
+    "checkServerStateThenLoadSettings": "Verifică starea serverului, apoi încarcă din nou setările.",
+    "createNewBackupAndInspectServer": "Creează o copie de rezervă nouă și inspectează stocarea serverului dacă eroarea se repetă.",
     "currentAccountNotAuthorizedForOperation": "Contul actual nu este autorizat pentru această operațiune.",
     "currentStateMustCheckedBeforeRetry": "Starea actuală trebuie verificată înainte de a putea considera reîncercarea sigură.",
     "currentStateMustCheckedBeforeRetrying": "Starea actuală trebuie verificată înainte de a reîncerca.",
     "dnsVerificationServiceTemporarilyUnavailable": "Serviciul de verificare DNS este temporar indisponibil.",
-    "doNotAssumeUnchangedRetrySafe": "Nu presupuneți că reîncercarea este sigură înainte de a fi reparată stocarea serverului.",
-    "doNotKeepRetryingIdentifierNew": "Nu continuați să reîncercați această solicitare; reîncărcați mai întâi, apoi o nouă încercare este sigură.",
-    "doNotResumeFailedJobStart": "Nu reluați sarcina eșuată; porniți în schimb un export nou.",
-    "doNotRetryBeforeLoadingLatest": "Nu reîncercați înainte de a încărca cele mai recente setări ale serverului.",
-    "doNotRetryDirectRequestUnchanged": "Nu reîncercați această încărcare ca atare; folosiți încărcarea reluabilă.",
-    "doNotRetryDirectRequestUnchanged2": "Nu reîncercați această încărcare ca atare; folosiți încărcarea reluabilă a arhivei.",
+    "doNotAssumeUnchangedRetrySafe": "Nu presupune că reîncercarea este sigură înainte de a fi reparată stocarea serverului.",
+    "doNotKeepRetryingIdentifierNew": "Nu continua să reîncerci această solicitare; reîncarcă mai întâi, apoi o nouă încercare este sigură.",
+    "doNotResumeFailedJobStart": "Nu relua sarcina eșuată; pornește în schimb un export nou.",
+    "doNotRetryBeforeLoadingLatest": "Nu reîncerca înainte de a încărca cele mai recente setări ale serverului.",
+    "doNotRetryDirectRequestUnchanged": "Nu reîncerca această încărcare ca atare; folosește încărcarea reluabilă.",
+    "doNotRetryDirectRequestUnchanged2": "Nu reîncerca această încărcare ca atare; folosește încărcarea reluabilă a arhivei.",
     "doNotRetrySetupRequestSign": "Nu reîncerca această cerere de configurare; conectează-te cu contul de administrator existent.",
     "doNotReuseInvalidArtifactCreate": "Nu reutiliza fișierul de backup invalid; creează un backup nou.",
     "doNotReuseLinkNewAction": "Nu reutiliza acest link; o acțiune nouă este sigură.",
@@ -779,15 +779,15 @@
     "organizationSettingsDoNotAllowOperation": "Setările organizației sau ale spațiului tău de echipă nu permit acest lucru.",
     "organizationStorageLimitWouldExceeded": "Limita de stocare a organizației ar fi depășită.",
     "serverDiskAlmostFull": "Discul serverului este aproape plin.",
-    "askServerAdministratorToFreeSpace": "Rugați administratorul serverului să elibereze spațiu; funcționează din nou după ce există loc.",
-    "safeRetryOnceServerHasRoom": "Este sigur să încercați din nou aceeași operațiune după ce serverul are spațiu.",
+    "askServerAdministratorToFreeSpace": "Roagă administratorul serverului să elibereze spațiu; funcționează din nou după ce există loc.",
+    "safeRetryOnceServerHasRoom": "Este sigur să încerci din nou aceeași operațiune după ce serverul are spațiu.",
     "serverDiskTooSmall": "Discul serverului este prea mic pentru a stoca acest lucru.",
     "askServerAdministratorForLargerDisk": "Cere administratorului serverului un disc mai mare.",
     "freeServerDiskOrMoveDataFolder": "Eliberează spațiu pe discul său sau mută folderul de date pe un disc mai mare; funcționează din nou când există spațiu.",
     "moveDataFolderToLargerDisk": "Mută folderul de date pe un disc mai mare.",
     "railwayVolumeAlmostFull": "Volumul Railway al serverului este aproape plin.",
     "railwayVolumeTooSmall": "Volumul Railway al serverului este prea mic pentru a stoca acest lucru.",
-    "growRailwayVolume": "În proiectul Railway, deschideți volumul atașat serviciului și alegeți Live Resize. Volumele pot fi mărite pe planurile Hobby și Pro; volumul unui plan Trial sau Free rămâne la 0,5 GB.",
+    "growRailwayVolume": "În proiectul Railway, deschide volumul atașat serviciului și alege Live Resize. Volumele pot fi mărite pe planurile Hobby și Pro; volumul unui plan Trial sau Free rămâne la 0,5 GB.",
     "readDoesNotChangeSavedData": "Această citire nu modifică datele salvate, așa că este sigur să reîncerci.",
     "reloadCurrentBackupBeforeChoosingAnother": "Reîncarcă backupul curent înainte de a alege o altă acțiune.",
     "reloadCurrentBackupStateBeforeContinuing": "Reîncarcă starea backupului actual înainte de a continua.",
@@ -820,43 +820,43 @@
     "retrySameOperationAfterOtherServer": "Reîncearcă aceeași operațiune după ce se încheie cealaltă operațiune pe server.",
     "retrySameOperationAfterServerStorage": "Reîncearcă aceeași operațiune după ce stocarea serverului se restabilește.",
     "returnSignInWithExistingAccount": "Revino la conectare cu contul existent.",
-    "reviewAndCorrectEnteredServerSettings": "Verificați și corectați setările de server introduse.",
-    "reviewEnteredValuesAndCorrectHighlighted": "Verificați valorile introduse și corectați informațiile evidențiate.",
-    "safeRetryAfterEmailDeliveryRestored": "Puteți reîncerca în siguranță după ce livrarea e-mailurilor este restabilită.",
-    "safeRetryAfterServerResourceChecks": "Puteți reîncerca în siguranță după ce verificările resurselor serverului se restabilesc.",
-    "safeRetryAfterTemporaryLockClears": "Puteți reîncerca în siguranță după ce blocarea temporară este ridicată.",
-    "safeRetryRead": "Puteți reîncerca în siguranță această citire.",
-    "safeRetrySameAuthenticationOperationAfter": "Puteți reîncerca în siguranță aceeași operațiune de autentificare după ce stocarea se restabilește.",
-    "safeRetrySameContentChangeAfter": "Puteți reîncerca în siguranță aceeași modificare de conținut după ce blocarea temporară este ridicată.",
-    "safeRetrySameContentChangeAfter2": "Puteți reîncerca în siguranță aceeași modificare de conținut după ce stocarea se restabilește.",
-    "safeRetrySameDlpPolicySave": "Puteți reîncerca în siguranță aceeași salvare a politicii DLP după ce stocarea se restabilește.",
-    "safeRetrySameDlpPolicySave2": "Puteți reîncerca în siguranță aceeași salvare a politicii DLP după ce blocarea temporară este ridicată.",
-    "safeRetrySameDomainVerificationAfter": "Puteți reîncerca în siguranță aceeași verificare a domeniului după ce serviciul se restabilește.",
-    "safeRetrySameFileOperationAfter": "Puteți reîncerca în siguranță aceeași operațiune de fișier după ce stocarea devine disponibilă.",
-    "safeRetrySameFileOperationAfter2": "Puteți reîncerca în siguranță aceeași operațiune de fișier după ce stocarea se restabilește.",
-    "safeRetrySameFileOperationAfter3": "Puteți reîncerca în siguranță aceeași operațiune de fișier după ce blocarea temporară este ridicată.",
-    "safeRetrySameFormOperationAfter": "Puteți reîncerca în siguranță aceeași operațiune de formular după ce stocarea se restabilește.",
-    "safeRetrySameFormOperationAfter2": "Puteți reîncerca în siguranță aceeași operațiune de formular după ce blocarea temporară este ridicată.",
-    "safeRetrySameOperationAfterStorage": "Puteți reîncerca în siguranță aceeași operațiune după ce stocarea se restabilește.",
-    "safeRetrySameOperationAfterTemporary": "Puteți reîncerca în siguranță aceeași operațiune după ce blocarea temporară este ridicată.",
-    "safeRetrySameSettingsAfterSecret": "Puteți reîncerca în siguranță aceleași setări după ce stocarea secretelor se restabilește.",
-    "safeRetrySameSettingsSaveAfter": "Puteți reîncerca în siguranță aceeași salvare a setărilor după corectarea valorilor nevalide.",
-    "safeRetryWithSameJobIdentifier": "Puteți reîncerca în siguranță aceeași sarcină.",
-    "safeRetryWithSameJobIdentity": "Puteți reîncerca în siguranță aceeași sarcină.",
+    "reviewAndCorrectEnteredServerSettings": "Verifică și corectează setările de server introduse.",
+    "reviewEnteredValuesAndCorrectHighlighted": "Verifică valorile introduse și corectează informațiile evidențiate.",
+    "safeRetryAfterEmailDeliveryRestored": "Poți reîncerca în siguranță după ce livrarea e-mailurilor este restabilită.",
+    "safeRetryAfterServerResourceChecks": "Poți reîncerca în siguranță după ce verificările resurselor serverului se restabilesc.",
+    "safeRetryAfterTemporaryLockClears": "Poți reîncerca în siguranță după ce blocarea temporară este ridicată.",
+    "safeRetryRead": "Poți reîncerca în siguranță această citire.",
+    "safeRetrySameAuthenticationOperationAfter": "Poți reîncerca în siguranță aceeași operațiune de autentificare după ce stocarea se restabilește.",
+    "safeRetrySameContentChangeAfter": "Poți reîncerca în siguranță aceeași modificare de conținut după ce blocarea temporară este ridicată.",
+    "safeRetrySameContentChangeAfter2": "Poți reîncerca în siguranță aceeași modificare de conținut după ce stocarea se restabilește.",
+    "safeRetrySameDlpPolicySave": "Poți reîncerca în siguranță aceeași salvare a politicii DLP după ce stocarea se restabilește.",
+    "safeRetrySameDlpPolicySave2": "Poți reîncerca în siguranță aceeași salvare a politicii DLP după ce blocarea temporară este ridicată.",
+    "safeRetrySameDomainVerificationAfter": "Poți reîncerca în siguranță aceeași verificare a domeniului după ce serviciul se restabilește.",
+    "safeRetrySameFileOperationAfter": "Poți reîncerca în siguranță aceeași operațiune de fișier după ce stocarea devine disponibilă.",
+    "safeRetrySameFileOperationAfter2": "Poți reîncerca în siguranță aceeași operațiune de fișier după ce stocarea se restabilește.",
+    "safeRetrySameFileOperationAfter3": "Poți reîncerca în siguranță aceeași operațiune de fișier după ce blocarea temporară este ridicată.",
+    "safeRetrySameFormOperationAfter": "Poți reîncerca în siguranță aceeași operațiune de formular după ce stocarea se restabilește.",
+    "safeRetrySameFormOperationAfter2": "Poți reîncerca în siguranță aceeași operațiune de formular după ce blocarea temporară este ridicată.",
+    "safeRetrySameOperationAfterStorage": "Poți reîncerca în siguranță aceeași operațiune după ce stocarea se restabilește.",
+    "safeRetrySameOperationAfterTemporary": "Poți reîncerca în siguranță aceeași operațiune după ce blocarea temporară este ridicată.",
+    "safeRetrySameSettingsAfterSecret": "Poți reîncerca în siguranță aceleași setări după ce stocarea secretelor se restabilește.",
+    "safeRetrySameSettingsSaveAfter": "Poți reîncerca în siguranță aceeași salvare a setărilor după corectarea valorilor nevalide.",
+    "safeRetryWithSameJobIdentifier": "Poți reîncerca în siguranță aceeași sarcină.",
+    "safeRetryWithSameJobIdentity": "Poți reîncerca în siguranță aceeași sarcină.",
     "safeSignInInsteadCreatingAnother": "Este sigur să te conectezi în loc să creezi un alt cont.",
     "safeStartNewProviderSignIn": "Este sigur să începi mai târziu o nouă conectare prin furnizor.",
-    "safeTryAgainAfterCorrectingDetails": "Puteți reîncerca în siguranță după corectarea detaliilor.",
-    "safeTryAgainAfterCorrectingInput": "Puteți reîncerca în siguranță după corectarea datelor introduse.",
-    "safeTryAgainAfterWait": "Puteți reîncerca în siguranță după perioada de așteptare.",
+    "safeTryAgainAfterCorrectingDetails": "Poți reîncerca în siguranță după corectarea detaliilor.",
+    "safeTryAgainAfterCorrectingInput": "Poți reîncerca în siguranță după corectarea datelor introduse.",
+    "safeTryAgainAfterWait": "Poți reîncerca în siguranță după perioada de așteptare.",
     "serverTakesNoChangesNow": "Acest server nu poate accesa locația de backup, așa că nu acceptă modificări în acest moment.",
     "serverDataMovedElsewhere": "Datele acestui server au fost mutate pe alt server.",
-    "doItOnNewServer": "Faceți acest lucru pe noul server.",
+    "doItOnNewServer": "Fă acest lucru pe noul server.",
     "serverDataMovedNoRetry": "Reîncercarea aici nu va salva datele.",
     "serverIsStandby": "Acest server este un server de rezervă: urmează serverul principal și nu acceptă modificări proprii.",
-    "doItOnPrimary": "Faceți-o pe serverul principal.",
+    "doItOnPrimary": "Fă-o pe serverul principal.",
     "sameRequestIdentityCanRetriedSafely": "Aceeași cerere poate fi reîncercată în siguranță după o scurtă așteptare.",
-    "saveSameDlpPolicyAgainAfter": "Salvați din nou aceeași politică DLP după ce stocarea serverului devine din nou disponibilă.",
-    "saveSameDlpPolicyAgainAfter2": "Salvați din nou aceeași politică DLP după ce cealaltă operațiune de pe server se încheie.",
+    "saveSameDlpPolicyAgainAfter": "Salvează din nou aceeași politică DLP după ce stocarea serverului devine din nou disponibilă.",
+    "saveSameDlpPolicyAgainAfter2": "Salvează din nou aceeași politică DLP după ce cealaltă operațiune de pe server se încheie.",
     "serverAccountStorageTemporarilyUnavailable": "Stocarea contului pe server este temporar indisponibilă.",
     "serverCannotCurrentlyConfirmResourceState": "Serverul nu poate confirma momentan starea resurselor sale.",
     "serverCouldNotCompleteAdministratorSettings": "Serverul nu a putut finaliza salvarea setărilor administratorului.",
@@ -879,8 +879,8 @@
     "signInWithAuthorizedAccountOr": "Conectează-te cu un cont autorizat sau solicită acces unui administrator.",
     "signInWithExistingAdministratorAccount": "Conectează-te cu contul de administrator existent.",
     "signInWithServerAdministratorAccount": "Conectează-te cu un cont de administrator de server sau solicită acces unui alt administrator.",
-    "startAccountActionAgainGetNew": "Începeți din nou acțiunea asupra contului pentru a obține un link nou.",
-    "startReplacementExportFromLatestWorkspace": "Începeți un export de înlocuire din cel mai recent spațiu de lucru.",
+    "startAccountActionAgainGetNew": "Începe din nou acțiunea asupra contului pentru a obține un link nou.",
+    "startReplacementExportFromLatestWorkspace": "Începe un export de înlocuire din cel mai recent spațiu de lucru.",
     "storedBackupDidNotMatchVerified": "Copia de rezervă stocată nu corespundea fișierului verificat.",
     "submittedInformationDidNotMeetOperation": "Informațiile trimise nu au îndeplinit cerințele operațiunii.",
     "tooManyRequestsLimited": "S-au făcut prea multe cereri, așa că această operațiune este limitată.",
@@ -951,7 +951,7 @@
     "restorePageThenTryAgain": "Restaurează pagina din Coșul de gunoi, apoi încearcă din nou.",
     "tryAgainOnceRestored": "Dacă încerci din nou, nu va funcționa până când pagina este restaurată.",
     "databaseItemInTrashCantChange": "Un element de bază de date din Coșul de gunoi nu poate fi modificat până când nu este restaurat.",
-    "restoreDatabaseItemThenTryAgain": "Restaurați elementul din Coșul de gunoi, apoi încercați din nou.",
+    "restoreDatabaseItemThenTryAgain": "Restaurează elementul din Coșul de gunoi, apoi încearcă din nou.",
     "tryAgainOnceDatabaseItemRestored": "Reîncercarea nu va funcționa până când elementul nu este restaurat.",
     "optionNameHasComma": "Numele unei opțiuni nu poate conține virgulă (,).",
     "takeCommaOutOrSplitOption": "Elimină virgula sau împarte opțiunea în două.",

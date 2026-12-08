@@ -132,7 +132,8 @@
     "joined": "已加入",
     "rename": "重新命名",
     "changeIcon": "變更圖示",
-    "closedTip": "加入私人團隊協作區需要核准。"
+    "closedTip": "加入私人團隊協作區需要核准。",
+    "privateTip": "只有受邀的人員才能查看或加入私人團隊協作區。"
   },
   "general": {
     "descriptionEmpty": "沒有說明"

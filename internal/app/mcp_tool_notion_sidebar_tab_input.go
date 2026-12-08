@@ -1,7 +1,6 @@
 package app
 
 import (
-	"net/url"
 	"slices"
 	"strings"
 	"unicode/utf8"
@@ -131,12 +130,9 @@ func (reader *mcpSidebarReader) sections(given []any) ([]sidebarLayoutSectionWir
 // view by a view:// address or an address with v=.
 func (reader *mcpSidebarReader) viewSection(object map[string]any, existing map[string]sidebarLayoutSectionWire) (sidebarLayoutSectionWire, error) {
 	address, _ := object["viewUrl"].(string)
-	viewID, ok := parseMCPViewIdentifier(address)
-	if parsed, err := url.Parse(strings.TrimSpace(address)); err == nil && parsed.Query().Get("v") != "" {
-		viewID, ok = parsed.Query().Get("v"), true
-	}
-	if !ok {
-		return sidebarLayoutSectionWire{}, mcpInvalid("a database view section needs viewUrl: a view:// address or an address with v=")
+	viewID, err := mcpViewID(reader.app, "a database view section's viewUrl", address)
+	if err != nil {
+		return sidebarLayoutSectionWire{}, err
 	}
 	location, err := loadMCPViewLocation(reader.app, viewID)
 	if err != nil || location.WorkspaceID != reader.workspaceID || !reader.readable(location.PageID) {

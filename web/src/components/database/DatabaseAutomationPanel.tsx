@@ -14,7 +14,7 @@ import { DatabaseAutomationDialog } from "./DatabaseAutomationDialog";
 import { PhoneAutomationEditor, PhoneAutomationList } from "./DatabaseAutomationPhone";
 import { DesktopAutomationList } from "./DatabaseAutomationList";
 import { personName as directoryPersonName } from "@/lib/peopleDirectory";
-import { newScheduleTriggerDraft } from "./automationScheduleModel";
+import { newScheduleTriggerDraft, scheduleAsksFrequency } from "./automationScheduleModel";
 import {
   automationScopeOf,
   createDatabaseAutomationPanelLifecycle,
@@ -143,7 +143,8 @@ export function DatabaseAutomationPanel({
     [properties, triggerPropertyIds]);
   const triggerPropertyLabels = useMemo(() => disambiguatePropertyLabels(properties, t("databaseView:untitled")), [properties, t]);
   const draftSurface = draftTrigger.type === "schedule" ? "schedule_automation" : "event_automation";
-  const serializedDraftTrigger = storedTrigger(draftTrigger, properties);
+  // A schedule with no run ahead can't be turned on, as Notion's (scheduleAsksFrequency).
+  const serializedDraftTrigger = draftTrigger.type === "schedule" && scheduleAsksFrequency(draftTrigger) ? null : storedTrigger(draftTrigger, properties);
   const references = useMemo<DatabaseAutomationReferences>(
     () => ({ databaseId, properties, views }),
     [databaseId, properties, views],

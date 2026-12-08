@@ -213,9 +213,13 @@ export function boardGroupCountHidden(viewConfig: object, key: string) {
   return config.groupCountsHidden === true || (Array.isArray(config.hiddenGroupCounts) && config.hiddenGroupCounts.map(String).includes(key));
 }
 
-/** A board's settings with all its groups' counts shown, or hidden. */
+/**
+ * A board's settings with all its groups' counts shown, or hidden: a
+ * calculation picked in their place goes with them, shown again as the count,
+ * as Notion's (seen 2026-12-07: a sum hidden, "집계 표시" showed the count).
+ */
 export function boardConfigWithGroupCounts(viewConfig: object, shown: boolean): Record<string, unknown> {
-  return { ...viewConfig, groupCountsHidden: shown ? undefined : true, hiddenGroupCounts: undefined };
+  return { ...viewConfig, groupCountsHidden: shown ? undefined : true, hiddenGroupCounts: undefined, groupCalculation: undefined };
 }
 
 /** The groups a board lists under "고정된 그룹". */

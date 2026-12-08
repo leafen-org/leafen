@@ -560,7 +560,7 @@
     "title": "Teamquiz",
     "lead": "Spill med spørsmålene teamet ditt legger til under «Quizspørsmål» i arbeidsområdet til appen.",
     "example": "Eksempel",
-    "table": "Tabell {{n}}",
+    "table": "Bord {{n}}",
     "name": "Navn",
     "sit": "Sett deg",
     "start": "Start",
@@ -583,10 +583,10 @@
     "blockSure": "Vil du fjerne denne gjesten og hindre at de kommer tilbake via denne lenken?",
     "blockYes": "Fjern",
     "blockNo": "Avbryt",
-    "blockReason": "Fjernet fra en quiztabell",
-    "full": "Denne tabellen er full (200 personer, hvorav opptil 100 gjester). Sett deg ved en annen tabell, eller på nytt når en plass blir ledig.",
-    "nearlyFull_one": "Tabellen er nesten full: {{count}} av 200",
-    "nearlyFull_other": "Tabellen er nesten full: {{count}} av 200"
+    "blockReason": "Fjernet fra et quizbord",
+    "full": "Dette bordet er fullt (200 personer, hvorav opptil 100 gjester). Sett deg ved et annet bord, eller på nytt når en plass blir ledig.",
+    "nearlyFull_one": "Bordet er nesten fullt: {{count}} av 200",
+    "nearlyFull_other": "Bordet er nesten fullt: {{count}} av 200"
   },
   "office-editor": {
     "loading": "Åpner dokumentet …",

@@ -108,7 +108,7 @@ func NewWithDataDir(dataDir string) *pocketbase.PocketBase {
 	pb.Store().Set(bootstrapVisibilityProjectionRunnerStoreKey, bootstrapVisibilityProjection)
 	publicShareGraphUpkeep := newPublicShareGraphUpkeepRunner(pb)
 	pb.Store().Set(publicShareGraphUpkeepRunnerStoreKey, publicShareGraphUpkeep)
-	wikiVerification := newWikiVerificationRunner(pb, newNativeWikiVerificationEmailProvider())
+	wikiVerification := newWikiVerificationRunner(pb, serverWikiVerificationEmail{app: pb})
 	pb.Store().Set(wikiVerificationRunnerStoreKey, wikiVerification)
 	mcpCredentialRegistry := newMCPCredentialRegistryLifecycle(pb)
 	pb.Store().Set(mcpCredentialRegistryStoreKey, mcpCredentialRegistry)

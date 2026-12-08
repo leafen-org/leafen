@@ -24,6 +24,16 @@
   flex: 1 1 auto;
   min-width: 12px;
 }
+/* While the database shows alone in the peek beside it, its lock stands after a 1×14 line, 6 after what is before
+   and 10 before the chip, as the peek bar's chip does, folded or not (Notion's, seen 2026-12-08 in Chrome dark at
+   1440 and 1920, page or database locked; none while a row's peek is open). */
+.dbToolbarLockLine {
+  flex: none;
+  width: 1px;
+  height: 14px;
+  margin-inline: 6px 10px;
+  background: var(--button-outline);
+}
 .toolbarPopoverWrap {
   position: relative;
 }

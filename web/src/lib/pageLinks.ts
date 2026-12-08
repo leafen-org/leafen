@@ -1,7 +1,8 @@
 import { pageIdFromPageHref as sharedPageIdFromPageHref } from "./pageReferencePath.mjs";
 import { blockIsPageItself, blockLinkTarget } from "./blockAddress";
-import { fullPageDatabasePage } from "./inlineDatabaseAddress";
+import { fullPageDatabasePage, pageAtAddress } from "./inlineDatabaseAddress";
 import { isActiveServerOrigin, isLinkedServerOrigin } from "./serverOrigin";
+import { knownPageName } from "./pageNames";
 
 /**
  * Whether a web address's origin is this server's: the page's own, the
@@ -15,14 +16,22 @@ function ownOrigin(origin: string) {
     || isLinkedServerOrigin(origin);
 }
 
+/** Whether an ID names a page here: a page whose name is known, or a database's address. */
+function knownHere(id: string) {
+  return knownPageName(id) !== undefined || pageAtAddress(id) !== id;
+}
+
 /**
  * The page of this server a link names: leafen://page/<ID>, /p/<ID>, or a
- * web address of this server at /p/<ID> — a full-page database's address
- * names its page (pageHref) — null for any other, a Notion page's or another
- * Leafen server's address among them — those stay links.
+ * web address of this server at /p/<ID> — the ID also as the API and agents
+ * write it, its 32 digits after the page's title or alone, the pages and
+ * databases known here telling which a part names (pageReferencePath.mjs);
+ * a full-page database's address names its page (pageHref) — null for any other, a
+ * Notion page's or another Leafen server's address among them — those stay
+ * links.
  */
 export function pageIdFromPageHref(href: unknown) {
-  const id = sharedPageIdFromPageHref(href, ownOrigin);
+  const id = sharedPageIdFromPageHref(href, ownOrigin, knownHere);
   return id === null ? null : fullPageDatabasePage(id) ?? id;
 }
 

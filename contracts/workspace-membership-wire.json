@@ -415,6 +415,9 @@
         { "goName": "WikiDataSourceID", "jsonName": "wikiDataSourceId", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "UntitledName", "jsonName": "untitledName", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "ViewBlock", "jsonName": "viewBlock", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "MadeName", "jsonName": "madeName", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "MadeNameSource", "jsonName": "madeNameSource", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "NamingSource", "jsonName": "namingSource", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "DatabaseContainerID", "jsonName": "databaseContainerId", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "DatabaseBlockID", "jsonName": "databaseBlockId", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "DatabaseRow", "jsonName": "databaseRow", "goType": "bool", "tsType": "boolean", "optional": true },
@@ -540,7 +543,8 @@
         { "goName": "IconType", "jsonName": "iconType", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "SourceTitles", "jsonName": "sourceTitles", "goType": "[]databaseSourceTitle", "tsType": "Array<string | { title: string; linked: true }>", "optional": true },
         { "goName": "ViewBlock", "jsonName": "viewBlock", "goType": "bool", "tsType": "boolean", "optional": true },
-        { "goName": "AfterPageID", "jsonName": "afterPageId", "goType": "string", "tsType": "string", "optional": true }
+        { "goName": "AfterPageID", "jsonName": "afterPageId", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Archived", "jsonName": "archived", "goType": "bool", "tsType": "boolean", "optional": true }
       ]
     },
     {
@@ -1014,14 +1018,28 @@
       "tsName": "PageVisit",
       "fields": [
         { "goName": "PageID", "jsonName": "pageId", "goType": "string", "tsType": "string" },
-        { "goName": "VisitedAt", "jsonName": "visitedAt", "goType": "string", "tsType": "string" }
+        { "goName": "VisitedAt", "jsonName": "visitedAt", "goType": "string", "tsType": "string" },
+        { "goName": "Database", "jsonName": "database", "goType": "*workspaceSearchDatabaseResult", "tsType": "import(\"./workspaceSearchWire.generated\").WorkspaceSearchDatabaseResult", "optional": true }
+      ]
+    },
+    {
+      "goName": "databaseVisitWire",
+      "tsName": "DatabaseVisit",
+      "fields": [
+        { "goName": "VisitedAt", "jsonName": "visitedAt", "goType": "string", "tsType": "string" },
+        { "goName": "Title", "jsonName": "title", "goType": "string", "tsType": "string" },
+        { "goName": "Icon", "jsonName": "icon", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "IconType", "jsonName": "iconType", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Database", "jsonName": "database", "goType": "workspaceSearchDatabaseResult", "tsType": "import(\"./workspaceSearchWire.generated\").WorkspaceSearchDatabaseResult" },
+        { "goName": "ViewBlock", "jsonName": "viewBlock", "goType": "bool", "tsType": "boolean", "optional": true }
       ]
     },
     {
       "goName": "pageVisitsWire",
       "tsName": "PageVisits",
       "fields": [
-        { "goName": "Visits", "jsonName": "visits", "goType": "[]pageVisitWire", "tsType": "PageVisit[]" }
+        { "goName": "Visits", "jsonName": "visits", "goType": "[]pageVisitWire", "tsType": "PageVisit[]" },
+        { "goName": "Databases", "jsonName": "databases", "goType": "[]databaseVisitWire", "tsType": "DatabaseVisit[]", "optional": true }
       ]
     },
     {
@@ -1066,7 +1084,8 @@
         { "goName": "LastEditorName", "jsonName": "lastEditorName", "goType": "string", "tsType": "string" },
         { "goName": "VisitedAt", "jsonName": "visitedAt", "goType": "string", "tsType": "string" },
         { "goName": "Row", "jsonName": "row", "goType": "*libraryRowPageWire", "tsType": "LibraryRowPage", "optional": true },
-        { "goName": "PeopleDatabase", "jsonName": "peopleDatabase", "goType": "*libraryRowPageWire", "tsType": "LibraryRowPage", "optional": true }
+        { "goName": "PeopleDatabase", "jsonName": "peopleDatabase", "goType": "*libraryRowPageWire", "tsType": "LibraryRowPage", "optional": true },
+        { "goName": "Database", "jsonName": "database", "goType": "*libraryRowPageWire", "tsType": "LibraryRowPage", "optional": true }
       ]
     },
     {
@@ -1087,7 +1106,9 @@
         { "goName": "UntitledName", "jsonName": "untitledName", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "HasContent", "jsonName": "hasContent", "goType": "*bool", "tsType": "boolean", "optional": true },
         { "goName": "Person", "jsonName": "person", "goType": "string", "tsType": "string", "optional": true },
-        { "goName": "DatabaseClosed", "jsonName": "databaseClosed", "goType": "bool", "tsType": "boolean", "optional": true }
+        { "goName": "DatabaseClosed", "jsonName": "databaseClosed", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "SourceTitles", "jsonName": "sourceTitles", "goType": "[]databaseSourceTitle", "tsType": "Array<string | { title: string; linked: true }>", "optional": true },
+        { "goName": "ViewBlock", "jsonName": "viewBlock", "goType": "bool", "tsType": "boolean", "optional": true }
       ]
     },
     {

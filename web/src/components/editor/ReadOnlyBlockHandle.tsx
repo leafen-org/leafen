@@ -25,6 +25,7 @@ import { suggestedNextBlock } from "./suggestingInputModel";
 import { useSuggestingMode } from "./suggestingMode";
 import { useBlockImageMenu } from "./useBlockImageMenu";
 import { useBlockFileMenu } from "./useBlockFileMenu";
+import { useBlockDatabaseMenu } from "./useBlockDatabaseMenu";
 
 /**
  * A block's handle on a page the reader can't change, as Notion's on a
@@ -47,6 +48,11 @@ import { useBlockFileMenu } from "./useBlockFileMenu";
  * access; the owner suggesting and on the locked page. Straight after the
  * access changed, Notion's menu was the editor's with 전환 ›, 색 › and a
  * greyed 옮기기 until the page was read again — not the commenter's menu).
+ * The menu a picture's or a PDF's own "⋯" opens has its search for anyone,
+ * a viewer too, its field taking the next key; the "⋮⋮" one's hasn't
+ * (Notion's, seen 2026-12-08 in Chrome at 1440 for a guest with view access
+ * half an hour on, in two tabs: a linked and an uploaded picture and an
+ * uploaded PDF).
  */
 export function ReadOnlyBlockHandle({ adapter, block, row, onSelect }: {
   adapter: NativeEditorGraphAdapter;
@@ -89,6 +95,9 @@ export function ReadOnlyBlockHandle({ adapter, block, row, onSelect }: {
   };
   const imageMenu = useBlockImageMenu(adapter, block, () => setOpen(false), notify, () => row.current?.closest("[data-block-id]") ?? null);
   const fileMenu = useBlockFileMenu(adapter, block, () => setOpen(false), notify, () => button.current);
+  // An inline database's own menu for someone who may unlock the page, its foot under it (useBlockDatabaseMenu).
+  const databaseMenu = useBlockDatabaseMenu(adapter, block, () => setOpen(false), notify, open);
+  const database = adapter.database.lockableUnderPageLock === true ? databaseMenu : undefined;
   const openMenu = (at?: EditorBlockMenuAnchor) => {
     onSelect?.();
     setAnchor(at);
@@ -126,11 +135,11 @@ export function ReadOnlyBlockHandle({ adapter, block, row, onSelect }: {
         }}>
         <DragHandleIcon size="regular" aria-hidden="true" /></IconTipButton>
       {open ? (
-        <BlockActionMenu readOnly pressed searchable={editor && suggesting.active} anchor={anchor} returnFocusRef={button} activeColor="" activeType={block.type} selectionCount={1}
+        <BlockActionMenu readOnly pressed searchable={(editor && suggesting.active) || anchor?.tools === true} anchor={anchor} returnFocusRef={button} activeColor="" activeType={block.type} selectionCount={1}
           footer={editor ? <BlockMenuFooter session={adapter.session ?? null} pageId={adapter.pageId} blockIds={[block.id]}
             texts={blockMenuCountedTexts(adapter.graph, [block.id], (item) => blockMenuOwnTextReads(adapter, item,
               (page) => adapter.moveContext?.pages.find((entry) => entry.id === childPageBlockPageId(page))))} textsOf={adapter.graph} /> : undefined}
-          image={imageMenu.image} file={fileMenu.file}
+          image={imageMenu.image} file={fileMenu.file} database={database}
           onClose={() => setOpen(false)}
           onCopyLink={() => void copyBlockLink()}
           onSuggestRemoval={removable ? () => { setOpen(false); controller?.suggestRemoval([block.id]); } : undefined}

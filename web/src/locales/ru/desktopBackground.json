@@ -18,6 +18,7 @@
   "commandSearchHelp": "Горячая клавиша открывает поиск Leafen, даже когда приложение закрыто.",
   "commandSearchShortcut": "Сочетание клавиш поиска команд",
   "commandSearchShortcutHelp": "Задайте сочетание клавиш для открытия поиска команд.",
+  "commandSearchShortcutShared": "Если другое приложение (например, Notion) использует то же сочетание клавиш, оно достаётся ему — при совпадении выберите другое сочетание.",
   "menuBarIcon": "Показывать Leafen в строке меню",
   "menuBarIconHelp": "Значок в правом верхнем углу экрана быстро открывает Leafen.",
   "shortcutModifierMac": "Сочетание клавиш должно включать Option, Control или Command",

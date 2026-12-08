@@ -126,6 +126,7 @@
     "loading": "Ulanish so‘rovi yuklanmoqda…",
     "loadFailed": "Ulanish so‘rovini o‘qib bo‘lmadi. Ulanayotgan ilovangizdan qaytadan boshlang.",
     "notAllowed": "Bu ish maydoniga yoki tanlangan sahifalarga ilovalarni ulab bo‘lmaydi.",
+    "keysOff": "Bu ish maydonining tashkiloti kalitlarga ruxsat bermaydi, shuning uchun unga ilovalarni ulab bo‘lmaydi. Tashkilot administratoridan so‘rang.",
     "approveFailed": "Ulanishga ruxsat berib bo‘lmadi. Qayta urinib ko‘ring."
   },
   "consentOrigin": {

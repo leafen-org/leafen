@@ -11,20 +11,20 @@
     "none": "Conexiune directă; sistemul nu specifică niciun proxy."
   },
   "unfollowed": {
-    "autoconfig": "Sistemul folosește un script de configurare automată (PAC), pe care această versiune de Leafen nu îl citește. Setați aici adresa proxy-ului dacă cererile ieșite eșuează.",
-    "socks": "Sistemul specifică un proxy SOCKS, pe care Leafen nu îl folosește. Setați aici adresa unui proxy HTTP dacă cererile ieșite eșuează."
+    "autoconfig": "Sistemul folosește un script de configurare automată (PAC), pe care această versiune de Leafen nu îl citește. Setează aici adresa proxy-ului dacă cererile ieșite eșuează.",
+    "socks": "Sistemul specifică un proxy SOCKS, pe care Leafen nu îl folosește. Setează aici adresa unui proxy HTTP dacă cererile ieșite eșuează."
   },
   "mode": "Proxy",
-  "system": "Urmați setările sistemului",
-  "manual": "Setați unul aici",
+  "system": "Urmează setările sistemului",
+  "manual": "Setează unul aici",
   "address": "Adresă",
   "noProxy": "Accesate direct",
   "username": "Nume utilizator (opțional)",
   "password": "Parolă",
   "unchanged": "Neschimbată",
-  "clearPassword": "Ștergeți parola",
+  "clearPassword": "Șterge parola",
   "help": "Gazdele accesate direct sunt separate prin virgule: nume (.corp.example pentru subdomeniile sale), adrese și intervale precum 10.0.0.0/8. Adresele acestui computer sunt întotdeauna accesate direct. Parola este stocată criptat și nu mai este afișată niciodată.",
-  "invalid": "Introduceți o adresă http:// sau https:// împreună cu portul.",
+  "invalid": "Introdu o adresă http:// sau https:// împreună cu portul.",
   "save": "Salvează proxy-ul",
   "saved": "Proxy-ul a fost salvat și este în uz.",
   "loading": "Se încarcă proxy-ul de rețea…",

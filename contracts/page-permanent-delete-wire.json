@@ -1027,6 +1027,11 @@
       "disposition": "sqlite_cascade"
     },
     {
+      "table": "leafen_database_visits",
+      "key": "container_id",
+      "disposition": "sqlite_cascade"
+    },
+    {
       "table": "leafen_page_analytics_page_opt_outs",
       "key": "page_id",
       "disposition": "sqlite_cascade"

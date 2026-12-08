@@ -124,6 +124,7 @@
     "loading": "Memuat permintaan koneksi…",
     "loadFailed": "Tidak dapat membaca permintaan koneksi. Mulai lagi dari aplikasi yang Anda hubungkan.",
     "notAllowed": "Aplikasi tidak dapat dihubungkan ke ruang kerja ini atau halaman yang dipilih.",
+    "keysOff": "Organisasi ruang kerja ini tidak mengizinkan kunci, sehingga aplikasi tidak dapat dihubungkan ke sini. Tanyakan kepada administrator organisasi.",
     "approveFailed": "Tidak dapat mengizinkan koneksi. Coba lagi."
   },
   "consentOrigin": {

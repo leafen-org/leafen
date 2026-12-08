@@ -14,6 +14,10 @@ import (
 	"golang.org/x/sys/windows"
 )
 
+// closeTabKey is the tab's page's Ctrl+W, which the page hears as well
+// (answerAppKeys).
+const closeTabKey = "ctrl+w"
+
 // A key a window binds (its KeyBindings, tabKeyBindings) is the app's
 // alone, answered once, by the app: Wails answers it from WebView2's
 // AcceleratorKeyPressed, but then tells WebView2 every key is unhandled
@@ -28,10 +32,21 @@ import (
 // moment — so a key Wails took is never also the page's or the strip's, and
 // a key Wails didn't (Ctrl let go before a busy window thread read it) goes
 // on to them as before, to be answered there once.
-func answerAppKeys(window *application.WebviewWindow, bindings map[string]func(application.Window)) {
+//
+// But for the keys a page hears as well (pageHears): a tab's page hears its
+// Ctrl+W, which closes its tab, in turn with the keys typed after it, and
+// holds those from that key on for the page shown next (web
+// lib/newTabTyping.ts holdAtCloseKey). Told only by the app's word, which
+// comes through the window's thread and the browser behind the keys, a busy
+// page took the first keys after it into its own title, which went with it
+// (the Windows VM, 2026-12-08). The page answers nothing to it.
+func answerAppKeys(window *application.WebviewWindow, bindings map[string]func(application.Window), pageHears ...string) {
 	answer := &appKeysAnswer{methods: &appKeysAnswerMethods, keys: map[string]bool{}}
 	for name := range bindings {
 		answer.keys[keysName(strings.Split(strings.ToLower(name), "+"))] = true
+	}
+	for _, name := range pageHears {
+		delete(answer.keys, keysName(strings.Split(name, "+")))
 	}
 	window.OnWindowEvent(events.Windows.WebViewNavigationCompleted, func(*application.WindowEvent) {
 		application.InvokeAsync(func() { answer.listen(window) })

@@ -1,6 +1,6 @@
 {
   "region": "Adăugarea Leafen în {{app}}",
-  "appsLabel": "Afișați pașii pentru",
+  "appsLabel": "Afișează pașii pentru",
   "apps": {
     "claude": "Claude",
     "chatgpt": "ChatGPT"
@@ -9,35 +9,35 @@
   "workspace": "Spațiul meu de lucru",
   "steps": {
     "copy": {
-      "title": "Copiați adresa",
-      "caption": "În Leafen, apăsați „Copiați adresa”. Aceasta este adresa la care se conectează {{app}}."
+      "title": "Copiază adresa",
+      "caption": "În Leafen, apasă „Copiază adresa”. Aceasta este adresa la care se conectează {{app}}."
     },
     "signIn": {
       "title": "Conectare la Leafen",
       "caption": "Dacă Leafen îți cere să te conectezi, introdu codul din numele spațiului de lucru din bara laterală → Adaugă un dispozitiv pe un dispozitiv conectat."
     },
     "allow": {
-      "title": "Permiteți conexiunea",
-      "caption": "Alegeți spațiile de lucru pe care {{app}} le poate folosi și apăsați „Permiteți conexiunea”."
+      "title": "Permite conexiunea",
+      "caption": "Alege spațiile de lucru pe care {{app}} le poate folosi și apasă „Permite conexiunea”."
     }
   },
   "claude": {
     "steps": {
       "open": {
-        "title": "Adăugați un conector personalizat",
-        "caption": "În Claude pe web sau desktop, deschideți Personalizare → Conectori, apoi + Adăugați → Adăugați conector personalizat."
+        "title": "Adaugă un conector personalizat",
+        "caption": "În Claude pe web sau desktop, deschide Personalizare → Conectori, apoi + Adaugă → Adaugă conector personalizat."
       },
       "address": {
         "title": "Nume și adresă",
-        "caption": "Introduceți un nume, lipiți adresa în URL-ul serverului MCP și apăsați „Continuați”."
+        "caption": "Introdu un nume, lipește adresa în URL-ul serverului MCP și apasă „Continuă”."
       },
       "auth": {
         "title": "Cum se conectează",
-        "caption": "La Autentificare, lăsați „Conectați-vă acum”; la Client OAuth, alegeți „Înregistrați automat”. Apăsați „Adăugați”."
+        "caption": "La Autentificare, lasă „Conectează-te acum”; la Client OAuth, alege „Înregistrează automat”. Apasă „Adaugă”."
       },
       "connect": {
         "title": "Conectează",
-        "caption": "Leafen este acum în listă. Apăsați „Conectați” lângă Leafen."
+        "caption": "Leafen este acum în listă. Apasă „Conectează” lângă Leafen."
       },
       "done": {
         "title": "Conectat",
@@ -57,7 +57,7 @@
       "yours": "Ale tale",
       "discover": "Descoperă",
       "add": "Adaugă",
-      "addCustom": "Adăugați un conector personalizat",
+      "addCustom": "Adaugă un conector personalizat",
       "connector": "Conector",
       "type": "Tip",
       "status": "Stare",
@@ -75,26 +75,26 @@
       "signInWhenNeeded": "Conectează-te când este nevoie",
       "noSignIn": "Fără conectare",
       "oauthClient": "Client OAuth",
-      "publishedIdentity": "Folosiți identitatea publicată de Claude",
+      "publishedIdentity": "Folosește identitatea publicată de Claude",
       "recommended": "Recomandat",
-      "registerAutomatically": "Înregistrați automat",
-      "ownClient": "Folosiți propriul client OAuth",
-      "connected": "V-ați conectat la {{name}}."
+      "registerAutomatically": "Înregistrează automat",
+      "ownClient": "Folosește propriul client OAuth",
+      "connected": "Te-ai conectat la {{name}}."
     }
   },
   "chatgpt": {
     "steps": {
       "open": {
-        "title": "Adăugați un server MCP personalizat",
-        "caption": "În ChatGPT pe web, deschideți Pluginuri, apăsați + și alegeți „Adăugați un server MCP personalizat”. Opțiunea apare dacă o permit planul și spațiul de lucru."
+        "title": "Adaugă un server MCP personalizat",
+        "caption": "În ChatGPT pe web, deschide Pluginuri, apasă + și alege „Adaugă un server MCP personalizat”. Opțiunea apare dacă o permit planul și spațiul de lucru."
       },
       "address": {
         "title": "Nume și adresă",
-        "caption": "Tastați un nume, lipiți adresa la Conexiune, alegeți OAuth, bifați „Înțeleg și vreau să continui”, apoi apăsați „Creați ca plugin”."
+        "caption": "Tastează un nume, lipește adresa la Conexiune, alege OAuth, bifează „Înțeleg și vreau să continui”, apoi apasă „Creează ca plugin”."
       },
       "done": {
-        "title": "Folosiți-l într-un chat",
-        "caption": "Instalați pluginul, apoi tastați @ într-un chat nou și alegeți Leafen."
+        "title": "Folosește-l într-un chat",
+        "caption": "Instalează pluginul, apoi tastează @ într-un chat nou și alege Leafen."
       }
     },
     "mock": {
@@ -103,15 +103,15 @@
       "images": "Imagini",
       "plugins": "Pluginuri",
       "settings": "Setări",
-      "searchPlugins": "Căutați pluginuri",
-      "addServer": "Adăugați un server MCP personalizat",
+      "searchPlugins": "Caută pluginuri",
+      "addServer": "Adaugă un server MCP personalizat",
       "name": "Nume",
       "connection": "Conexiune",
       "url": "URL server MCP",
       "authentication": "Autentificare",
       "oauth": "OAuth",
       "understand": "Înțeleg și vreau să continui",
-      "create": "Creați ca plugin"
+      "create": "Creează ca plugin"
     }
   },
   "shows": "Adăugarea Leafen în {{app}}",

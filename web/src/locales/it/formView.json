@@ -25,7 +25,7 @@
   "selectionHint_one": "(I partecipanti possono selezionare fino a {{count}} opzione)",
   "selectionHint_many": "(I partecipanti possono selezionare fino a {{count}} opzioni)",
   "selectionHint_other": "(I partecipanti possono selezionare fino a {{count}} opzioni)",
-  "selectionHintAny": "(Puoi selezionare qualsiasi numero di opzioni)",
+  "selectionHintAny": "(I rispondenti possono selezionare un numero qualsiasi)",
   "desktopOnlyEditing": "La modifica dei moduli è disponibile solo su desktop.",
   "moveDown": "Sposta in basso",
   "moveUp": "Sposta in alto",

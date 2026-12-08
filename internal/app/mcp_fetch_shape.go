@@ -214,7 +214,7 @@ func mcpReaderReadsKorean(app core.App, principalID string) bool {
 // mcpDatabaseLinkID is the block an address names after #block-, which is
 // the database's when the address is a database's.
 func mcpDatabaseLinkID(raw string) (string, bool) {
-	_, block, found := strings.Cut(strings.TrimSpace(raw), mcpDatabaseLinkFragment)
+	_, block, found := strings.Cut(mcpAddressUnwrapped(raw), mcpDatabaseLinkFragment)
 	if !found || block == "" || strings.ContainsAny(block, "/?#&") {
 		return "", false
 	}

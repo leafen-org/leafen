@@ -351,7 +351,7 @@
     "failed": "Imeshindwa kuwaalika {{users}}",
     "invited": "Umealika {{address}} kwa mafanikio",
     "notPlaced": "Umealika, lakini hukuweza kuwaongeza hapa.",
-    "blockRefused": "Kizuizi hiki hakiwezi kuwa na ruhusa zake.",
+    "blockRefused": "Bloku hii haiwezi kuwa na ruhusa zake.",
     "blockRefusedOk": "Sawa"
   },
   "goBack": "Nyuma",

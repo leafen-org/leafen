@@ -18,6 +18,7 @@
   "commandSearchHelp": "Un atajo abre la búsqueda de Leafen incluso con la app cerrada.",
   "commandSearchShortcut": "Atajo de Atajo de búsqueda",
   "commandSearchShortcutHelp": "Configura el atajo que abre el Atajo de búsqueda.",
+  "commandSearchShortcutShared": "Si otra aplicación (como Notion) usa el mismo atajo, esa aplicación se lo queda; si hay conflicto, elige un atajo diferente.",
   "menuBarIcon": "Mostrar Leafen en la barra de menú",
   "menuBarIconHelp": "Un ícono arriba a la derecha te lleva rápido a Leafen.",
   "shortcutModifierMac": "El atajo debe incluir Option, Control o Command",

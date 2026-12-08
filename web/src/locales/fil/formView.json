@@ -24,7 +24,7 @@
   "noSelectionLimit": "Walang limit",
   "selectionHint_one": "(Maaaring pumili ang mga respondent ng hanggang {{count}} na opsyon)",
   "selectionHint_other": "(Maaaring pumili ang mga respondent ng hanggang {{count}} na opsyon)",
-  "selectionHintAny": "(Kahit gaano karaming pagpipilian ang puwede)",
+  "selectionHintAny": "(Maaaring pumili ang mga respondent ng kahit anong bilang)",
   "desktopOnlyEditing": "Gumagana lang ang pag-edit ng form sa desktop.",
   "moveDown": "Ilipat pababa",
   "moveUp": "Ilipat pataas",

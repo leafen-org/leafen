@@ -66,9 +66,13 @@
   padding: 0 6px;
 }
 
+/* A field's ⌃⌄ 6px from its end, over its padding, as Notion's form gives
+   its respondent (seen 2026-12-08 in two tabs: a person's, a page's, a
+   place's and a dropdown's, as its date's). */
 .fieldIcon {
   flex: none;
   margin-inline-start: auto;
+  margin-inline-end: -4px;
   color: var(--icon-tertiary);
 }
 

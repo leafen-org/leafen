@@ -2,7 +2,7 @@
   "empty": {
     "title": "Nincs dátumtulajdonság",
     "description": "Az idővonal az oldalakat dátum szerint rendezi, ezért szükség van egy dátumtulajdonságra.",
-    "add": "<add>Adjon hozzá egy dátumtulajdonságot</add> az adatbázishoz, hogy megjelenjen ez az idővonal."
+    "add": "<add>Adj hozzá egy dátumtulajdonságot</add> az adatbázishoz, hogy megjelenjen ez az idővonal."
   },
   "zoom": {
     "ariaLabel": "Idővonal nagyítása",

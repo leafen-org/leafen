@@ -1318,6 +1318,7 @@
     "year": "Jahr"
   },
   "scheduleNeverRuns": "Diese Automatisierung wird niemals ausgeführt",
+  "scheduleMissingField": "Fehlende Pflichtfelder",
   "scheduleChipTitle": "Alle {{chip}}",
   "scheduleChip": {
     "pending": "Häufigkeit",
@@ -1448,6 +1449,7 @@
   "newProject": "Neues Projekt",
   "newMeeting": "Neues Meeting",
   "newDoc": "Neues Dokument",
+  "newGoal": "Neues Ziel",
   "untitledMeeting": "Neues Meeting",
   "dependencyShifted_one": "Die Daten von {{count}} abhängiger Aufgabe wurden verschoben",
   "dependencyShifted_other": "Die Daten von {{count}} abhängigen Aufgaben wurden verschoben",
@@ -1494,6 +1496,10 @@
       "title": "Neue Aufgabe hinzufügen",
       "body": "Klicke auf „Neu“, um dieser Ansicht ein Element hinzuzufügen."
     },
+    "newGoal": {
+      "title": "Neues Ziel hinzufügen",
+      "body": "Klicke auf „Neu“, um dieser Ansicht ein Element hinzuzufügen."
+    },
     "views": {
       "title": "Erkunde und erstelle Ansichten",
       "body": "Zeige dieselben Seiten in dem Layout, das zur Arbeit passt."
@@ -1522,5 +1528,6 @@
   "multiSourceRemoveSource": "Quelle entfernen",
   "multiSourceChangeIcon": "Icon ändern",
   "multiSourceName": "Filtername",
-  "multiSourceEmptyPill": "Filter"
+  "multiSourceEmptyPill": "Filter",
+  "pasteLinesStayOut": "Mehrere Zeilen passen nicht in eine Zelle dieser Art, deshalb wurde nichts eingefügt. Eine aus einer Tabellenkalkulation kopierte Spalte füllt die Zellen darunter, eine Zeile pro Zelle."
 }

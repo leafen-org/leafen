@@ -1390,6 +1390,7 @@
     "year": "Rok"
   },
   "scheduleNeverRuns": "Ta automatyzacja nigdy nie zostanie uruchomiona",
+  "scheduleMissingField": "Brak wymaganych pól",
   "scheduleChipTitle": "Co {{chip}}",
   "scheduleChip": {
     "pending": "częstotliwość",
@@ -1536,6 +1537,7 @@
   "newProject": "Nowy projekt",
   "newMeeting": "Nowe spotkanie",
   "newDoc": "Nowy dokument",
+  "newGoal": "Nowy cel",
   "untitledMeeting": "Nowe spotkanie",
   "dependencyShifted_one": "Przesunięto daty {{count}} zależnego zadania",
   "dependencyShifted_few": "Przesunięto daty {{count}} zależnych zadań",
@@ -1590,6 +1592,10 @@
       "title": "Dodaj nowe zadanie",
       "body": "Kliknij „Nowy”, aby dodać element do tego widoku."
     },
+    "newGoal": {
+      "title": "Dodaj nowy cel",
+      "body": "Kliknij „Nowy”, aby dodać element do tego widoku."
+    },
     "views": {
       "title": "Przeglądaj i twórz widoki",
       "body": "Pokazuj te same strony w układzie dopasowanym do pracy."
@@ -1618,5 +1624,6 @@
   "multiSourceRemoveSource": "Usuń źródło",
   "multiSourceChangeIcon": "Zmień ikonę",
   "multiSourceName": "Nazwa filtra",
-  "multiSourceEmptyPill": "Filtr"
+  "multiSourceEmptyPill": "Filtr",
+  "pasteLinesStayOut": "Kilku wierszy nie można wstawić do jednej komórki tego typu, więc nic nie wklejono. Kolumna skopiowana z arkusza wypełnia komórki poniżej, po jednym wierszu w każdej."
 }

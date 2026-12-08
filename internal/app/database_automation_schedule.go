@@ -179,9 +179,23 @@ func databaseAutomationScheduleOccursOn(
 	return false
 }
 
-// databaseAutomationScheduleSearchDays bounds the search for the next run:
-// the longest gap is ten years between yearly runs.
-const databaseAutomationScheduleSearchDays = 11 * 366
+// databaseAutomationScheduleSearchDays bounds the search for the next run by
+// the trigger's own longest gap: from any day its next run is at most one
+// interval and one unit away (a short month or a leap day still has its run,
+// databaseAutomationScheduleMonthDay), so 99 years apart searches a century
+// while a daily run searches its few days.
+func databaseAutomationScheduleSearchDays(trigger databaseAutomationTrigger) int64 {
+	unit := int64(1)
+	switch trigger.Frequency {
+	case databaseAutomationScheduleFrequencyWeekly:
+		unit = 7
+	case databaseAutomationScheduleFrequencyMonthly:
+		unit = 31
+	case databaseAutomationScheduleFrequencyYearly:
+		unit = 366
+	}
+	return unit * int64(trigger.Interval+1)
+}
 
 func nextDatabaseAutomationScheduleRun(
 	trigger databaseAutomationTrigger,
@@ -204,7 +218,7 @@ func nextDatabaseAutomationScheduleRun(
 	afterDate, _ := parseDatabaseAutomationScheduleDate(afterLocal.Format(databaseAutomationScheduleDateLayout))
 	hour, minute, _ := parseDatabaseAutomationScheduleTime(trigger.Time)
 	ordinal := max(start.Ordinal, afterDate.Ordinal)
-	for limit := ordinal + databaseAutomationScheduleSearchDays; ordinal <= limit; ordinal++ {
+	for limit := ordinal + databaseAutomationScheduleSearchDays(trigger); ordinal <= limit; ordinal++ {
 		if hasEnd && ordinal > end.Ordinal {
 			return time.Time{}, false, nil
 		}

@@ -13,4 +13,5 @@ func (*Updater) HandOffAtStart(bool) bool { return false }
 func (*Updater) Run(context.Context)      {}
 func (*Updater) MarkHealthy()             {}
 func (*Updater) MarkUpdating()            {}
+func (*Updater) MarkBroken()              {}
 func runUpdateHelper([]string) int        { return 2 }

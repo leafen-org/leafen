@@ -36,9 +36,32 @@ export function keepRowPageReads(session: Pick<Session, "user">, rowId: string, 
   void keepReads(session, rowId, reads);
 }
 
+// Each page's last read in this window, kept a minute beside its copy (rowPageReadLately).
+const LATELY_MS = 60_000, LATELY_ROWS = 32;
+const lately = new Map<string, { snapshot: DatabaseRowPageSnapshot; at: number }>();
+const latelyKey = (session: Pick<Session, "user">, rowId: string) => `${session.user.id}\u0000${serverIdentity()}\u0000${rowId}`;
+
+/**
+ * A row page read here within the last minute, which its page opening again
+ * draws at once, its own read going at once behind it (StandaloneRowPage), as
+ * Notion's opens a page it has just read: in a side peek, a relation's row of
+ * another source opened again drew its content 95–108 ms after the press
+ * (seen 2026-12-07 in Chrome at 1440, CPU ×1, five presses; 329–380 ms the
+ * first time), where ours, read anew each time, drew it 185–195 ms after on a
+ * NAS-class server. Older, it may be behind what changed meanwhile; a page the
+ * server refuses lets it go (rowPageInPlaceOf).
+ */
+export function rowPageReadLately(session: Pick<Session, "user">, rowId: string): DatabaseRowPageSnapshot | null {
+  const kept = lately.get(latelyKey(session, rowId));
+  return kept && Date.now() - kept.at < LATELY_MS ? kept.snapshot : null;
+}
+
 /** Keeps a row page's own read as its copy here, what the reader may do there written down at once until it is kept. */
 export function keepRowPage(session: Session, snapshot: DatabaseRowPageSnapshot): void {
-  const rowId = snapshot.row.id;
+  const rowId = snapshot.row.id, key = latelyKey(session, rowId);
+  lately.delete(key);
+  lately.set(key, { snapshot, at: Date.now() });
+  for (const old of lately.keys()) if (lately.size > LATELY_ROWS) lately.delete(old);
   writeDownPageAccess(session.user.id, rowId, snapshot.accessRole === "edit" || snapshot.accessRole === "full_access");
   void keepReads(session, rowId, { page: {
     ...snapshot,
@@ -65,6 +88,7 @@ export function readKeptRowPage(session: Pick<Session, "user">, rowId: string): 
  */
 export async function rowPageInPlaceOf(session: Session, rowId: string, error: unknown): Promise<DatabaseRowPageSnapshot | null> {
   if (error instanceof LeafenApiError && (error.status === 403 || error.status === 404)) {
+    lately.delete(latelyKey(session, rowId));
     writeDownPageAccess(session.user.id, rowId, null);
     void localFirstProductCache.rowPage.drop(identity(session, rowId)).catch(() => undefined);
     return null;

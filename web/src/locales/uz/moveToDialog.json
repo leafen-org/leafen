@@ -36,6 +36,9 @@
     "movedCountTo_one": "{{count}} ta sahifa {{place}}ga ko‘chirildi",
     "movedCountTo_other": "{{count}} ta sahifa {{place}}ga ko‘chirildi",
     "movedTo": "{{title}} {{place}}ga ko‘chirildi",
+    "movedOne": "{{title}} ko‘chirildi",
+    "movedCount_one": "{{count}} ta sahifa ko‘chirildi",
+    "movedCount_other": "{{count}} ta sahifa ko‘chirildi",
     "go": "Ochish",
     "undo": "Bekor qilish"
   },

@@ -34,19 +34,19 @@
       "copyPageName": "Copiază numele paginii curente",
       "paste": "Lipește",
       "pasteAndMatchStyle": "Lipește și potrivește stilul",
-      "selectAll": "Selectați tot",
+      "selectAll": "Selectează tot",
       "speech": "Vorbire",
-      "startSpeaking": "Începeți vorbirea",
-      "stopSpeaking": "Opriți vorbirea"
+      "startSpeaking": "Începe vorbirea",
+      "stopSpeaking": "Oprește vorbirea"
     },
     "view": {
       "title": "Vizualizare",
-      "reload": "Reîncărcați",
-      "forceReload": "Forțați reîncărcarea",
+      "reload": "Reîncarcă",
+      "forceReload": "Forțează reîncărcarea",
       "developerTools": "Instrumente pentru dezvoltatori",
-      "sidebar": "Afișați/ascundeți bara laterală",
-      "zoomIn": "Măriți",
-      "zoomOut": "Micșorați",
+      "sidebar": "Afișează/ascunde bara laterală",
+      "zoomIn": "Mărește",
+      "zoomOut": "Micșorează",
       "actualSize": "Mărime reală",
       "fullScreen": "Ecran complet"
     },
@@ -57,54 +57,54 @@
     },
     "window": {
       "title": "Fereastră",
-      "minimize": "Minimizați",
+      "minimize": "Minimizează",
       "zoom": "Mărire/micșorare",
-      "maximize": "Maximizați",
-      "previousTab": "Afișați fila anterioară",
-      "nextTab": "Afișați fila următoare",
-      "bringAllToFront": "Aduceți tot în față"
+      "maximize": "Maximizează",
+      "previousTab": "Afișează fila anterioară",
+      "nextTab": "Afișează fila următoare",
+      "bringAllToFront": "Adu tot în față"
     },
     "help": {
       "title": "Ajutor",
       "troubleshooting": "Depanare",
-      "showLogsInFinder": "Afișați jurnalele în Finder",
-      "showLogsInExplorer": "Afișați jurnalele în Explorer",
-      "openConsole": "Deschideți consola",
-      "documentation": "Deschideți ajutorul și documentația",
-      "whatsNewMac": "Deschideți noutățile din Leafen pentru macOS",
-      "whatsNewWindows": "Deschideți ce este nou în Leafen pentru Windows"
+      "showLogsInFinder": "Afișează jurnalele în Finder",
+      "showLogsInExplorer": "Afișează jurnalele în Explorer",
+      "openConsole": "Deschide consola",
+      "documentation": "Deschide ajutorul și documentația",
+      "whatsNewMac": "Deschide noutățile din Leafen pentru macOS",
+      "whatsNewWindows": "Deschide ce este nou în Leafen pentru Windows"
     }
   },
   "update": {
-    "noConnection": "Serverul de actualizări nu a putut fi contactat. Verificați conexiunea la internet, apoi încercați din nou puțin mai târziu.",
+    "noConnection": "Serverul de actualizări nu a putut fi contactat. Verifică conexiunea la internet, apoi încearcă din nou puțin mai târziu.",
     "checkFailed": "Nu s-a putut verifica dacă există o versiune nouă. Serverul de actualizări nu a trimis un răspuns pe care această aplicație să îl poată folosi. Încearcă din nou puțin mai târziu.",
     "latest": "Această copie a Leafen este cea mai nouă versiune.",
     "downloading": "O versiune mai nouă de Leafen se descarcă în fundal. Când este gata, meniul aplicației oferă opțiunea de a reporni în versiunea nouă.",
     "moveToApplications": "Leafen deschis din imaginea sa de disc sau din locul în care a fost descărcat nu se poate actualiza singur. Mută-l în folderul Aplicații și deschide-l din nou.",
-    "folderLocked": "Acest utilizator nu poate modifica folderul în care se află Leafen, așa că aplicația nu se poate actualiza singură. Descărcați noua versiune și înlocuiți Leafen din Aplicații cu ea.",
-    "available": "Este disponibilă o versiune nouă de Leafen. Actualizați-o din Microsoft Store sau descărcați noul fișier zip.",
-    "openDownloadPage": "Deschideți pagina de descărcare?"
+    "insideZip": "Leafen deschis din interiorul arhivei zip nu se poate actualiza singur. Extrage arhiva zip, apoi deschide Leafen din folderul extras.",
+    "folderLocked": "Acest utilizator nu poate modifica folderul în care se află Leafen, așa că aplicația nu se poate actualiza singură. Descarcă noua versiune și înlocuiește Leafen din Aplicații cu ea.",
+    "folderLockedWindows": "Acest utilizator nu poate schimba folderul în care se află Leafen, așa că aplicația nu se poate actualiza singură. Descarcă noul zip și pune folderul lui în locul celui al Leafen."
   },
   "tray": {
     "serving": "Se servește acest spațiu de lucru",
-    "toggleCommandSearch": "Comutați căutarea comenzilor",
-    "changeCommandSearchKey": "Modificați comanda rapidă pentru căutarea comenzilor",
-    "menuBarIcon": "Afișați Leafen în bara de meniu",
-    "quit": "Ieșiți din Leafen",
-    "launch": "Deschideți preferințele",
-    "openAtLogin": "Deschideți Leafen la autentificare",
-    "quickSearch": "Activați căutarea rapidă",
-    "keepInBackground": "Păstrați în fundal",
-    "showImmediately": "Afișați imediat"
+    "toggleCommandSearch": "Comută căutarea comenzilor",
+    "changeCommandSearchKey": "Modifică comanda rapidă pentru căutarea comenzilor",
+    "menuBarIcon": "Afișează Leafen în bara de meniu",
+    "quit": "Ieși din Leafen",
+    "launch": "Deschide preferințele",
+    "openAtLogin": "Deschide Leafen la autentificare",
+    "quickSearch": "Activează căutarea rapidă",
+    "keepInBackground": "Păstrează în fundal",
+    "showImmediately": "Afișează imediat"
   },
   "tabs": {
     "newTab": "Tab nou",
     "newTabTip": "Filă nouă",
     "back": "Înapoi",
     "forward": "Înainte",
-    "openSidebar": "Deschideți bara laterală",
-    "closeSidebar": "Închideți bara laterală",
-    "closeTab": "Închideți tabul, {{title}}",
+    "openSidebar": "Deschide bara laterală",
+    "closeSidebar": "Închide bara laterală",
+    "closeTab": "Închide tabul, {{title}}",
     "untitled": "Tab",
     "appMenu": "Meniu aplicație",
     "inbox": "Casetă de intrare",
@@ -114,7 +114,7 @@
     "groupHead_one": "{{name}}, {{count}} tab",
     "groupHead_few": "{{name}}, {{count}} taburi",
     "groupHead_other": "{{name}}, {{count}} de taburi",
-    "expandGroup": "Extindeți {{name}}",
+    "expandGroup": "Extinde {{name}}",
     "collapseGroup": "Restrânge {{name}}"
   },
   "caption": {

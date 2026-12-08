@@ -21,8 +21,7 @@ import { styles } from "./workspaceSettingsOverviewStyles";
 import agentStyles from "./AgentConnect.module.css";
 import { useCopyNotice } from "@/lib/copyNotice";
 import { AppSelect } from "@/components/AppSelect";
-import type { PersonalAccessTokenLifetime } from "@/lib/personalAccessTokens";
-import { keyLifetimeOffered, keyLifetimesWithin, useHeldKeyDays } from "@/lib/heldKeyDays";
+import { type AgentKeyLifetime, keyLifetimeOffered, keyLifetimesWithin, useHeldKeyDays } from "@/lib/heldKeyDays";
 import { KEY_LIFETIME_KEYS, keyLifetimeEnd } from "./KeyLifetimeRow";
 import { QuickAddressNote } from "../remoteAccess/QuickAddressNote";
 
@@ -103,10 +102,11 @@ export function AgentConnect({
   // another choice makes a new text. Where an organization of the person's
   // workspaces holds keys to fewer days, only the lifetimes within them are
   // offered, the longest unless chosen (2026-12-02: "1년" showed where keys
-  // end in 30 days).
-  const [chosenLifetime, setLifetime] = useState<PersonalAccessTokenLifetime>("1y");
+  // end in 30 days); elsewhere no expiry is offered last, a key that works
+  // until its person disconnects it ("" for its end).
+  const [chosenLifetime, setLifetime] = useState<AgentKeyLifetime>("1y");
   const heldDays = useHeldKeyDays(session);
-  const lifetime = keyLifetimeOffered(chosenLifetime, heldDays);
+  const lifetime = keyLifetimeOffered(chosenLifetime, heldDays, true);
   const keyEnds = keyLifetimeEnd(lifetime, heldDays);
   // Whether the person may turn the outside address on — the server's
   // administrator may —, which the text says too (2026-11-07: a member's
@@ -199,7 +199,7 @@ export function AgentConnect({
   const shownPrompt = useMemo(() => prompt || agentConnectionPrompt({
     localOrigin: serverOrigin(), publicOrigin: address.outside ? address.origin : "", code: "lcc_…",
     expiresAt: Date.now() + CODE_LIFETIME_MS, canTurnOnPublic: address.outside ? undefined : mayChooseAddress,
-    keyEnds, offerStart, guest,
+    keyEnds, keyNeverEnds: !keyEnds, offerStart, guest,
   }), [prompt, address, mayChooseAddress, keyEnds, offerStart, guest]);
 
   // A copy button keeps its label and a toast says it copied (lib/copyNotice;
@@ -337,13 +337,13 @@ export function AgentConnect({
       {/* What the key may do and until when, in one line, its end chosen at its end. */}
       <div className={styles.securityRow} data-agent-key-line={lifetime}>
         <div className={styles.securityInstruction}>
-          <span>{t("agents.keyLine", { date: keyEnds })}</span>
+          <span>{keyEnds ? t("agents.keyLine", { date: keyEnds }) : t("agents.keyLineNoExpiry")}</span>
           {/* The way to give an agent less, where it is made: the usual way reaches all its person reaches. */}
           <span data-agent-narrow-line>{t(guest ? "agents.narrowLineGuest" : "agents.narrowLine")}</span>
         </div>
         <AppSelect look="value" plain="ticked" menuWidth={180} menuGap={8} menuAlign="end" aria-label={t("personalAccessTokenExpiryLabel")}
-          value={lifetime} onChange={(event) => { setLifetime(event.target.value as PersonalAccessTokenLifetime); setPrompt(""); }}>
-          {keyLifetimesWithin(heldDays).map((value) => <option key={value} value={value}>{t(KEY_LIFETIME_KEYS[value])}</option>)}
+          value={lifetime} onChange={(event) => { setLifetime(event.target.value as AgentKeyLifetime); setPrompt(""); }}>
+          {keyLifetimesWithin(heldDays, true).map((value) => <option key={value} value={value}>{t(KEY_LIFETIME_KEYS[value])}</option>)}
         </AppSelect>
       </div>
       {connectedNow.length ? (

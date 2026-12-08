@@ -48,7 +48,7 @@ The published image is a release build (`LEAFEN_BUILD_TAGS=leafen_release` and
 the release's version): it trusts only the production signing keys, reads the
 update notice and sponsor list from Leafen's list address and lists the
 official app catalog. An image built from the source is a development build
-(version `0.8.0-dev`), which does none of these by itself:
+(version `0.8.1-dev`), which does none of these by itself:
 
 ```sh
 docker build -t leafen:local .
@@ -512,8 +512,8 @@ log keeps every failed request and every one that took a second or more
 Leafen sends your workspace data nowhere on its own. The server opens a
 connection outside this computer and its network only for what this table
 lists: a few checks it makes by itself, and what a person's action or an
-administrator's setting starts. Nothing else goes out, and no use or
-analytics data is sent anywhere.
+administrator's setting starts. Nothing else goes out, and Leafen itself
+sends no use or analytics data anywhere.
 
 | Address | When | What it fetches or sends | Turn it off |
 |---|---|---|---|
@@ -527,12 +527,15 @@ analytics data is sent anywhere.
 | `https://crt.sh`, and your own address | While your own address is on, and when you check it | Certificates issued for the address, and whether it answers | Settings → Server → Access from outside |
 | `https://acme-v02.api.letsencrypt.org` (or the authority `LEAFEN_ACME_DIRECTORY` names) | While your own address gets its certificate from Leafen: to get it, and to renew it before it ends | The address's name and a request for its certificate; the authority then checks the name on the address's HTTPS port | Settings → Server → Access from outside (HTTPS: My own proxy) |
 | `https://www.cloudflare.com`, `https://1.1.1.1`, `https://www.google.com`, `https://controlplane.tailscale.com` | When Access from outside is opened | Whether the internet and Tailscale can be reached, to suggest a way in | `LEAFEN_REACH_INTERNET_URLS`, `LEAFEN_REACH_TAILSCALE_URL` |
-| The address of a link | When a person pastes a link or an agent reads one | The page's title, picture and description for the preview, or the file | The switch below |
-| `https://api.unsplash.com` | When a person searches for a cover image, and only with `LEAFEN_UNSPLASH_ACCESS_KEY` set | The search words ([cover image search](#cover-image-search)) | Leave the key unset |
-| The place search provider set | When a person searches for a place, and only when an administrator turned it on | The search words ([place search](#place-search)) | Settings → Server → Map |
+| The address of a link | When a person pastes a link, a page shows a PDF by its link, a person copies a picture from another site, or an agent reads one | The page's title, picture and description for the preview (from the page, the oEmbed answer it names, or Wikipedia's summary of an article), the PDF, the picture or the file | The switch below |
+| The sites a page's embeds, pictures, videos and files come from | When a page holding one by its address is opened — fetched by the reader's browser, not the server | The embedded page, or the picture, video or file; a bookmark's picture and site icon | Upload the file instead of linking it, or leave the embed out |
+| `https://api.unsplash.com` | When a person searches for a cover image, and only with `LEAFEN_UNSPLASH_ACCESS_KEY` set | The search words, and which picture was chosen ([cover image search](#cover-image-search)); the picture itself is fetched from Unsplash's image site by each reader's browser | Leave the key unset |
+| The place search provider set | When a person searches for a place or places a pin on a map view, and only when an administrator turned it on | The search words, or the pin's point to name it ([place search](#place-search)) | Settings → Server → Map |
 | `https://api.notion.com` and Notion's file addresses | While a person moves a Notion workspace in | That workspace, read with the person's own Notion connection | Don't start a Notion import |
 | The mail server, sign-in providers, backup targets, a replica or standby, another server to move to | As an administrator set them | Mail, sign-ins, backups and moves, to the places named | Each one's own setting |
 | Webhooks, Slack, browsers' push services, the remote services you connect, apps' declared addresses | As a workspace, an administrator or an installed app set them | The events, notifications and requests they were set up for | Each one's own setting |
+| The address an agent names itself by | When an agent signing in by OAuth gives the address of its client ID metadata document instead of registering | A read of that document, at most 5 KiB, to check the name and return addresses it gives; read again at a later sign-in after a few minutes | The switch below |
+| `www.googletagmanager.com`, then Google Analytics' own addresses | When someone visits a published site that has a Google Analytics ID — fetched by the visitor's browser, not the server | Google's tag, which sends Google the visit, as Google Analytics does on any site | Remove the ID in the site's **Customize site styling** › **Google Analytics** |
 | `https://api.github.com` | When a person files a bug report | The report's title words, to find similar reports | Don't file one from Leafen |
 | `https://leafen.org/lists/license-revocations-v1.json` | Only when an administrator or their agent checks the server's commercial license | The revoked license numbers, as hashes; nothing about the server is sent | Don't check: the license holds by its signature |
 
@@ -540,8 +543,8 @@ The desktop app also checks Leafen's GitHub releases for a newer version of
 itself every 6 hours (Settings → Server → Updates → Update the Leafen app
 automatically, or `LEAFEN_DESKTOP_AUTO_UPDATE=off`).
 
-For a closed network, one switch turns every one of them off: Settings →
-Server → Access from outside → Outside connections, or
+For a closed network, one switch turns off every one the server opens:
+Settings → Server → Access from outside → Outside connections, or
 `LEAFEN_OUTWARD_CONNECTIONS=off` for the whole deployment. The server then
 reaches nothing past this computer and its network — its loopback, private,
 link-local and tailnet addresses, and the names that resolve to them — so a
@@ -549,7 +552,9 @@ mail server, sign-in provider, proxy, backup target or tile server inside the
 network keeps working; the update notice uses the list bundled with the
 release, maps show the bundled outline, link previews and image searches stop,
 and the Cloudflare and Tailscale tunnels don't start. Every connection out of
-the server passes this one switch (a build check refuses one that doesn't).
+the server passes this one switch (a build check refuses one that doesn't);
+what a reader's browser fetches for a page's embeds and linked media, or for a
+published site's Google Analytics, stays the browser's own.
 
 ## Update notice and sponsor list
 
@@ -565,8 +570,8 @@ off, and `LEAFEN_UPDATE_CHECK=off` for the whole deployment.
 Settings → Server → Updates → Sponsor credit takes Leafen's thanks out of the
 app for everyone on the server: the workspace menu's "⭐ Support Leafen on
 GitHub" line (shown to each person until they press it once) and the sponsor
-list and the row of top sponsors at the bottom of Home, which come in an early
-update after the first release — for a company's own workspace that names no
+list and the row of top sponsors at the bottom of Home, which come in a later
+update — for a company's own workspace that names no
 one else. It works the same in the desktop app. `LEAFEN_SPONSOR_CREDIT=off`
 turns it off for the whole deployment over that switch, which then shows off
 and says so.
@@ -1956,18 +1961,21 @@ promise; each is refused and left unchanged:
 
 ### The desktop app updates itself
 
-The desktop app (macOS, Windows) checks Leafen's signed
+The desktop app — the Mac app and the Windows zip — checks Leafen's signed
 desktop update list ([release lists](release-lists.md)) when it starts and
-every six hours. On macOS it fetches a newer version in the background and
-checks it:
+every six hours. It fetches a newer version in the background and checks it:
 
-- the file's size and SHA-256 against the list;
-- macOS's own checks of who made it: the code signature of Leafen's team and
-  Apple's notarization.
+- the file's size and SHA-256 against the list, which Leafen's release key
+  signs and whose files come only from Leafen's GitHub releases;
+- on macOS, also macOS's own checks of who made it: the code signature of
+  Leafen's team and Apple's notarization. The Windows program carries no
+  signature (Leafen has no Windows code signing certificate), so on Windows
+  the signed list and the SHA-256 are the checks.
 
 A file that fails any check is thrown away. A checked version waits until the
 app next starts, or until the person presses **Restart now** on the band at
-the top of the window. A security release says so more plainly.
+the top of the window (or the app menu's restart line). A security release
+says so more plainly.
 
 On the app's own server, a security release that server's daily check found
 is said by the app's band, not the server's, as updating the app is what
@@ -1983,47 +1991,59 @@ The switch keeps the data safe:
    the data folder (all but the updates and the backups: the database, the
    files, the settings beside them) and keeps the old app beside it, under
    `updates/rollback/<old version>/` in the app's data folder. It keeps the
-   same data copy in `~/.leafen/update-copy/<old version>/` too, outside the
+   same data copy in `~/.leafen/update-copy/<old version>/` too
+   (`%USERPROFILE%\.leafen\update-copy\<old version>\` on Windows), outside the
    data folder, where an app uninstaller that removes the app with its data
    doesn't reach; that one goes as soon as the new version is up or the old
    one is back, and stays only when a switch stopped halfway
    ([Troubleshooting](guide/troubleshooting.md#the-desktop-app)).
-3. The helper puts the new app in place and starts it.
-4. If the new version's server doesn't answer within two minutes — or, while
-   it says it is bringing the data up to date, within half an hour — the
-   helper puts the old app and the data copy back and starts the old app. The
-   band then says the update was rolled back, and that version is skipped.
+3. The helper puts the new app in place and starts it. On macOS the app
+   bundle is renamed in its folder; on Windows the program folder stays and
+   its files are replaced one by one, each in one step and the program last,
+   so the folder always holds a whole program (a folder a terminal is in can
+   still be switched).
+4. If the new version ends, or its server can't start (its data update
+   failed), the helper puts the old app and the data copy back and starts the
+   old app. The band then says the update was rolled back, and that version
+   is skipped. One that still says nothing after two minutes — or, while it
+   says it is bringing the data up to date, half an hour — is put back the
+   same way but stays ready for the next start, as a first start can be slow
+   (a virus scanner reading the new program); the third time it is skipped.
 
-Whatever stops a switch — the helper not starting, the data not copied, the
-new app not put in place — the old app starts as it is and that version is
-skipped the same way, so opening the app never ends in nothing. The helper
+Whatever stops a switch before the new version runs — the helper not
+starting in time, the data not copied, the new app not put in place — the old
+app starts as it is, so opening the app never ends in nothing, and the version
+stays ready: the next start tries again, and only a third such failure skips
+it. The helper
 writes each step to `updates/switch.log`. Only the copy from the last switch
-is kept.
+is kept. On Windows the data copy is a real copy (NTFS has no clones), so a
+large data folder makes the switch take longer between the app closing and
+the new one opening.
 
-The switch renames the app in its folder, so an app that can't be renamed
-where it runs downloads nothing. One opened straight from its disk image, or
-from where it was downloaded (macOS runs such an app from a read-only copy),
-says on the band that a newer version is out and to move Leafen to the
-Applications folder and open it again; one in a folder the macOS user can't
-change says so with **Open download page**, from which the new version is
-installed by hand. **Check for Updates…** in the app menu says the same.
+An app that can't be switched where it runs downloads nothing, and says why
+on the band and in **Check for Updates…** in the app menu:
+
+- a Mac app opened straight from its disk image, or from where it was
+  downloaded (macOS runs such an app from a read-only copy): move Leafen to
+  the Applications folder and open it again;
+- the Windows program run from inside its zip (File Explorer runs it from a
+  temporary folder it unpacks again each time): extract the zip and open
+  Leafen from the extracted folder;
+- an app in a folder its user can't change: **Open download page**, from
+  which the new version is installed by hand.
 
 Turn it off in Settings → Server → Updates (**Update the Leafen app
 automatically**). Turning it off also drops a version already fetched. For a
 whole deployment, a company sets `LEAFEN_DESKTOP_AUTO_UPDATE=off` in the app's
 environment, and the switch then only shows that.
 
-Windows updates only through the Microsoft Store, which updates its app.
-Leafen has no Windows code signing certificate, so the Windows zip installs
-nothing by itself: when the list names a newer version, the band at the top
-of the window says so (a security release more plainly) with **Open download
-page**, which opens its release page (first checking the list, when its own
-server found a security release before the app did), and **Check for
-Updates…** in the app menu says the same. The Microsoft Store's app says a
-security release its own server found with **Open Microsoft Store**, which
-opens its page in the store: the store updates it once it has that version. The person quits the app and unzips the new zip in place
-of the old folder; the data stays in `%APPDATA%\Leafen`. The zip shows no
-update switch; `LEAFEN_DESKTOP_AUTO_UPDATE=off` turns the notice off.
+The Microsoft Store's app is the store's to update and shows no update switch.
+It says a security release its own server found with **Open Microsoft Store**,
+which opens its page in the store: the store updates it once it has that
+version. A Windows zip from before the zip updated itself only says a newer
+version is out: quit the app and unzip the new zip in place of the old folder
+once; the data stays in `%APPDATA%\Leafen`, and from then
+on the app updates itself.
 
 ### The desktop app's first start
 

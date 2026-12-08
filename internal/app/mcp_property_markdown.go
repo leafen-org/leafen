@@ -192,11 +192,12 @@ func mcpPropertyRichText(
 }
 
 // mcpValueSitePages is the MCP's reader of a title, a value or a suggestion's
-// words written on current, which asks it which data sources their
-// mentions name (DataSourceNamed): one it reaches, by its own ID or the
-// public API's, as its write names it (principalDataSourceNamed). A writer
-// with no address of its own — an app's data session, whose resource is
-// "leafen-app" — names data sources by the same rule, and reads no address
+// words written on current, which asks it what is here (Known) and which
+// data sources their mentions name (DataSourceNamed): one it reaches, by its
+// own ID or the public API's, as its write names it
+// (principalDataSourceNamed). A writer with no address of its own — an
+// app's data session, whose resource is "leafen-app" — names data sources
+// and reads its paths in the app by the same rules, and reads no address
 // as this server's, as it read none before (2026-11-22: its site was none,
 // and setting the rule on it stopped every app making its data's pages).
 func mcpValueSitePages(app core.App, authority mcpAuthority, current pageAuthorization) *notionMarkdownSitePages {
@@ -204,6 +205,7 @@ func mcpValueSitePages(app core.App, authority mcpAuthority, current pageAuthori
 	if site == nil {
 		site = &notionMarkdownSitePages{InternalIDs: true}
 	}
+	site.knowingHere(app)
 	reaches := mcpMentionReaches(authority)
 	allows := func(target pageAuthorization) bool { return reaches == nil || reaches(app, target) }
 	site.DataSourceNamed = func(id string) bool {

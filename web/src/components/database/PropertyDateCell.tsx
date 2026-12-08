@@ -23,6 +23,7 @@ import { NativeDateCalendar } from "@/lib/nativeDateCalendar";
 import { civilDate, localDate } from "@/lib/nativeDate";
 import styles from "./databaseSheet";
 import editorStyles from "./PropertyDateEditor.module.css";
+import dateSheet from "./DateEditorSheet.module.css";
 import { readOnlyStop, useCellReadOnly } from "./cellReadOnly";
 
 type DateConfig = Pick<NonNullable<DbProperty["config"]>, "dateFormat" | "timeFormat">;
@@ -419,7 +420,7 @@ export function PropertyDateCell({
               onPick={date => pickDay(localDate(date))} {...rangeMarks}
               weekStart={weekStart} label={t("propertyCell:editDateProperty")}
               previousLabel={t("propertyCell:prevMonth")} nextLabel={t("propertyCell:nextMonth")}
-              classes={{ head: editorStyles.calendarHead, weekdays: styles.dateWeekdays, grid: styles.dateGrid }}
+              classes={{ head: editorStyles.calendarHead, nav: dateSheet.calendarNav, weekdays: styles.dateWeekdays, grid: styles.dateGrid }}
               headerExtra={<button type="button" data-date-now onClick={commitNow}>
                 {includeTime ? t("propertyCell:now") : t("propertyCell:today")}
               </button>} />

@@ -1,4 +1,4 @@
-//go:build darwin && !ios
+//go:build (darwin && !ios) || windows
 
 package main
 
@@ -12,7 +12,6 @@ import (
 	"io"
 	"net/http"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"time"
@@ -20,10 +19,10 @@ import (
 	"leafen.org/leafen/internal/app"
 )
 
-// Fetching a new version for the Mac's updater (updater_darwin.go): the file
-// the list names, checked by size and SHA-256, unpacked, and checked against
-// macOS's own checks of who made it. Windows fetches no version
-// (updater_windows.go).
+// Fetching a new version for the updater (updater_switch.go): the file the
+// list names, checked by size and SHA-256 and unpacked; on macOS then checked
+// against the system's own checks of who made it (verifyPublisher,
+// update_publisher_*.go).
 
 // fetchVerified downloads a file and checks its size and SHA-256 against
 // the list, telling `received` the bytes it has so far as they come.
@@ -74,7 +73,8 @@ func (count *byteCount) Write(chunk []byte) (int, error) {
 	return len(chunk), nil
 }
 
-// unpackUpdate opens a downloaded zip into the new app's bundle.
+// unpackUpdate opens a downloaded zip into the new app: the macOS bundle or
+// the Windows program folder, the zip's one top folder.
 func unpackUpdate(download, into string) (string, error) {
 	if err := os.MkdirAll(into, 0o700); err != nil {
 		return "", err
@@ -91,12 +91,15 @@ func unpackUpdate(download, into string) (string, error) {
 	links := []link{}
 	inside := filepath.Clean(into) + string(os.PathSeparator)
 	for _, entry := range archive.File {
+		// A zip names its folders with "/"; one made by an older Windows
+		// tool with "\\".
+		entryName := strings.ReplaceAll(entry.Name, "\\", "/")
 		// The Finder's and ditto's zips keep file metadata beside the app.
-		if strings.HasPrefix(entry.Name, "__MACOSX/") || strings.HasPrefix(filepath.Base(entry.Name), "._") {
+		if strings.HasPrefix(entryName, "__MACOSX/") || strings.HasPrefix(filepath.Base(entryName), "._") {
 			continue
 		}
-		name := filepath.Clean(entry.Name)
-		if strings.HasPrefix(name, "..") || filepath.IsAbs(name) {
+		name := filepath.Clean(filepath.FromSlash(entryName))
+		if !filepath.IsLocal(name) {
 			return "", errors.New("the new version's zip leaves its folder")
 		}
 		first := strings.Split(filepath.ToSlash(name), "/")[0]
@@ -135,7 +138,9 @@ func unpackUpdate(download, into string) (string, error) {
 		if err != nil {
 			return "", err
 		}
-		file, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, entry.Mode().Perm())
+		// Each file stays writable for its owner, so a later switch can move
+		// or remove it: on Windows a file without that bit is read-only.
+		file, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, entry.Mode().Perm()|0o200)
 		if err == nil {
 			_, err = io.Copy(file, reader)
 			if closeErr := file.Close(); err == nil {
@@ -156,48 +161,4 @@ func unpackUpdate(download, into string) (string, error) {
 		}
 	}
 	return filepath.Join(into, top), nil
-}
-
-// leafenMacPublisher is the code requirement a new version from Leafen's
-// lists meets on macOS: a Developer ID Application signature of Leafen's own
-// team, the requirement macOS itself writes for such an app. Notarization
-// alone takes an app any developer had notarized.
-const leafenMacPublisher = `anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] exists` +
-	` and certificate leaf[field.1.2.840.113635.100.6.1.13] exists and certificate leaf[subject.OU] = "C2J8SUQ5M5"`
-
-// verifyPublisher runs macOS's own checks of who made the new app. It is
-// the second lock beside the list's: the list is signed by the release key
-// and names each file's SHA-256 (app.ReadDesktopRelease), and the file must
-// also be signed by Leafen's team and notarized, so neither a stolen release
-// key nor a file put up beside a release alone changes the app. Lists from a
-// development address skip the team and notarization, which only Leafen's
-// published builds carry.
-func verifyPublisher(payload string) error {
-	if output, err := exec.Command("codesign", "--verify", "--deep", "--strict", payload).CombinedOutput(); err != nil {
-		return fmt.Errorf("the new version's signature doesn't hold: %s", strings.TrimSpace(string(output)))
-	}
-	if app.DesktopReleaseFromDevelopmentList() {
-		return nil
-	}
-	if output, err := exec.Command("codesign", "--verify", "-R="+leafenMacPublisher, payload).CombinedOutput(); err != nil {
-		return fmt.Errorf("the new version isn't signed by Leafen: %s", strings.TrimSpace(string(output)))
-	}
-	if output, err := exec.Command("spctl", "--assess", "--type", "execute", payload).CombinedOutput(); err != nil {
-		return fmt.Errorf("the new version isn't notarized: %s", strings.TrimSpace(string(output)))
-	}
-	return nil
-}
-
-// installedApp is where the running app is installed: its bundle.
-func installedApp() (string, error) {
-	executable, err := os.Executable()
-	if err != nil {
-		return "", err
-	}
-	executable, _ = filepath.EvalSymlinks(executable)
-	bundle := filepath.Dir(filepath.Dir(filepath.Dir(executable)))
-	if !strings.HasSuffix(bundle, ".app") {
-		return "", errors.New("the app isn't running from its bundle")
-	}
-	return bundle, nil
 }

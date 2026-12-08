@@ -1318,6 +1318,7 @@
     "year": "سال"
   },
   "scheduleNeverRuns": "یہ آٹومیشن کبھی نہیں چلے گی",
+  "scheduleMissingField": "لازمی فیلڈز موجود نہیں",
   "scheduleChipTitle": "ہر {{chip}}",
   "scheduleChip": {
     "pending": "تعدد",
@@ -1448,6 +1449,7 @@
   "newProject": "نیا پروجیکٹ",
   "newMeeting": "نئی میٹنگ",
   "newDoc": "نئی دستاویز",
+  "newGoal": "نیا ہدف",
   "untitledMeeting": "نئی میٹنگ",
   "dependencyShifted_one": "{{count}} تابع کام کی تاریخ منتقل کر دی گئی",
   "dependencyShifted_other": "{{count}} تابع کاموں کی تاریخیں منتقل کر دی گئیں",
@@ -1494,6 +1496,10 @@
       "title": "نئی ٹاسک شامل کریں",
       "body": "اس ویو میں آئٹم شامل کرنے کے لیے “نیا” پر کلک کریں۔"
     },
+    "newGoal": {
+      "title": "نیا ہدف شامل کریں",
+      "body": "اس ویو میں آئٹم شامل کرنے کے لیے 'نیا' پر کلک کریں۔"
+    },
     "views": {
       "title": "ویوز دریافت کریں اور بنائیں",
       "body": "وہی صفحات ایسے لے آؤٹ میں دکھائیں جو کام کے لیے موزوں ہو۔"
@@ -1522,5 +1528,6 @@
   "multiSourceRemoveSource": "ذریعہ ہٹائیں",
   "multiSourceChangeIcon": "آئیکن تبدیل کریں",
   "multiSourceName": "فلٹر کا نام",
-  "multiSourceEmptyPill": "فلٹر"
+  "multiSourceEmptyPill": "فلٹر",
+  "pasteLinesStayOut": "اس قسم کے ایک سیل میں کئی لائنیں نہیں آ سکتیں، اس لیے کچھ بھی پیسٹ نہیں ہوا۔ اسپریڈشیٹ سے کاپی کیا گیا کالم نیچے والے سیلز کو بھرتا ہے، ہر سیل میں ایک لائن۔"
 }

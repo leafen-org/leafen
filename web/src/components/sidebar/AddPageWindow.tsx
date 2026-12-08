@@ -1,33 +1,39 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { CheckIcon, ChevronDown, DotsHorizontal, FileBlank, LockIcon, ReturnKeyIcon, TableIcon, X } from "@/icons/leafen";
+import { FileBlank, TableIcon, X } from "@/icons/leafen";
 import { canAddTeamspacePage, type DialogTeamspace } from "@/components/teamspace/teamspaceDialogModel";
-import { teamspaceGlyph } from "@/components/teamspace/KeptIconGlyph";
 import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
-import { placeAround, popoverAnchorOf, popoverPlacementStyle, usePopoverPlacement, type PopoverAnchor } from "@/lib/popoverPlacement";
+import { popoverAnchorOf, type PopoverAnchor } from "@/lib/popoverPlacement";
 import { holdTypingWhile, pressPageBeingMade, requestPageTitleFocus } from "@/lib/pageTitleFocus";
 import type { Page, Workspace } from "@/types";
+import type { DatabaseContainerSource } from "@/lib/databaseContainerPicker";
 import { closeAddPageWindow, openAddPageWindow, useAddPageWindowRequest, type AddPagePlace, type AddPageRequest } from "./addPageWindowStore";
 import { whenPageMadeHereRefused } from "@/lib/pageMadeHereRefused";
 import styles from "./AddPageWindow.module.css";
 
 import { DatabaseStarterGallery, type DatabaseStarterSourceLoader } from "@/components/database/DatabaseStarterGallery";
 import { DatabaseStarterCustomizer } from "@/components/database/DatabaseStarterCustomizer";
+import { linkedDatabaseName } from "@/components/editor/databaseTitles";
 import { databaseStarterLabel, databaseStarterMadeAtOnce, type DatabaseStarterAuthor, type DatabaseStarterTemplate } from "@/lib/databaseStarterCatalog";
 import type { DatabaseStarterCreationChoice, AddRootPageDetails } from "@/lib/databaseStarterCreation";
-import { keysMovedHighlight, pointerTakenRow } from "@/lib/pointerHover";
 import { authenticatedProductErrorMessage } from "@/lib/authenticatedProductErrors";
 import { useClosedForLink } from "@/lib/productWindows";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
 import { makesPrivatePages } from "@/lib/privatePlaces";
-import { ownWords } from "@/lib/textDirection";
 
-type Kind = "page" | "database";
+import { AddPageSearchList, type AddPageKind as Kind, type AddPageSearchListKeys } from "./AddPageSearchList";
+import { AddPagePlaceButton, AddPagePlaceChooser } from "./AddPagePlace";
 
 /**
- * The add window wherever something opened it: the page or database made at
- * the top of the place picked, then opened, a page at its title.
+ * The add window wherever something opened it: the page or database made
+ * last in the place picked, then opened, a page at its title. Notion's
+ * window puts what it makes at the end of the teamspace or the private pages
+ * however it was opened (seen 2026-12-08 in Chrome, two tabs at two times,
+ * private pages ordered by hand: a teamspace's "+" and its "+ 새로 추가",
+ * the place switched to the private pages, "새로 › 데이터베이스"), where the
+ * private pages' "+" and "새로 › 페이지", which make a page without it, put
+ * theirs at the top.
  */
 export function AddPageWindowHost({ teamspaces, workspace, onCreateRootPage, onOpenPage, loadDatabaseSources, previewAuthor }: {
   teamspaces: readonly DialogTeamspace[];
@@ -52,7 +58,8 @@ export function AddPageWindowHost({ teamspaces, workspace, onCreateRootPage, onO
         // went nowhere, the title still its placeholder).
         const opensAtTitle = !database && !databaseChoice;
         const make = async () => {
-          const page = await onCreateRootPage(database, { teamspaceId: place.kind === "teamspace" ? place.teamspaceId : undefined, title, databaseChoice });
+          const page = await onCreateRootPage(database, { teamspaceId: place.kind === "teamspace" ? place.teamspaceId : undefined, title, databaseChoice,
+            atEnd: true });
           if (!page) return false;
           // Refused by the server once open, the window shows again as it was, its name typed (pageMadeHereRefused.ts).
           whenPageMadeHereRefused(page.id, () => openAddPageWindow({ place, mode: request.mode, title }));
@@ -75,10 +82,10 @@ export function AddPageWindowHost({ teamspaces, workspace, onCreateRootPage, onO
  * (seen 2026-10-07): "추가 대상" with the place to add to, which another
  * teamspace or the private pages can take, a field in the middle, and
  * "빈 페이지" and "빈 데이터베이스" (only the latter when a database was
- * asked for). Typing in the field turns them into "추가 옵션" — a new page
- * or database named what was typed, Enter making the one picked. Notion's
- * templates and existing sources use the shared starter gallery below.
- * "마켓플레이스에서 더 보기" is left out.
+ * asked for) over the shared starter gallery of Notion's templates and the
+ * existing sources. Typing in the field turns them into a list
+ * (AddPageSearchList), Enter making the row picked: the database window's
+ * every card, the page window's two blank ones, its gallery filtered under it.
  */
 export function AddPageWindow({ request, teamspaces, canAddPrivate, onCreate, onClose, loadDatabaseSources, previewAuthor }: {
   request: AddPageRequest;
@@ -96,14 +103,13 @@ export function AddPageWindow({ request, teamspaces, canAddPrivate, onCreate, on
   const dialogRef = useRef<HTMLElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
-  const optionsRef = useRef<HTMLDivElement>(null);
   const places = teamspaces.filter(canAddTeamspacePage);
   // Asked for at the private pages by one who may add none there, it is at
   // the first teamspace they may add to.
   const [place, setPlace] = useState(() => (request.place.kind === "private" && !canAddPrivate && places[0]
     ? { kind: "teamspace" as const, teamspaceId: places[0].id } : request.place));
   const [query, setQuery] = useState(request.title ?? "");
-  const [picked, setPicked] = useState(0);
+  const listKeys = useRef<AddPageSearchListKeys>(null);
   const [template, setTemplate] = useState<DatabaseStarterTemplate | null>(null);
   const createWork = useRef(false);
   // Where the window was pressed while it made something (pressPageBeingMade).
@@ -128,7 +134,6 @@ export function AddPageWindow({ request, teamspaces, canAddPrivate, onCreate, on
   useClosedForLink(() => { if (!createWork.current) onClose(); });
   const title = query.trim();
   const kinds: Kind[] = request.mode === "database" ? ["database"] : ["page", "database"];
-  const placeTeamspace = place.kind === "teamspace" ? teamspaces.find((teamspace) => teamspace.id === place.teamspaceId) : undefined;
 
   async function create(kind: Kind, named: string, choice?: DatabaseStarterCreationChoice) {
     if (createWork.current) return;
@@ -152,14 +157,20 @@ export function AddPageWindow({ request, teamspaces, canAddPrivate, onCreate, on
     if (!title) return;
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
-      // Round past the ends, the pointer taking the pick back only as it
-      // moves into another row (`pointerHover`), as Notion's (seen 2026-11-14).
-      keysMovedHighlight(optionsRef.current);
-      setPicked((index) => (index + (event.key === "ArrowDown" ? 1 : kinds.length - 1)) % kinds.length);
+      listKeys.current?.move(event.key === "ArrowDown" ? 1 : -1);
     } else if (fieldEnter(event)) {
       event.preventDefault();
-      void create(kinds[picked] ?? kinds[0], title);
+      listKeys.current?.choose();
     }
+  }
+
+  function chooseTemplate(picked: DatabaseStarterTemplate) {
+    const selection = databaseStarterMadeAtOnce(picked);
+    if (selection) void create("database", databaseStarterLabel(picked.name), { kind: "template", selection });
+    else setTemplate(picked);
+  }
+  function chooseSource(source: DatabaseContainerSource) {
+    void create("database", linkedDatabaseName(undefined, source.title), { kind: "source", source });
   }
 
   const kindIcon = (kind: Kind) => (kind === "page"
@@ -187,39 +198,22 @@ export function AddPageWindow({ request, teamspaces, canAddPrivate, onCreate, on
             <button type="button" className={styles.close} aria-label={t("common:actions.close")} disabled={busy} onClick={onClose}>
               <X size="micro" aria-hidden="true" />
             </button>
-            <span id={labelId} className={styles.placeLabel}>{t("addWindow.addTo")}</span>
-            <button type="button" className={styles.place} aria-haspopup="menu" aria-expanded={chooser !== null} data-add-page-place
-              onClick={(event) => {
-                const button = event.currentTarget;
-                setChooser((value) => (value ? null : popoverAnchorOf(button)));
-              }}>
-              {placeTeamspace ? <span className={styles.placeGlyph} aria-hidden="true">{teamspaceGlyph(placeTeamspace)}</span>
-                : <LockIcon size="small" aria-hidden="true" />}
-              <span className={styles.placeName}>{placeTeamspace?.name ?? t("privatePages")}</span>
-              <ChevronDown size="micro" aria-hidden="true" />
-            </button>
+            <AddPagePlaceButton labelId={labelId} place={place} teamspaces={teamspaces} open={chooser !== null}
+              onPress={(button) => setChooser((value) => (value ? null : popoverAnchorOf(button)))} />
           </div>
           <label className={styles.search}>
             <input ref={searchRef} value={query} placeholder={t("addWindow.search")} aria-label={t("addWindow.search")}
-              onChange={(event) => { setQuery(event.target.value); setPicked(0); }} onKeyDown={onSearchKeyDown} />
+              onChange={(event) => setQuery(event.target.value)} onKeyDown={onSearchKeyDown} />
           </label>
           <span className={styles.headEnd} />
         </header>
         <div className={styles.body}>
-          {title ? (
-            <div ref={optionsRef} className={styles.options} role="menu" aria-label={t("addWindow.moreOptions")}
-              onPointerMove={(event) => { const kind = pointerTakenRow(event); if (kind !== null) setPicked(kinds.indexOf(kind as Kind)); }}>
-              <div className={styles.optionsHead}><DotsHorizontal size="small" aria-hidden="true" />{t("addWindow.moreOptions")}</div>
-              {kinds.map((kind, index) => (
-                <button key={kind} type="button" role="menuitem" className={styles.option} data-picked={index === picked ? "true" : undefined}
-                  data-key={kind} data-add-page-option={kind} disabled={busy} onClick={() => void create(kind, title)}>
-                  {kindIcon(kind)}
-                  <span className={styles.optionLabel}>{t(kind === "page" ? "addWindow.newPage" : "addWindow.newDatabase", { title })}</span>
-                  {index === picked ? <ReturnKeyIcon size="regular" className={styles.optionEnter} aria-hidden="true" /> : null}
-                </button>
-              ))}
-            </div>
-          ) : (
+          {title ? <>
+            <AddPageSearchList ref={listKeys} query={title} kinds={kinds} busy={busy} starters={request.mode === "database"}
+              loadSources={loadDatabaseSources} onKind={(kind) => void create(kind, title)} onSource={chooseSource} onTemplate={chooseTemplate} />
+            {request.mode === "database" ? null
+              : <DatabaseStarterGallery query={query} busy={busy} loadSources={loadDatabaseSources} onTemplate={chooseTemplate} onSource={chooseSource} />}
+          </> : <>
             <div className={styles.cards} data-single={kinds.length === 1 ? "true" : undefined}>
               {kinds.map((kind) => (
                 <button key={kind} type="button" className={styles.card} data-add-page-blank={kind} disabled={busy}
@@ -229,13 +223,8 @@ export function AddPageWindow({ request, teamspaces, canAddPrivate, onCreate, on
                 </button>
               ))}
             </div>
-          )}
-          <DatabaseStarterGallery query={query} busy={busy} loadSources={loadDatabaseSources} onTemplate={picked => {
-            const selection = databaseStarterMadeAtOnce(picked);
-            if (selection) void create("database", databaseStarterLabel(picked.name), { kind: "template", selection });
-            else setTemplate(picked);
-          }}
-            onSource={source => void create("database", t("editor:starter.linkedTitle", { title: source.title }), { kind: "source", source })} />
+            <DatabaseStarterGallery query="" busy={busy} loadSources={loadDatabaseSources} onTemplate={chooseTemplate} onSource={chooseSource} />
+          </>}
           {failure ? <p className={styles.failed} role="status">{failure}</p> : null}
         </div>
         </>}
@@ -247,59 +236,4 @@ export function AddPageWindow({ request, teamspaces, canAddPrivate, onCreate, on
     </div>
   );
   return createPortal(layer, document.body);
-}
-
-/** "추가 대상 ⌄": the teamspaces one may add to and the private pages, under a search field (252px). */
-function AddPagePlaceChooser({ anchor, place, places, canAddPrivate, onPick, onClose }: {
-  anchor: PopoverAnchor;
-  place: AddPagePlace;
-  places: readonly DialogTeamspace[];
-  canAddPrivate: boolean;
-  onPick: (place: AddPagePlace) => void;
-  onClose: () => void;
-}) {
-  const { t } = useTranslation("sidebar");
-  const ref = useRef<HTMLDivElement>(null);
-  const search = useRef<HTMLInputElement>(null);
-  const [query, setQuery] = useState("");
-  // The chooser opens to be searched, as Notion's: its new page's "추가 대상 ⌄"
-  // pressed, "z" went into the search (measured 2026-11-16 in Chrome at 1440
-  // with no script before the press, Leafen the same).
-  useEffect(() => search.current?.focus({ preventScroll: true }), []);
-  const position = usePopoverPlacement(ref, (size, viewport) => placeAround(anchor, size, viewport, { gap: 0 }), [anchor], undefined,
-    { kind: "picker", inside: () => [anchor.contextElement], onEscape: onClose, onOutsidePress: onClose });
-  const needle = query.trim().toLowerCase();
-  const privateName = t("privatePages");
-  const shown = places.filter((teamspace) => teamspace.name.toLowerCase().includes(needle));
-  const showPrivate = canAddPrivate && privateName.toLowerCase().includes(needle);
-  return (
-    <div ref={ref} className={styles.chooser} role="dialog" aria-label={t("addWindow.addTo")} data-add-page-chooser
-      style={{ position: "fixed", ...popoverPlacementStyle(position) }}>
-      <label className={styles.chooserSearch}>
-        <input ref={search} value={query} placeholder={t("addWindow.searchPlaces")} aria-label={t("addWindow.searchPlaces")}
-          onChange={(event) => setQuery(event.target.value)} />
-      </label>
-      <div role="menu" aria-label={t("addWindow.addTo")}>
-        {shown.map((teamspace) => {
-          const current = place.kind === "teamspace" && place.teamspaceId === teamspace.id;
-          return (
-            <button key={teamspace.id} type="button" role="menuitemradio" aria-checked={current} className={styles.chooserItem}
-              data-add-page-place-choice={teamspace.id} onClick={() => onPick({ kind: "teamspace", teamspaceId: teamspace.id })}>
-              <span className={styles.placeGlyph} aria-hidden="true">{teamspaceGlyph(teamspace)}</span>
-              <span className={styles.placeName} {...ownWords()}>{teamspace.name}</span>
-              {current ? <CheckIcon size="small" aria-hidden="true" /> : null}
-            </button>
-          );
-        })}
-        {showPrivate ? (
-          <button type="button" role="menuitemradio" aria-checked={place.kind === "private"} className={styles.chooserItem}
-            data-add-page-place-choice="private" onClick={() => onPick({ kind: "private" })}>
-            <LockIcon size="page" aria-hidden="true" />
-            <span className={styles.placeName}>{privateName}</span>
-            {place.kind === "private" ? <CheckIcon size="small" aria-hidden="true" /> : null}
-          </button>
-        ) : null}
-      </div>
-    </div>
-  );
 }

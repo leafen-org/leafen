@@ -7,8 +7,6 @@
     "ready": "Leafen {{version}} is ready. It applies when you restart the app.",
     "securityReady": "A security update, Leafen {{version}}, is ready. Restart the app to apply it.",
     "restart": "Restart now",
-    "available": "Leafen {{version}} is out. Update it from the Microsoft Store, or download the new zip.",
-    "securityAvailable": "A security update, Leafen {{version}}, is out. Update it from the Microsoft Store, or download the new zip.",
     "openDownload": "Open download page",
     "securityOut": "A security update, Leafen {{version}}, is out. Download it, then restart the app to apply it.",
     "fetch": "Download now",
@@ -19,6 +17,7 @@
     "openStore": "Open {{store}}",
     "rolledBack": "Leafen {{version}} didn’t start, so the app rolled back to the previous version and the data from before the update.",
     "moveToApplications": "Leafen {{version}} is out. Leafen opened from its disk image or download can’t update itself: move it to Applications and open it again.",
+    "insideZip": "Leafen {{version}} is out. Leafen opened from inside its zip can’t update itself: extract the zip, then open Leafen from the extracted folder.",
     "folderLocked": "Leafen {{version}} is out. This user can’t change the folder Leafen is in, so download the new version and replace it.",
     "dismiss": "Dismiss"
   },

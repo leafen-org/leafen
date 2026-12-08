@@ -17,7 +17,7 @@
   "guestLinkUnknown": "Kiungo hiki cha mwaliko wa mgeni hakipatikani. Hakikisha kiungo chote kilinakiliwa, au mwombe aliyekituma akupe kipya.",
   "guestLinkNoPages": "Kiungo hiki cha mwaliko wa mgeni hakina ukurasa uliobaki wa kushiriki. Mwambie aliyekituma.",
   "guestLinkPageHeld": {
-    "moving": "Vizuizi vya ukurasa ambao kiungo hiki cha mwaliko wa mgeni kinashiriki vinasogezwa, kwa hivyo huwezi kuingia sasa hivi. Kiungo hakikutumika: kifungue tena baada ya kazi hiyo kukamilika.",
+    "moving": "Bloku za ukurasa ambao kiungo hiki cha mwaliko wa mgeni kinashiriki zinasogezwa, kwa hivyo huwezi kuingia sasa hivi. Kiungo hakikutumika: kifungue tena baada ya kazi hiyo kukamilika.",
     "copying": "Ukurasa ambao kiungo hiki cha mwaliko wa mgeni kinashiriki unakiliwa, kwa hivyo huwezi kuingia sasa hivi. Kiungo hakikutumika: kifungue tena baada ya kunakili kukamilika.",
     "wiki": "Ukurasa ambao kiungo hiki cha mwaliko wa mgeni kinashiriki unabadilishwa kuwa wiki au kutoka kwenye wiki, kwa hivyo huwezi kuingia sasa hivi. Kiungo hakikutumika: kifungue tena baada ya hilo kukamilika.",
     "other": "Ukurasa ambao kiungo hiki cha mwaliko wa mgeni kinashiriki una mabadiliko mengine yanayoendelea, kwa hivyo huwezi kuingia sasa hivi. Kiungo hakikutumika: kifungue tena baada ya hilo kukamilika."
@@ -126,6 +126,7 @@
     "loading": "Inapakia ombi la muunganisho…",
     "loadFailed": "Imeshindwa kusoma ombi la muunganisho. Anza tena kutoka kwa programu unayounganisha.",
     "notAllowed": "Programu haziwezi kuunganishwa na nafasi hii ya kazi au kurasa zilizochaguliwa.",
+    "keysOff": "Shirika la nafasi hii ya kazi haliruhusu funguo, kwa hivyo programu haziwezi kuunganishwa nayo. Muulize msimamizi wa shirika.",
     "approveFailed": "Imeshindwa kuruhusu muunganisho. Jaribu tena."
   },
   "consentOrigin": {
@@ -162,7 +163,7 @@
     "appTitle": "Idhinisha programu",
     "appAccess": {
       "read": "Inaweza kusoma kurasa, hifadhidata na maoni katika nafasi za kazi ulizochagua, kama wewe.",
-      "content": "Inaweza kusoma na kuhariri kurasa, vitalu, maoni, faili na safu za hifadhidata katika nafasi za kazi ulizochagua, kama wewe.",
+      "content": "Inaweza kusoma na kuhariri kurasa, bloku, maoni, faili na safu za hifadhidata katika nafasi za kazi ulizochagua, kama wewe.",
       "structure": "Pia inaweza kubadilisha hifadhidata, mionekano, otomatiki, upau wa kando na kushiriki katika nafasi za kazi ulizochagua, kama wewe.",
       "admin": "Pia inaweza kusimamia wanachama na mipangilio ya nafasi za kazi ulizochagua, kama wewe."
     },
@@ -172,7 +173,7 @@
     "integrationMember": "Mwanachama — huona kile wanachama wanachokiona",
     "integrationAccess": {
       "read": "Akaunti yake inaweza kusoma kurasa, hifadhidata na maoni inayopewa katika nafasi ya kazi.",
-      "content": "Akaunti yake inaweza kusoma na kuhariri kurasa, vitalu, maoni, faili na safu za hifadhidata inayopewa katika nafasi ya kazi.",
+      "content": "Akaunti yake inaweza kusoma na kuhariri kurasa, bloku, maoni, faili na safu za hifadhidata inayopewa katika nafasi ya kazi.",
       "structure": "Akaunti yake pia inaweza kubadilisha hifadhidata, mionekano, otomatiki na kushiriki kwa kile inachopewa.",
       "admin": "Akaunti yake pia inaweza kusimamia kile inachopewa, kwa kadri jukumu lake katika nafasi ya kazi linavyoruhusu.",
       "mcp": "Akaunti yake inaweza kusoma, kuhariri na kusimamia kile inachopewa katika nafasi ya kazi, kwa kadri jukumu lake linavyoruhusu."

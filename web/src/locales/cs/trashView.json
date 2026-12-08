@@ -16,8 +16,8 @@
     "deletePageForever": "Trvale smazat {{title}}"
   },
   "confirm": {
-    "legalHoldError": "Tuto stránku chrání aktivní právní zadržení, a proto ji nelze smazat. Smazat ji bude možné po zrušení zadržení.",
-    "legalHoldErrorDatabase": "Tuto databázi chrání aktivní právní zadržení, a proto ji nelze smazat. Smazat ji bude možné po zrušení zadržení.",
+    "legalHoldError": "Tuto stránku chrání aktivní právní blokace, a proto ji nelze smazat. Smazat ji bude možné po zrušení blokace.",
+    "legalHoldErrorDatabase": "Tuto databázi chrání aktivní právní blokace, a proto ji nelze smazat. Smazat ji bude možné po zrušení blokace.",
     "deletePage": "Smazat tuto stránku navždy?",
     "restoreToPrivate": "Obnovit tuto stránku?",
     "restoreToPrivateDetail": "Nadřazená stránka byla smazána, takže stránka přejde do vašich soukromých stránek a její původní oprávnění zaniknou."
@@ -49,7 +49,7 @@
       "days_many": "před {{count}} dne",
       "days_other": "před {{count}} dny"
     },
-    "keptByHold": "Chrání ji aktivní právní zadržení, takže nebude trvale smazána.",
+    "keptByHold": "Chrání ji aktivní právní blokace, takže nebude trvale smazána.",
     "restore": "Obnovit stránku",
     "deleteForever": "Trvale smazat"
   },
@@ -64,7 +64,7 @@
     "searchPages": "Hledat stránky"
   },
   "retention": "Stránky se z koše automaticky mažou po 30 dnech",
-  "retentionHeld": "— ale ne stránky, které chrání aktivní právní úschova a které zůstanou až do jejího zrušení.",
+  "retentionHeld": "— ale ne stránky, které chrání aktivní právní blokace a které zůstanou až do jejího zrušení.",
   "phone": {
     "nothingToShow": "Žádné výsledky k zobrazení",
     "searchClear": "Vymazat hledání",

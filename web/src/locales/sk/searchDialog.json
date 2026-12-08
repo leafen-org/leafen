@@ -1,18 +1,22 @@
 {
   "partial": "Niektoré dokumenty sa tu prehľadávajú len čiastočne",
   "searchPlaceholder": "Hľadať v {{workspace}}…",
+  "scope": {
+    "label": "Všetky pracovné priestory",
+    "tip": "Hľadať vo všetkých pracovných priestoroch, do ktorých patríte",
+    "narrowed": "Filter obmedzuje toto hľadanie len na tento pracovný priestor",
+    "placeholder": "Hľadať vo všetkých pracovných priestoroch…"
+  },
   "quickFind": "Hľadať v Leafene",
   "closeSearch": "Zavrieť vyhľadávanie",
   "phoneCancel": "Zrušiť",
   "sections": {
     "recentlyViewed": "Nedávno zobrazené",
-    "recentSearches": "Nedávne vyhľadávania",
     "pages": "Stránky",
     "favorites": "Obľúbené",
     "results": "Výsledky"
   },
   "searchingDetail": "Vyhľadávanie…",
-  "searchAgain": "Hľadať znova",
   "searchingPageContent": "Prehľadávanie obsahu stránky…",
   "indexBacklog": "Niektoré nedávne zmeny sa stále indexujú a zatiaľ sa nemusia zobraziť.",
   "noPagesFound": "Nenašli sa žiadne stránky",

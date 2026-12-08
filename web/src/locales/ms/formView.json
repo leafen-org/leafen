@@ -23,7 +23,7 @@
   "maxSelections": "Pilihan maks",
   "noSelectionLimit": "Tanpa had",
   "selectionHint_other": "(Responden boleh memilih sehingga {{count}})",
-  "selectionHintAny": "(Sebarang bilangan pilihan dibenarkan)",
+  "selectionHintAny": "(Responden boleh memilih sebarang bilangan)",
   "desktopOnlyEditing": "Penyuntingan borang hanya berfungsi pada desktop.",
   "moveDown": "Alih ke bawah",
   "moveUp": "Alih ke atas",

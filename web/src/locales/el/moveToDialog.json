@@ -36,6 +36,9 @@
     "movedCountTo_one": "Μετακινήθηκε {{count}} σελίδα σε {{place}}",
     "movedCountTo_other": "Μετακινήθηκαν {{count}} σελίδες σε {{place}}",
     "movedTo": "Το {{title}} μετακινήθηκε σε {{place}}",
+    "movedOne": "Μετακινήθηκε το {{title}}",
+    "movedCount_one": "Μετακινήθηκε {{count}} σελίδα",
+    "movedCount_other": "Μετακινήθηκαν {{count}} σελίδες",
     "go": "Μετάβαση",
     "undo": "Αναίρεση"
   },

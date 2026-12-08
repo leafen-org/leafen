@@ -152,8 +152,15 @@ function LinkPicker({ inputRef, value, onValue, source, onPage, onAddress, onClo
 
   const pagesById = pagesByIdOf(pages ?? []);
   const choices = useMemo<Choice[]>(() => {
-    // A whole address links that address alone, as Notion's (seen 2026-11-03).
-    if (!source || !pages || normalizePastedLink(query)) return query ? [{ key: "address", label: query }] : [];
+    // A whole address links that address alone, as Notion's (seen 2026-11-03)
+    // — one of a page here offers that page alone, its row as a found one's,
+    // as Notion's own page's address does (seen 2026-12-08, the title's slug
+    // and digits typed in the field).
+    if (!source || !pages || normalizePastedLink(query)) {
+      const named = pages && source ? linkedPage(query, pages) : undefined;
+      if (named) return [{ key: named.id, page: named, label: pageNames.title(named) }];
+      return query ? [{ key: "address", label: query }] : [];
+    }
     const outOfTrash = outOfTrashIn(pages), listed = (page: Page) => outOfTrash(page) && page.workspaceId === source.workspaceId;
     if (!query) return [];
     const folded = foldSearchText(query);
@@ -217,7 +224,7 @@ function LinkPicker({ inputRef, value, onValue, source, onPage, onAddress, onClo
               {({ labelProps }) => <>
                 {/* Its parts are named for a sheet that draws them its own way (NativePhoneToolbar.module.css .linkField). */}
                 <span className={rowStyles.tbLinkIcon} aria-hidden="true" data-link-part="icon">
-                  {row.page ? <PageIconGlyph page={row.page} size={pageIconSize} /> : <GlobeIcon size="regular" />}
+                  {row.page ? <PageIconGlyph emojiBox={20} page={row.page} size={pageIconSize} /> : <GlobeIcon size="regular" />}
                 </span>
                 <span className={rowStyles.tbLinkText}>
                   {/* An archived page, or one under it, greys its title, as Notion's link field (PickerArchivedPage.tsx). */}
@@ -248,7 +255,7 @@ function LinkPageChip({ page, iconSize, onPress }: { page: Page; iconSize: numbe
   const pageNames = usePageNames();
   return <button type="button" className={styles.linkPageChip} onMouseDown={(event) => { event.preventDefault(); onPress(); }} onFocus={onPress}
     data-link-page="">
-    <span className={styles.linkPageChipIcon} aria-hidden="true"><PageIconGlyph page={page} size={iconSize} /></span>
+    <span className={styles.linkPageChipIcon} aria-hidden="true"><PageIconGlyph page={page} size={iconSize} emojiBox={iconSize > 20 ? iconSize : 20} /></span>
     <span className={styles.linkPageChipTitle}>{pageNames.title(page)}</span>
   </button>;
 }

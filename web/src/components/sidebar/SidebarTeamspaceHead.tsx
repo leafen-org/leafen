@@ -1,4 +1,5 @@
-import { Plus, SidebarChevronRight } from "@/icons/leafen";
+import { LockIcon, Plus, SidebarChevronRight } from "@/icons/leafen";
+import { HoverTip } from "@/components/IconTipButton";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { DialogTeamspace } from "@/components/teamspace/teamspaceDialogModel";
@@ -113,7 +114,10 @@ export function SidebarTeamspaceHead({
             />
           </button>
         </span>
-        <span id={`${treeId}-name`} className={styles.teamspaceName} {...ownWords()}>{teamspace.name}</span>
+        <span className={styles.teamspaceNameLine}>
+          <span id={`${treeId}-name`} className={styles.teamspaceName} {...ownWords()}>{teamspace.name}</span>
+          <TeamspacePrivateMark teamspace={teamspace} />
+        </span>
       </div>
       <div
         className={styles.sectionActions}
@@ -125,6 +129,24 @@ export function SidebarTeamspaceHead({
           onManage={onOpenTeamspaceManage} onAct={onTeamspaceAction} at={menuAt} onClosed={() => setMenuAt(null)} />
       </div>
     </div>
+  );
+}
+
+/**
+ * A private teamspace's lock 6 after its name, as Notion's sidebar draws it
+ * (seen 2026-12-08 at 1440 in dark, dpr 1): its small 16 lock in the second
+ * icon color, kept whole as the name gives way to the row's "+" and "…",
+ * gone once the teamspace turns open or closed and back as it turns private
+ * again; pointed at, a tip 210 wide 6 under it says only those invited get in,
+ * the words its settings window's lock shows (TeamspaceHeadCount).
+ */
+function TeamspacePrivateMark({ teamspace }: { teamspace: Pick<DialogTeamspace, "access" | "isDefault"> }) {
+  const { t } = useTranslation("teamspaceDialog");
+  if (teamspace.isDefault || teamspace.access !== "private") return null;
+  return (
+    <HoverTip label={t("head.privateTip")} width={210} className={styles.teamspacePrivateMark}>
+      <LockIcon size="small" aria-hidden="true" data-sidebar-teamspace-private="true" />
+    </HoverTip>
   );
 }
 

@@ -46,7 +46,7 @@
   "addView": "Ajouter une vue",
   "addViewAndRelation": "Ajouter une vue et une relation",
   "viewAndRelationName": "Nom de la vue et de la relation",
-  "tabSettings": "Afficher les paramètres",
+  "tabSettings": "Paramètres de la vue",
   "tabSource": "Source de données",
   "tabRelation": "Relation",
   "removeTab": "Supprimer l’onglet",

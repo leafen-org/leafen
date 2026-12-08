@@ -1,18 +1,22 @@
 {
   "partial": "यहाँका केही कागजातहरू आंशिक रूपमा मात्र खोजिन्छन्",
   "searchPlaceholder": "{{workspace}} मा खोज्नुहोस्…",
+  "scope": {
+    "label": "सबै वर्कस्पेस",
+    "tip": "तपाईं आबद्ध भएका सबै वर्कस्पेसमा खोज्नुहोस्",
+    "narrowed": "फिल्टरले यो खोजलाई यही वर्कस्पेसमा सीमित राख्छ",
+    "placeholder": "सबै वर्कस्पेसमा खोज्नुहोस्…"
+  },
   "quickFind": "Leafen खोज्नुहोस्",
   "closeSearch": "खोज बन्द गर्नुहोस्",
   "phoneCancel": "रद्द गर्नुहोस्",
   "sections": {
     "recentlyViewed": "हालै हेरिएका",
-    "recentSearches": "हालैका खोजहरू",
     "pages": "पृष्ठहरू",
     "favorites": "मनपर्ने",
     "results": "नतिजाहरू"
   },
   "searchingDetail": "खोज्दै…",
-  "searchAgain": "फेरि खोज्नुहोस्",
   "searchingPageContent": "पृष्ठ सामग्री खोज्दै…",
   "indexBacklog": "हालैका केही परिवर्तनहरू अझै अनुक्रमणिका भइरहेका छन् र अहिले नदेखिन सक्छन्।",
   "noPagesFound": "कुनै पृष्ठ भेटिएन",

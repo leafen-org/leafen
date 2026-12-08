@@ -14,6 +14,7 @@ import { NO_BOARD_GROUP, noValueLeadsUnordered, tableGroupSort } from "./tableGr
 import { optionGroupsStartOrder } from "./optionGroupOrder";
 import { formulaValueTypeOf } from "./formulaTypes";
 import { formulaPropertyTypes } from "./formulaPropertyTypes";
+import { PERCENT_ROLLUPS, rollupGivesNumber } from "./rollupNumberDisplay";
 
 type ViewConfigLike = Readonly<Record<string, unknown>>;
 
@@ -59,7 +60,7 @@ export function boardSubgroupSort(sub: ViewConfigLike, propertyType = ""): Board
   return tableGroupSort(sub as Record<string, unknown>, propertyType);
 }
 
-/** Whether the sub-groups of the type sort by value alone, listed without handles. */
+/** Whether the sub-groups of the type — a view's groups too — sort by value alone, listed without handles. */
 export function boardSubgroupsByValueAlone(orderType: string) {
   return VALUE_ORDERED.has(orderType);
 }
@@ -205,16 +206,22 @@ export function boardSubgroupLanes(input: Omit<Parameters<typeof projectBoardSub
 }
 
 /**
- * The type a sub-group's order goes by: a formula's or a rollup's that
- * gives dates goes by dates (groupsByComputedDates), as Notion's (seen
- * 2026-11-12: a rollup's "지난 30일 · 어제 · 오늘 · 다음 7일 · 다음 30일"
- * oldest first, not by name), a formula's that gives numbers by numbers
- * ("숫자별", "오름차순", seen 2026-11-12), any other by its own.
+ * The type a sub-group's order goes by — a view's groups' too: a formula's
+ * or a rollup's that gives dates goes by dates (groupsByComputedDates), as
+ * Notion's (seen 2026-11-12: a rollup's "지난 30일 · 어제 · 오늘 · 다음 7일 ·
+ * 다음 30일" oldest first, not by name), a formula's that gives numbers by
+ * numbers ("숫자별", "오름차순", seen 2026-11-12), and a rollup's one number —
+ * a count, a sum and the like, not a share — too (seen 2026-12-08 in Chrome
+ * at 1440, a table by a sum: "숫자별 고유 · 범위", "정렬 오름차순 · 내림차순",
+ * no handles), any other by its own.
  */
 export function boardSubgroupOrderType(property: SubgroupProperty | undefined, properties: readonly SubgroupProperty[],
   propsByDb?: Readonly<Record<string, readonly DbProperty[]>>) {
   if (!property) return "";
   if (groupsByComputedDates(property, properties, propsByDb)) return "date";
+  const shown = (property.config as { rollupFunction?: unknown } | undefined)?.rollupFunction;
+  if (property.type === "rollup" && rollupGivesNumber(shown, { type: "number" }, property.config as DbProperty["config"])
+    && !PERCENT_ROLLUPS.has(String(shown))) return "number";
   return property.type === "formula" && formulaGives(property, properties) === "number" ? "number" : property.type;
 }
 type SubgroupProperty = { id: string; name: string; type: string; config?: unknown };

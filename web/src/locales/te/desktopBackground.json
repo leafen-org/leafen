@@ -18,6 +18,7 @@
   "commandSearchHelp": "యాప్ మూసి ఉన్నప్పుడు కూడా షార్ట్కట్ Leafen సెర్చ్ను తెరుస్తుంది.",
   "commandSearchShortcut": "కమాండ్ సెర్చ్ షార్ట్‌కట్",
   "commandSearchShortcutHelp": "కమాండ్ సెర్చ్ను తెరిచే షార్ట్కట్ను సెట్ చేయండి.",
+  "commandSearchShortcutShared": "మరో యాప్ (ఉదా. Notion) అదే షార్ట్కట్ను ఉపయోగిస్తే, ఆ యాప్కే అది దక్కుతుంది — అవి ఢీకొంటే, వేరే షార్ట్కట్ను ఎంచుకోండి.",
   "menuBarIcon": "మెనూ బార్లో Leafenను చూపించండి",
   "menuBarIconHelp": "స్క్రీన్ ఎగువ కుడి మూలలోని ఐకాన్ మిమ్మల్ని త్వరగా Leafenకి చేరుస్తుంది.",
   "shortcutModifierMac": "షార్ట్‌కట్‌లో Option, Control లేదా Command ఉండాలి",

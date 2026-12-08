@@ -42,8 +42,8 @@ export function DashboardSourcePicker({ widgetId, current, onChoose, onClose }: 
   }, [widgetId], undefined, { kind: "picker", onEscape: onClose, onOutsidePress: onClose });
   const session = surface?.session;
   if (!surface || !session) return null;
-  const load = (query: string, cursor: string | undefined, signal: AbortSignal, limit?: number, first?: readonly string[]) =>
-    api.databaseContainerSources(session, surface.workspaceId, query, { cursor, limit: limit ?? 25, signal, first, ...SOURCES_TO_BUILD_ON });
+  const load = (query: string, cursor: string | undefined, signal: AbortSignal, limit?: number, first?: readonly string[], leadsHeld?: boolean) =>
+    api.databaseContainerSources(session, surface.workspaceId, query, { cursor, limit: limit ?? 25, signal, first, leadsHeld, ...SOURCES_TO_BUILD_ON });
   async function choose(source: DatabaseContainerSource) {
     if (busy) return;
     setBusy(true); setFailed(false);

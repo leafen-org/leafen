@@ -1,18 +1,22 @@
 {
   "partial": "Noen dokumenter her blir bare delvis gjennomsøkt",
   "searchPlaceholder": "Søk i {{workspace}}…",
+  "scope": {
+    "label": "Alle arbeidsområder",
+    "tip": "Søk i alle arbeidsområder du er medlem av",
+    "narrowed": "Et filter begrenser søket til dette arbeidsområdet",
+    "placeholder": "Søk i alle arbeidsområder …"
+  },
   "quickFind": "Søk i Leafen",
   "closeSearch": "Lukk søk",
   "phoneCancel": "Avbryt",
   "sections": {
     "recentlyViewed": "Nylig vist",
-    "recentSearches": "Nylige søk",
     "pages": "Sider",
     "favorites": "Favoritter",
     "results": "Resultater"
   },
   "searchingDetail": "Søker …",
-  "searchAgain": "Søk på nytt",
   "searchingPageContent": "Søker i sideinnholdet …",
   "indexBacklog": "Noen nylige endringer blir fortsatt indeksert og vises kanskje ikke ennå.",
   "noPagesFound": "Ingen sider funnet",

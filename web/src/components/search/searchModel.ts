@@ -1,8 +1,6 @@
 import { pagePath } from "@/lib/pagePath";
 import type { Page } from "../../types";
 import type { WorkspaceSearchDatabaseSource, WorkspaceSearchResult } from "../../workspaceSearchWire.generated";
-import { parseStored, personValue, storePersonValue } from "@/lib/browserStorage";
-import { serverScopedName } from "@/lib/serverOrigin";
 import { pagesByIdOf } from "@/lib/pageIndex";
 import { foldSearchText, hangulRunRanges, SEARCH_HANGUL, SEARCH_PAIRED } from "@/lib/textMatch";
 import { englishStemEqual } from "@/lib/englishStem";
@@ -19,8 +17,6 @@ export const SEARCH_MORE_LIMIT = 50;
 // found in.
 export const REMOTE_SEARCH_MIN_LENGTH = 1;
 export const REMOTE_SEARCH_DEBOUNCE_MS = 220;
-const RECENT_SEARCH_LIMIT = 6;
-const RECENT_SEARCH_KEY = "leafen:v2:quick-find:recent-searches";
 
 export type SearchHit = WorkspaceSearchResult & {
   score: number;
@@ -31,17 +27,19 @@ export type SearchHit = WorkspaceSearchResult & {
 };
 
 /**
- * A database of several sources found is listed once for each source, as
- * Notion's search lists it (seen 2026-11-11: "A 및 B / 🗄 A", "A 및 B / 🗄
- * B"), then by its own name once it has one ("X 데이터베이스" after "X / 🗄
- * A" and "X / 🗄 B"); any other result is one row. A search by keywords
- * lists only the names they find (searchResultRows).
+ * A database of several sources found, full-page or in a page's body, is
+ * listed once for each source of its own, as Notion's search lists it (seen
+ * 2026-11-11 and 2026-12-08: "A 및 B / 🗄 A", "A 및 B / 🗄 B"; one it shows
+ * from another database by none, its reader able to open that one or not),
+ * then by its own name once it has one ("X 데이터베이스" after "X / 🗄 A" and
+ * "X / 🗄 B"); any other result is one row. A search by keywords lists only
+ * the names they find (searchResultRows).
  */
 export function searchHitRows(hit: SearchHit): SearchHit[] {
   const sources = hit.database?.sources ?? [];
   if (sources.length < 2) return [hit];
-  const rows: SearchHit[] = sources.map((source) => ({ ...hit, source }));
-  return hit.database?.named ? [...rows, hit] : rows;
+  const rows: SearchHit[] = sources.filter((source) => !source.linked).map((source) => ({ ...hit, source }));
+  return hit.database?.named || !rows.length ? [...rows, hit] : rows;
 }
 
 export type SearchSection = {
@@ -198,38 +196,6 @@ export function searchKeywordWord(keywords: SearchKeywords, index: number): Sear
   return { phrases: [], words: [word], titleStart: last ? keywords.titleStart : undefined, ...(whole ? { whole } : {}) };
 }
 
-// A person's own recent searches, as Notion keeps them per person: another
-// account on the same browser has its own.
-export function readRecentSearches() {
-  try {
-    const parsed = parseStored(personValue(RECENT_SEARCH_KEY, { previous: [serverScopedName(RECENT_SEARCH_KEY)] }));
-    if (!Array.isArray(parsed)) return [];
-    const seen = new Set<string>();
-    const searches: string[] = [];
-    for (const item of parsed) {
-      const query = normalizedSearchQuery(String(item));
-      const key = foldNfcText(query);
-      if (!query || seen.has(key)) continue;
-      seen.add(key);
-      searches.push(query);
-      if (searches.length >= RECENT_SEARCH_LIMIT) break;
-    }
-    return searches;
-  } catch {
-    return [];
-  }
-}
-
-export function rememberRecentSearch(current: string[], value: string) {
-  const query = normalizedSearchQuery(value);
-  if (!query) return current;
-  const key = foldNfcText(query);
-  const searches = [query, ...current.filter((item) => foldNfcText(item) !== key)]
-    .slice(0, RECENT_SEARCH_LIMIT);
-  storePersonValue(RECENT_SEARCH_KEY, JSON.stringify(searches));
-  return searches;
-}
-
 function scorePage(page: Page, above: () => string[], query: string, keywords: SearchKeywords, favorite: boolean) {
   if (!query) return favorite ? 0 : 10;
   // A page's own title, not the "새 페이지" an untitled one shows: Notion
@@ -259,7 +225,9 @@ function timeValue(page: Page) {
  * kept as they come rather than all sorted, a page's path read only when its
  * title doesn't hold the words. Sorting a 44,000-page workspace, its times
  * read at each comparison, took much of the frame search's rows came in
- * (2026-11-14).
+ * (2026-11-14). The other workspaces the search searches (searchScope.ts)
+ * have their pages found too, after the open one's among pages alike, as the
+ * server merges them (workspaceSearchTakeAcross).
  */
 export function localTitleHits(
   pages: Page[],
@@ -267,17 +235,19 @@ export function localTitleHits(
   query: string,
   recentOrder: ReadonlyMap<string, number> = new Map(),
   favoriteIds: ReadonlySet<string> = new Set(),
+  others: ReadonlySet<string> = new Set(),
 ) {
   const folded = foldSearchText(searchTextQuery(query));
   const keywords = readSearchKeywords(query);
   let pagesById: Record<string, Page> | null = null;
   const above = (page: Page) => () => pagePath(page, pagesById ??= pagesByIdOf(pages)).split(" / ");
-  type Found = { hit: SearchHit; recent: number; favorite: number; time: number };
+  type Found = { hit: SearchHit; recent: number; favorite: number; time: number; elsewhere: number };
   const before = (left: Found, right: Found) => {
     if (!folded && (left.recent !== Number.POSITIVE_INFINITY || right.recent !== Number.POSITIVE_INFINITY)) {
       return left.recent - right.recent;
     }
     return left.hit.score - right.hit.score
+      || left.elsewhere - right.elsewhere
       || right.favorite - left.favorite
       || right.time - left.time
       || left.hit.page.position - right.hit.page.position
@@ -285,12 +255,12 @@ export function localTitleHits(
   };
   const kept: Found[] = [];
   for (const page of pages) {
-    if (page.inTrash || page.workspaceId !== workspaceId) continue;
+    if (page.inTrash || page.workspaceId !== workspaceId && !others.has(page.workspaceId)) continue;
     const favorite = favoriteIds.has(page.id);
     const score = scorePage(page, folded ? above(page) : () => [], folded, keywords, favorite);
     if (score === Number.POSITIVE_INFINITY) continue;
     const found: Found = { hit: { match: "title", page, preview: "", score }, recent: recentOrder.get(page.id) ?? Number.POSITIVE_INFINITY,
-      favorite: Number(favorite), time: 0 };
+      favorite: Number(favorite), time: 0, elsewhere: Number(page.workspaceId !== workspaceId) };
     if (kept.length === SEARCH_RESULT_LIMIT && found.recent === Number.POSITIVE_INFINITY && kept.at(-1)!.recent === Number.POSITIVE_INFINITY
       && score > kept.at(-1)!.hit.score) continue;
     found.time = timeValue(page);

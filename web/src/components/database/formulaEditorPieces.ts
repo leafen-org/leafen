@@ -65,9 +65,10 @@ const NO_VISITS: ReadonlyMap<string, number> = new Map();
  * page it was opened on whether its parent is loaded or not (a row page opened
  * by its address has none), in the order Notion's list of them gives — one
  * search of the database, as its relation picker's (relationPagesInOrder):
- * the pages the reader visited first, the latest first, then the rest by when
- * they were last edited, the latest first. The page it was opened on is ticked
- * where it falls, first only as the page just visited (seen 2026-11-28 in
+ * the pages the reader opened on this browser first, in their order there
+ * (lib/pageOpensHere.ts), then the rest by when they were last edited, the
+ * latest first. The page it was opened on is ticked where it falls, first
+ * only as the page just visited (seen 2026-11-28 in
  * Chrome, two tabs, six rows R1-R6: R6 and R3 visited, R2 edited a minute
  * after R4, R1 and R5 before them — from the table's cell on R5 "R6, R3, R2,
  * R4, R1, R5 ✓", by R1's address "R1 ✓, R6, R3, R2, R4, R5"; an edit of the
@@ -79,9 +80,9 @@ export function formulaPreviewRows(pagesById: Readonly<Record<string, Page>>, da
     page.parentId === databaseId) && !page.inTrash && !page.archivedAt), visited);
 }
 
-/** The pages to preview on (formulaPreviewRows), the reader's visits read as the editor opens. */
+/** The pages to preview on (formulaPreviewRows), the pages the reader opened here read as the editor opens. */
 export function useFormulaPreviewRows(pagesById: Readonly<Record<string, Page>>, databaseId: string, openedOn?: string): Page[] {
   const rows = useMemo(() => formulaPreviewRows(pagesById, databaseId, openedOn), [databaseId, openedOn, pagesById]);
-  const visited = useRelationPageVisits(rows.length > 0, rows[0]?.workspaceId ?? "");
+  const visited = useRelationPageVisits(rows.length > 0);
   return useMemo(() => relationPagesInOrder(rows, visited), [rows, visited]);
 }

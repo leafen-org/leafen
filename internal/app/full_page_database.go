@@ -235,20 +235,43 @@ type fullPageDatabase struct {
 	Updated     int64  `db:"updated"`
 }
 
-// loadFullPageDatabase reads the database a full-page database is.
-func loadFullPageDatabase(app core.App, page *core.Record) (fullPageDatabase, bool, error) {
-	database := fullPageDatabase{}
-	err := app.DB().NewQuery(`
-		SELECT [[container]].[[id]], {:title} AS [[title]], [[container]].[[kind]],
-			[[container]].[[created]], [[container]].[[updated]]
+// fullPageDatabaseFromSQL finds, for the page {:page} of {:owner}, the
+// database a full-page database is: the one at the top of its body, its own
+// or one it links from another database — a linked database shown as a page
+// of its own is a database too, as Notion's API reads one (seen 2026-12-07:
+// a page started from "기존 데이터 소스" is a child_database, is_inline
+// false, its page's address refused as a page's).
+const fullPageDatabaseFromSQL = `
 		FROM {{leafen_database_containers}} AS [[container]]
 		JOIN {{leafen_blocks}} AS [[own]] ON [[own]].[[owner]] = [[container]].[[owner]]
 			AND [[own]].[[page_id]] = [[container]].[[page_id]] AND [[own]].[[id]] = [[container]].[[block_id]]
 			AND [[own]].[[parent_id]] = ''
 		WHERE [[container]].[[page_id]] = {:page} AND [[container]].[[owner]] = {:owner}
 			AND [[container]].[[kind]] IN ('source', 'linked') AND [[container]].[[parent_block_id]] = ''
-		ORDER BY [[own]].[[position]], [[own]].[[id]] LIMIT 1
-	`).Bind(dbx.Params{"page": page.Id, "owner": page.GetString("owner"), "title": page.GetString("title")}).One(&database)
+		ORDER BY [[own]].[[position]], [[own]].[[id]] LIMIT 1`
+
+// fullPageDatabaseContainerID is the database a full-page database page is,
+// its own or linked; false for a page that is none.
+func fullPageDatabaseContainerID(app core.App, page *core.Record) (string, bool, error) {
+	if !isFullPageDatabase(page) {
+		return "", false, nil
+	}
+	containerID := ""
+	err := app.DB().NewQuery(`SELECT [[container]].[[id]]` + fullPageDatabaseFromSQL).
+		Bind(dbx.Params{"page": page.Id, "owner": page.GetString("owner")}).Row(&containerID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", false, nil
+	}
+	return containerID, err == nil, err
+}
+
+// loadFullPageDatabase reads the database a full-page database is.
+func loadFullPageDatabase(app core.App, page *core.Record) (fullPageDatabase, bool, error) {
+	database := fullPageDatabase{}
+	err := app.DB().NewQuery(`
+		SELECT [[container]].[[id]], {:title} AS [[title]], [[container]].[[kind]],
+			[[container]].[[created]], [[container]].[[updated]]` + fullPageDatabaseFromSQL,
+	).Bind(dbx.Params{"page": page.Id, "owner": page.GetString("owner"), "title": page.GetString("title")}).One(&database)
 	if errors.Is(err, sql.ErrNoRows) {
 		return fullPageDatabase{}, false, nil
 	}

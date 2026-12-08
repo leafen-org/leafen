@@ -1,24 +1,41 @@
-/* A range's field and its "ⓧ" over its end, 2px in and in its middle, the
-   words stopping before it (Notion's, measured 2026-12-02 at 1440 dpr 1: a
-   24px button 2 from a 108px field's end, its words 76 wide before it). */
+/* A range's field as Notion's (measured 2026-12-08 in Chrome, dpr 1, in two
+   tabs at different times, at innerHeight 723 and 562): a 28px box 6px in at
+   each side holding its words, 14px short of the box's inside, and, while they
+   hold text, its "ⓧ" after them in the same row, 2px from the box's end
+   (SearchClearButton at the end of a row), the words giving way to it — 76 of
+   a 108px box with the "ⓧ" and 82 without; they never run under it. The box,
+   not the words, takes the field's ground and its ring, and narrows with the
+   window's scroll bar, its words with it (a 100.5px box and 68.5 for the words
+   in a window 562 high, where Notion's cuts a long day at its end as these do). */
 .rangeEnd {
-  position: relative;
   display: flex;
+  align-items: center;
+  box-sizing: border-box;
   min-width: 0;
+  height: 28px;
+  padding: 3px 6px;
+  border-radius: 6px;
+  background: var(--name-field-bg);
+  box-shadow: var(--name-field-ring);
 }
-.rangeEnd > input:has(~ .rangeClear),
-.rangeEnd > .rangeClear ~ input {
-  padding-inline-end: 26px;
+.rangeEnd > .rangeInput,
+.rangeEnd > .rangeInput:focus {
+  flex: 0 1 auto;
+  box-sizing: border-box;
+  width: calc(100% - 14px);
+  min-width: 0;
+  height: 20px;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
 }
-.rangeClear {
-  position: absolute;
-  inset-block: 0;
-  inset-inline-end: 2px;
-  margin-block: auto;
-}
-/* The field of the end the calendar sets next rings as a focused field does,
-   the focus in it or not (DateRangeFilterValue; Notion's, seen 2026-12-02:
-   its 1px blue ring in and out on the field the calendar sets next). */
-.rangeEnd[data-due] > input {
+/* Ringed while its words take the keys, and the field of the end the calendar
+   sets next as a focused field is, the focus in it or not (DateRangeFilterValue;
+   Notion's, seen 2026-12-02: its 1px blue ring in and out on the field the
+   calendar sets next). Words that read as no day ring the box red once the
+   focus has left it (data-field-box, fieldRefusal.css). */
+.rangeEnd:focus-within,
+.rangeEnd[data-due] {
   box-shadow: var(--name-field-ring-focus);
 }

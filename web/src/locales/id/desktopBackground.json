@@ -18,6 +18,7 @@
   "commandSearchHelp": "Pintasan akan membuka pencarian Leafen bahkan saat aplikasi ditutup.",
   "commandSearchShortcut": "Pintasan Command Search",
   "commandSearchShortcutHelp": "Tetapkan pintasan yang membuka Pencarian Perintah.",
+  "commandSearchShortcutShared": "Jika aplikasi lain (misalnya Notion) memakai pintasan yang sama, aplikasi itulah yang mendapatkannya — jika bentrok, pilih pintasan lain.",
   "menuBarIcon": "Tampilkan Leafen di bilah menu",
   "menuBarIconHelp": "Ikon di kanan atas layar membuka Leafen dengan cepat.",
   "shortcutModifierMac": "Pintasan harus menyertakan Option, Control, atau Command",

@@ -224,8 +224,13 @@ export type EditorDatabaseStartActions = {
    * (`viewId`), that view alone (linkViewInPlaceOperations).
    */
   linkSource(blockId: string, source: DatabaseContainerSource, dataSourceId?: string, viewId?: string): Promise<boolean>;
-  /** A page of the sources to link; `limit` how many, where not the first few or a search's page; `first` those to list first. */
-  loadDatabaseSources(query: string, cursor: string | undefined, signal: AbortSignal, limit?: number, first?: readonly string[]): Promise<DatabaseContainerPickerResponse>;
+  /**
+   * A page of the sources to link; `limit` how many, where not the first few or a search's page; `first` those to list first;
+   * `leadsHeld`, unsearched, those held in the pages the reader visited next (databaseContainersApi).
+   */
+  loadDatabaseSources(query: string, cursor: string | undefined, signal: AbortSignal, limit?: number, first?: readonly string[], leadsHeld?: boolean): Promise<DatabaseContainerPickerResponse>;
+  /** The same of the sources to build on, People left out, which a database just made links in its place (SOURCES_TO_BUILD_ON). */
+  loadSourcesToBuildOn: EditorDatabaseStartActions["loadDatabaseSources"];
 };
 
 /** What an empty page's starter does besides writing. */
@@ -233,8 +238,11 @@ export type EditorPageStarterActions = {
   previewAuthor?: import("@/lib/databaseStarterCatalog").DatabaseStarterAuthor;
   /** `name`, the template's as shown, is the database's name at the press (the server names it so). */
   onStartTemplate(selection: import("@/lib/databaseStarterCatalog").DatabaseStarterSelection, signal: AbortSignal, name?: string): Promise<boolean>;
-  /** A view to start the page as, or "blank" for "빈 데이터베이스" (fullPageDatabase.ts). */
-  onStartDatabase(view: GraphViewType | "blank", signal?: AbortSignal): Promise<boolean>;
+  /**
+   * A view to start the page as, or "blank" for "빈 데이터베이스" (fullPageDatabase.ts); `words`, a new database's typed
+   * in the start window's field, go after the page's title, as Notion names it.
+   */
+  onStartDatabase(view: GraphViewType | "blank", signal?: AbortSignal, words?: string): Promise<boolean>;
   onStartLinkedDatabase(source: DatabaseContainerSource, signal: AbortSignal): Promise<boolean>;
   loadDatabaseSources(query: string, cursor: string | undefined, signal: AbortSignal): Promise<DatabaseContainerPickerResponse>;
 };

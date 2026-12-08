@@ -79,8 +79,8 @@
     "aria": "Editează comentariul",
     "cancel": "Anulează editarea comentariului",
     "save": "Actualizează comentariul",
-    "discardConfirm": "Renunțați la modificările aduse acestui comentariu?",
-    "discard": "Renunțați"
+    "discardConfirm": "Renunți la modificările aduse acestui comentariu?",
+    "discard": "Renunță"
   },
   "delete": {
     "commentConfirm": "Ștergi acest comentariu?"
@@ -185,7 +185,7 @@
     "label": "Discuții lângă pagină",
     "open": "Deschide discuția {{author}}",
     "more": "Vezi mai mult",
-    "unfold": "Extindeți",
+    "unfold": "Extinde",
     "moreReplies_one": "Arată {{count}} răspuns",
     "moreReplies_few": "Arată {{count}} răspunsuri",
     "moreReplies_other": "Arată {{count}} de răspunsuri"
@@ -198,8 +198,8 @@
     "unfinished": "Finalizezi schița comentariului?",
     "unfinishedDetail": "Un comentariu nou înlocuiește schița pe care o scriai, iar aceasta este ștearsă.",
     "back": "Înapoi la schiță",
-    "commentingEnded": "Nu mai puteți comenta pe această pagină",
-    "copyWords": "Copiați ce ați scris"
+    "commentingEnded": "Nu mai poți comenta pe această pagină",
+    "copyWords": "Copiază ce ai scris"
   },
   "property": {
     "title": "Comentarii la {{name}}"

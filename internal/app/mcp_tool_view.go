@@ -1,6 +1,7 @@
 package app
 
 import (
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"database/sql"
@@ -34,11 +35,11 @@ type notionMCPCreateViewInput struct {
 // notionMCPViewPosition is where a view goes among its database's tabs.
 type notionMCPViewPosition struct {
 	Type   string `json:"type" jsonschema:"start, end or after_view"`
-	ViewID string `json:"view_id,omitempty" jsonschema:"With after_view, the view:// URL or ID of the tab it goes after"`
+	ViewID string `json:"view_id,omitempty" jsonschema:"With after_view, the tab it goes after: its view:// URL as notion-fetch gives it, its ID, or a page address with ?v=ID"`
 }
 
 type notionMCPUpdateViewInput struct {
-	ViewID              string `json:"view_id" jsonschema:"view:// URL or bare Leafen view ID"`
+	ViewID              string `json:"view_id" jsonschema:"The view: its view:// URL as notion-fetch gives it, its ID, or a page address with ?v=ID"`
 	Name                string `json:"name,omitempty" jsonschema:"New name for the view"`
 	Configure           string `json:"configure,omitempty" jsonschema:"Settings to change in the view language, as notion-create-view takes them, and CLEAR FILTER, CLEAR QUICK FILTER, CLEAR SORT, CLEAR GROUP BY, CLEAR SUB GROUP BY, CLEAR ICON, CLEAR REFERENCE LINES and CLEAR COLOR RULES. Read notion://docs/view-dsl-spec, or pass it to notion-fetch; don't guess the syntax"`
 	ShowDataSourceTitle *bool  `json:"show_data_source_title,omitempty" jsonschema:"Whether the database shows its data source's title above its tabs, as fetch's showDataSourceTitle reads it: one setting of the database, so every tab of it changes with this view"`
@@ -286,13 +287,12 @@ func updateMCPView(
 	if err != nil {
 		return nil, notionMCPViewOutput{}, err
 	}
-	viewID, idOK := parseMCPViewIdentifier(input.ViewID)
+	viewID, err := mcpViewID(app, "view_id", input.ViewID)
 	name := strings.TrimSpace(input.Name)
-	if !idOK || name == "" && strings.TrimSpace(input.Configure) == "" && input.ShowDataSourceTitle == nil ||
+	if err != nil || name == "" && strings.TrimSpace(input.Configure) == "" && input.ShowDataSourceTitle == nil ||
 		utf8.RuneCountInString(name) > maxGraphIdentifierLength {
-		return nil, notionMCPViewOutput{}, mcpInvalid("view_id as notion-fetch gives it, and a name of at most %d characters, configure or show_data_source_title to change", maxGraphIdentifierLength)
+		return nil, notionMCPViewOutput{}, cmp.Or(err, mcpInvalid("a name of at most %d characters, configure or show_data_source_title to change", maxGraphIdentifierLength))
 	}
-	viewID = mcpLocalID(app, viewID)
 	location, err := loadMCPViewLocation(app, viewID)
 	if err != nil {
 		return nil, notionMCPViewOutput{}, mcpDataSourceQueryError(err)
@@ -481,15 +481,6 @@ func nextMCPViewPosition(app core.App, location mcpDataSourceLocation) (string, 
 		return "", err
 	}
 	return databasePositionAfter(tail)
-}
-
-func parseMCPViewIdentifier(raw string) (string, bool) {
-	raw = strings.TrimSpace(raw)
-	if strings.HasPrefix(raw, mcpViewURLPrefix) {
-		raw = strings.TrimSpace(strings.TrimPrefix(raw, mcpViewURLPrefix))
-	}
-	return raw, raw != "" && len(raw) <= maxGraphIdentifierLength &&
-		!strings.ContainsAny(raw, "/?#")
 }
 
 func mcpViewMutationID(connectionID, seed, kind string) string {

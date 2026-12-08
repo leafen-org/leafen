@@ -2,9 +2,9 @@
 
 // Packages the desktop app for one system, as Leafen's releases carry it
 // (docs/release-lists.md "The desktop update list"): the macOS app bundle
-// zipped (`app-zip`), which the desktop update list names, or the Windows
-// program folder zipped (`zip`), which people download and which the list
-// leaves out: Windows updates only through the Microsoft Store. Linux
+// zipped, or the Windows program folder zipped — both `app-zip`, which the
+// desktop update list names and the apps fetch to update themselves (the
+// Microsoft Store's app is the store's to update). Linux
 // has no desktop app: Leafen runs there as the server alone, in Docker
 // (scripts/publish-image.sh). `--store` builds the edition for an app
 // store's sandbox, which carries no app platform on its own server
@@ -48,7 +48,7 @@
 // LEAFEN_MSIX_PUBLISHER_DISPLAY_NAME — else a development one, to install
 // with a test certificate; the store signs what it is given.
 // Each file is printed with its kind, SHA-256 and size, for the release and
-// its desktop update list (which takes the macOS `app-zip`).
+// its desktop update list (which takes each system's `app-zip`).
 // `--check` makes no package and needs no web build: the same steps run with
 // empty stand-ins for the programs Go would compile and for actool's icon,
 // nothing is signed, packed or zipped, and what goes beside the program — the
@@ -207,7 +207,8 @@ const notices = [[join(product, 'LICENSE'), 'LICENSE'], [join(product, 'NOTICE')
 const name = `leafen-desktop-${version}-${goos}-${goarch}${store ? '-store' : ''}`
 let artifact = ''
 let kind = ''
-// Files beside the update list's one, as [kind, file]: the macOS disk image.
+// Files beside the update list's one, as [kind, file]: the macOS disk image,
+// the Microsoft Store's package.
 const extra = []
 if (goos === 'darwin') {
   const app = join(work, 'Leafen.app')
@@ -253,7 +254,7 @@ if (goos === 'darwin') {
   copyFileSync(consoleProgram, join(folder, `${programName}.com`))
   for (const [file, named] of notices) copyFileSync(file, join(folder, named))
   artifact = join(out, `${name}.zip`)
-  kind = 'zip'
+  kind = 'app-zip'
   if (!check) {
     rmSync(artifact, { force: true })
     if (process.platform === 'win32') {

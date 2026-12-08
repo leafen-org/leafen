@@ -2,7 +2,6 @@ package app
 
 import (
 	"fmt"
-	"strings"
 )
 
 // The lists a migration's answers to its agent would carry grow with the
@@ -56,7 +55,7 @@ type leafenMCPNotionFormatsLeftGroup struct {
 func notionMigrationFormatsLeftGroupsSaid(groups []notionMigrationReportGroup) []leafenMCPNotionFormatsLeftGroup {
 	said := make([]leafenMCPNotionFormatsLeftGroup, 0, len(groups))
 	for _, group := range groups {
-		kind, reason, _ := strings.Cut(group.Key, "\x00")
+		kind, reason, _ := notionMigrationFormatsLeftGroupKey(group.Key)
 		said = append(said, leafenMCPNotionFormatsLeftGroup{Kind: kind, Reason: reason, Say: cmpOr(group.One, group.Say), Count: group.Count})
 	}
 	return said

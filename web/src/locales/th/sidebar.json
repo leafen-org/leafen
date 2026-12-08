@@ -181,6 +181,7 @@
     "blankPage": "หน้าว่าง",
     "blankDatabase": "ฐานข้อมูลเปล่า",
     "moreOptions": "ตัวเลือกเพิ่มเติม",
+    "topResults": "ผลการค้นหาติดอันดับ",
     "newPage": "หน้า “{{title}}” ใหม่",
     "newDatabase": "ฐานข้อมูล “{{title}}” ใหม่",
     "searchPlaces": "บันทึกไปยังหน้า...",

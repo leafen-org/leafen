@@ -154,8 +154,12 @@ export function SearchHighlightPanel({ hit, loading = false, onOpen, pagesById, 
   // wiki "W388 Zelquor wiki" by "zelquor brindavo", not the wiki by "zelquor"; the wiki "위키 s214" under its own
   // "검색 범위" and no words). A database's template says "템플릿" there (seen 2026-11-14). Among the recent pages,
   // before any words or filters, a database's says nothing there, named or not, as Notion's (seen 2026-11-18 in two
-  // tabs and a third: its row there has no mark either).
-  const database = !hit.row && ((hit.page.kind === "database" && results)
+  // tabs and a third: its row there has no mark either); nor does a row leading the results, which is one of those
+  // pages (searchLead.ts), though its row says "데이터베이스" — Notion's mark came and went by that alone (seen
+  // 2026-12-08 in Chrome in two tabs at different times: none on "qzxmike / 🗄 qzxpapa" and "… / 🗄 qzxoscar" leading
+  // "qzx", nor on "qzxmike" leading "qzxmike" or "qzxkilo 및 qzxlima / 🗄 qzxkilo" leading "qzxkilp"; the mark on
+  // "qzxw3666 src" and "qzxkilo 및 qzxlima / 🗄 qzxlima" found below them).
+  const database = !hit.row && !hit.lead && ((hit.page.kind === "database" && results)
     || Boolean(hit.page.isWiki && hit.page.wikiDataSourceId && ((results && !query) || searchPreviewLine(hit.preview, query))));
   const kind = database ? t("databaseBadge") : hit.row?.template ? t("templateBadge") : "";
   const untitledHead = !hit.page.title && (hit.row || (hit.page.kind === "database" && (!hit.database || hit.source)));

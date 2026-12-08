@@ -130,6 +130,8 @@ export async function sendKeptDatabaseStart(session: Session, input: { mutationI
  */
 export function startChosenDatabaseHere(session: Session, outbox: PageMadeHereOutbox | undefined, choice: DatabaseStarterCreationChoice, input: {
   siblings: readonly Page[]; teamspaceId?: string; title: string; workspaceId: string;
+  /** Last in its place rather than at its top (pageCreationHere). */
+  atEnd?: boolean;
   announce: ProductStatusSink; isCurrent: () => boolean; refresh: () => Promise<unknown>;
   /** Changes the pages listed. */
   listed: (change: (pages: Page[]) => Page[]) => void;

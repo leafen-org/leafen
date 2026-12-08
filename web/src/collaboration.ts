@@ -42,6 +42,7 @@ import { isLeavingPage } from "./lib/workspaceLeaving";
 import type { Session } from "./types";
 import { DLP_REFUSED_CLOSE_CODE, dlpRefusedLine, holdDLPRefusedText } from "./lib/dlpHeldText";
 import { holdTextBehindBlockChanges } from "./lib/textBehindBlockChanges";
+import { followRoomOwnText } from "./lib/roomOwnTextUnsynced";
 import { holdPageTextOpen } from "./lib/pageTextOpenLock";
 import { serverLacks } from "./lib/serverTextLacks";
 import { useRefusedTextLetGo, type RefusedEditsHeard } from "./lib/refusedTextLetGo";
@@ -321,12 +322,8 @@ export function usePageCollaboration(
 
       // The connection names the history the page's copy is from; a
       // restored server refuses it, so the copy can't carry that back.
-      provider = new WebsocketProvider(collaborationUrl(), pageId, ydoc, {
-        connect: false,
-        ...roomSignIn(signIn()),
-        disableBc: true,
-        maxBackoffTime: 2500,
-      });
+      provider = new WebsocketProvider(collaborationUrl(), pageId, ydoc, { connect: false, ...roomSignIn(signIn()), disableBc: true, maxBackoffTime: 2500 });
+      const roomMayLackOwnText = followRoomOwnText(ydoc, provider);
       // What is written here goes after the block changes made with it (lib/textBehindBlockChanges.ts), each connection's text behind
       // those kept here (lib/pageTextBehindKeptChanges.ts); the words read with the blocks go in as drawn (lib/pageWordsWithBlocks.ts).
       sendHeldText = openWordsWithBlocks(pageId, ydoc, provider, holdTextBehindBlockChanges(provider, ydoc, pageId, keepOwnText));
@@ -435,8 +432,10 @@ export function usePageCollaboration(
         // Chrome freezes a hidden page now and then and closes its socket as
         // it wakes, and every hidden tab connected again, reading its page's
         // status, comments and blocks anew, every minute or two (2026-11-13).
-        // Opened again, it catches up and reads them once.
-        if (window.document.visibilityState !== "visible" && provider) {
+        // Opened again, it catches up and reads them once. One whose room may
+        // lack text of this device goes on asking, as a shown one does, till
+        // it syncs (lib/roomOwnTextUnsynced.ts).
+        if (window.document.visibilityState !== "visible" && provider && !roomMayLackOwnText()) {
           provider.shouldConnect = false;
           connectInSight = true;
           return;

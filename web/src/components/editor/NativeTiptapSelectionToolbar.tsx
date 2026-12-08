@@ -1,5 +1,6 @@
 import { LINK_WINDOW_CHOICE, requestNativeTiptapLinkEdit } from "./nativeTiptapInlineUiEvents";
 import { normalizePastedLink } from "./editorInputModel";
+import { blocksById } from "./blockOccurrences";
 import { memo, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { createPortal, flushSync } from "react-dom";
 import type { BlockType } from "@/lib/types";
@@ -237,8 +238,9 @@ function ShownSelectionToolbar({ rect, page, hide, toolbarRef, dismissedSelectio
   // Words chosen across blocks: their types' row, Notion's (seen 2026-11-09),
   // named by the first block's type, or "여러 유형" for blocks of several types.
   const several = !target && ids.length > 1;
-  const firstBlock = several ? adapter.graph.blocks.find(block => block.id === ids[0]) : undefined;
-  const mixed = several && ids.some(id => adapter.graph.blocks.find(block => block.id === id)?.type !== firstBlock?.type);
+  const byId = blocksById(adapter.graph.blocks);
+  const firstBlock = several ? byId.get(ids[0]) : undefined;
+  const mixed = several && ids.some(id => byId.get(id)?.type !== firstBlock?.type);
   const writable = !adapter.readOnly && !suggesting.active;
   // The words a comment or a reaction is left on: a block's, a caption's, a
   // table cell's or across blocks, each taking both in the last row, as

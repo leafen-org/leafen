@@ -83,6 +83,10 @@ export function DatabaseStartPanel({ session, workspaceId, pageId, pageTitle, bl
   const docked = alone && !peeked;
   // A phone links a waiting view's source in Notion's whole sheet (PhoneLinkSourceSheet).
   const phoneLink = useSidebarLayout(true).phone && (link || relink);
+  // A linked view waiting for its source offers every source, People too;
+  // a database just made, whose place a source takes, those to build on
+  // (SOURCES_TO_BUILD_ON), as Notion's "/표 보기" and chart panels.
+  const load = link || relink ? actions.loadDatabaseSources : actions.loadSourcesToBuildOn;
   const [screen, setScreen] = useState<"start" | "link" | "csv">(relink && sources ? "link" : "start");
   // Put away without a source or template — Esc, "×" or a press elsewhere,
   // on its first screen or on "기존 데이터 소스 연결하기" — the panel of a
@@ -272,7 +276,7 @@ export function DatabaseStartPanel({ session, workspaceId, pageId, pageTitle, bl
     else setTemplate(candidate);
   };
   if (phoneLink) {
-    return <PhoneLinkSourceSheet busy={busy} failed={failed} load={actions.loadDatabaseSources} own={relink ? "" : dataSourceId} blank={!relink}
+    return <PhoneLinkSourceSheet busy={busy} failed={failed} load={load} own={relink ? "" : dataSourceId} blank={!relink}
       existing={link ? existing : undefined}
       onBlank={(name) => { onBlank?.(name); onClose(); }} onClose={onClose}
       onChoose={(source) => { noteLinkedFromStartPanel(blockId, relink ? "sources" : "start"); void apply(() => linkSource(source)); }} />;
@@ -301,10 +305,10 @@ export function DatabaseStartPanel({ session, workspaceId, pageId, pageTitle, bl
       if (rowsTakeKeys && event.target === event.currentTarget) startRows.onKeyDown(event);
       keepLayerKeys(event);
     }}>
-    {existingOnly ? <SourceList searchRef={searchRef} busy={busy} failed={failed} load={actions.loadDatabaseSources} own={dataSourceId}
+    {existingOnly ? <SourceList searchRef={searchRef} busy={busy} failed={failed} load={load} own={dataSourceId}
       suggest={existing} onClose={() => putAway()}
       onChoose={(source) => { keepLinkedViewWindowPlace(panelRef.current, place); noteLinkedFromStartPanel(blockId, "start"); void apply(() => linkSource(source)); }} />
-    : link ? <LinkList searchRef={searchRef} busy={busy} failed={failed} load={actions.loadDatabaseSources} own={dataSourceId}
+    : link ? <LinkList searchRef={searchRef} busy={busy} failed={failed} load={load} own={dataSourceId}
       onBlank={(name) => { onBlank?.(name); putAway(); }} onClose={() => putAway()}
       onChoose={(source) => { keepLinkedViewWindowPlace(panelRef.current, place); noteLinkedFromStartPanel(blockId, "start"); void apply(() => linkSource(source)); }} />
     : screen === "start" ? <>
@@ -321,7 +325,7 @@ export function DatabaseStartPanel({ session, workspaceId, pageId, pageTitle, bl
         onKeyDown={startRows.onKeyDown} onChange={(event) => setFilter(event.target.value)} />}
       <div ref={startListRef} className={styles.rows} onPointerMove={startRows.onPointerMove}>
       <StartRowLit.Provider value={startRows}>
-      {searchFirst && named ? <StartSearchFound query={query} name={named} busy={busy} failed={failed} load={actions.loadDatabaseSources} own={dataSourceId} lit={startRows.lit}
+      {searchFirst && named ? <StartSearchFound query={query} name={named} busy={busy} failed={failed} load={load} own={dataSourceId} lit={startRows.lit}
         onShown={(first, read) => { if (lightFound.current === read) { lightFound.current = null; startRows.light(first ?? "named"); } }}
         onChoose={(source) => { noteLinkedFromStartPanel(blockId, "start"); void apply(() => linkSource(source)); }}
         onNamed={() => { onBlank?.(named); putAway(); }} onCsv={() => setScreen("csv")} />
@@ -334,7 +338,7 @@ export function DatabaseStartPanel({ session, workspaceId, pageId, pageTitle, bl
         </button> :
         null}
       {!relink && shown(t("startPanel.csv")) ? <button type="button" className={`${styles.item} ${styles.start}`} {...row("csv")} onClick={() => setScreen("csv")}><ImportIcon size="regular" aria-hidden="true" />{t("startPanel.csv")}</button> : null}
-      {chart ? <ExistingSources query={filter} first={LINK_FIRST_SHOWN} most={LINK_MOST_SHOWN} busy={busy} failed={failed} load={actions.loadDatabaseSources} own={dataSourceId}
+      {chart ? <ExistingSources query={filter} first={LINK_FIRST_SHOWN} most={LINK_MOST_SHOWN} busy={busy} failed={failed} load={load} own={dataSourceId}
         onChoose={(source) => { noteLinkedFromStartPanel(blockId, "start"); void apply(() => linkSource(source)); }} /> : null}
       {!chart && suggested.length ? <div className={`${styles.heading} ${styles.listHeading}`}>{t("startPanel.suggested")}</div> : null}
       {!chart && suggested.map((candidate) => <button key={candidate.key} type="button" className={`${styles.item} ${styles.start}`} data-starter-template={candidate.key}
@@ -351,7 +355,7 @@ export function DatabaseStartPanel({ session, workspaceId, pageId, pageTitle, bl
       </>}
       </StartRowLit.Provider>
       </div>
-    </> : <SourceList searchRef={searchRef} busy={busy} failed={failed} load={actions.loadDatabaseSources} own={relink ? "" : dataSourceId}
+    </> : <SourceList searchRef={searchRef} busy={busy} failed={failed} load={load} own={relink ? "" : dataSourceId}
       ownCounted suggest={relink ? [dataSourceId] : undefined}
       onBack={() => { setScreen("start"); setFailed(false); }} onClose={() => putAway()}
       onChoose={(source) => {

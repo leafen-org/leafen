@@ -18,6 +18,7 @@
   "commandSearchHelp": "یک میان‌بر جستجوی Leafen را حتی وقتی برنامه بسته است باز می‌کند.",
   "commandSearchShortcut": "میان‌بر جستجوی فرمان",
   "commandSearchShortcutHelp": "میان‌بری را که جستجوی فرمان را باز می‌کند تنظیم کنید.",
+  "commandSearchShortcutShared": "اگر برنامه دیگری (مثلاً Notion) همین میانبر را به کار ببرد، میانبر به آن برنامه می‌رسد — اگر تداخل داشتند، میانبر دیگری انتخاب کنید.",
   "menuBarIcon": "نمایش Leafen در نوار منو",
   "menuBarIconHelp": "نمادی در بالا سمت راست صفحه شما را سریع به Leafen می‌رساند.",
   "shortcutModifierMac": "میان‌بر باید شامل Option، Control یا Command باشد",

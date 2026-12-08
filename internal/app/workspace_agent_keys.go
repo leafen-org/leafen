@@ -37,6 +37,9 @@ type workspaceAgentKeyResponse struct {
 	ExpiresAt  int64 `json:"expiresAt,omitzero"`
 	// "active", or "expired" for a key past its end.
 	Status string `json:"status"`
+	// Where the workspace's organization's key policy refuses it now:
+	// "keysOff" or "keyDays" (key_list_policy.go).
+	KeyRefusal string `json:"keyRefusal,omitempty"`
 }
 
 type workspaceAgentKeysResponse struct {
@@ -57,13 +60,17 @@ func listWorkspaceAgentKeys(event *core.RequestEvent, authorization workspaceAut
 		Created    int64  `db:"created"`
 		LastUsedAt int64  `db:"last_used_at"`
 		ExpiresAt  int64  `db:"token_expires_at"`
+		MadeAt     int64  `db:"token_made_at"`
+		ClientID   string `db:"oauth_client_id"`
+		RefreshEnd int64  `db:"refresh_expires_at"`
 	}{}
 	now := time.Now().UnixMilli()
 	if err := event.App.DB().NewQuery(`
 		SELECT [[connection]].[[id]], [[connection]].[[client_name]], [[connection]].[[owner_id]],
 			COALESCE([[person]].[[name]], '') AS [[owner_name]], [[connection]].[[agent_connection]],
 			[[connection]].[[oauth_client_id]] <> '' AS [[oauth]], [[connection]].[[created]],
-			[[connection]].[[last_used_at]], [[connection]].[[token_expires_at]]
+			[[connection]].[[last_used_at]], [[connection]].[[token_expires_at]], [[connection]].[[token_made_at]],
+			[[connection]].[[oauth_client_id]], [[connection]].[[refresh_expires_at]]
 		FROM {{leafen_mcp_connections}} [[connection]]
 		JOIN {{leafen_mcp_connection_workspaces}} [[scope]] ON [[scope]].[[connection_id]] = [[connection]].[[id]]
 		LEFT JOIN {{users}} [[person]] ON [[person]].[[id]] = [[connection]].[[owner_id]]
@@ -86,6 +93,15 @@ func listWorkspaceAgentKeys(event *core.RequestEvent, authorization workspaceAut
 			if row.ExpiresAt > 0 && row.ExpiresAt <= now {
 				item.Status = "expired"
 			}
+		}
+		if item.Status == "active" {
+			// As the person's own list judges it (mcp_connection_list_key_policy.go).
+			connection := storedMCPConnection{Created: row.Created, TokenMadeAt: row.MadeAt, TokenExpiresAt: row.ExpiresAt, OAuthClientID: row.ClientID}
+			refused, _, err := keyPolicyRefusalsOf(event.App, connection, row.RefreshEnd, []string{authorization.WorkspaceID})
+			if err != nil {
+				return workspaceConnectionError(event, err, "agent-keys")
+			}
+			item.KeyRefusal = keyListRefusalWord(refused[authorization.WorkspaceID])
 		}
 		response.Items = append(response.Items, item)
 	}

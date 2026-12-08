@@ -18,6 +18,7 @@
   "commandSearchHelp": "Um atalho abre a busca do Leafen mesmo com o aplicativo fechado.",
   "commandSearchShortcut": "Atalho da Pesquisa por Atalho",
   "commandSearchShortcutHelp": "Defina o atalho que abre a Busca de comandos.",
+  "commandSearchShortcutShared": "Se outro aplicativo (como o Notion) usa o mesmo atalho, ele fica com esse atalho — se houver conflito, escolha outro atalho.",
   "menuBarIcon": "Mostrar o Leafen na barra de menu",
   "menuBarIconHelp": "Um ícone no canto superior direito da tela abre o Leafen rapidamente.",
   "shortcutModifierMac": "O atalho precisa incluir Option, Control ou Command",

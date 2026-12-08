@@ -126,6 +126,7 @@
     "loading": "Ladataan yhteyspyyntöä…",
     "loadFailed": "Yhteyspyynnön lukeminen epäonnistui. Aloita uudelleen sovelluksesta, jota olet yhdistämässä.",
     "notAllowed": "Sovelluksia ei voi yhdistää tähän työtilaan tai valittuihin sivuihin.",
+    "keysOff": "Tämän työtilan organisaatio ei salli avaimia, joten siihen ei voi yhdistää sovelluksia. Kysy organisaation ylläpitäjältä.",
     "approveFailed": "Yhteyden salliminen epäonnistui. Yritä uudelleen."
   },
   "consentOrigin": {

@@ -7,8 +7,6 @@
     "ready": "Handa na ang Leafen {{version}}. Magkakabisa ito kapag ni-restart mo ang app.",
     "securityReady": "Handa na ang isang security update, ang Leafen {{version}}. I-restart ang app para ma-apply ito.",
     "restart": "I-restart na",
-    "available": "Nailabas na ang Leafen {{version}}. I-update ito mula sa Microsoft Store, o i-download ang bagong zip.",
-    "securityAvailable": "Nailabas na ang isang security update, ang Leafen {{version}}. I-update ito mula sa Microsoft Store, o i-download ang bagong zip.",
     "openDownload": "Buksan ang download page",
     "securityOut": "Lumabas na ang security update na Leafen {{version}}. I-download ito, pagkatapos i-restart ang app para ma-apply ito.",
     "fetch": "I-download ngayon",
@@ -19,6 +17,7 @@
     "openStore": "Buksan ang {{store}}",
     "rolledBack": "Hindi nag-start ang Leafen {{version}}, kaya nag-roll back ang app sa nakaraang version at sa data bago ang update.",
     "moveToApplications": "May bagong Leafen {{version}}. Ang Leafen na binuksan mula sa disk image nito o sa pinag-downloadan ay hindi makapag-update sa sarili: ilipat ito sa Applications at buksan muli.",
+    "insideZip": "Inilabas na ang Leafen {{version}}. Ang Leafen na binuksan mula sa loob ng zip nito ay hindi makapag-update sa sarili: i-extract ang zip, pagkatapos ay buksan ang Leafen mula sa na-extract na folder.",
     "folderLocked": "May bagong Leafen {{version}}. Hindi mababago ng user na ito ang folder na kinalalagyan ng Leafen, kaya i-download ang bagong bersyon at palitan ito.",
     "dismiss": "Isara"
   },

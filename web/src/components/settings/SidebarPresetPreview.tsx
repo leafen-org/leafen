@@ -49,7 +49,7 @@ export function SidebarPresetPreview({ session, workspaceId, sections, shortcuts
   const workspace = product?.workspaces?.find((candidate) => candidate.id === workspaceId) ?? null;
   const { joinedTeamspaces } = useSidebarTeamspaces({ session, workspace });
   const teamspaceOf = (section: SidebarLayoutSection) => joinedTeamspaces.find((teamspace) => teamspace.id === section.teamspaceId);
-  const pageRow = (page: Page): Row => ({ key: page.id, icon: <PageIconGlyph page={page} size={18} />, label: pageNames.title(page) });
+  const pageRow = (page: Page): Row => ({ key: page.id, icon: <PageIconGlyph page={page} size={18} emojiBox={20} />, label: pageNames.title(page) });
   const roots = rootTreePages(pages);
 
   // A section's rows, or none known (the favorites', a database view's); one with none is left out.

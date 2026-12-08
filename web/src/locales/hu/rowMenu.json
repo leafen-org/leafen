@@ -173,10 +173,10 @@
     "capabilities": "Képességek",
     "disconnect": "Kapcsolat bontása",
     "removeTitle": "{{name}} eltávolítása",
-    "removeDetail": "{{name}} le lesz választva erről az oldalról. Folytatja?",
+    "removeDetail": "{{name}} le lesz választva erről az oldalról. Folytatod?",
     "removeConfirm": "Megerősítés",
     "added": "{{name}} mostantól eléri ezt az oldalt és az alatta lévő oldalakat.",
-    "unlinkInheritedTitle": "Leválasztja a(z) {{name}} kapcsolatot, és megszünteti a szülőoldal megosztásának követését?",
+    "unlinkInheritedTitle": "Leválasztod a(z) {{name}} kapcsolatot, és megszünteted a szülőoldal megosztásának követését?",
     "unlinkInheritedDetail": "Ez az oldal többé nem követi a szülőoldal megosztási beállításait, és megtartja a sajátjait. Az adminisztrátor később még visszaállíthatja a szülőoldal beállításait.",
     "unlinkInheritedConfirm": "Leválasztás és öröklés megszüntetése",
     "capability": {

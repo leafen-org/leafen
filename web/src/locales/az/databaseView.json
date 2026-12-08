@@ -1318,6 +1318,7 @@
     "year": "İl"
   },
   "scheduleNeverRuns": "Bu avtomatlaşdırma heç vaxt işləməyəcək",
+  "scheduleMissingField": "Məcburi sahələr çatışmır",
   "scheduleChipTitle": "Hər {{chip}}",
   "scheduleChip": {
     "pending": "tezlik",
@@ -1448,6 +1449,7 @@
   "newProject": "Yeni layihə",
   "newMeeting": "Yeni görüş",
   "newDoc": "Yeni sənəd",
+  "newGoal": "Yeni məqsəd",
   "untitledMeeting": "Yeni görüş",
   "dependencyShifted_one": "{{count}} asılı tapşırığın tarixi dəyişdirildi",
   "dependencyShifted_other": "{{count}} asılı tapşırığın tarixləri dəyişdirildi",
@@ -1494,6 +1496,10 @@
       "title": "Yeni tapşırıq əlavə et",
       "body": "Bu görünüşə element əlavə etmək üçün “Yeni”yə klikləyin."
     },
+    "newGoal": {
+      "title": "Yeni məqsəd əlavə edin",
+      "body": "Bu görünüşə element əlavə etmək üçün «Yeni» düyməsinə klikləyin."
+    },
     "views": {
       "title": "Görünüşləri araşdırın və yaradın",
       "body": "Eyni səhifələri işə uyğun tərtibatda göstərin."
@@ -1522,5 +1528,6 @@
   "multiSourceRemoveSource": "Mənbəni sil",
   "multiSourceChangeIcon": "İkonu dəyiş",
   "multiSourceName": "Filtr adı",
-  "multiSourceEmptyPill": "Filtr"
+  "multiSourceEmptyPill": "Filtr",
+  "pasteLinesStayOut": "Bu növ bir xanaya bir neçə sətir yerləşdirilə bilmədiyi üçün heç nə yapışdırılmadı. Elektron cədvəldən kopyalanan sütun aşağıdakı xanaları hər sətir ayrı bir xanaya düşəcək şəkildə doldurur."
 }

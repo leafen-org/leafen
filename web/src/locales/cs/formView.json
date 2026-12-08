@@ -26,7 +26,7 @@
   "selectionHint_few": "(Respondenti mohou vybrat až {{count}} možnosti)",
   "selectionHint_many": "(Respondenti mohou vybrat až {{count}} možnosti)",
   "selectionHint_other": "(Respondenti mohou vybrat až {{count}} možností)",
-  "selectionHintAny": "(Lze vybrat libovolný počet možností)",
+  "selectionHintAny": "(Respondenti mohou vybrat libovolný počet)",
   "desktopOnlyEditing": "Formulář lze upravovat pouze na počítači.",
   "moveDown": "Přesunout dolů",
   "moveUp": "Přesunout nahoru",

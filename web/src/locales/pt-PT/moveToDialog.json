@@ -37,6 +37,10 @@
     "movedCountTo_many": "{{count}} de páginas movidas para {{place}}",
     "movedCountTo_other": "{{count}} páginas movidas para {{place}}",
     "movedTo": "{{title}} movido para {{place}}",
+    "movedOne": "{{title}} foi movido",
+    "movedCount_one": "{{count}} página movida",
+    "movedCount_many": "{{count}} páginas movidas",
+    "movedCount_other": "{{count}} páginas movidas",
     "go": "Visitar",
     "undo": "Anular"
   },

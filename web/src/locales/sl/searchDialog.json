@@ -1,18 +1,22 @@
 {
   "partial": "Nekateri dokumenti se tukaj iščejo le delno",
   "searchPlaceholder": "Iskanje v {{workspace}}…",
+  "scope": {
+    "label": "Vsi delovni prostori",
+    "tip": "Iskanje po vseh delovnih prostorih, v katerih ste član",
+    "narrowed": "Filter omejuje iskanje na ta delovni prostor",
+    "placeholder": "Iskanje po vseh delovnih prostorih…"
+  },
   "quickFind": "Iskanje po Leafenu",
   "closeSearch": "Zapri iskanje",
   "phoneCancel": "Prekliči",
   "sections": {
     "recentlyViewed": "Nedavno ogledano",
-    "recentSearches": "Nedavna iskanja",
     "pages": "Strani",
     "favorites": "Priljubljeno",
     "results": "Rezultati"
   },
   "searchingDetail": "Iskanje v teku…",
-  "searchAgain": "Ponovno išči",
   "searchingPageContent": "Iskanje vsebine strani…",
   "indexBacklog": "Nekatere nedavne spremembe se še indeksirajo in morda še niso prikazane.",
   "noPagesFound": "Ni najdenih strani",

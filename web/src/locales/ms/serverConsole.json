@@ -1296,9 +1296,9 @@
     "way": "Cara sambungan"
   },
   "unenforcedPolicies": {
-    "notice": "Pelayan ini berjalan tanpa modul organisasi, jadi dasar organisasi dalam datanya tidak dikuatkuasakan: {{policies}}. Tiada apa-apa dipadam secara kekal semasa tahanan undang-undang aktif. Jalankan binaan Leafen penuh untuk menguatkuasakannya.",
+    "notice": "Pelayan ini berjalan tanpa modul organisasi, jadi dasar organisasi dalam datanya tidak dikuatkuasakan: {{policies}}. Tiada apa-apa dipadam secara kekal semasa pegangan undang-undang aktif. Jalankan binaan Leafen penuh untuk menguatkuasakannya.",
     "policy": {
-      "legalHolds": "tahanan undang-undang ({{count}})",
+      "legalHolds": "pegangan undang-undang ({{count}})",
       "dlp": "pencegahan kehilangan data",
       "sharingBlocks": "had perkongsian",
       "suspendedPeople": "akaun digantung ({{count}})",
@@ -1359,7 +1359,7 @@
       "people": "Mengikut orang",
       "download": "Muat turun",
       "delete": "Padam",
-      "held": "Tahanan undang-undang",
+      "held": "Pegangan undang-undang",
       "inUse": "Pada halaman",
       "inUseHint": "Ia dipadam apabila halaman yang menggunakannya dipadam.",
       "deleteMessage": "Padam fail {{name}}?",

@@ -18,6 +18,7 @@
   "commandSearchHelp": "アプリを閉じていても、ショートカットでLeafenの検索を開けます。",
   "commandSearchShortcut": "コマンド検索ショートカット",
   "commandSearchShortcutHelp": "コマンド検索を開くショートカットを設定します。",
+  "commandSearchShortcutShared": "他のアプリ（Notionなど）が同じショートカットを使用している場合は、そのアプリが優先されます。競合する場合は、別のショートカットを選択してください。",
   "menuBarIcon": "メニューバーにLeafenを表示する",
   "menuBarIconHelp": "画面右上のアイコンからすぐにLeafenを開けます。",
   "shortcutModifierMac": "ショートカットにはOption、Control、Commandのいずれかを含める必要があります。",

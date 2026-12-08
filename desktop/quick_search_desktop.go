@@ -20,17 +20,19 @@ import (
 // left out of Mission Control and the window cycle — on a Mac a panel that
 // takes the keys without bringing the app forward. It holds the app's page
 // at its search alone (web/src/lib/quickSearchWindow.ts), comes up in the
-// middle of the screen under the pointer, and goes away when it loses the
-// keys, when Esc closes its search or when a result opens — in a tab of the
-// app's window in front, the one already showing that page if there is one,
-// the app brought forward. As Notion's (shouldDeferInitialization, 7.44.1)
-// it is made as the app starts, hidden, when it came up in the last ten days,
-// so the first press after a start shows it at once as every later one does
+// middle of the screen under the pointer, within the room the screen leaves
+// it (quick_search_place.go), and goes away when it loses the keys, when
+// Esc closes its search or when a result opens — in a tab of the app's
+// window in front, the one already showing that page if there is one, the
+// app brought forward. As Notion's (shouldDeferInitialization, 7.44.1)
+// it is made ahead, hidden, when it came up in the last ten days — once the
+// app's first screen is drawn (quick_search_ahead_desktop.go) — so the first
+// press after a start shows it at once as every later one does
 // (Notion's app: about 0.13 s, against 1.1 s for a window made at the press,
 // measured 2026-12-07); never used, or not for ten days, it is made the
 // first time it is asked for. It is kept while command search is on and ends
-// when it is turned off. Until its page has opened its search it waits, at
-// most 1.5 seconds, as Notion's.
+// when it is turned off. Until its page has opened its search and drawn it
+// it waits, at most 1.5 seconds, as Notion's.
 
 const (
 	quickSearchName           = "quick-search"
@@ -44,6 +46,8 @@ const (
 )
 
 // quickSearchWindow is the window and where it stands; the main thread's.
+// ready: its page has said its search is drawn (Ready) — on Windows, since
+// the window last went away, its search held open meanwhile.
 type quickSearchWindow struct {
 	window  *application.WebviewWindow
 	closing *atomic.Bool
@@ -76,14 +80,14 @@ func quickSearchOptions() application.WebviewWindowOptions {
 
 // make makes the window, hidden, its page loading.
 func (q *quickSearchWindow) make() {
-	window := application.Get().Window.NewWithOptions(quickSearchOptions())
+	window := makeQuickSearchWindow(quickSearchOptions())
 	closing := &atomic.Bool{}
 	q.window, q.closing, q.ready = window, closing, false
 	// Hidden until asked for, its page still opens its search meanwhile.
-	keepPageRunning(window.NativeWindow())
+	keepPageRunning(window)
 	routeNewWindows(window)
 	window.OnWindowEvent(events.Common.WindowLostFocus, func(*application.WindowEvent) {
-		onMain(q.hide)
+		onMain(func() { q.lostKeys(window) })
 	})
 	window.RegisterHook(events.Common.WindowClosing, func(event *application.WindowEvent) {
 		if !tabsQuitting.Load() && !closing.Load() {
@@ -172,7 +176,7 @@ func (q *quickSearchWindow) show() {
 		q.make()
 	}
 	q.shown = true
-	centerOnPointerScreen(q.window.NativeWindow())
+	placeOnPointerScreen(q.window)
 	if q.ready {
 		q.reveal()
 		return
@@ -189,13 +193,27 @@ func (q *quickSearchWindow) show() {
 	})
 }
 
-// reveal shows the window, its search open anew.
+// reveal shows the window, the keys in its page, and tells its page, which
+// opens its search anew, or, holding it open while hidden on Windows, reads
+// again what an opening reads (web/src/lib/quickSearchWindow.ts).
 func (q *quickSearchWindow) reveal() {
 	q.waiting = false
-	q.window.Show()
-	q.window.Focus()
+	showQuickSearchWindow(q.window)
 	application.Get().Event.Emit(openSearchEvent, q.window.Name())
 	go noteQuickSearchShown(time.Now())
+}
+
+// lostKeys takes the window away as it loses the keys, while it is up and
+// they are not in it again: what is heard of a window losing them comes
+// after the fact, and the window hidden — Esc — loses them too, heard at
+// times after a press that brings it back, which it then took away, or
+// before it showed (the Windows VM, 2026-12-07: once in 10 presses 0–200
+// ms after Esc).
+func (q *quickSearchWindow) lostKeys(window *application.WebviewWindow) {
+	if q.window != window || !q.shown || q.waiting || window.IsFocused() {
+		return
+	}
+	q.hide()
 }
 
 func (q *quickSearchWindow) hide() {
@@ -203,7 +221,22 @@ func (q *quickSearchWindow) hide() {
 		return
 	}
 	q.shown, q.waiting = false, false
-	q.window.Hide()
+	hideQuickSearchWindow(q.window)
+	q.tellHidden()
+}
+
+// tellHidden tells its page the window is away: it closes its search, so it
+// opens anew the next time — on Windows at once, held open while away
+// (web/src/lib/quickSearchWindow.ts). Till that search has drawn again, and
+// its page says so (Ready), the window waits to show, as for a page still
+// opening: shown before, it came up with its ground alone till the search
+// had drawn again (the Windows VM, 2026-12-07: 4 of 20 presses 0–200 ms
+// after it went away, for 18–792 ms; 2 of 4 first presses as the window
+// made ahead first said its search was open, for 41–46 ms).
+func (q *quickSearchWindow) tellHidden() {
+	if searchHeldWhileAway {
+		q.ready = false
+	}
 	application.Get().Event.Emit(quickSearchHiddenEvent, q.window.Name())
 }
 
@@ -250,10 +283,11 @@ func tabShowing(frame *tabFrame, path string) *appTab {
 // QuickSearch is what the command search window's page asks.
 type QuickSearch struct{}
 
-// Ready says its page has opened its search: a window waiting for it shows.
-// A window made ahead closes that search again, so it opens anew when the
+// Ready says its page has opened its search and drawn it — held open while
+// the window is away (Windows), or not: a window waiting for it shows. A
+// window made ahead closes that search again, so it opens anew when the
 // window comes up, as it does each later time.
-func (*QuickSearch) Ready() {
+func (*QuickSearch) Ready(held bool) {
 	onMain(func() {
 		q := quickSearch
 		if q.window == nil {
@@ -263,8 +297,8 @@ func (*QuickSearch) Ready() {
 		switch {
 		case q.waiting:
 			q.reveal()
-		case !q.shown:
-			application.Get().Event.Emit(quickSearchHiddenEvent, q.window.Name())
+		case !q.shown && !held:
+			q.tellHidden()
 		}
 	})
 }

@@ -25,7 +25,7 @@
   "selectionHint_one": "(Ispitanici mogu odabrati najviše {{count}} opciju)",
   "selectionHint_few": "(Ispitanici mogu odabrati najviše {{count}} opcije)",
   "selectionHint_other": "(Ispitanici mogu odabrati najviše {{count}} opcija)",
-  "selectionHintAny": "(Broj odabira nije ograničen)",
+  "selectionHintAny": "(Ispitanici mogu odabrati bilo koji broj)",
   "desktopOnlyEditing": "Uređivanje obrasca moguće je samo na računalu.",
   "moveDown": "Premjesti dolje",
   "moveUp": "Premjesti gore",

@@ -246,7 +246,7 @@ export function PageInPicker({
               style={{ paddingInlineStart: 6 + choice.depth * 14 }}>
               {({ labelProps }) => <>
               {expand}
-              <span className={styles.icon}><PageIconGlyph page={choice.page} size={16} /></span>
+              <span className={styles.icon}><PageIconGlyph emojiBox={20} page={choice.page} size={16} /></span>
               <span {...labelProps} className={styles.name}>{entry.label}</span>
               </>}
             </NativePickerOption>

@@ -4,9 +4,12 @@ import type { LibraryViewId } from "@/lib/router";
 import type { Session } from "@/types";
 import {
   workspaceMembershipBounds,
+  type DatabaseVisit,
+  type InlineDatabaseProjection,
   type LibraryPage,
   type PageVisit,
 } from "@/workspaceMembershipWire.generated";
+import { useProductPagesSelect } from "@/components/product/productPagesStore";
 import { isLibraryFilterColumn, type LibraryQuickFilter } from "./libraryFilters";
 import { isLibraryGroupColumn, type LibraryGroupColumn } from "./libraryGrouping";
 import { parseStored, personValue, storePersonValue } from "@/lib/browserStorage";
@@ -28,13 +31,15 @@ export function announcePageVisitsChanged() {
  * list then means there are none), `loading` before its first answer,
  * `offline` while it doesn't answer and none were read this visit, `failed`
  * when it refused and none were read. `readAt` is when the list shown was
- * asked for (0 before any).
+ * asked for (0 before any). `databases` are the databases held in pages'
+ * bodies they opened alone, read apart from the pages, which the search
+ * window and the lists of recent pages read (searchVisits.ts, withDatabaseVisits).
  */
-export type PageVisitsRead = { state: "loading" | "ready" | "offline" | "failed"; list: PageVisit[]; readAt: number };
+export type PageVisitsRead = { state: "loading" | "ready" | "offline" | "failed"; list: PageVisit[]; databases?: DatabaseVisit[]; readAt: number };
 
 // The visits last read by each reader in each workspace this visit, shown
 // while the server doesn't answer, as Home's "최근 편집" (HomeRecents.tsx).
-const visitsLastRead = new Map<string, { list: PageVisit[]; readAt: number }>();
+const visitsLastRead = new Map<string, { list: PageVisit[]; databases?: DatabaseVisit[]; readAt: number }>();
 
 /**
  * The reader's latest visits in the workspace, newest first, read again
@@ -47,7 +52,7 @@ export function usePageVisitsRead(session: Session | null, workspaceId: string, 
   const key = `${session?.user.id ?? ""}\u0000${workspaceId}`;
   const [visits, setVisits] = useState<PageVisitsRead & { of: string }>(() => {
     const kept = visitsLastRead.get(key);
-    return { of: key, state: kept ? "ready" : "loading", list: kept?.list ?? [], readAt: kept?.readAt ?? 0 };
+    return { of: key, state: kept ? "ready" : "loading", list: kept?.list ?? [], databases: kept?.databases, readAt: kept?.readAt ?? 0 };
   });
   const [changes, setChanges] = useState(0);
   useEffect(() => {
@@ -62,8 +67,9 @@ export function usePageVisitsRead(session: Session | null, workspaceId: string, 
     const readAt = Date.now();
     api.readPageVisits(session, workspaceId, controller.signal)
       .then((read) => {
-        visitsLastRead.set(key, { list: read.visits, readAt });
-        setVisits({ of: key, state: "ready", list: read.visits, readAt });
+        const databases = read.databases ?? [];
+        visitsLastRead.set(key, { list: read.visits, databases, readAt });
+        setVisits({ of: key, state: "ready", list: read.visits, databases, readAt });
       })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
@@ -83,7 +89,40 @@ export function usePageVisitsRead(session: Session | null, workspaceId: string, 
   }, [changes, key, refreshKey, session, workspaceId]);
   if (visits.of === key) return visits;
   const kept = visitsLastRead.get(key);
-  return { state: kept ? "ready" : "loading", list: kept?.list ?? [], readAt: kept?.readAt ?? 0 };
+  return { state: kept ? "ready" : "loading", list: kept?.list ?? [], databases: kept?.databases, readAt: kept?.readAt ?? 0 };
+}
+
+/** A visit the lists of recent pages list: a page's, or a database's a page's body holds that the reader opened alone. */
+export type RecentVisit = PageVisit & { openedAlone?: DatabaseVisit };
+
+/**
+ * The visits the lists of recent pages show — the sidebar's "최근 항목" and
+ * the library's "최근" — newest first: the pages', in their order, and among
+ * them by when they were opened the databases pages' bodies hold that the
+ * reader opened alone, each by its own ID, as Notion's list them (seen
+ * 2026-12-08 in Chrome, two tabs at different times: "qzxgivo", opened alone
+ * between two visits of the page holding it, listed under that page and
+ * over the pages visited before).
+ */
+export function withDatabaseVisits(list: readonly PageVisit[], databases: readonly DatabaseVisit[] | undefined): RecentVisit[] {
+  if (!databases?.length) return list as RecentVisit[];
+  const merged: RecentVisit[] = [];
+  let next = 0;
+  for (const visit of list) {
+    for (; next < databases.length && Date.parse(databases[next].visitedAt) > Date.parse(visit.visitedAt); next += 1) {
+      merged.push(openedAloneVisit(databases[next]));
+    }
+    merged.push(visit);
+  }
+  return [...merged, ...databases.slice(next).map(openedAloneVisit)];
+}
+
+const openedAloneVisit = (visit: DatabaseVisit): RecentVisit => ({ pageId: visit.database.containerId, visitedAt: visit.visitedAt, openedAlone: visit });
+
+/** The reader's visits as the library's "최근" lists them (withDatabaseVisits). */
+export function useRecentVisits(session: Session | null, workspaceId: string): RecentVisit[] {
+  const { list, databases } = usePageVisitsRead(session, workspaceId);
+  return useMemo(() => withDatabaseVisits(list, databases), [databases, list]);
 }
 
 /** The reader's latest visits in the workspace as read so far (usePageVisitsRead). */
@@ -114,40 +153,72 @@ export function usePageVisitsNow(session: Session | null, workspaceId: string, r
 }
 
 /**
+ * What was read of databases pages' bodies hold, opened alone, on the page
+ * the workspace's list has each on now: read once, a database moved since
+ * names its new page at once, as Notion's library does (seen 2026-12-08 in
+ * Chrome: "출처" turned to the page it was moved onto at the press).
+ */
+function onListedPages(read: ReadonlyMap<string, LibraryPage>, listed: readonly InlineDatabaseProjection[] | undefined): ReadonlyMap<string, LibraryPage> {
+  let moved: Map<string, LibraryPage> | null = null;
+  for (const database of listed ?? []) {
+    const detail = read.get(database.containerId);
+    if (!detail?.database || detail.row || detail.database.containerPageId === database.pageId) continue;
+    moved ??= new Map(read);
+    moved.set(database.containerId, { ...detail, database: { ...detail.database, containerPageId: database.pageId } });
+  }
+  return moved ?? read;
+}
+
+/**
  * Who made the pages shown and when the reader last visited them, read for
- * the pages not read yet, as many at once as the server takes.
+ * the pages not read yet, as many at once as the server takes. A database
+ * opened alone shows on the page it is on now (onListedPages) and is read
+ * again once the workspace's list holds it anew — its page changed: archived,
+ * moved, edited — so its row's edit and editor follow, as Notion's library
+ * (seen 2026-12-08: archived, its "마지막 수정 시간" read "지금").
  */
 export function useLibraryPages(session: Session | null, workspaceId: string, pageIds: readonly string[]) {
-  const [read, setRead] = useState<{ workspaceId: string; pages: Map<string, LibraryPage> }>(
-    () => ({ workspaceId, pages: new Map() }),
+  const [read, setRead] = useState<{ workspaceId: string; pages: Map<string, LibraryPage>; listedAs: Map<string, InlineDatabaseProjection> }>(
+    () => ({ workspaceId, pages: new Map(), listedAs: new Map() }),
   );
   const [failed, setFailed] = useState(false);
+  const listed = useProductPagesSelect((product) => product?.inlineDatabases);
+  const listedById = useMemo(() => new Map((listed ?? []).map((database) => [database.containerId, database])), [listed]);
   const known = read.workspaceId === workspaceId ? read.pages : null;
-  const missing = pageIds.filter((id) => !known?.has(id)).slice(0, workspaceMembershipBounds.libraryPagesLimit);
+  const stale = (id: string) => {
+    const now = listedById.get(id);
+    return Boolean(now && known?.get(id)?.database && read.listedAs.get(id) !== now);
+  };
+  const missing = pageIds.filter((id) => !known?.has(id) || stale(id)).slice(0, workspaceMembershipBounds.libraryPagesLimit);
   const missingKey = missing.join("\u0000");
   useEffect(() => {
     if (missing.length === 0 || !session) return undefined;
     const controller = new AbortController();
+    const listedAs = missing.flatMap((id) => { const now = listedById.get(id); return now ? [[id, now] as const] : []; });
     api.readLibraryPages(session, workspaceId, missing, controller.signal)
       .then((result) => {
         setFailed(false);
         setRead((current) => {
-          const pages = new Map(current.workspaceId === workspaceId ? current.pages : []);
+          const same = current.workspaceId === workspaceId;
+          const pages = new Map(same ? current.pages : []);
           // A page the server doesn't give back is remembered as read, with nothing to show.
           for (const id of missing) pages.set(id, { pageId: id, creatorName: "", lastEditorName: "", visitedAt: "" });
           for (const page of result.pages) pages.set(page.pageId, page);
-          return { workspaceId, pages };
+          return { workspaceId, pages, listedAs: new Map([...(same ? current.listedAs : []), ...listedAs]) };
         });
       })
       .catch(() => {
         if (!controller.signal.aborted) setFailed(true);
       });
     return () => controller.abort();
-    // The pages to read are the ones missingKey names.
+    // The pages to read are the ones missingKey names, a database's as the list holds it then.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [missingKey, session, workspaceId]);
-  return { pages: known ?? new Map<string, LibraryPage>(), failed };
+  const pages = useMemo(() => onListedPages(known ?? NO_LIBRARY_PAGES, listed), [known, listed]);
+  return { pages, failed };
 }
+
+const NO_LIBRARY_PAGES: ReadonlyMap<string, LibraryPage> = new Map();
 
 /**
  * A library view's sort, wrapped columns, shown columns in their order,

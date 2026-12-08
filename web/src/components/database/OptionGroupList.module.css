@@ -1,0 +1,15 @@
+/* A status option's group list hangs from its "그룹화" row, its end on the row's, 250 wide, its rows 4 in and 1 apart,
+   the chosen one's ✓ 8 short of its end, the row's "›" turned down while it shows, as Notion's (seen 2026-12-08 in
+   Chrome at 1440, dpr 1, two tabs: 250 by 94 from the row's foot, the row's arrowChevronSingleRightSmall turned 90°). */
+div.list {
+  gap: 1px;
+  padding: 4px;
+}
+
+.list > button > span {
+  flex: 1 1 auto;
+}
+
+.turned {
+  transform: rotate(90deg);
+}

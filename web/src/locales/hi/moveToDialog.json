@@ -36,6 +36,9 @@
     "movedCountTo_one": "{{count}} पेज को {{place}} में ले जाया गया",
     "movedCountTo_other": "{{count}} पेजों को {{place}} में ले जाया गया",
     "movedTo": "{{title}} को {{place}} में ले जाया गया",
+    "movedOne": "{{title}} को स्थानांतरित किया गया",
+    "movedCount_one": "{{count}} पेज स्थानांतरित किया गया",
+    "movedCount_other": "{{count}} पेज स्थानांतरित किए गए",
     "go": "देखें",
     "undo": "पूर्ववत करें"
   },

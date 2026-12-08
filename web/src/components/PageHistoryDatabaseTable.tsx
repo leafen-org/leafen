@@ -119,7 +119,7 @@ function RowTitle({ row, titleId, workspaceId, untitled }: {
     <span className={styles.title}>
       {text || cardShowsPageIcon(page) ? (
         <span className={styles.titleIcon} aria-hidden="true" data-history-row-icon>
-          <PageIconGlyph page={page} size={18} fallback="file" />
+          <PageIconGlyph emojiBox={20} page={page} size={18} fallback="file" />
         </span>
       ) : null}
       <span className={styles.titleText}>{text || untitled}</span>

@@ -169,11 +169,11 @@
     },
     "audio": {
       "label": "Audio",
-      "description": "Încorporați conținut de pe SoundCloud, Spotify…"
+      "description": "Încorporează conținut de pe SoundCloud, Spotify…"
     },
     "bookmark": {
       "label": "Marcaj web",
-      "description": "Salvați un link ca marcaj vizual"
+      "description": "Salvează un link ca marcaj vizual"
     },
     "embed": {
       "label": "Încorporare",

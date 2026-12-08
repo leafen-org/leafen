@@ -1,11 +1,4 @@
-import {
-  coalesceGraphOperation,
-  graphOperationKey,
-  graphOperationSubject,
-  graphWireBounds,
-  type GraphMutationReceipt,
-  type GraphOperation,
-} from "@/contentGraph";
+import { coalesceGraphOperation, graphOperationKey, graphOperationSubject, graphWireBounds, type GraphMutationReceipt, type GraphOperation } from "@/contentGraph";
 import { afterNextPaint } from "@/lib/afterPress";
 import { heldRead } from "@/lib/pageBusy";
 import { noteBlockChangeSending } from "@/lib/blockChangesInFlight";
@@ -75,9 +68,9 @@ type NativeContentGraphWriteCoordinatorOptions = {
    * aren't answered yet: one waiting behind them was lost when the page went
    * meanwhile (2026-11-04: a table title typed, Enter, and a reload half a
    * second later kept only what an earlier save had sent). `write` sends it
-   * later with the same mutation. Answers once it is kept.
+   * later with the same mutation. Answers once it is kept; `ahead`, a big change's part still collected is written down (queue).
    */
-  keep?: (pageId: string, mutationId: string, operations: GraphOperation[], text?: BlockChangeText) => Promise<unknown> | void;
+  keep?: (pageId: string, mutationId: string, operations: GraphOperation[], text?: BlockChangeText, ahead?: boolean) => Promise<unknown> | void;
   /**
    * Resolves "kept" when the write waits for the server, "sent" when another
    * tab sent it. `text`, the page's text written with its block changes and
@@ -93,7 +86,8 @@ type NativeContentGraphWriteCoordinatorOptions = {
 };
 
 type SettledWaiter = { here: ReadSettledScope; resolve(): void };
-
+// The operations a block change collected has for it to go at once, not past the next paint (queue).
+const SENT_AT_ONCE_FROM = 200;
 // Tells a change collected the change it goes in, then the save that takes it.
 type BlockChangeSent = { named(mutationId: string): void; saved(save: Promise<boolean>): void };
 const unnoted: BlockChangeSent = { named: () => undefined, saved: () => undefined };
@@ -222,10 +216,11 @@ export function createNativeContentGraphWriteCoordinator({
     going.keep(pageId, operations, Boolean(riding?.text?.words || riding?.text?.typing));
     const kept = keep?.(pageId, mutationId, operations, riding?.text);
     const save = saveChain.catch(() => false).then(async () => {
-      riding?.going();
+      riding?.going(Boolean(kept));
       try {
         const receipt = await write(pageId, mutationId, operations, controller.signal, riding?.text);
-        riding?.answered(typeof receipt === "object" && receipt.wordsStored === true);
+        // Kept to wait for the server, or sent by another tab, the change holds its text (textBehindBlockChanges.ts).
+        riding?.answered(typeof receipt === "object" ? receipt.wordsStored === true : true);
         if (controller.signal.aborted) return false;
         if (receipt === "kept" || receipt === "sent") onKept?.(pageId, operations, generation, receipt, mutationId);
         else onSaved(pageId, operations, receipt, generation);
@@ -355,10 +350,18 @@ export function createNativeContentGraphWriteCoordinator({
     const generation = captureGeneration(pageId);
     onQueued(pageId, generation);
     const admitting = admit(pageId, operations, false, generation);
+    // A big change's part still collected, to go with the words the same task writes after it, is written down now and
+    // with those words as they are written (nativeLeavingAtOnce.ts): the task goes on for seconds before it goes.
+    const ahead = soon && keep && pendingPageId === pageId && pendingOperations.size
+      && Math.max(operations.length, pendingOperations.size) >= SENT_AT_ONCE_FROM ? typing.upcoming() : null;
+    const keepAhead = (text?: BlockChangeText) => {
+      if (ahead && pendingPageId === pageId && pendingOperations.size && typing.upcoming() === ahead) void keep?.(pageId, ahead, [...pendingOperations.values()], text, true);
+    };
+    keepAhead();
     let sent = unnoted;
     if (soon && operations.length > 0) {
       let saved: (save: Promise<unknown>) => void = () => undefined;
-      const sending = noteBlockChangeSending(pageId, new Promise((resolve) => { saved = resolve; }));
+      const sending = noteBlockChangeSending(pageId, new Promise((resolve) => { saved = resolve; }), ahead ? (words) => keepAhead({ words }) : undefined);
       sent = { named: (mutationId) => sending.sentWith(mutationId), saved: (save) => saved(save) };
     }
     let answer: (save: Promise<boolean>) => void = () => undefined;
@@ -381,7 +384,9 @@ export function createNativeContentGraphWriteCoordinator({
       if (collectingSoon && stopCollecting) return;
       stopCollecting?.();
       collectingSoon = soon;
-      if (soon) stopCollecting = afterNextPaint(send);
+      // A big one (a paste of many lines) goes as the task that made it ends, its last part however small, not a frame later.
+      if (soon && (pendingOperations.size >= SENT_AT_ONCE_FROM || ahead)) send();
+      else if (soon) stopCollecting = afterNextPaint(send);
       else {
         const timer = window.setTimeout(send, TYPING_PAUSE_MS);
         stopCollecting = () => window.clearTimeout(timer);

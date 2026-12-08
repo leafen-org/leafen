@@ -8,7 +8,6 @@ import (
 	"strings"
 	"time"
 
-	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -78,7 +77,7 @@ func fetchMCPNotionObject(
 		return nil, notionMCPFetchOutput{}, mcpInvalid("that collection:// URL doesn't read: fetch it as notion-search or notion-fetch gave it")
 	}
 	if strings.HasPrefix(rawID, mcpViewURLPrefix) {
-		viewID, ok := parseMCPViewIdentifier(rawID)
+		viewID, ok := mcpViewReference(rawID)
 		if !ok {
 			return nil, notionMCPFetchOutput{}, mcpInvalid("that view:// URL doesn't read: fetch it as notion-fetch gave it")
 		}
@@ -99,6 +98,10 @@ func fetchMCPNotionObject(
 	// A block by its own ID, as an ancestor-path names one (mcp_fetch_block.go).
 	if block, found := mcpBlockNamed(app, rawID); found {
 		return fetchMCPBlock(ctx, app, block, includeDiscussions)
+	}
+	// A view by its ID alone, as the view tools answer it (mcp_view_reference.go).
+	if viewID, found := mcpBareViewID(app, rawID); found {
+		return fetchMCPView(ctx, app, viewID)
 	}
 	authority, err := mcpAuthorityFromContext(ctx)
 	if err != nil {
@@ -250,8 +253,14 @@ func mcpPageAddressDatabaseContainer(app core.App, pageID string) string {
 }
 
 // mcpFullPageDatabaseContainer is the database a page is: a full-page
-// database's page's, or a wiki's, which Notion reads as a database by its
-// page's ID (notion_wiki_identity.go); "" for any other page.
+// database's page's, its own or one it links (fullPageDatabaseContainerID),
+// or a wiki's, which Notion reads as a database by its page's ID
+// (notion_wiki_identity.go); "" for any other page. Every tool reads a
+// page's address by it, so a linked database on a page of its own is the
+// database the lists and search call it, at its database's address, and
+// the database tools take its page's address too (2026-12-07: listed as a
+// database at its page's address, notion-delete-databases refused that
+// address as a page's).
 func mcpFullPageDatabaseContainer(app core.App, pageID string) string {
 	record, err := app.FindRecordById(pagesCollection, pageID)
 	// dropped read: reads an address only; unread, the page is read as itself
@@ -262,14 +271,6 @@ func mcpFullPageDatabaseContainer(app core.App, pageID string) string {
 		wikiContainerID, _ := wikiDatabaseOfPage(app, record.Id) // dropped read: as the page not read above, it is read as a page
 		return wikiContainerID
 	}
-	containerID := ""
-	// dropped read: reads an address only; unread, the page is read as itself
-	if err := app.DB().NewQuery(`
-		SELECT [[id]] FROM {{leafen_database_containers}}
-		WHERE [[page_id]] = {:pageId} AND [[kind]] = 'source' AND [[parent_block_id]] = ''
-		ORDER BY [[position]], [[id]] LIMIT 1
-	`).Bind(dbx.Params{"pageId": pageID}).Row(&containerID); err != nil {
-		return ""
-	}
+	containerID, _, _ := fullPageDatabaseContainerID(app, record) // dropped read: reads an address only; unread, the page is read as itself
 	return containerID
 }

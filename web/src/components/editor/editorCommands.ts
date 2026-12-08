@@ -28,7 +28,9 @@ const SELECTION_COMMAND = "leafen:editor-selection-command";
 export type EditorBlockMenuAnchor = { x: number; y: number; pressed?: boolean; handle?: { top: number; bottom: number; left: number; right: number };
   box?: { top: number; bottom: number; left: number };
   /** From a touch screen's editing tools: the menu is the phone's sheet, in the middle of a wider screen (TouchSheetLayout). */
-  sheet?: boolean };
+  sheet?: boolean;
+  /** From the "⋯" on a block's own tools, whose menu has its search for a reader too (ReadOnlyBlockHandle). */
+  tools?: boolean };
 
 type BlockCommandDetail = { blockId: string; command: EditorBlockCommand; anchor?: EditorBlockMenuAnchor;
   owner: Element | null; occurrenceId?: string; handled: boolean };
@@ -53,9 +55,9 @@ export function runChosenBlockKey(editor: object | undefined, event: KeyboardEve
  * the 24px button, the menu began there). From the keyboard, under the button.
  */
 export function blockToolMenuAnchor(event: ReactMouseEvent<HTMLElement>, gap = 4): EditorBlockMenuAnchor {
-  if (event.detail > 0) return pressedPoint(event);
+  if (event.detail > 0) return { ...pressedPoint(event), tools: true };
   const box = event.currentTarget.getBoundingClientRect();
-  return { x: inlineStartX(box, 0, event.currentTarget), y: box.bottom + gap };
+  return { x: inlineStartX(box, 0, event.currentTarget), y: box.bottom + gap, tools: true };
 }
 
 /**

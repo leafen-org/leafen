@@ -127,8 +127,8 @@ them. **Delete sort** removes them all. A column's menu has
   (**Date by**), with **Start week on**;
 - a Text groups by **Exact** value or **Alphabetical** first letter
   (**Text by**);
-- a Number groups by **Unique** value or **Range** (**Number by**), with
-  **Group range** and **Group every**.
+- a Number — or a formula or rollup that gives numbers — groups by **Unique**
+  value or **Range** (**Number by**), with **Group range** and **Group every**.
 
 A board can also **Sub-group**, splitting each column into rows.
 **Remove grouping** ends it.
@@ -163,8 +163,9 @@ a value under the column: **Count all**, **Count values**,
 **Median**, **Min**, **Max**, **Range**, **Earliest date**, **Latest date**,
 **Date range**, **Checked**, **Unchecked**, **Percent checked**,
 **Percent unchecked**, or for a status **Count per group** and
-**Percent per group**. The counts can be shown as "99+" above 99
-(**Show large counts as 99+**). A grouped table shows 25 rows in each group at first and 50 more at
+**Percent per group**. A column's counts can be shown as "99+" above 99
+(**Show large counts as 99+**, each column's own; picking a calculation for
+the column turns it off). A grouped table shows 25 rows in each group at first and 50 more at
 each **Load more**.
 
 ### Board (`board`)
@@ -189,6 +190,12 @@ Dragging a card to another column changes its value. A column's **⋯** has
 its name, color and **Delete group**. On a database's own page a column
 draws more cards as you scroll; elsewhere it ends in **Load more**: 25 cards
 at first and 20 more each time. Leaving an empty new card removes it.
+
+Each column's head shows its count of cards. Pressing it chooses what every
+head shows in its place: **Count all**, or one of a table column's
+calculations (**Calculate** above) over a property you pick, such as the
+**Sum** of an amount. **Hide aggregation** in a column's **⋯** hides it in
+every column, and **Show aggregation** brings back the count.
 
 ### List (`list`)
 
@@ -330,6 +337,9 @@ comments and how many people viewed it. Its layout options are
   under its filters and sorts:
   `{"data": {"mode": "view", "view_url": "view://…"}}`.
 - `notion-fetch` on a `view://` address reads a view's settings.
+- Every view tool takes a view the same ways: its `view://` address, as
+  `notion-fetch` writes it (with or without `{{ }}` around it), its ID, or a
+  page's address with `?v=` as the screen's link gives it.
 
 See the [MCP reference](../../MCP.md#notion-compatible-tool-surface), and
 [view links](../../MCP.md#view-links) for showing a view outside Leafen.

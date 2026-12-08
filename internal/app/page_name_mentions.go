@@ -93,11 +93,18 @@ func pageTitlesAsRead(app core.App, readerID string, titles map[string]*string, 
 }
 
 // pageTitlesAsReadBy is pageTitlesAsRead by a reader's closer: a person's,
-// a public page's visitor's (publicReaderCloser) or an exporter's.
+// a public page's visitor's (publicReaderCloser) or an exporter's. A linked
+// database's page with no name of its own they read by its source's name
+// now, or, that database closed to them, without a name (madeNamesAsRead).
 func pageTitlesAsReadBy(app core.App, closer func() searchMentionCloser, titles map[string]*string, screen bool) {
 	ids := make([]string, 0, len(titles))
 	for id := range titles {
 		ids = append(ids, id)
+	}
+	for id, read := range madeNamesAsRead(app, closer, ids) {
+		if title := titles[id]; title != nil {
+			*title = read
+		}
 	}
 	named, err := pagesNamedWithMentions(app, ids)
 	// dropped read: names only; unread, the titles go as kept
@@ -157,8 +164,13 @@ func pagesNamedWith(app core.App, pageIDs []string, holds func(spans string) str
 }
 
 // pageTitleAsReadBy is a page's title, as written, as a reader's closer
-// reads it: its name's mentions closed to them in marks.
+// reads it: its name's mentions closed to them in marks; a linked
+// database's page with no name of its own by its source's name now, none
+// where that database is closed to them (madeNamesAsRead).
 func pageTitleAsReadBy(app core.App, closer func() searchMentionCloser, pageID, title string) string {
+	if read, made := pageMadeNameAsRead(app, closer, pageID, title); made {
+		return read
+	}
 	spans, mentions := pageNameSpans(app, pageID)
 	if !mentions {
 		return title
@@ -330,7 +342,10 @@ func withoutMentionMarks(words string) string {
 // renamed name keeps no mention (database_page_name_spans.go), so a mention
 // the writer couldn't read is neither stored as marks nor named in words.
 func pageTitleWrittenAsStored(app core.App, writerID, pageID, written string) (string, error) {
-	if !holdsMentionMarks(written) {
+	// A made name sent back as its writer reads it — its source's name now,
+	// or none — stays the made name (madeNamesAsRead).
+	_, made := madeNamesAsRead(app, readerCloser(app, writerID), []string{pageID})[pageID]
+	if !holdsMentionMarks(written) && !made {
 		return written, nil
 	}
 	// A title not read isn't written as one without its mentions.
@@ -340,7 +355,7 @@ func pageTitleWrittenAsStored(app core.App, writerID, pageID, written string) (s
 		return "", err
 	}
 	// Sent as read, the spaces at its ends too, or (from an older app) without them.
-	if read := rowTitleAsRead(app, writerID, pageID, stored); stored != "" && (read == written || strings.TrimSpace(read) == written) {
+	if read := rowTitleAsRead(app, writerID, pageID, stored); (stored != "" || made) && (read == written || strings.TrimSpace(read) == written) {
 		return stored, nil
 	}
 	return strings.TrimSpace(withoutMentionMarks(written)), nil
@@ -350,14 +365,21 @@ func pageTitleWrittenAsStored(app core.App, writerID, pageID, written string) (s
 // as search finds it: without its name's page or database mentions' words,
 // as a database page's title is found (database_row_search.go); others' as
 // they stand. An untitled full-page database is found by the name the one
-// rule gives it, its sources' names (searchUntitledDatabaseWords).
+// rule gives it, its sources' names (searchUntitledDatabaseWords), a named
+// one of several by its title and its sources' names
+// (searchNamedDatabaseSourceWords); a linked one with no name of its own by
+// its source's name now (linkedPageMadeName).
 func searchPageTitleWords(app core.App, page *core.Record) string {
 	title := page.GetString("title")
 	if isFullPageDatabase(page) {
+		if made, found := linkedPageMadeName(app, page.Id); found {
+			return made
+		}
 		if words := searchUntitledDatabaseWords(app, page, title); words != "" {
 			return words
 		}
-		return searchWordsOf(databasePageTitleSpans(app, page.GetString("owner"), page.Id, title), title)
+		return searchWordsOf(databasePageTitleSpans(app, page.GetString("owner"), page.Id, title), title) +
+			searchNamedDatabaseSourceWords(app, page, title)
 	}
 	return searchWordsOf(ordinaryPageTitleSpans(page), title)
 }

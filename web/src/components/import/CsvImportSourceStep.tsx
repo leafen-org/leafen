@@ -1,8 +1,9 @@
-import { AddToPageIcon, ChevronUp, DatabaseCylinderIcon, FileText, PaperclipIcon, SaveForEveryoneIcon, X } from "@/icons/leafen";
+import { AddToPageIcon, ChevronUpDown, DatabaseCylinderIcon, FileText, PaperclipIcon, SaveForEveryoneIcon, TableIcon, X } from "@/icons/leafen";
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 
 import styles from "./CsvImportDialog.module.css";
+import sourceStyles from "./CsvImportSourceStep.module.css";
 import { ImportPlaceButton } from "./ImportPlaceButton";
 import { ownWords } from "@/lib/textDirection";
 
@@ -25,8 +26,11 @@ export function CsvImportSourceStep({
   onMethod(method: CsvImportMethod): void;
   /** Where a new database goes, named and marked as the other import windows mark it, and how to change it. */
   place: { label: string; isPrivate?: boolean; emoji?: string | null; teamspace?: { label: string; icon?: string }; onOpen(field: HTMLElement): void };
-  /** The database rows join, named once chosen, and how to choose it unless it is fixed. */
-  database: { label: string; onOpen?: (field: HTMLElement) => void };
+  /**
+   * The database rows join, named once chosen, and how to choose it unless it
+   * is fixed; one of a database's several sources after that database's name.
+   */
+  database: { label: string; holder?: string; onOpen?: (field: HTMLElement) => void };
   canMap: boolean;
   onMap(): void;
 }) {
@@ -81,12 +85,20 @@ export function CsvImportSourceStep({
         {method === "new" ? (
           <ImportPlaceButton data-csv-place="true" label={place.label} isPrivate={place.isPrivate} emoji={place.emoji} teamspace={place.teamspace} onClick={(event) => place.onOpen(event.currentTarget)} />
         ) : (
-          <button type="button" className={styles.place} data-database="true" data-empty={database.label ? undefined : "true"}
+          <button type="button" className={sourceStyles.place} data-empty={database.label ? undefined : "true"}
             aria-haspopup={database.onOpen ? "dialog" : undefined} disabled={!database.onOpen}
             data-csv-database="true" onClick={(event) => database.onOpen?.(event.currentTarget)}>
+            {/* One of several sources follows its database's name, which gives way first, as Notion's
+                "위치 가져오기" names a database of two sources (seen 2026-12-07). */}
+            {database.label && database.holder ? <>
+              <TableIcon size="regular" aria-hidden="true" />
+              <span className={sourceStyles.holder}>{database.holder}</span>
+              <span className={sourceStyles.slash} aria-hidden="true">/</span>
+            </> : null}
             {database.label ? <DatabaseCylinderIcon size="regular" aria-hidden="true" /> : null}
-            <span>{database.label || t("importDialog:csvWindow.chooseDatabase")}</span>
-            {database.onOpen ? <ChevronUp size="small" aria-hidden="true" /> : null}
+            <span className={database.holder ? sourceStyles.source : undefined}>{database.label || t("importDialog:csvWindow.chooseDatabase")}</span>
+            {/* Its ⇕ stays while it is fixed, dimmed with it, as Notion's. */}
+            <ChevronUpDown size="small" aria-hidden="true" />
           </button>
         )}
       </div>

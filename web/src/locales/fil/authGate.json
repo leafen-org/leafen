@@ -126,6 +126,7 @@
     "loading": "Nilo-load ang kahilingan sa koneksyon…",
     "loadFailed": "Hindi nabasa ang kahilingan sa koneksyon. Magsimula muli mula sa app na kinokonekta mo.",
     "notAllowed": "Hindi maaaring ikonekta ang mga app sa workspace na ito o sa mga napiling pahina.",
+    "keysOff": "Hindi pinapayagan ng organisasyon ng workspace na ito ang mga key, kaya hindi maikonekta ang mga app dito. Tanungin ang administrator ng organisasyon.",
     "approveFailed": "Hindi napayagan ang koneksyon. Subukan muli."
   },
   "consentOrigin": {

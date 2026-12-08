@@ -427,7 +427,7 @@ export function BlockMoveToDialog({
             <NativePickerOption key={destination.id} state={picker.state} itemKey={destination.id} className={styles.result}
               data-disabled={destination.disabled ? "true" : undefined} disabled={destination.disabled}>
               {({ labelProps, placeProps, descriptionProps }) => <>
-              <span className={styles.icon}><PageIconGlyph page={destination.page} size={17} /></span>
+              <span className={styles.icon}><PageIconGlyph emojiBox={20} page={destination.page} size={17} /></span>
               <span className={styles.text}>
                 <span {...labelProps} {...ownWords()}>{destination.label}</span>
                 {destination.disabledReason ? <span {...descriptionProps}>{destination.disabledReason}</span>

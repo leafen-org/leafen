@@ -560,7 +560,7 @@
     "title": "Komanda viktorinası",
     "lead": "Komandanızın tətbiqin iş sahəsindəki “Viktorina sualları” bölməsinə əlavə etdiyi suallarla oynayın.",
     "example": "Nümunə",
-    "table": "Cədvəl {{n}}",
+    "table": "Masa {{n}}",
     "name": "Ad",
     "sit": "Otur",
     "start": "Başlat",
@@ -583,7 +583,7 @@
     "blockSure": "Bu qonaq çıxarılsın və bu linklə bir daha qayıtmasının qarşısı alınsın?",
     "blockYes": "Çıxar",
     "blockNo": "Ləğv et",
-    "blockReason": "Quiz cədvəlindən çıxarıldı",
+    "blockReason": "Quiz masasından çıxarıldı",
     "full": "Bu masa doludur (200 nəfər, onlardan 100-ə qədəri qonaq). Başqa masaya əyləşin və ya yer boşanda yenidən gəlin.",
     "nearlyFull_one": "Masa demək olar ki, doludur: {{count}}/200",
     "nearlyFull_other": "Masa demək olar ki, doludur: {{count}}/200"

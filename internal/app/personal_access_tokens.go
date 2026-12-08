@@ -82,6 +82,9 @@ type personalAccessTokenResponse struct {
 	ExpiresAt  int64                      `json:"expiresAt"`
 	LastUsedAt *int64                     `json:"lastUsedAt,omitempty"`
 	RevokedAt  *int64                     `json:"revokedAt,omitempty"`
+	// In the lists, where its organization's key policy refuses an active
+	// token now: "keysOff" or "keyDays" (key_list_policy.go).
+	KeyRefusal string `json:"keyRefusal,omitempty"`
 }
 
 type personalAccessTokenListResponse struct {
@@ -178,6 +181,11 @@ func listPersonalAccessTokens(event *core.RequestEvent) error {
 	response.Items = make([]personalAccessTokenResponse, 0, len(rows))
 	for _, row := range rows {
 		view := personalAccessTokenView(row.storedNotionPersonalAccessToken, now)
+		if view.Status == "active" {
+			if view.KeyRefusal, err = notionTokenListRefusal(event.App, workspaceID, row.CreatedAt, row.ExpiresAt); err != nil {
+				return personalAccessTokenError(event, err, "list")
+			}
+		}
 		if everyone {
 			view.Creator = &workspaceConnectionPerson{ID: row.CreatorID, Name: row.CreatorName}
 		}

@@ -120,7 +120,7 @@ export type BlockActionMenuProps = {
   returnFocusRef?: RefObject<HTMLElement | null>;
   /** A locked page's short menu, as Notion's (seen 2026-10-31): the block's kind, its link, comment and present only. */
   readOnly?: boolean;
-  /** That short menu's search, which only someone who may edit the page has, while suggesting (ReadOnlyBlockHandle). */
+  /** That short menu's search: a block's own tools' "⋯" has it, and "⋮⋮" only for someone who may edit the page, while suggesting (ReadOnlyBlockHandle). */
   searchable?: boolean;
   /** In that short menu while suggesting, "삭제" suggests the block away, as Notion's (seen 2026-11-18). */
   onSuggestRemoval?: () => void;
@@ -189,16 +189,16 @@ export function blockActionMenuItems(props: BlockActionMenuProps, menu: BlockAct
       <span {...labelProps} className={styles.menuBadged}><span>{title}</span><span className={styles.menuBadge}>{t("blockHandle:menu.beta")}</span></span></>;
   };
   // A reader's picture or file of any kind leads its menu with its editor's rows that change nothing — a picture's
-  // copy, the download (not a link's but a PDF block's), a full screen where it has one, the original — and a
-  // link's own link goes before the block's (ReadOnlyBlockHandle; Notion's guests', seen 2026-12-03 in two tabs:
-  // a PDF, picture, video, audio, uploaded and linked file, and an uploaded PDF or text file's, a linked PDF's
-  // and a page's embed).
+  // copy, the download (any picture's; of a link, a PDF block's only), a full screen where it has one, the original —
+  // and a link's own link, a linked picture's too, goes before the block's (ReadOnlyBlockHandle, a version's preview;
+  // Notion's guests', seen 2026-12-03 in two tabs: a PDF, picture, video, audio, uploaded and linked file, an uploaded
+  // PDF or text file's, a linked PDF's and a page's embed; a linked and an uploaded picture's, 2026-12-08 in two).
   const media = readOnly && !many ? image ?? file : undefined;
-  const source = !image && file?.onCopySource && !many ? file.onCopySource : undefined;
+  const source = !many ? (image ?? file)?.onCopySource : undefined;
   const sourceRow = readOnly && source ? { id: "copy-source", title: t("blockHandle:media.copySourceLink"), en: "copy source link", run: source, hint: undefined } : null;
   const mediaRows = media ? [
     image && media === image ? { id: "copy-image", title: t("blockHandle:media.copyImage"), en: "copy image", run: image.onCopyImage, hint: undefined } : null,
-    !source || activeType === "pdf" ? { id: "download", title: t("blockHandle:media.download"), en: "download", run: media.onDownload, hint: undefined } : null,
+    image || !source || activeType === "pdf" ? { id: "download", title: t("blockHandle:media.download"), en: "download", run: media.onDownload, hint: undefined } : null,
     media.onFullScreen ? { id: "full-screen", title: t("blockHandle:media.fullScreen"), en: "full screen", run: media.onFullScreen, hint: keysFor("fullScreen") } : null,
     { id: "view-original", title: t("blockHandle:media.viewOriginal"), en: "view original", run: media.onViewOriginal, hint: undefined },
   ].filter((action) => action !== null) : [];
@@ -214,7 +214,7 @@ export function blockActionMenuItems(props: BlockActionMenuProps, menu: BlockAct
       onPresent && !many ? { id: "present", title: t("blockHandle:menu.presentHere"), en: "present from here", run: onPresent, hint: keysFor("presentPage") } : null,
     ].filter((action) => action !== null), (action) => blockMenuActionSearchNames(action.title, action.en));
     for (const action of found.items) add(action.id, action.title, action.run, undefined, action.hint);
-  } else if (readOnly) {
+  } else if (readOnly && !database) {
     for (const row of mediaRows) add(row.id, row.title, row.run, undefined, row.hint);
     const links = actions.length;
     if (sourceRow) add(sourceRow.id, sourceRow.title, sourceRow.run);
@@ -374,14 +374,16 @@ export function blockActionMenuItems(props: BlockActionMenuProps, menu: BlockAct
     const links = actions.length;
     if (database.onCopyLink ?? onCopyLink) add("copy-link", t("blockHandle:database.copyLink"), (database.onCopyLink ?? onCopyLink)!,
       { "data-copy-block-link": true }, database.onCopyLink ? undefined : keysFor("copyBlockLink"));
-    if (!database.structureLocked) {
+    // On a locked page its trash alone, its own (heldByPage).
+    const { heldByPage } = database, trash = heldByPage ? heldByPage.trash : onDelete;
+    if (!database.structureLocked && !heldByPage) {
       // With its content or without, as Notion's (seen 2026-11-05).
       if (onDuplicateWithoutContent) child("duplicate", t("blockHandle:menu.duplicate"));
       else add("duplicate", t("blockHandle:menu.duplicate"), onDuplicate, undefined, keysFor("duplicateBlock"));
       add("move", t("blockHandle:menu.moveTo"), onMove, undefined, keysFor("moveBlock"));
       for (const row of database.rows) if (row.place === "trash") add(row.id, row.label, row.run, row.attributes);
-      add("delete", deleteTitle, onDelete, { className: `${styles.menuItem} ${styles.menuItemDanger}` });
     }
+    if (!database.structureLocked && trash) add("delete", deleteTitle, trash, { className: `${styles.menuItem} ${styles.menuItemDanger}` });
     if (links > 0) actions[links].before = divider;
     // A sub-page's too, after "휴지통으로 이동" (Notion, seen 2026-10-31).
     presentHere();

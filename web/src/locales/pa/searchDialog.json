@@ -1,18 +1,22 @@
 {
   "partial": "ਇੱਥੇ ਕੁਝ ਦਸਤਾਵੇਜ਼ਾਂ ਦੀ ਸਿਰਫ਼ ਅੰਸ਼ਿਕ ਖੋਜ ਕੀਤੀ ਜਾਂਦੀ ਹੈ",
   "searchPlaceholder": "{{workspace}} ਵਿੱਚ ਖੋਜੋ…",
+  "scope": {
+    "label": "ਸਾਰੇ ਵਰਕਸਪੇਸ",
+    "tip": "ਹਰ ਉਸ ਵਰਕਸਪੇਸ ਵਿੱਚ ਖੋਜੋ ਜਿਸ ਦਾ ਤੁਸੀਂ ਹਿੱਸਾ ਹੋ",
+    "narrowed": "ਇੱਕ ਫਿਲਟਰ ਇਸ ਖੋਜ ਨੂੰ ਇਸ ਵਰਕਸਪੇਸ ਤੱਕ ਸੀਮਿਤ ਰੱਖਦਾ ਹੈ",
+    "placeholder": "ਸਾਰੇ ਵਰਕਸਪੇਸ ਵਿੱਚ ਖੋਜੋ…"
+  },
   "quickFind": "Leafen ਵਿੱਚ ਖੋਜੋ",
   "closeSearch": "ਖੋਜ ਬੰਦ ਕਰੋ",
   "phoneCancel": "ਰੱਦ ਕਰੋ",
   "sections": {
     "recentlyViewed": "ਹਾਲ ਹੀ ਵਿੱਚ ਦੇਖੇ ਗਏ",
-    "recentSearches": "ਹਾਲ ਹੀ ਦੀਆਂ ਖੋਜਾਂ",
     "pages": "ਪੇਜ",
     "favorites": "ਮਨਪਸੰਦ",
     "results": "ਨਤੀਜੇ"
   },
   "searchingDetail": "ਖੋਜ ਜਾਰੀ ਹੈ…",
-  "searchAgain": "ਦੁਬਾਰਾ ਖੋਜੋ",
   "searchingPageContent": "ਪੰਨੇ ਦੀ ਸਮੱਗਰੀ ਖੋਜੀ ਜਾ ਰਹੀ ਹੈ…",
   "indexBacklog": "ਕੁਝ ਹਾਲੀਆ ਤਬਦੀਲੀਆਂ ਦਾ ਅਜੇ ਵੀ ਇੰਡੈਕਸ ਹੋ ਰਿਹਾ ਹੈ ਅਤੇ ਉਹ ਹਾਲੇ ਦਿਖਾਈ ਨਹੀਂ ਦੇ ਸਕਦੀਆਂ।",
   "noPagesFound": "ਕੋਈ ਪੇਜ ਨਹੀਂ ਮਿਲਿਆ",

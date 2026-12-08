@@ -1318,6 +1318,7 @@
     "year": "বছর"
   },
   "scheduleNeverRuns": "এই অটোমেশন কখনও চলবে না।",
+  "scheduleMissingField": "আবশ্যক ফিল্ড অনুপস্থিত",
   "scheduleChipTitle": "প্রতি {{chip}}",
   "scheduleChip": {
     "pending": "ফ্রিকোয়েন্সি",
@@ -1448,6 +1449,7 @@
   "newProject": "নতুন প্রজেক্ট",
   "newMeeting": "নতুন মিটিং",
   "newDoc": "নতুন ডক",
+  "newGoal": "নতুন লক্ষ্য",
   "untitledMeeting": "নতুন মিটিং",
   "dependencyShifted_one": "{{count}}টি নির্ভরশীল কাজের তারিখ সরানো হয়েছে",
   "dependencyShifted_other": "{{count}}টি নির্ভরশীল কাজের তারিখ সরানো হয়েছে",
@@ -1494,6 +1496,10 @@
       "title": "নতুন টাস্ক যোগ করুন",
       "body": "এই ভিউতে একটি আইটেম যোগ করতে ‘নতুন’-এ ক্লিক করুন।"
     },
+    "newGoal": {
+      "title": "নতুন লক্ষ্য যোগ করুন",
+      "body": "এই ভিউতে একটি আইটেম যোগ করতে ‘নতুন’ ক্লিক করুন।"
+    },
     "views": {
       "title": "ভিউগুলো দেখুন ও তৈরি করুন",
       "body": "কাজের উপযোগী লেআউটে একই পৃষ্ঠাগুলো দেখান।"
@@ -1522,5 +1528,6 @@
   "multiSourceRemoveSource": "উৎস সরান",
   "multiSourceChangeIcon": "আইকন পরিবর্তন করুন",
   "multiSourceName": "ফিল্টারের নাম",
-  "multiSourceEmptyPill": "ফিল্টার"
+  "multiSourceEmptyPill": "ফিল্টার",
+  "pasteLinesStayOut": "এই ধরনের একটি সেলে একাধিক লাইন রাখা যায় না, তাই কিছুই পেস্ট করা হয়নি। স্প্রেডশিট থেকে কপি করা একটি কলাম নিচের সেলগুলোতে প্রতি লাইনে একটি করে ভরাট করে।"
 }

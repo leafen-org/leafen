@@ -1390,9 +1390,9 @@
     "way": "Način povezivanja"
   },
   "unenforcedPolicies": {
-    "notice": "Ovaj poslužitelj radi bez modula organizacije pa se organizacijska pravila u njegovim podacima ne provode: {{policies}}. Dok je pravna zabrana aktivna, ništa se ne briše trajno. Pokrenite punu verziju Leafena da biste ih provodili.",
+    "notice": "Ovaj poslužitelj radi bez modula organizacije pa se organizacijska pravila u njegovim podacima ne provode: {{policies}}. Dok je pravno zadržavanje aktivno, ništa se ne briše trajno. Pokrenite punu verziju Leafena da biste ih provodili.",
     "policy": {
-      "legalHolds": "pravne zabrane ({{count}})",
+      "legalHolds": "pravna zadržavanja ({{count}})",
       "dlp": "sprječavanje gubitka podataka",
       "sharingBlocks": "ograničenja dijeljenja",
       "suspendedPeople": "suspendirani računi ({{count}})",
@@ -1446,7 +1446,7 @@
       "trashDetail": "Vlasnik ih može vratiti iz smeća.",
       "deleteMessage": "Trajno izbrisati stranicu {{title}} i njezine podstranice?",
       "deleteDetail": "To se ne može poništiti.",
-      "held": "Pod pravnim je zadržajem i ne može se izbrisati.",
+      "held": "Pod pravnim je zadržavanjem i ne može se izbrisati.",
       "deleting": "Brisanje je još u tijeku. Pritisnite ponovno za nastavak.",
       "rowHint": "Stavka baze podataka briše se zajedno sa stranicom te baze.",
       "takeOver": "Predaj vlasniku",
@@ -1459,7 +1459,7 @@
       "people": "Po osobi",
       "download": "Preuzmi",
       "delete": "Izbriši",
-      "held": "Pravni zadržaj",
+      "held": "Pravno zadržavanje",
       "inUse": "Na stranici",
       "inUseHint": "Briše se kad se izbriše stranica na kojoj se nalazi.",
       "deleteMessage": "Izbrisati datoteku {{name}}?",

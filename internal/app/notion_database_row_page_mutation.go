@@ -83,7 +83,7 @@ func serveNotionDatabaseRowPageCreate(
 	origin, _ := outwardServerOrigin(event.Request)
 	contentPlan, err := planNotionPageCreateContent(input, notionCustomEmojiContentCheck(
 		event.App, workspace.Identity.PrincipalID, workspace.Identity.WorkspaceID,
-	), origin)
+	), origin, event.App)
 	if unknown := (notionMarkdownCreateUnknownError{}); errors.As(err, &unknown) {
 		return notionPageValidationError(event, unknown.answer(origin))
 	}

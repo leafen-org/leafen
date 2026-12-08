@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import { useTranslation } from "react-i18next";
-import { ChevronDown, DotsHorizontal, LightningIcon, Pencil, Plus, RepeatIcon, Trash } from "@/icons/leafen";
+import { ChevronDown, CountChevronDown, DotsHorizontal, LightningIcon, Pencil, Plus, RepeatIcon, Trash } from "@/icons/leafen";
 import type { DbProperty } from "@/lib/types";
 import { confirmAction } from "@/components/ConfirmActionDialog";
 import { useHoverTip } from "@/components/IconTipButton";
@@ -12,7 +12,7 @@ import { AutomationScheduleDetails } from "./AutomationScheduleDetails";
 import { TriggerConditionSentence, type TriggerConditionValue } from "./PhoneAutomationCondition";
 import { AutomationConditionValuePopover } from "./AutomationConditionValuePopover";
 import { defaultTriggerCondition, settledTriggerCondition, triggerConditionKind } from "./automationTriggerConditions";
-import { SCHEDULE_PRESETS, scheduleChipAround, scheduleChipLabel, withSchedulePreset } from "./automationScheduleModel";
+import { SCHEDULE_PRESETS, scheduleAsksFrequency, scheduleChipAround, scheduleChipLabel, scheduleFromPreset } from "./automationScheduleModel";
 import { hasTriggerCondition, modeHeadWords, triggerConditions, triggerNamesProperties, triggerSaysMode, withAnyPropertyEdited,
   withConditionValue, withoutTriggerCondition, withTriggerCondition } from "./automationConditionEditing";
 import { isDatabaseAutomationListedProperty, type AutomationTriggerDraft } from "./databaseAutomationPanelModel";
@@ -161,8 +161,8 @@ export function AutomationDialogConditions({ draftTrigger, setDraftTrigger, prop
             <span className={styles.scheduleTitle}>{around.before ? <span>{around.before}</span> : null}
               <button ref={chipRef} type="button" className={styles.scheduleChip} disabled={readOnly} data-automation-schedule-chip
                 aria-haspopup="dialog" aria-expanded={open?.kind === "details"}
-                onClick={(event) => openFrom({ kind: draftTrigger.pending ? "presets" : "details" }, event.currentTarget)}>
-                {scheduleChipLabel(t, draftTrigger)}<ChevronDown size="tiny" aria-hidden="true" />
+                onClick={(event) => openFrom({ kind: scheduleAsksFrequency(draftTrigger) ? "presets" : "details" }, event.currentTarget)}>
+                {scheduleChipLabel(t, draftTrigger, true)}<CountChevronDown size="small" aria-hidden="true" />
               </button>
               {around.after ? <span>{around.after}</span> : null}
             </span>
@@ -206,7 +206,7 @@ export function AutomationDialogConditions({ draftTrigger, setDraftTrigger, prop
       ) : null}
       {open?.kind === "add" ? (
         <AutomationChoicePopover label={t("databaseView:automationFindCondition")} searchPlaceholder={t("databaseView:automationFindCondition")} flush greyMarks
-          trigger={anchor} onClose={close} onPick={(key) => void pick(key)}
+          trigger={anchor} onClose={close} onPick={(key) => void pick(key)} noneRow={t("databaseView:noSearchResults")}
           choices={addChoices} />
       ) : null}
       {open?.kind === "condition" ? (() => {
@@ -241,11 +241,12 @@ export function AutomationDialogConditions({ draftTrigger, setDraftTrigger, prop
         <AutomationScheduleDetails draft={draftTrigger} readOnly={readOnly} chipRef={chipRef} onClose={close} onChange={setDraftTrigger} />
       ) : null}
       {open?.kind === "presets" && draftTrigger.type === "schedule" ? (
-        <AutomationChoicePopover label={t("databaseView:schedulePending")} trigger={anchor} width={220} onClose={close}
+        // The presets 180 wide, right at the chip's foot, as Notion's (seen 2026-12-08 in Chrome at 1440, dpr 1, two tabs).
+        <AutomationChoicePopover label={t("databaseView:schedulePending")} trigger={anchor} width={180} flush onClose={close}
           choices={SCHEDULE_PRESETS.map((preset) => ({ key: preset, text: t(`databaseView:schedulePresets.${preset}`) }))}
           onPick={(preset) => {
             setDraftTrigger((current) => current.type === "schedule"
-              ? { ...withSchedulePreset(current, preset as typeof SCHEDULE_PRESETS[number]), pending: false } : current);
+              ? { ...scheduleFromPreset(current, preset as typeof SCHEDULE_PRESETS[number]), pending: false } : current);
             // Its details open at once under the chip, as Notion's (seen 2026-11-08).
             openFrom({ kind: "details" }, chipRef.current);
           }} />

@@ -142,14 +142,14 @@ func syncNotionWebhookSubscriptions(app core.App, now time.Time) error {
 }
 
 // notionWebhookGrantMaySee reports whether a Notion subscription's
-// connection may still read a page: the connection is active (an API token
-// connection's token too, internalConnectionTokenHeld), its person
+// connection may still read a page: the connection is active, its key
+// taken by its organization's key policy (notionGrantKeyHeld), its person
 // can read the page (while an operation holds it too, page_access_hold.go),
 // and the page is shared with the connection.
 func notionWebhookGrantMaySee(app core.App, subscription storedEventWebhookSubscription, pageID string) (storedNotionOAuthGrant, bool) {
 	grant, found, err := findNotionOAuthGrantByID(app, strings.TrimPrefix(subscription.ConnectionID, "notion:"))
 	// dropped read: unread, the connection isn't sent this event — never one it may not see
-	if err != nil || !found || grant.Status != "active" || !internalConnectionTokenHeld(app, grant) {
+	if err != nil || !found || grant.Status != "active" || !notionGrantKeyHeld(app, grant) {
 		return grant, false
 	}
 	if pageID == "" {

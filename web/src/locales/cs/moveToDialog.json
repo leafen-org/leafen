@@ -38,6 +38,11 @@
     "movedCountTo_many": "Přesunuto {{count}} stránky do {{place}}",
     "movedCountTo_other": "Přesunuto {{count}} stránek do {{place}}",
     "movedTo": "{{title}} – přesunuto do {{place}}",
+    "movedOne": "Přesunuto: {{title}}",
+    "movedCount_one": "Přesunuta {{count}} stránka",
+    "movedCount_few": "Přesunuty {{count}} stránky",
+    "movedCount_many": "Přesunuto {{count}} stránky",
+    "movedCount_other": "Přesunuto {{count}} stránek",
     "go": "Otevřít",
     "undo": "Zpět"
   },

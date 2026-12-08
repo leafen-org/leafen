@@ -37,6 +37,10 @@
     "movedCountTo_many": "Spostate {{count}} pagine in {{place}}",
     "movedCountTo_other": "Spostate {{count}} pagine in {{place}}",
     "movedTo": "{{title}} spostata in {{place}}",
+    "movedOne": "{{title}} spostata",
+    "movedCount_one": "{{count}} pagina spostata",
+    "movedCount_many": "{{count}} pagine spostate",
+    "movedCount_other": "{{count}} pagine spostate",
     "go": "Visita",
     "undo": "Annulla"
   },

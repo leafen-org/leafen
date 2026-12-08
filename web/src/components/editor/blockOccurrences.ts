@@ -107,6 +107,19 @@ export function chosenPlace(selection: ReadonlySet<string>, id: string) {
   return chosenPlaces.get(selection)?.get(id) ?? id;
 }
 
+const blocksByIdOf = new WeakMap<readonly GraphBlock[], ReadonlyMap<string, GraphBlock>>();
+
+/**
+ * A page's blocks by id, made once for each list of its blocks: a choice of
+ * thousands, each looked up through every block, took seconds (2026-12-07:
+ * 30,000 lines pasted and chosen, 2.9 s at half speed).
+ */
+export function blocksById(blocks: readonly GraphBlock[]): ReadonlyMap<string, GraphBlock> {
+  let byId = blocksByIdOf.get(blocks);
+  if (!byId) blocksByIdOf.set(blocks, byId = new Map(blocks.map(block => [block.id, block])));
+  return byId;
+}
+
 /** A selection made from another, its blocks or some of them, keeps where they were chosen. */
 export function keepChoicePlaces<T extends ReadonlySet<string>>(from: ReadonlySet<string>, to: T): T {
   const places = chosenPlaces.get(from);

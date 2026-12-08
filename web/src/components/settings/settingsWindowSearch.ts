@@ -6,6 +6,7 @@ import { desktopOwnServer } from "@/components/account/AccountOpenInBrowser";
 import { desktopUpdateSwitchShown } from "@/lib/desktopUpdater";
 import { BACKUP_PLACE_FIELDS, BACKUP_PLACE_PATH_STYLE } from "@/lib/backupPlaceFields";
 import { firstRunStepsSkippedNow } from "@/lib/firstRunSteps";
+import { searchReachesSeveralWorkspaces } from "@/lib/searchedWorkspaces";
 import { settingsGroups, type OrganizationParts, type SettingsAccess, type SettingsGroup, type SettingsSection } from "./settingsWindowModel";
 
 // The settings search finds the rows of the settings, by their names and
@@ -92,6 +93,8 @@ const SETTINGS_SEARCH_ROWS: Record<SettingsSection, readonly SearchRow[]> = {
     ["textDirectionField", "textDirectionDescription"],
     ["timeZoneAutoField", "timeZoneAutoDescription"],
     ["timeZoneField", "timeZoneDescription"],
+    // Only for a person whose search reaches several workspaces (AccountPreferences).
+    ["searchAllWorkspacesField", "searchAllWorkspacesDescription", searchReachesSeveralWorkspaces],
     ["startPageField", "startPageDescription"],
     ["viewHistoryField", "viewHistoryDescription"],
     // Only while steps of the first run are left for later (FirstRunSkipped).

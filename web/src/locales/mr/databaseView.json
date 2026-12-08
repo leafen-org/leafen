@@ -1318,6 +1318,7 @@
     "year": "वर्ष"
   },
   "scheduleNeverRuns": "हे ऑटोमेशन कधीही चालणार नाही",
+  "scheduleMissingField": "आवश्यक फील्ड गहाळ",
   "scheduleChipTitle": "दर {{chip}}",
   "scheduleChip": {
     "pending": "वारंवारता",
@@ -1448,6 +1449,7 @@
   "newProject": "नवीन प्रकल्प",
   "newMeeting": "नवीन बैठक",
   "newDoc": "नवीन दस्तऐवज",
+  "newGoal": "नवीन ध्येय",
   "untitledMeeting": "नवीन बैठक",
   "dependencyShifted_one": "{{count}} अवलंबित कार्याच्या तारखा हलवल्या.",
   "dependencyShifted_other": "{{count}} अवलंबित कार्यांच्या तारखा हलवल्या.",
@@ -1494,6 +1496,10 @@
       "title": "नवीन कार्य जोडा",
       "body": "‘नवीन’ वर क्लिक करून या दृश्यात आयटम जोडा."
     },
+    "newGoal": {
+      "title": "नवीन ध्येय जोडा",
+      "body": "'नवीन' वर क्लिक करून या व्ह्यूमध्ये आयटम जोडा."
+    },
     "views": {
       "title": "दृश्ये एक्सप्लोर करा आणि तयार करा",
       "body": "तेच पृष्ठे कामाला अनुकूल लेआउटमध्ये दाखवा."
@@ -1522,5 +1528,6 @@
   "multiSourceRemoveSource": "स्रोत काढा",
   "multiSourceChangeIcon": "आयकॉन बदला",
   "multiSourceName": "फिल्टरचे नाव",
-  "multiSourceEmptyPill": "फिल्टर"
+  "multiSourceEmptyPill": "फिल्टर",
+  "pasteLinesStayOut": "अनेक ओळी या प्रकारच्या एका सेलमध्ये जाऊ शकत नाहीत, म्हणून काहीही पेस्ट केले नाही. स्प्रेडशीटमधून कॉपी केलेला स्तंभ खालच्या सेलमध्ये प्रत्येकी एक ओळ भरतो."
 }

@@ -3,9 +3,10 @@ import type { SearchHit } from "./searchModel";
 
 /**
  * The search window's lead, as Notion's (seen 2026-11-24 in five tabs, its
- * request leaving them out of what the server
- * is asked): up to three pages the person opened lately whose titles answer
- * the words typed stand over the results, with no line of their bodies,
+ * request leaving them out of what the server is asked): up to three rows
+ * of the pages the person opened lately whose titles answer the words typed
+ * — a database of several sources by its own name and each source's row by
+ * that source's name too (searchLeadHits) — stand over the results, with no line of their bodies,
  * their titles marking the words that answered, their preview the page
  * itself (SearchHighlightPanel). Notion's window finds them among the pages
  * its browser keeps; here they are among the person's visits the server
@@ -46,18 +47,18 @@ const TICKET = /^[A-Z][A-Z0-9-]{1,9}-[0-9]+$/;
 type Kind = 0 | 1 | 2 | 3;
 const EXACT: Kind = 3, PREFIX: Kind = 2, NEAR: Kind = 1, NONE: Kind = 0;
 
-/** A word of a title as the lead reads it, and where it stands. */
-type TitleTerm = { text: string; start: number; end: number };
+/** A word of a title as the lead reads it, where it stands, and where the title's word it is or is part of starts. */
+type TitleTerm = { text: string; start: number; end: number; word: number };
 
 function titleTerms(title: string): TitleTerm[] {
   const terms: TitleTerm[] = [];
   for (const run of title.matchAll(/\S+/g)) {
     if (SKIPPED.has(run[0])) continue;
     const text = run[0].toLowerCase();
-    terms.push({ text, start: run.index, end: run.index + run[0].length });
+    terms.push({ text, start: run.index, end: run.index + run[0].length, word: run.index });
     for (const part of run[0].matchAll(LATIN_PART)) {
       const lower = part[0].toLowerCase();
-      if (part[0].length > 3 && lower !== text) terms.push({ text: lower, start: run.index + part.index, end: run.index + part.index + part[0].length });
+      if (part[0].length > 3 && lower !== text) terms.push({ text: lower, start: run.index + part.index, end: run.index + part.index + part[0].length, word: run.index });
     }
   }
   return terms;
@@ -87,15 +88,23 @@ function editDistance(left: string, right: string, most: number) {
   return row[right.length];
 }
 
+/** How far a word typed answering a title's word is from it: the letters left after its start, or the letters off. */
+function answerDistance(word: string, term: string, starts: boolean) {
+  if (term === word) return 0;
+  if (starts && term.startsWith(word)) return term.length - word.length;
+  if (word.length >= 5) {
+    const most = Math.min(6, Math.round(word.length * 0.2));
+    const off = editDistance(word, term, most);
+    if (off <= most) return off;
+  }
+  return null;
+}
+
 /** How a word typed answers a title's word: whole, its start, a letter in five off, or not. */
 function answer(word: string, term: string, starts: boolean): Kind {
   if (term === word) return EXACT;
   if (starts && term.startsWith(word)) return PREFIX;
-  if (word.length >= 5) {
-    const most = Math.min(6, Math.round(word.length * 0.2));
-    if (editDistance(word, term, most) <= most) return NEAR;
-  }
-  return NONE;
+  return answerDistance(word, term, starts) === null ? NONE : NEAR;
 }
 
 /** A query as the lead reads it: its words, lower case, the common ones left out; whether it is one word; how many answer at least. */
@@ -128,7 +137,28 @@ function leadAnswer(title: string, query: LeadQuery, typed: string, every: boole
     if (best === EXACT) whole++;
   }
   if (every ? answered < query.words.length : answered < query.least) return null;
-  return { answered, whole, itself: title.normalize().toLowerCase() === typed.trim().normalize().toLowerCase() };
+  return { answered, whole, itself: title.normalize().toLowerCase() === typed.trim().normalize().toLowerCase(), ...titleCloseness(title, query) };
+}
+
+/**
+ * How closely a title answering the words typed answers them, as Notion's
+ * lead weighs titles of one page against each other (seen 2026-12-08 in
+ * Chrome, its window's in-browser index): more of the title's words answered,
+ * then fewer words in the title, then fewer letters past or off the words
+ * typed in those it answers.
+ */
+function titleCloseness(title: string, query: LeadQuery) {
+  const runs = new Map<number, number>();
+  let words = 0;
+  for (const run of title.matchAll(/\S+/g)) if (!SKIPPED.has(run[0])) words++;
+  for (const term of titleTerms(title)) {
+    const distances = query.words.map((word) => answerDistance(word, term.text, query.single || word.length >= 3))
+      .filter((distance): distance is number => distance !== null);
+    if (!distances.length) continue;
+    // A word's Latin parts answer for it: one answer a word, the closest.
+    runs.set(term.word, Math.min(runs.get(term.word) ?? Infinity, ...distances));
+  }
+  return { answeredTerms: runs.size, words, letters: [...runs.values()].reduce((sum, letters) => sum + letters, 0) };
 }
 
 /**
@@ -147,23 +177,86 @@ function leadAnswer(title: string, query: LeadQuery, typed: string, every: boole
  * holding two of the words, "@plivect dornux" none of those holding one).
  */
 export function searchLeadOf<T>(visited: readonly T[], titleOf: (item: T) => string, query: string): T[] {
+  return searchLeadRanked(visited, titleOf, query).slice(0, SEARCH_LEAD_LIMIT);
+}
+
+/**
+ * Every visited item that leads (searchLeadOf), in its order, none left out.
+ * Items of one group — the names of one visited page (searchLeadHits) — that
+ * answer alike stand by how closely their titles answer (titleCloseness).
+ */
+function searchLeadRanked<T>(visited: readonly T[], titleOf: (item: T) => string, query: string,
+  groupOf: (item: T, order: number) => number = (_, order) => order): T[] {
   const read = readLeadQuery(query);
   if (!read.words.length) return [];
   const pick = (every: boolean) => visited.flatMap((hit, order) => {
-    const title = titleOf(hit).trim();
-    if (read.identifier) return title.normalize().toLowerCase() === read.identifier ? [{ hit, order, answered: 1, whole: 1, itself: true }] : [];
+    const title = titleOf(hit).trim(), group = groupOf(hit, order);
+    if (read.identifier) {
+      return title.normalize().toLowerCase() === read.identifier
+        ? [{ hit, order, group, answered: 1, whole: 1, itself: true, answeredTerms: 0, words: 0, letters: 0 }] : [];
+    }
     const found = leadAnswer(title, read, query, every);
-    return found ? [{ hit, order, ...found }] : [];
+    return found ? [{ hit, order, group, ...found }] : [];
   }).sort((left, right) => right.answered - left.answered || right.whole - left.whole
-    || Number(right.itself) - Number(left.itself) || left.order - right.order);
+    || Number(right.itself) - Number(left.itself) || left.group - right.group
+    || right.answeredTerms - left.answeredTerms || left.words - right.words || left.letters - right.letters
+    || left.order - right.order);
   const all = pick(true);
-  const found = all.length || read.single || read.identifier ? all : pick(false);
-  return found.slice(0, SEARCH_LEAD_LIMIT).map(({ hit }) => hit);
+  return (all.length || read.single || read.identifier ? all : pick(false)).map(({ hit }) => hit);
 }
 
-/** The search window's lead (searchLeadOf): results found by their titles, marked as leading. */
+/** A row a visited result may lead as, the name it answers by, and the visited result it is one of. */
+type LeadName = { hit: SearchHit; name: string; group: number };
+
+/** A database's own sources that have names, which its rows are found by (searchResultRows). */
+function namedOwnSources(hit: SearchHit) {
+  return (hit.database?.sources ?? []).filter((source) => !source.linked && source.title.trim());
+}
+
+/**
+ * The rows a visited result may lead as (searchLeadHits): a database of
+ * several sources — full-page, or held in a page's body and opened alone
+ * (searchVisits.ts) — as its own row by its own name, when it has one, and
+ * as each of its own named sources' rows by that source's name after its own
+ * name; any other result, a database of one source too, by its title.
+ */
+function leadNames(hit: SearchHit, group: number): LeadName[] {
+  if ((hit.database?.sources?.length ?? 0) < 2) return [{ hit, name: hit.page.title, group }];
+  const named = hit.database?.named ? hit.page.title.trim() : "";
+  const sources = namedOwnSources(hit).map((source) => ({ hit: { ...hit, source }, name: named ? `${named} ${source.title}` : source.title, group }));
+  return named ? [{ hit, name: named, group }, ...sources] : sources;
+}
+
+/** A row's place in the results: its page, and the source of its database it lists. */
+export function searchLeadRowKey(hit: SearchHit) {
+  return `${hit.page.id}\u0000${hit.source?.dataSourceId ?? ""}`;
+}
+
+/**
+ * The search window's lead (searchLeadOf): results found by their titles,
+ * marked as leading, three rows at most. A database of several sources —
+ * full-page, or held in a page's body once opened alone (the latter seen
+ * 2026-12-08 in two tabs: "qzxmsa" leading "qzxmsa 및 qzxmsb / 🗄 qzxmsa"
+ * and "… / 🗄 qzxmsb") — leads as Notion's lead lists it, its in-browser index holding the
+ * database by its own name and each source by the database's name and the
+ * source's (seen 2026-12-08 in Chrome, two tabs at different times each):
+ * its own row by its own name, each named source's row by its name or the
+ * database's ("qzxkilp" "qzxkilo 및 qzxlima / 🗄 qzxkilo", "qzxpapb" "qzxmike
+ * / 🗄 qzxpapa", "qzxponf" its own row then "qzxpond / 🗄 qzxhulk" and "… /
+ * 🗄 qzxjirp", "qzxpond qzxhulk" "qzxpond / 🗄 qzxhulk" alone), never by its
+ * sources' names together ("qzxkilp qzxlimb" none); the rows answering best
+ * first ("qzxdrom" its own row, "… / 🗄 qzxdromit", "… / 🗄 qzxsalk"; "qzxfen"
+ * "qzxfeno / 🗄 qzxfen" first), then by how closely they answer
+ * (titleCloseness: "qzxdro" "qzxdrom / 🗄 qzxdromit", its own row, "… / 🗄
+ * qzxsalk"; "qzxfe" "qzxfeno / 🗄 qzxfen", "… / 🗄 qzxfenol", its own row;
+ * "qzxmor" "… / 🗄 qzxmorv" before "… / 🗄 qzxmorvel"), else in the
+ * database's order ("qzxfeno" its own row, "… / 🗄 qzxfen", "… / 🗄 qzxfenol").
+ */
 export function searchLeadHits(visited: readonly SearchHit[], query: string): SearchHit[] {
-  return searchLeadOf(visited, (hit) => hit.page.title, query)
+  const ranked = searchLeadRanked(visited.flatMap(leadNames), ({ name }) => name, query, ({ group }) => group);
+  const rows = new Map<string, SearchHit>();
+  for (const { hit } of ranked) if (!rows.has(searchLeadRowKey(hit))) rows.set(searchLeadRowKey(hit), hit);
+  return [...rows.values()].slice(0, SEARCH_LEAD_LIMIT)
     .map((hit) => ({ ...hit, match: "title" as const, preview: "", lead: true as const }));
 }
 

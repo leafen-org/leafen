@@ -8,7 +8,7 @@
   "search": "Caută…",
   "clearSearch": "Golește câmpul",
   "noResults": "Niciun rezultat găsit",
-  "noResultsHint": "Căutați cu alt cuvânt sau răsfoiți categoriile de mai sus.",
+  "noResultsHint": "Caută cu alt cuvânt sau răsfoiește categoriile de mai sus.",
   "tabs": {
     "popular": "Populare",
     "createStyle": "Creare și formatare",
@@ -37,7 +37,7 @@
   "rows": {
     "popular": {
       "findInPage": "Găsește în pagina curentă",
-      "quickFind": "Căutați sau reveniți la o pagină vizualizată recent",
+      "quickFind": "Caută sau revino la o pagină vizualizată recent",
       "addLink": "Adaugă un link la textul selectat",
       "copyPageLink": "Copiază URL-ul paginii",
       "navigateBack": "Întoarce-te la pagina anterioară",
@@ -147,7 +147,7 @@
   "actions": {
     "openKeyboardShortcuts": "Deschide scurtăturile de tastatură",
     "newPage": "Pagină nouă",
-    "quickFind": "Căutați sau reveniți la o pagină vizualizată recent",
+    "quickFind": "Caută sau revino la o pagină vizualizată recent",
     "findInPage": "Caută în pagina curentă",
     "copyPageLink": "Copiază URL-ul paginii",
     "sharePage": "Deschide meniul de partajare",

@@ -79,6 +79,32 @@ func databaseStarterChoiceRefusal(catalog databaseStarterCatalog, template *data
 	if reason := databaseStarterChoiceReason("views", input.Views, views); reason != "" {
 		return databaseStarterRefused("%s", reason)
 	}
+	return databaseStarterSourceViewsRefusal(*template, input.Views)
+}
+
+// databaseStarterSourceViewsRefusal is why a template of several data sources
+// can't be made with the views chosen, or nil: each of its sources keeps a
+// view, so none is made that no view shows.
+func databaseStarterSourceViewsRefusal(template databaseStarterTemplate, chosen []string) error {
+	if len(template.Sources) < 2 {
+		return nil
+	}
+	sourceOf := map[string]string{}
+	for _, view := range template.Views {
+		sourceOf[view.ID] = view.DataSourceID
+	}
+	for _, source := range template.Sources {
+		keys, kept := []string{}, false
+		for _, choice := range template.ViewChoices {
+			if sourceOf[choice.ID] == source.ID {
+				keys = append(keys, choice.Key)
+				kept = kept || containsString(chosen, choice.Key)
+			}
+		}
+		if len(keys) > 0 && !kept {
+			return databaseStarterRefused("views keeps at least one of %s, the views of its %q data source", strings.Join(keys, ", "), source.Title)
+		}
+	}
 	return nil
 }
 

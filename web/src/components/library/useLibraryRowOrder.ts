@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { confirmAction } from "@/components/ConfirmActionDialog";
 import { movedFavoriteOrder, orderFavorites } from "@/components/sidebar/sidebarLayoutModel";
+import type { LibraryFavorites } from "./useLibraryFavorites";
 import { confirmManualOrder, movableShownPages, shownOrderPositions } from "@/components/sidebar/sidebarSectionOrder";
 import type { SidebarLayout } from "@/workspaceMembershipWire.generated";
 import { positionBetween } from "@/lib/ids";
@@ -21,12 +22,13 @@ import type { LibraryPageActions } from "./LibrarySelectionBar";
  * "수동". A view sorted (the private pages by last edit, at first) asks
  * first, as Notion's: "수동 정렬로 변경하시겠어요?" — yes takes the order
  * shown as the order by hand, drops the sort and then moves the row; no
- * leaves both. Rows opened under others don't move here.
+ * leaves both. Rows opened under others don't move here. A database a
+ * page's body holds among the favorites moves by its own key in the order.
  */
-export function useLibraryRowOrder({ view, sidebar, favoritePageIds, privatePages, shownTops, sorted, actions, onManual }: {
+export function useLibraryRowOrder({ view, sidebar, favorites, privatePages, shownTops, sorted, actions, onManual }: {
   view: LibraryViewId;
   sidebar: { layout: SidebarLayout; change(layout: SidebarLayout): void };
-  favoritePageIds: readonly string[];
+  favorites: Pick<LibraryFavorites, "keys" | "keyOf">;
   /** The private top pages, in their order by hand. */
   privatePages: readonly Page[];
   /** The top rows as shown, in their order. */
@@ -38,7 +40,7 @@ export function useLibraryRowOrder({ view, sidebar, favoritePageIds, privatePage
 }) {
   const { t } = useTranslation(["library", "sidebar"]);
   const access = usePageActionAccessReader();
-  const favoriteKeys = orderFavorites([...new Set([...(sidebar.layout.favoriteOrder ?? []), ...favoritePageIds])], (key) => key,
+  const favoriteKeys = orderFavorites([...new Set([...(sidebar.layout.favoriteOrder ?? []), ...favorites.keys])], (key) => key,
     sidebar.layout.favoriteOrder);
 
   // A page put at a position; one placed only to keep the order shown keeps
@@ -70,7 +72,7 @@ export function useLibraryRowOrder({ view, sidebar, favoritePageIds, privatePage
 
   const reorder = useDragReorder("library-row", (movedId, targetId, side) => {
     if (view === "favorites") {
-      sidebar.change({ ...sidebar.layout, favoriteOrder: movedFavoriteOrder(favoriteKeys, movedId, targetId, side) });
+      sidebar.change({ ...sidebar.layout, favoriteOrder: movedFavoriteOrder(favoriteKeys, favorites.keyOf(movedId), favorites.keyOf(targetId), side) });
       return;
     }
     const ask = () => confirmAction({ message: t("manualSort.question"), confirmLabel: t("manualSort.yes"), cancelLabel: t("manualSort.no") });
@@ -92,7 +94,8 @@ export function useLibraryRowOrder({ view, sidebar, favoritePageIds, privatePage
   function moveToTop(chosen: readonly Page[]) {
     const ids = new Set(chosen.map((page) => page.id));
     if (view === "favorites") {
-      sidebar.change({ ...sidebar.layout, favoriteOrder: [...chosen.map((page) => page.id), ...favoriteKeys.filter((key) => !ids.has(key))] });
+      const keys = chosen.map((page) => favorites.keyOf(page.id));
+      sidebar.change({ ...sidebar.layout, favoriteOrder: [...keys, ...favoriteKeys.filter((key) => !keys.includes(key))] });
       return;
     }
     void privateOrder(() => confirmManualOrder(t("sidebar:privatePages")), ids).then((order) => {
@@ -114,11 +117,6 @@ export function useLibraryRowOrder({ view, sidebar, favoritePageIds, privatePage
     /** The bar's "… 상단으로 이동", where the view has one. */
     top: orderable ? { label: t(view === "favorites" ? "selection.moveFavoritesTop" : "selection.movePrivateTop"), move: moveToTop } : undefined,
   };
-}
-
-/** The favorites in the reader's order, the sidebar's (its favoriteOrder). */
-export function libraryFavoriteOrder(favoritePageIds: readonly string[], order: readonly string[] | undefined) {
-  return orderFavorites(favoritePageIds, (id) => id, order);
 }
 
 export type LibraryRowOrder = NonNullable<ReturnType<typeof useLibraryRowOrder>["rows"]>;

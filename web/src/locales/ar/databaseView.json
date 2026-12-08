@@ -501,8 +501,8 @@
   "removesProperties": "يحذف {{names}}",
   "type": "النوع",
   "viewName": "اسم طريقة العرض",
-  "viewSettings": "عرض الإعدادات",
-  "viewSettingsLabel": "عرض الإعدادات",
+  "viewSettings": "إعدادات طريقة العرض",
+  "viewSettingsLabel": "إعدادات طريقة العرض",
   "viewTypes": {
     "table": "جدول",
     "board": "لوحة",
@@ -1462,6 +1462,7 @@
     "year": "سنة"
   },
   "scheduleNeverRuns": "لن يتم تشغيل هذا التشغيل الآلي أبداً",
+  "scheduleMissingField": "الحقول المطلوبة غير موجودة",
   "scheduleChipTitle": "كل {{chip}}",
   "scheduleChip": {
     "pending": "التكرار",
@@ -1624,6 +1625,7 @@
   "newProject": "مشروع جديد",
   "newMeeting": "اجتماع جديد",
   "newDoc": "مستند جديد",
+  "newGoal": "هدف جديد",
   "untitledMeeting": "اجتماع جديد",
   "dependencyShifted_zero": "تم تغيير تواريخ {{count}} من المهام التابعة",
   "dependencyShifted_one": "تم تغيير تواريخ {{count}} مهمة تابعة",
@@ -1686,6 +1688,10 @@
       "title": "إضافة مهمة جديدة",
       "body": "انقر على \"جديد\" لإضافة عنصر إلى طريقة العرض هذه."
     },
+    "newGoal": {
+      "title": "إضافة هدف جديد",
+      "body": "انقر على \"جديد\" لإضافة عنصر إلى طريقة العرض هذه."
+    },
     "views": {
       "title": "استكشاف وإنشاء طرق العرض",
       "body": "اعرض الصفحات نفسها في التخطيط الذي يناسب العمل."
@@ -1714,5 +1720,6 @@
   "multiSourceRemoveSource": "إزالة المصدر",
   "multiSourceChangeIcon": "تغيير الأيقونة",
   "multiSourceName": "اسم عامل التصفية",
-  "multiSourceEmptyPill": "عامل تصفية"
+  "multiSourceEmptyPill": "عامل تصفية",
+  "pasteLinesStayOut": "لا يمكن إدخال عدة أسطر في خلية واحدة من هذا النوع، لذا لم يتم لصق أي شيء. العمود المنسوخ من جدول بيانات يملأ الخلايا أدناه، سطراً واحداً في كل خلية."
 }

@@ -81,9 +81,9 @@
     "latest": "Ova kopija programa Leafen je najnovija verzija.",
     "downloading": "Novija verzija programa Leafen preuzima se u pozadini. Kad bude spremna, izbornik aplikacije nudi ponovno pokretanje u novoj verziji.",
     "moveToApplications": "Leafen pokrenut s disk slike ili iz mjesta preuzimanja ne može se sam ažurirati. Premjestite ga u mapu Aplikacije i ponovno ga otvorite.",
+    "insideZip": "Leafen otvoren izravno iz svoje zip datoteke ne može se sam ažurirati. Raspakirajte zip, zatim otvorite Leafen iz raspakirane mape.",
     "folderLocked": "Ovaj korisnik ne može promijeniti mapu u kojoj se Leafen nalazi pa se aplikacija ne može sama ažurirati. Preuzmite novu verziju i njome zamijenite Leafen u mapi Aplikacije.",
-    "available": "Dostupna je nova verzija programa Leafen. Ažurirajte je iz Microsoft Storea ili preuzmite novu zip datoteku.",
-    "openDownloadPage": "Otvoriti stranicu za preuzimanje?"
+    "folderLockedWindows": "Ovaj korisnik ne može mijenjati mapu u kojoj je Leafen pa se aplikacija ne može sama ažurirati. Preuzmite novi zip i stavite njegovu mapu na mjesto Leafenove."
   },
   "tray": {
     "serving": "Poslužuje ovaj radni prostor",

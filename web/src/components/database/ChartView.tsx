@@ -151,6 +151,8 @@ export function ChartView({
   // In a dashboard widget it fills the card, less its own 4px top, 12px foot
   // and the 4px under its axis labels.
   const chartHeight = widgetHeight !== null ? widgetHeight - 20 : chartHeightPixels(view.config?.chartHeight);
+  // A widget keeps its card's width beside its dashboard's settings (chartView.module.css).
+  const widget = widgetHeight !== null ? "true" : undefined;
   const total = chartType === "number" && aggregateSupported ? valueOf(shown) : null;
   const ariaLabel = t(`${CHART_NS}:chartAria`, {
     name: view.name || t(`${CHART_NS}:untitledProperty`),
@@ -187,7 +189,7 @@ export function ChartView({
 
   if (!groupProp) {
     return (
-      <div className={chartStyles.wrap} data-chart-view>
+      <div className={chartStyles.wrap} data-chart-view data-chart-widget={widget}>
         <div className={styles.viewEmpty}>
           <div className={styles.viewEmptyTitle}>{t(`${CHART_NS}:noGroupProperty`)}</div>
           <div className={styles.viewEmptyDesc}>{t(`${CHART_NS}:noGroupPropertyDesc`)}</div>
@@ -234,6 +236,7 @@ export function ChartView({
     <div
       className={chartStyles.wrap}
       data-chart-view
+      data-chart-widget={widget}
       data-chart-type={chartType}
       data-chart-aggregate={aggregate}
       data-chart-aggregate-property={aggregateBy?.id ?? ""}

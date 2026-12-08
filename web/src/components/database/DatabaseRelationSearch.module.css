@@ -72,6 +72,7 @@
 .relationCreateDatabase[data-phone="true"] .relationScopeIcon {
   width: 24px;
   height: 24px;
+  font-size: calc(24px * var(--emoji-share));
 }
 /* A relation group's "+ 신규 그룹" names the same new page on a menu row of
    its own, the list's last (RelationGroupAdd): the ⊕ 20 in a quieter color,

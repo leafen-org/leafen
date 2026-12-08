@@ -35,6 +35,16 @@
         { "goName": "workspaceSearchMatchTitle", "tsName": "title", "value": "title" },
         { "goName": "workspaceSearchMatchBody", "tsName": "body", "value": "body" }
       ]
+    },
+    {
+      "tsName": "WorkspaceSearchTier",
+      "tsValuesName": "workspaceSearchTiers",
+      "values": [
+        { "goName": "workspaceSearchTierNamePath", "tsName": "path", "value": "path" },
+        { "goName": "workspaceSearchTierNameSomeTitle", "tsName": "someTitle", "value": "someTitle" },
+        { "goName": "workspaceSearchTierNameSome", "tsName": "some", "value": "some" },
+        { "goName": "workspaceSearchTierNameSomePath", "tsName": "somePath", "value": "somePath" }
+      ]
     }
   ],
   "records": [
@@ -167,7 +177,8 @@
         { "goName": "Row", "jsonName": "row", "goType": "*workspaceSearchRowResult", "tsType": "WorkspaceSearchRowResult", "optional": true },
         { "goName": "Database", "jsonName": "database", "goType": "*workspaceSearchDatabaseResult", "tsType": "WorkspaceSearchDatabaseResult", "optional": true },
         { "goName": "Partial", "jsonName": "partial", "goType": "bool", "tsType": "boolean", "optional": true },
-        { "goName": "File", "jsonName": "file", "goType": "*workspaceSearchFile", "tsType": "WorkspaceSearchFile", "optional": true }
+        { "goName": "File", "jsonName": "file", "goType": "*workspaceSearchFile", "tsType": "WorkspaceSearchFile", "optional": true },
+        { "goName": "Tier", "jsonName": "tier", "goType": "string", "tsType": "WorkspaceSearchTier", "optional": true }
       ]
     },
     {

@@ -81,9 +81,9 @@
     "latest": "Ang kopyang ito ng Leafen ay ang pinakabagong bersyon.",
     "downloading": "May mas bagong Leafen na dina-download sa background. Kapag handa na ito, mag-aalok ang menu ng app na i-restart upang gamitin ito.",
     "moveToApplications": "Ang Leafen na binuksan mula sa disk image nito o sa pinag-downloadan ay hindi makapag-update sa sarili. Ilipat ito sa folder na Applications at buksan muli.",
+    "insideZip": "Ang Leafen na binuksan mula sa loob ng zip nito ay hindi makapag-update ng sarili. I-extract ang zip, pagkatapos ay buksan ang Leafen mula sa na-extract na folder.",
     "folderLocked": "Hindi mababago ng user na ito ang folder na kinalalagyan ng Leafen, kaya hindi makapag-update ang app sa sarili nito. I-download ang bagong bersyon at palitan ng iyon ang Leafen sa Applications.",
-    "available": "May bagong bersyon ng Leafen na magagamit. I-update ito mula sa Microsoft Store, o i-download ang bagong zip.",
-    "openDownloadPage": "Buksan ang pahina ng download?"
+    "folderLockedWindows": "Hindi mababago ng user na ito ang folder na kinaroroonan ng Leafen, kaya hindi makapag-update ng sarili ang app. I-download ang bagong zip at ilagay ang folder nito sa lugar ng folder ng Leafen."
   },
   "tray": {
     "serving": "Nagsisilbi sa workspace na ito",

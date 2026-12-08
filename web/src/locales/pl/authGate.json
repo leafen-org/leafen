@@ -130,6 +130,7 @@
     "loading": "Wczytywanie żądania połączenia…",
     "loadFailed": "Nie udało się odczytać żądania połączenia. Zacznij ponownie w aplikacji, którą łączysz.",
     "notAllowed": "Nie można połączyć aplikacji z tą przestrzenią roboczą ani z wybranymi stronami.",
+    "keysOff": "Organizacja tego obszaru roboczego nie zezwala na klucze, więc nie można połączyć z nim aplikacji. Skontaktuj się z administratorem organizacji.",
     "approveFailed": "Nie udało się zezwolić na połączenie. Spróbuj ponownie."
   },
   "consentOrigin": {

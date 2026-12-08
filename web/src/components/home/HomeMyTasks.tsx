@@ -131,7 +131,7 @@ export function HomeUpcoming({ load }: { load: Load }) {
           {upcoming.map(({ task, key }) => (
             <li key={task.rowId}>
               <a className={styles.homeRow} href={taskHref(task)} data-my-task={task.rowId}>
-                <span className={styles.myTaskIcon} aria-hidden="true"><PageIconGlyph page={{ icon: task.icon, iconType: task.icon ? task.iconType : "none" }} size={16} /></span>
+                <span className={styles.myTaskIcon} aria-hidden="true"><PageIconGlyph page={{ icon: task.icon, iconType: task.icon ? task.iconType : "none" }} size={16} emojiBox={18} /></span>
                 <span className={styles.myTaskTitle}>{task.title || task.untitledName || untitledPageDisplayTitle("page")}</span>
                 <span className={styles.homeRowNote}>{day({ task, key })}</span>
               </a>

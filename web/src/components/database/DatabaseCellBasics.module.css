@@ -83,17 +83,16 @@
   min-width: 0;
   width: 100%;
 }
+/* A row's icon before its title; an emoji a record icon's share of a 20px box in the 22px place, its em square
+   centred, the place 7.5px + 11 down the row as Notion's (typography.css; 14 and 18, seen 2026-12-08 at dpr 1 and 2). */
 .titleCellIcon,
 .titleValueIcon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 22px;
-  width: 22px;
-  color: var(--text-secondary);
-  font-size: 17px;
-  line-height: 1;
+  display: inline-flex; align-items: center; justify-content: center;
+  flex: 0 0 22px; width: 22px;
+  color: var(--text-secondary); font-size: calc(20px * var(--emoji-share)); line-height: 1;
 }
+:is(.titleCellIcon, .titleValueIcon) > [data-emoji-glyph] { inline-size: calc((1 + var(--emoji-lead, 0) + var(--emoji-tail, 0)) * 1em); }
+.titleCellIcon { margin-block-start: 1px; }
 .titleCellIcon svg,
 .titleValueIcon svg {
   flex: 0 0 auto;

@@ -122,6 +122,7 @@ func (reading *workspaceSearchReading) keep(app core.App, candidates []workspace
 	for _, candidate := range candidates {
 		ids = append(ids, candidate.PageID)
 	}
+	candidates = reading.namedFound(app, candidates, ids)
 	closed, err := workspaceSearchClosedLines(app, reading.reader, reading.workspaceID, ids)
 	if err != nil || len(closed) == 0 {
 		return candidates, err
@@ -149,6 +150,44 @@ func (reading *workspaceSearchReading) keep(app core.App, candidates []workspace
 	return kept, nil
 }
 
+// namedFound leaves out, of found pages, those their reader reads without a
+// name (madeNameUnreadPages) found by the words of the name they were made
+// with — by their title, not a page above them — as a site's search does
+// (publicSearchNamed): the source's name closed to them finds nothing.
+func (reading *workspaceSearchReading) namedFound(app core.App, candidates []workspaceSearchCandidate, ids []string) []workspaceSearchCandidate {
+	if reading.keywords.empty() {
+		return candidates
+	}
+	unnamed := reading.madeNameUnread(app, ids)
+	if len(unnamed) == 0 {
+		return candidates
+	}
+	found := make([]workspaceSearchCandidate, 0, len(candidates))
+	for _, candidate := range candidates {
+		if tier := candidate.tier(reading.tiered); !unnamed[candidate.PageID] || tier == workspaceSearchTierPath || tier == workspaceSearchTierSomePath {
+			found = append(found, candidate)
+		}
+	}
+	return found
+}
+
+// madeNameUnread is, of the pages, those the search's reader reads without
+// a name (madeNameUnreadPages).
+func (reading *workspaceSearchReading) madeNameUnread(app core.App, ids []string) map[string]bool {
+	return madeNameUnreadPages(app, reading.closer(app), ids)
+}
+
+// closer is the search's reader's closer, made once it is first asked.
+func (reading *workspaceSearchReading) closer(app core.App) func() searchMentionCloser {
+	var closes searchMentionCloser
+	return func() searchMentionCloser {
+		if closes == nil {
+			closes = reading.reader.closes(app)
+		}
+		return closes
+	}
+}
+
 // answers is whether a page read again still answers the keywords as it
 // was found (workspace_search_keywords.go): by its title or a page above it
 // as it was; by all of them, in a body tier or by a time sort through its own
@@ -173,15 +212,26 @@ func (reading *workspaceSearchReading) answers(candidate workspaceSearchCandidat
 // the passage of what they read (workspace_search_passage.go), and a title
 // holding a mention's words — a database page's, a database's
 // (page_name_mentions.go) — reads a mention closed to them in marks, as
-// their sidebar does, or "Untitled" to an agent.
+// their sidebar does, or "Untitled" to an agent; a linked database's page
+// with no name of its own is named by its source's name now, or by nothing
+// where they read it without a name (madeNamesAsRead).
 func (reading *workspaceSearchReading) show(app core.App, rows []storedWorkspaceSearchResult) {
 	var closes searchMentionCloser
 	var screen func() searchMentionCloser
+	ids := make([]string, 0, len(rows))
+	for _, row := range rows {
+		ids = append(ids, row.PageID)
+	}
+	made := madeNamesAsRead(app, reading.closer(app), ids)
 	for index := range rows {
 		row := &rows[index]
 		if read, again := reading.reads[row.PageID]; again {
 			row.passage = workspaceSearchPassageOf(read.Body, reading.plainQuery)
 			row.Preview, row.readAs = row.passage.line(), true
+		}
+		if read, found := made[row.PageID]; found && !row.InlineDatabase {
+			row.Title = read
+			continue
 		}
 		if foldSearchText(row.Title) == row.TitleFolded {
 			continue

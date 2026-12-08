@@ -1318,6 +1318,7 @@
     "year": "År"
   },
   "scheduleNeverRuns": "Denne automatiseringen kjøres aldri",
+  "scheduleMissingField": "Mangler obligatoriske felt",
   "scheduleChipTitle": "Hver {{chip}}",
   "scheduleChip": {
     "pending": "Frekvens",
@@ -1448,6 +1449,7 @@
   "newProject": "Nytt prosjekt",
   "newMeeting": "Nytt møte",
   "newDoc": "Nytt dokument",
+  "newGoal": "Nytt mål",
   "untitledMeeting": "Nytt møte",
   "dependencyShifted_one": "Forskjøv datoene for {{count}} avhengig oppgave",
   "dependencyShifted_other": "Forskjøv datoene for {{count}} avhengige oppgaver",
@@ -1494,6 +1496,10 @@
       "title": "Legg til ny oppgave",
       "body": "Klikk på Ny for å legge til et element i denne visningen."
     },
+    "newGoal": {
+      "title": "Legg til et nytt mål",
+      "body": "Klikk på Ny for å legge til et element i denne visningen."
+    },
     "views": {
       "title": "Utforsk og opprett visninger",
       "body": "Vis de samme sidene i oppsettet som passer til arbeidet."
@@ -1522,5 +1528,6 @@
   "multiSourceRemoveSource": "Fjern kilde",
   "multiSourceChangeIcon": "Endre ikon",
   "multiSourceName": "Filternavn",
-  "multiSourceEmptyPill": "Filtrer"
+  "multiSourceEmptyPill": "Filtrer",
+  "pasteLinesStayOut": "Flere linjer kan ikke gå inn i én celle av denne typen, så ingenting ble limt inn. En kolonne som er kopiert fra et regneark, fyller cellene nedenfor, én linje hver."
 }

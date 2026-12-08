@@ -79,7 +79,10 @@ A person connects two kinds of thing, and neither carries a grade to choose:
 The person's list of them (`GET /api/leafen/v1/mcp/connections`, and
 Settings › Features › Agents › Connected agents) says each one's kind — `kind` is
 `agent` or `token`, or `app` for an app's OAuth grant — and when it was made
-and last used, which tell two of one name apart.
+and last used, which tell two of one name apart; a workspace whose
+organization's key policy refuses its key now says why (`keyRefusal`:
+`keysOff`, working again once keys are allowed, or `keyDays`, a key living
+past the policy's days, which connecting again makes within them).
 
 A Notion-compatible internal integration token (`/v1`) is neither: it is a bot
 of its own, reaching only the pages shared with it, its name on what it
@@ -131,13 +134,16 @@ in all their workspaces — and until when), which the agent asks in the convers
 runs anything to connect; only on their yes does
 it run the command again with `--approved`, which makes an agent connection
 for the server's first administrator (`--email` or `--account` for another
-account), in all of that account's workspaces with everything it may do. For Claude Code,
+account), in all of that account's workspaces with everything it may do, its
+key lasting a year unless `--expires-in` chooses `7d`, `30d`, `90d`, `180d`
+or `never` (no expiry), which the question says too. For Claude Code,
 `--approved --add-to claude-code` has Leafen run Claude Code's own `claude mcp add-json`
 with the key, for every folder (`--this-folder`: Claude Code's settings for
 the folder it runs in), and print none; where Claude Code isn't, as with
 Leafen in Docker, the command (and `leafen setup status` in the first run)
 gives instead one line to run where Claude Code runs, as it is given: it
-keeps an entry at this Leafen that works already, else hands Claude Code
+keeps an entry at this Leafen that works already (its key taking the life
+the question said), else hands Claude Code
 the entry `--claude-code-json` prints alone under the first free name below,
 `… mcp add-json --scope user "$N" "$(docker compose exec -T leafen leafen connect … --approved --claude-code-json)"`,
 and `--claude-code-json` says the rest on standard error, naming the entry
@@ -287,8 +293,8 @@ person types the code in Leafen's settings — on a phone too (Agents, The
 text and other ways, An agent on another computer) — logged in themselves,
 never with a key (`POST /api/leafen/v1/mcp/device-connections/find` and
 `/decide`, each with the `expiresIn` the screen's key life chose — `7d`, `30d`,
-`90d`, `180d` or `1y`, a year when left out — which the key takes, within the
-days the person's organizations hold keys to): the confirm shows the same
+`90d`, `180d`, `1y` or `never` (no expiry), a year when left out — which the
+key takes, within the days the person's organizations hold keys to): the confirm shows the same
 question, with the day the key ends, and is their yes. Either
 way the new connection is an agent connection, reaching all their
 workspaces with everything they may do, so only an agent connection (one
@@ -358,17 +364,30 @@ Remote clients discover OAuth from
 `/.well-known/oauth-protected-resource/api/leafen/mcp` for the Leafen-native
 endpoint, its own resource; a token holds for the endpoint it was asked for) and
 `/.well-known/oauth-authorization-server`. Leafen accepts public OAuth clients
-through dynamic client registration, requires authorization code plus S256
-PKCE, and redirects the person to the native Leafen sign-in/consent page. The
-person selects one or more currently accessible workspaces, however many;
-consent pages return 64 workspaces at a time with an explicit continuation
-rather than an unbounded account read.
+in two ways. A client registers itself (dynamic client registration, at the
+`registration_endpoint`), or it names itself by a client ID metadata document
+(the discovery's `client_id_metadata_document_supported`): its `client_id` is
+the https address of the metadata it publishes, and Leafen reads that document
+there — a public address only, no redirects, at most 5 KiB, its own
+`client_id` the same address — and keeps the client under that address, with
+the name and return addresses the document gives. The document is read again
+at the client's next authorization a few minutes after the last read, so a
+changed document takes effect, and the consent page names the address's host
+as the client's. That read is one of the server's
+[outside connections](docs/self-hosting.md#outside-connections): with them
+turned off, only a registered client can start a new connection. Either way
+Leafen requires authorization code plus S256 PKCE and redirects the person to
+the native Leafen sign-in/consent page. The person selects one or more
+currently accessible workspaces, however many; consent pages return 64
+workspaces at a time with an explicit continuation rather than an unbounded
+account read.
 
 Each person may keep at most 32 active manual and OAuth connections in total,
 and one Leafen deployment may keep at most 256 dynamically registered OAuth
-clients. Admission first performs one bounded indexed retirement turn and then
-returns a stable capacity error if the applicable registry is still full; it
-never evicts a live credential. Revoked connections, connections whose refresh
+clients, those named by a metadata document counted with them. Admission
+first performs one bounded indexed retirement turn and then returns a stable
+capacity error if the applicable registry is still full; it never evicts a
+live credential. Revoked connections, connections whose refresh
 access has expired, and unreferenced idle OAuth clients become eligible for
 retirement after 90 days.
 
@@ -381,8 +400,9 @@ hash) as retired (refresh token rotation, RFC 9700 4.14.2). A client that lost
 a refresh response may retry with the replaced token for one minute and gets a
 new pair; a replaced token sent after that minute is taken as stolen and
 ends the connection — its access and refresh tokens and what it made — so the
-person connects again. The refresh token's expiry stays the one set when the
-connection was made. The OAuth revocation endpoint durably disables both. When Leafen runs behind a proxy that
+person connects again. Each refresh token lasts 180 days from its refresh,
+or the fewest days an organization of its workspaces holds keys to (the key
+policy, below). The OAuth revocation endpoint durably disables both. When Leafen runs behind a proxy that
 does not preserve the public scheme and host, set `LEAFEN_PUBLIC_URL` to the
 external origin so discovery, issuer and resource identifiers stay exact.
 
@@ -464,7 +484,16 @@ that holds a working agent connection already keeps that connection: the
 text's commands send its code with that connection's own key to
 `POST /api/leafen/v1/mcp/connections/current/code` `{"code": "…"}`, and the
 code stays unused. Where the person chose a shorter life for the text's key,
-the kept key ends then too, and the answer says when (`expiresAt`).
+the kept key ends then too, and the answer says when (`expiresAt`); where
+they chose no expiry for it, the kept key ends no more, and the answer's
+`message` says so. An agent whose request to connect its person allowed on
+their screen keeps a connection the same way with `{"device_code": "…"}`,
+held to the life chosen there (the request runs out unused); and
+`leafen connect` holds an entry it keeps to the life its question said:
+Claude Code's where the command runs by itself (with `--expires-in`), and
+the one line it gives where Claude Code isn't — or another program, as its
+check says — by sending the kept entry's header on the standard input of
+the same command with `--approved --keep-entry`.
 
 `notion-search` reports `type: "workspace_search"` for native page title and
 content search. Each result gives, as Notion's, its `id`, `title`, `url`,
@@ -730,7 +759,9 @@ their mail and the instructions' first rule read the same — one person
 reads one language. A sub-page's or database's tag in the content keeps an untitled one's
 title empty, as a tag's title written back renames it. It accepts a page or database ID, its
 `/pages/ID` link (as fetch text and Markdown write them), a `database://ID`
-URL, a `collection://ID` data source or a `view://ID` saved view. An uploaded
+URL, a `collection://ID` data source or a `view://ID` saved view — written
+inside the `{{ }}` fetch's text puts around an address too, as every tool
+that takes one reads it. An uploaded
 file is named by a stable `notion-file-block://<block>/<file>?space_id=…&name=…`
 address, alike in every read, as Notion's: `include_file_urls` adds
 `references`, each mapped to a download address, and
@@ -852,7 +883,9 @@ new view left without it takes its database's — and with `database_id`,
 `position` (`start`, `end` or `after_view` with `view_id`) puts the new tab
 where the API's view position does.
 
-`notion-update-view` accepts a `view://ID` or bare native view ID and a new
+`notion-update-view` accepts a view as every view tool names one — `view://ID`
+or `{{view://ID}}` as `notion-fetch` writes it, the view's ID with or without
+dashes, or a page address with `?v=ID` as the screen's link gives it — and a new
 `name`, `configure` in the same language, `show_data_source_title` (every tab
 of the view's database changes with it), or several, with `CLEAR` removing
 settings. It keeps the view ID, source, type, order and
@@ -948,10 +981,14 @@ request naming several is refused, one token for each), does what its person
 may there with the tools its page leaves on — turning a tool off on its page
 holds its key on the API to what the tools left on need. No key has a grade
 of its own to choose. A key lasts as long as chosen when it is made — 7, 30,
-90 or 180 days or a year, a year unless chosen — or less where an
-organization of its workspaces holds keys to a shorter life (below); its
+90 or 180 days or a year, a year unless chosen, or with no expiry
+(`expiresIn: "never"`, until its person disconnects it, its `expiresAt` 0
+and its row saying "No expiry") — or less where an organization of its workspaces holds keys
+to a shorter life (below; such an organization's keys always end); its
 person hears before it ends, and ends it sooner by refreshing or deleting
-it (making it again on its page gives the new key the same life from then). Its page's "Content access" has
+it (making it again on its page gives the new key the same life from then —
+the life last chosen for it, where a connection kept in place of a new one
+took the life chosen for that). Its page's "Content access" has
 "All pages" on at first — every page its person reads, later ones too;
 turned off, it reaches only the pages chosen there and those under them (none
 chosen: no page), the rows of a database under them too — notion-query-data-sources
@@ -1118,13 +1155,32 @@ value from the connection URI as `Authorization: Bearer lmc_…` to
 - An organization decides, for its workspaces, whether keys are allowed, the
   highest scope and how soon a key must expire (an MCP token made there
   lives the shortest such life; so do the workspace's Notion-compatible
-  tokens — a personal access token, and an API token connection's token,
-  which otherwise doesn't expire)
+  tokens — a personal access token, an API token connection's token,
+  which otherwise doesn't expire, and a Notion-compatible integration's
+  refresh token)
   (`GET`/`PUT /api/leafen/v1/organizations/{organizationId}/user-key-policy`,
   security administrators). A key above the highest scope is held to it, and a
   call that needs more is refused with the reason (`LEAFEN_USER_KEY_POLICY`);
   keys turned off or living past the policy are refused, also after the
-  policy tightens.
+  policy tightens — a key's life counted from when it was last made (making it
+  again on its page makes it anew) — on the API and Leafen's MCP alike: MCP
+  holds such a key out of that organization's workspaces, and one left
+  reaching none is answered `401` with the policy's reason (connecting again
+  makes a key within it); `GET /api/leafen/v1/mcp/connections/current`
+  answers `401` for it too, so a connect command goes in beside it. An
+  OAuth connection — a chat app's connector, or an app's grant — is held
+  the same way: its key is its hour-long access token, and its refresh
+  token lives no longer than the policy's days from its refresh; where
+  keys are turned off, its consent says it can't be made, allowing it is
+  refused, and one made before is refused on MCP and the API and its
+  refresh answered `invalid_grant` with the policy's reason. A
+  Notion-compatible integration connected by OAuth is held the same way:
+  its hour-long access token is refused on `/v1` where keys are turned
+  off, its refresh token lives no longer than the policy's days from its
+  refresh, and where keys are turned off its consent says so for that
+  workspace, allowing it is refused, its code exchange and refresh are
+  answered `invalid_grant` with the policy's reason, and it is sent no
+  webhook events until keys are allowed again.
 - A change made with a key names the key's connection in the page's version
   history and adds a `connection.request` event to the organization's audit
   log.
@@ -1534,7 +1590,7 @@ answers do; the structured content holds the same values.
 | `notion-update-view` | implemented | Changes a view's name, filters, sorts, grouping or display — only what is given — preserving its ID, source and rows; `CLEAR` removes settings. |
 | `notion-query-data-sources` | implemented | Reads one authorized `collection://` source's rows with property filters and sorts, a saved view's rows under its filters and sorts, or runs durable bounded read-only logical SQL across explicitly authorized sources. SQL never exposes physical storage schema and fails rather than truncating over its snapshot, execution, or result budgets. |
 | `notion-query-multiple-data-sources` | implemented | Runs read-only logical SQL across 2 to 10 authorized data sources — joins, unions, comparisons and aggregations — as `notion-query-data-sources` runs SQL. |
-| `notion-delete-databases` | implemented | Moves databases that own their data to the trash with all their rows only with `user_confirmed: true` (without it, lists what would move); `notion-restore-pages` or the trash brings them back. |
+| `notion-delete-databases` | implemented | Moves databases that own their data to the trash with all their rows only with `user_confirmed: true` (without it, lists what would move); a linked view on a page of its own goes with its page, the database it shows keeping its rows; `notion-restore-pages` or the trash brings them back. |
 | `notion-create-file-upload` | implemented | Issues a five-minute connection-bound multipart capability and publishes at most one 20-MiB file through the ordinary upload lifecycle. |
 | `notion-create-attachment` | implemented | Creates a centrally authorized product file from at most 200 KiB of safe inline UTF-8, a non-redirecting public HTTPS source capped at 5 MiB, or a completed upload from the same MCP connection. |
 | `notion-download-attachment` | implemented | Reads at most 200 KiB of valid UTF-8 from a supported safe text attachment created by the same MCP connection through the ordinary file read and DLP owner. |

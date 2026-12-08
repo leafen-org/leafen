@@ -81,9 +81,9 @@
     "latest": "Denne kopi af Leafen er den nyeste version.",
     "downloading": "En nyere version af Leafen downloades i baggrunden. Når den er klar, giver appmenuen mulighed for at genstarte appen med den.",
     "moveToApplications": "Leafen, der er åbnet fra sit disk image eller fra det sted, hvor den blev downloadet, kan ikke opdatere sig selv. Flyt den til mappen Programmer, og åbn den igen.",
+    "insideZip": "Leafen, der er åbnet inde fra sin zip-fil, kan ikke opdatere sig selv. Udpak zip-filen, og åbn derefter Leafen fra den udpakkede mappe.",
     "folderLocked": "Denne bruger kan ikke ændre mappen, som Leafen ligger i, så appen kan ikke opdatere sig selv. Download den nye version, og erstat Leafen i Programmer med den.",
-    "available": "En ny version af Leafen er tilgængelig. Opdater den fra Microsoft Store, eller download den nye zip-fil.",
-    "openDownloadPage": "Vil du åbne downloadsiden?"
+    "folderLockedWindows": "Denne bruger kan ikke ændre mappen, som Leafen ligger i, så appen kan ikke opdatere sig selv. Download den nye zip-fil, og sæt dens mappe i stedet for Leafens."
   },
   "tray": {
     "serving": "Serverer arbejdsområdet",

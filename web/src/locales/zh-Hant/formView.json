@@ -23,7 +23,7 @@
   "maxSelections": "最高可選數量",
   "noSelectionLimit": "無限制",
   "selectionHint_other": "（回覆者最多可以選取 {{count}} 項）",
-  "selectionHintAny": "（可選擇任意數量）",
+  "selectionHintAny": "（填寫者可選擇任意數量）",
   "desktopOnlyEditing": "表單編輯僅能在桌面版使用。",
   "moveDown": "向下移動",
   "moveUp": "向上移動",

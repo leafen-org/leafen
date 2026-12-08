@@ -126,6 +126,7 @@
     "loading": "Loading the connection request…",
     "loadFailed": "Couldn’t read the connection request. Start again from the app you’re connecting.",
     "notAllowed": "Apps can’t be connected to this workspace or the chosen pages.",
+    "keysOff": "This workspace’s organization doesn’t allow keys, so apps can’t be connected to it. Ask the organization’s administrator.",
     "approveFailed": "Couldn’t allow the connection. Try again."
   },
   "consentOrigin": {

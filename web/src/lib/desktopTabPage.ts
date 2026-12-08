@@ -1,8 +1,9 @@
 import { useSyncExternalStore } from "react";
-import { hasDesktopTabs, onDesktopWindowEvent } from "./desktopMenuCommands";
+import { hasDesktopTabs, onDesktopWindowEvent, packagedWindows } from "./desktopMenuCommands";
 import { takeKeysFromStrip } from "./desktopStripTabIn";
 import { tellPaintedOnShow } from "./desktopTabPainted";
 import { keyCameLast } from "./lastPress";
+import { handTypingToNextTab, holdAtCloseKey, takeTypingFromClosedTab } from "./newTabTyping";
 import { pressOutsidePage } from "./overlayLayer";
 import { pointerMovedOnStrip } from "./typingFade";
 
@@ -141,7 +142,53 @@ export function startDesktopTabPage(): void {
   on("leafen:strip-key", (data) => pressStripKey(data));
   // Tab past the strip's last part, or Shift+Tab past its first, gave the page the keys (desktop/tab_strip_keys.js).
   on("leafen:strip-tab-in", (data) => takeKeysFromStrip(data.way === "previous"));
+  // This page's tab closes as it shows, or this page shows as the tab before it closes: what is typed as the keyboard
+  // moves goes on to the page shown next (lib/newTabTyping.ts, desktop/window_tabs_close_keys.go).
+  const closing = (event: string, take: (token: string) => void) =>
+    window.addEventListener(event, (said) => { if (said instanceof CustomEvent && typeof said.detail === "string") take(said.detail); });
+  closing("leafen:keys-to-next-tab", handTypingToNextTab);
+  closing("leafen:keys-from-closed-tab", takeTypingFromClosedTab);
+  // The Windows app's Ctrl+W reaches its page too, in turn with the keys typed after it, which the page holds from
+  // that key on, ahead of the app's word above (lib/newTabTyping.ts holdAtCloseKey). The key, by the virtual key the
+  // app binds, types nothing here.
+  if (packagedWindows()) window.addEventListener("keydown", (event) => {
+    if (!event.isTrusted || !event.ctrlKey || event.altKey || event.shiftKey || event.metaKey || event.keyCode !== 0x57) return;
+    event.preventDefault();
+    holdAtCloseKey();
+  }, true);
   tellTyping();
+  tellKeys();
+}
+
+// How often, while keys come, the page tells the app it took one: well within the shortest rest the app waits for.
+const KEYS_TOLD_EVERY_MS = 100;
+
+/**
+ * Tells the app, at most every KEYS_TOLD_EVERY_MS while keys come and once after the last, that this page took a key
+ * typed: what the app does only once the keys rest — making or letting go a tab's page, giving the keyboard to a new
+ * page's tab — waits for the keys still reaching the page too, not only for the last one typed
+ * (desktop/window_tabs_keys_windows.go inputRested). Keys typed fast on a busy Windows computer reach the page a
+ * second or more after they were typed, and the keyboard given to a new tab meanwhile lost the ones on their way.
+ * Each word carries when the page took its last key and when it was sent, on the clock the app reads too: on a busy
+ * computer the word itself reaches the app late, and the app counts the rest from the key, as long again as the
+ * words come late.
+ */
+function tellKeys(): void {
+  let told = -Infinity;
+  let later = 0;
+  let took = 0;
+  const tell = () => {
+    told = performance.now();
+    const last = took;
+    void import("@wailsio/runtime").then(({ Call }) => Call.ByName("main.WindowTabs.Keys", last, Date.now())).catch(() => undefined);
+  };
+  window.addEventListener("keydown", (event) => {
+    if (!event.isTrusted) return;
+    took = Date.now();
+    const since = performance.now() - told;
+    if (since >= KEYS_TOLD_EVERY_MS) tell();
+    else if (!later) later = window.setTimeout(() => { later = 0; tell(); }, KEYS_TOLD_EVERY_MS - since);
+  }, true);
 }
 
 /**

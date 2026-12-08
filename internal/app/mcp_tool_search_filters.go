@@ -65,9 +65,10 @@ func notionMCPSearchFilter(
 		filter.In = in
 	}
 	if raw := strings.TrimSpace(input.DataSourceURL); raw != "" {
-		dataSourceID, ok := parseMCPDataSourceIdentifier(raw)
+		// As every data source tool reads one (mcpLocalDataSourceID).
+		dataSourceID, ok := mcpLocalDataSourceID(app, raw)
 		if !ok {
-			return workspaceSearchFilter{}, mcpInvalid("data_source_url is a data source's collection:// URL, as notion-fetch gives it")
+			return workspaceSearchFilter{}, mcpInvalid("data_source_url is a data source's collection:// URL, as notion-fetch gives it, or its database's address while it holds one")
 		}
 		filter.DataSources = []string{dataSourceID}
 	}

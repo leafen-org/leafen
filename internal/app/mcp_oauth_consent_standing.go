@@ -13,11 +13,13 @@ import (
 // an agent's program, why no agent connection of theirs can be made where it
 // would reach none of their workspaces (agentConnectNothingToReach): they are
 // only a guest here, in organizations that turned guests' agents off, or have
-// no workspace yet. The screen says that in place of an "연결 허용" lying
-// pressed down with no reason.
+// no workspace yet — or the organizations of all of them turned keys off.
+// The screen says that in place of an "연결 허용" lying pressed down with no
+// reason.
 const (
 	mcpConsentAgentRefusalGuest       = "guest"
 	mcpConsentAgentRefusalNoWorkspace = "noWorkspace"
+	mcpConsentAgentRefusalKeysOff     = mcpDeviceRefusedOrganizationKeysOff
 )
 
 func mcpConsentStanding(app core.App, personID, clientID, resource string, integration bool, response *mcpOAuthConsentResponse) error {
@@ -32,8 +34,17 @@ func mcpConsentStanding(app core.App, personID, clientID, resource string, integ
 	if !oauthAgentConnection(clientID, resource) {
 		return nil
 	}
-	if reached, err := userKeyPersonWorkspaces(app, personID); err != nil || len(reached) > 0 {
+	reached, err := userKeyPersonWorkspaces(app, personID)
+	if err != nil {
 		return err
+	}
+	if len(reached) > 0 {
+		// None of their workspaces' organizations takes keys (mcp_oauth_consent_key_policy.go).
+		if refusal, err := oauthGrantRefusal(app, reached, time.Now().UnixMilli()); err != nil || refusal == "" {
+			return err
+		}
+		response.AgentRefusal = mcpConsentAgentRefusalKeysOff
+		return nil
 	}
 	switch refusal := agentConnectNothingToReach(app, personID); {
 	case errors.Is(refusal, errAgentConnectGuest):

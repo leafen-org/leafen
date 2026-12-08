@@ -134,7 +134,8 @@
     "joined": "Beigetreten",
     "rename": "Umbenennen",
     "changeIcon": "Icon ändern",
-    "closedTip": "Für den Beitritt zu einem privaten Teamspace ist eine Genehmigung erforderlich."
+    "closedTip": "Für den Beitritt zu einem privaten Teamspace ist eine Genehmigung erforderlich.",
+    "privateTip": "Nur eingeladene Personen können einen privaten Teamspace sehen oder ihm beitreten."
   },
   "general": {
     "descriptionEmpty": "Keine Beschreibung"

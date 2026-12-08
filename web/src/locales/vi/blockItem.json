@@ -104,7 +104,7 @@
     "addRowAndColumn": "Thêm hàng và cột",
     "cellNumbered": "ô bảng biểu, hàng {{row}} cột {{column}}",
     "headerCellNumbered": "tiêu đề bảng biểu, hàng {{row}} cột {{column}}",
-    "scrollRegion": "Khu vực cuộn ngang của bảng",
+    "scrollRegion": "Khu vực cuộn ngang của bảng biểu",
     "rowHandle": "Hành động hàng {{number}}",
     "columnHandle": "Hành động cột {{number}}",
     "rowMenu": "Hành động hàng",

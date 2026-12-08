@@ -1318,6 +1318,7 @@
     "year": "Jaar"
   },
   "scheduleNeverRuns": "Hierdie outomatisering sal nooit uitgevoer word nie",
+  "scheduleMissingField": "Vereiste velde ontbreek",
   "scheduleChipTitle": "Elke {{chip}}",
   "scheduleChip": {
     "pending": "frekwensie",
@@ -1448,6 +1449,7 @@
   "newProject": "Nuwe projek",
   "newMeeting": "Nuwe vergadering",
   "newDoc": "Nuwe dokument",
+  "newGoal": "Nuwe doelwit",
   "untitledMeeting": "Nuwe vergadering",
   "dependencyShifted_one": "Die datums van {{count}} afhanklike taak is verskuif",
   "dependencyShifted_other": "Die datums van {{count}} afhanklike take is verskuif",
@@ -1494,6 +1496,10 @@
       "title": "Voeg 'n nuwe taak by",
       "body": "Klik op Nuut om ’n item by hierdie aansig te voeg."
     },
+    "newGoal": {
+      "title": "Voeg ’n nuwe doelwit by",
+      "body": "Klik op Nuut om ’n item by hierdie aansig te voeg."
+    },
     "views": {
       "title": "Verken en skep aansigte",
       "body": "Wys dieselfde bladsye in die uitleg wat by die werk pas."
@@ -1522,5 +1528,6 @@
   "multiSourceRemoveSource": "Verwyder bron",
   "multiSourceChangeIcon": "Verander ikoon",
   "multiSourceName": "Filternaam",
-  "multiSourceEmptyPill": "Filter"
+  "multiSourceEmptyPill": "Filter",
+  "pasteLinesStayOut": "Verskeie reëls kan nie in een sel van hierdie soort pas nie, so niks is geplak nie. ’n Kolom wat uit ’n sigblad gekopieer is, vul die selle hieronder, een reël per sel."
 }

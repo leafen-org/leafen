@@ -111,7 +111,7 @@
     "touchDayToday": "Ma",
     "touchDayYesterday": "Tegnap",
     "touchRestore": "Visszaállítás",
-    "touchRestoreQuestion": "Visszaállítja ezt a verziót?",
+    "touchRestoreQuestion": "Visszaállítod ezt a verziót?",
     "touchTime": "{{day}} · {{time}}",
     "touchTitle": "Előzmények",
     "versionHistory": "Verziótörténet",
@@ -143,10 +143,10 @@
     "removedItemsHint": "E verzió után lettek hozzáadva – a visszaállítás eltávolítja ezeket az adatbázisokat az oldalról."
   },
   "rows": {
-    "addressCut": "Megszakadt: a régi címen bejelentkezett eszközök és telefonok, a vele kiküldött meghívók és oldalhivatkozások, valamint a külső ügynökök. Küldje el mindenkinek az új címet, a jelszó nélkülieknek pedig egy eszközkódot a Szerver → Felhasználók menüből; az ügynökök újra csatlakoznak.",
+    "addressCut": "Megszakadt: a régi címen bejelentkezett eszközök és telefonok, a vele kiküldött meghívók és oldalhivatkozások, valamint a külső ügynökök. Küldd el mindenkinek az új címet, a jelszó nélkülieknek pedig egy eszközkódot a Szerver → Felhasználók menüből; az ügynökök újra csatlakoznak.",
     "startAddressUnreached": "A hivatkozások, meghívók és QR-kódok a szerver indítási beállításaiban megadott címmel (LEAFEN_PUBLIC_URL) készülnek. A szerver indítási helyén módosítsa ezt arra a címre, amelyet most megnyit, majd telepítse újra.",
-    "startAddressUnreachedRailway": "A hivatkozások, meghívók és QR-kódok a szerver indítási beállításaiban megadott címmel (LEAFEN_PUBLIC_URL) készülnek. Módosítsa ezt a Railway-szolgáltatás Variables szakaszában arra a címre, amelyet most megnyit, majd telepítse a módosítást.",
-    "addressFixesCut": "A régi címről már nem érhető el a Leafen, ezért jelentkezzen be újra az új címen. Frissítse a következőket az új címre: {{list}}",
+    "startAddressUnreachedRailway": "A hivatkozások, meghívók és QR-kódok a szerver indítási beállításaiban megadott címmel (LEAFEN_PUBLIC_URL) készülnek. Módosítsd ezt a Railway-szolgáltatás Variables szakaszában arra a címre, amelyet most megnyitsz, majd telepítsd a módosítást.",
+    "addressFixesCut": "A régi címről már nem érhető el a Leafen, ezért jelentkezz be újra az új címen. Frissítsd a következőket az új címre: {{list}}",
     "bySelf": "általad",
     "emptyLine": "Üres",
     "unreadDot": "Olvasatlan",
@@ -168,9 +168,9 @@
     "requestsLoadFailed": "Nem sikerült betölteni a kérést.",
     "acknowledge": "Nyugtázás",
     "deadlineAcknowledged": "Nyugtázva",
-    "acknowledgeFailed": "Nem sikerült nyugtázni. Próbálja újra.",
-    "addressFixes": "Bejelentkezve marad. Váltson az új címre: {{list}}",
-    "quickAddressCut": "Megszakadt: a régi címen bejelentkezett eszközök és telefonok, a vele kiküldött meghívók és oldalhivatkozások, valamint a külső ügynökök. Küldje el mindenkinek az új címet, a jelszó nélkülieknek pedig egy eszközkódot a Szerver → Felhasználók menüből; az ügynökök újra csatlakoznak. A Szerver → Külső hozzáférés menüben kiválasztott rögzített cím az újraindítások után is ugyanaz marad.",
+    "acknowledgeFailed": "Nem sikerült nyugtázni. Próbáld újra.",
+    "addressFixes": "Bejelentkezve maradsz. Válts az új címre: {{list}}",
+    "quickAddressCut": "Megszakadt: a régi címen bejelentkezett eszközök és telefonok, a vele kiküldött meghívók és oldalhivatkozások, valamint a külső ügynökök. Küldd el mindenkinek az új címet, a jelszó nélkülieknek pedig egy eszközkódot a Szerver → Felhasználók menüből; az ügynökök újra csatlakoznak. A Szerver → Külső hozzáférés menüben kiválasztott rögzített cím az újraindítások után is ugyanaz marad.",
     "permissionRoles": {
       "full_access": "Teljes hozzáférés",
       "edit": "Szerkeszthet",
@@ -383,7 +383,7 @@
   "addressFixes": {
     "bookmarks": "könyvjelzők",
     "notifications": "értesítések (ott kapcsolja be újra)",
-    "passkeys": "jelkulcsok (ott hozzon létre újakat)",
+    "passkeys": "jelkulcsok (ott hozz létre újakat)",
     "sync": "szinkronizáló alkalmazások kiszolgáló címe",
     "webhooks": "külső szolgáltatásoknál regisztrált alkalmazás-webhookcímek"
   }

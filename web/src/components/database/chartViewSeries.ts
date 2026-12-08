@@ -1,7 +1,7 @@
 import type { PersonValueBounds } from "@/lib/peopleDirectory";
 import type { DbProperty, Page } from "@/lib/types";
 import type { ChartDateRange } from "./chartDateBucketRange";
-import { chartBuckets, chartStackGrouping, type ChartBucket, type ChartValueContext } from "./chartViewBuckets";
+import { chartBuckets, chartListedNoDateGroup, chartStackGrouping, type ChartBucket, type ChartValueContext } from "./chartViewBuckets";
 import { chartAutomaticGroupColor, chartGroupFills } from "./chartViewPalette";
 import { CHART_DATE_TYPES, type ChartSeriesSort, type ChartSettings } from "./chartViewSettings";
 import { chartDateAxis, chartNumberAxis } from "./chartGroupingConfiguration";
@@ -28,8 +28,8 @@ export type ChartData = {
   dateAxis?: boolean;
   /** Numbers along the X axis, a number's or a formula's or rollup's, whose names Notion writes out as its dates'. */
   numberNames?: boolean;
-  /** A date property's days, weeks, months or years along a continuous time axis. */
-  timeAxis?: { unit: "day" | "week" | "month" | "year" };
+  /** A date property's days, weeks, months or years along a continuous time axis, the latest first where it runs so. */
+  timeAxis?: { unit: "day" | "week" | "month" | "year"; descending: boolean };
   /** People along the X axis, a person's, creator's or editor's property, whose groups are drawn as their faces. */
   personAxis?: boolean;
 };
@@ -134,10 +134,14 @@ export function chartData({ rows, groupProp, stackProp, settings, theme, colorBy
 }): ChartData {
   const numericAxis = groupProp.type === "number" && !slices && !settings.sort.startsWith("y_")
     ? { descending: settings.sort === "x_descending" } : undefined;
-  // A date property's days, weeks, months or years lie along time, earliest first whichever way it sorts (Notion's, seen 2026-11-12).
+  // A date property's days, weeks, months or years lie along time, the axis running from the latest where the chart's
+  // own sort is "신규 → 기존" and from the earliest otherwise, an X axis given descending through the views API alone
+  // too; its groups keep their colors from the earliest either way (Notion's, seen 2026-12-08 in Chrome at 1440: the
+  // screen's "신규 → 기존", which writes both, drew December first, the API's axis alone drew August first).
   // Sorted by value they go as categories instead (Notion's, seen 2026-11-12 for a sort the views API gives).
   const byValue = settings.sort === "y_ascending" || settings.sort === "y_descending";
-  const timeAxis = CHART_DATE_TYPES.has(groupProp.type) && !slices && settings.dateBy !== "relative" && !byValue ? { unit: settings.dateBy } : undefined;
+  const timeAxis = CHART_DATE_TYPES.has(groupProp.type) && !slices && settings.dateBy !== "relative" && !byValue
+    ? { unit: settings.dateBy, descending: settings.ownSort === "x_descending" } : undefined;
   const buckets = chartBuckets(rows, groupProp, personBounds, valueContext, settings);
   const dated = chartDateAxis(groupProp, valueContext?.properties ?? []);
   // Stacked groups keep "〈속성〉 없음" first either way round where the X axis does (Notion's, seen 2026-11-12: a date
@@ -176,9 +180,14 @@ export function chartData({ rows, groupProp, stackProp, settings, theme, colorBy
   settings.groupOrder, axisKind(groupProp), emptyFirst);
   const inOrder = byValue ? [...axisOrder].sort((left, right) => sort === "y_ascending" ? left.value - right.value : right.value - left.value) : axisOrder;
   const groupKeys = new Set(axisOrder.map((entry) => entry.bucket.key));
-  // Groups without a value to show (an average of no numbers) still list.
-  const groups = [...axisOrder.map((entry) => entry.bucket), ...buckets.filter((bucket) => !groupKeys.has(bucket.key))]
-    .map((bucket) => group(bucket, settings.hiddenGroups));
+  // Groups without a value to show (an average of no numbers) still list, and a date's group for no date, first
+  // either way round, where it is not drawn (chartListedNoDateGroup). Along time its settings list the groups the
+  // way its sort reads, the latest first under "신규 → 기존" however the axis is drawn (Notion's, seen 2026-12-08:
+  // 날짜 없음 · 12월 · 11월 … 8월 for the screen's sort and for an X axis the views API gave descending alone).
+  const listOrder = timeAxis && sort === "x_descending" ? ordered(valued, "descending", settings.groupOrder, axisKind(groupProp), emptyFirst) : axisOrder;
+  const listed = [...listOrder.map((entry) => entry.bucket), ...buckets.filter((bucket) => !groupKeys.has(bucket.key))];
+  const noDate = listed.some((bucket) => bucket.empty) ? undefined : chartListedNoDateGroup(rows, groupProp, settings);
+  const groups = [...noDate ? [noDate] : [], ...listed].map((bucket) => group(bucket, settings.hiddenGroups));
 
   const shown = inOrder.filter((entry) =>
     !(numericAxis && entry.bucket.empty) && !settings.hiddenGroups.has(entry.bucket.key) &&

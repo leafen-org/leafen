@@ -29,7 +29,7 @@
   "turnOffSprintsQuestion": "Vypnout sprinty?",
   "turnOffSprintsConfirm": "Vypnout a smazat",
   "turnOffSprintsDescription": "Sprintová nástěnka a databáze sprintů se trvale odstraní a úkoly přijdou o vlastnost Sprint. Tuto akci nelze vrátit zpět. Po opětovném zapnutí sprintů se začne od začátku.",
-  "turnOffSprintsLegalHold": "Stránky sprintů chrání aktivní právní podržení. Zrušte podržení a potom sprinty vypněte.",
+  "turnOffSprintsLegalHold": "Stránky sprintů chrání aktivní právní blokace. Zrušte blokaci a potom sprinty vypněte.",
   "sprintActionFailed": "Sprinty se nepodařilo aktualizovat. Zkuste to znovu.",
   "completeSprint": "Dokončit sprint",
   "sprintTasksDone_one": "{{done}} / {{count}} úkol",

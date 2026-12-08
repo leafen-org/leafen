@@ -41,6 +41,9 @@ const (
 	// publicPageLinkSourceTitlesKey holds, for a link to an untitled
 	// full-page database of several sources, their titles, which name it.
 	publicPageLinkSourceTitlesKey = "childPageSourceTitles"
+	// publicPageLinkViewBlockKey says a page link's target is a view
+	// block's page, "제목 없음" while untitled (database_view_block.go).
+	publicPageLinkViewBlockKey = "childPageViewBlock"
 )
 
 var publicPageLinkBlockTypes = map[string]struct{}{

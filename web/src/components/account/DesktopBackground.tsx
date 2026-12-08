@@ -22,8 +22,15 @@ import { errorField } from "@/lib/errorField";
 // command search, as Notion's app's "명령어 검색 사용", its key ("명령어 검색
 // 단축키") and on a Mac "메뉴 모음에 Notion 표시". Only in the desktop app. A
 // switch turns as it is pressed and the app is told behind it; one it
-// refuses is put back with why (lib/shownChanges.ts) — a key the system gave
-// another app, under the key's field.
+// refuses is put back with why (lib/shownChanges.ts). A key the system gave
+// another app is said under the key's field: one just chosen is not kept,
+// while command search itself stays on with its key refused, as when the
+// app starts so (desktop/command_search_desktop.go holdKey). A Mac refuses
+// nothing: it lets two apps hold one key and may hand the press to the
+// other (Notion's app, which holds ⇧⌘K too, took it) without telling
+// Leafen, and watching presses would need the input monitoring permission —
+// so on a Mac the key's row always says that a clash goes to the other app.
+// Windows refuses the later app, and that refusal is said instead.
 
 type Switch = Exclude<keyof DesktopBackgroundSettings, "commandSearchShortcut">;
 const SWITCHES: Array<{ key: Switch; field: string; help: string }> = [
@@ -82,8 +89,10 @@ export function DesktopBackground({ initial }: { initial?: DesktopBackgroundStat
       <div className={settingsStyles.securityInstruction}>
         <strong>{t("commandSearchShortcut")}</strong>
         <span>{t("commandSearchShortcutHelp")}</span>
+        {mac ? <span data-desktop-background-shortcut-shared>{t("commandSearchShortcutShared")}</span> : null}
       </div>
-      <CommandSearchShortcutField value={commandSearchShortcutText(now, mac)} mac={mac} refused={refusedKey}
+      <CommandSearchShortcutField value={commandSearchShortcutText(now, mac)} mac={mac}
+        refused={refusedKey || (now.commandSearchKeyRefused ? commandSearchShortcutText(now, mac) : "")}
         onChange={(text) => apply({ commandSearchShortcut: text })} />
     </div>
   ) : null;

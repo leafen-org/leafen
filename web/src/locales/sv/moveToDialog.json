@@ -36,6 +36,9 @@
     "movedCountTo_one": "Flyttade {{count}} sida till {{place}}",
     "movedCountTo_other": "Flyttade {{count}} sidor till {{place}}",
     "movedTo": "Flyttade {{title}} till {{place}}",
+    "movedOne": "Flyttade {{title}}",
+    "movedCount_one": "Flyttade {{count}} sida",
+    "movedCount_other": "Flyttade {{count}} sidor",
     "go": "Besök",
     "undo": "Ångra"
   },

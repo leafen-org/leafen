@@ -36,6 +36,9 @@
     "movedCountTo_one": "{{count}} صفحه به {{place}} منتقل شد",
     "movedCountTo_other": "{{count}} صفحه به {{place}} منتقل شد",
     "movedTo": "{{title}} به {{place}} منتقل شد",
+    "movedOne": "«{{title}}» جابه‌جا شد",
+    "movedCount_one": "{{count}} صفحه جابه‌جا شد",
+    "movedCount_other": "{{count}} صفحه جابه‌جا شد",
     "go": "باز کردن",
     "undo": "واگرد"
   },

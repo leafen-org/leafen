@@ -3,12 +3,13 @@
 package main
 
 import (
-	"log"
 	"runtime"
 	"strconv"
 	"sync"
 	"unsafe"
 
+	"github.com/wailsapp/wails/v3/pkg/application"
+	"github.com/wailsapp/wails/v3/pkg/w32"
 	"golang.org/x/sys/windows"
 )
 
@@ -16,8 +17,8 @@ import (
 // app's or the one chosen: RegisterHotKey on a thread of its own, whose
 // message loop hears the key while another app is in front; a change of key
 // is posted to that thread, which alone may give the key back
-// (command_search_desktop.go). The app's search window centers on the
-// screen under the pointer, as Notion's.
+// (command_search_desktop.go). The app's search window comes up on the
+// screen under the pointer (quick_search_place.go).
 
 var (
 	user32                 = windows.NewLazySystemDLL("user32.dll")
@@ -26,11 +27,6 @@ var (
 	procGetMessageW        = user32.NewProc("GetMessageW")
 	procPeekMessageW       = user32.NewProc("PeekMessageW")
 	procPostThreadMessageW = user32.NewProc("PostThreadMessageW")
-	procGetCursorPos       = user32.NewProc("GetCursorPos")
-	procMonitorFromPoint   = user32.NewProc("MonitorFromPoint")
-	procGetMonitorInfoW    = user32.NewProc("GetMonitorInfoW")
-	procGetWindowRect      = user32.NewProc("GetWindowRect")
-	procSetWindowPos       = user32.NewProc("SetWindowPos")
 )
 
 const (
@@ -102,11 +98,7 @@ func setCommandSearchKey(key hotKey, on bool) bool {
 	if ok, _, _ := procPostThreadMessageW.Call(uintptr(thread.id), wmCommandSearchKey, 0, 0); ok == 0 {
 		return false
 	}
-	taken := <-thread.answers
-	if !taken {
-		log.Printf("command search: the system refused %s", key.key)
-	}
-	return taken
+	return <-thread.answers
 }
 
 // holdCommandSearchKey runs the key's thread: it takes and gives back the
@@ -167,39 +159,52 @@ func holdCommandSearchKey() {
 	}
 }
 
-// centerOnPointerScreen puts a window in the middle of the work area of the
-// screen under the pointer.
-func centerOnPointerScreen(native unsafe.Pointer) {
-	if native == nil {
-		return
+// pointerScreen reads the screen under the pointer, in pixels: its work
+// area is both its middle and its room, as Windows puts its own windows in
+// the middle of the work area.
+func pointerScreen(window *application.WebviewWindow) (screenUnderPointer, bool) {
+	hwnd := hwndOf(window)
+	x, y, ok := w32.GetCursorPos()
+	if hwnd == 0 || !ok {
+		return screenUnderPointer{}, false
 	}
-	var pointer [2]int32
-	if ok, _, _ := procGetCursorPos.Call(uintptr(unsafe.Pointer(&pointer))); ok == 0 {
-		return
+	monitor := w32.MonitorFromPoint(x, y, w32.MONITOR_DEFAULTTONEAREST)
+	info := w32.MONITORINFO{CbSize: uint32(unsafe.Sizeof(w32.MONITORINFO{}))}
+	if !w32.GetMonitorInfo(monitor, &info) {
+		return screenUnderPointer{}, false
 	}
-	monitor, _, _ := procMonitorFromPoint.Call(uintptr(uint32(pointer[0]))|uintptr(uint32(pointer[1]))<<32, 2)
-	info := struct {
-		size          uint32
-		monitor, work [4]int32
-		flags         uint32
-	}{size: 40}
-	if ok, _, _ := procGetMonitorInfoW.Call(monitor, uintptr(unsafe.Pointer(&info))); ok == 0 {
-		return
+	work := boxOf(info.RcWork)
+	frame := boxOf(*w32.GetWindowRect(hwnd))
+	// A window hidden while the screen's scale changed, or on a screen of
+	// another scale, keeps its old scale till it moves, then takes the new
+	// one and Wails sizes it anew by it: placed so, it came out 68–120 px
+	// taller than its place (the Windows VM, 150% to 100%). So it is moved
+	// onto that screen first, to be placed at its scale; its height then
+	// says nothing of the person's.
+	var dpiX, dpiY w32.UINT
+	if w32.HasGetDPIForMonitorFunc() && w32.GetDPIForMonitor(monitor, w32.MDT_EFFECTIVE_DPI, &dpiX, &dpiY) == 0 && dpiX > 0 &&
+		w32.GetDpiForWindow(hwnd) != dpiX {
+		x := work.x
+		if frame.x == x && frame.y == work.y {
+			x++
+		}
+		w32.SetWindowPos(hwnd, 0, x, work.y, 0, 0, w32.SWP_NOSIZE|w32.SWP_NOZORDER|w32.SWP_NOACTIVATE)
+		frame.height = 0
 	}
-	var frame [4]int32
-	if ok, _, _ := procGetWindowRect.Call(uintptr(native), uintptr(unsafe.Pointer(&frame))); ok == 0 {
-		return
-	}
-	width, height := frame[2]-frame[0], frame[3]-frame[1]
-	x := info.work[0] + (info.work[2]-info.work[0]-width)/2
-	y := info.work[1] + (info.work[3]-info.work[1]-height)/2
-	// SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE
-	procSetWindowPos.Call(uintptr(native), 0, uintptr(x), uintptr(y), 0, 0, 0x0001|0x0004|0x0010)
+	return screenUnderPointer{middle: work, work: work, scale: dpiScale(hwnd), height: frame.height}, true
 }
 
-// keepPageRunning does nothing on Windows: WebView2 has no setting for how a
-// hidden window's page is slowed.
-func keepPageRunning(unsafe.Pointer) {}
+// boxOf is a RECT as a screenBox.
+func boxOf(rect w32.RECT) screenBox {
+	return screenBox{int(rect.Left), int(rect.Top), int(rect.Right - rect.Left), int(rect.Bottom - rect.Top)}
+}
+
+// placeWindow puts the window at place, not activating it.
+func placeWindow(window *application.WebviewWindow, place screenBox) {
+	if hwnd := hwndOf(window); hwnd != 0 {
+		w32.SetWindowPos(hwnd, 0, place.x, place.y, place.width, place.height, w32.SWP_NOZORDER|w32.SWP_NOACTIVATE)
+	}
+}
 
 // bringAppForward: a window's Focus brings it forward on Windows.
 func bringAppForward() {}

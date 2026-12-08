@@ -24,7 +24,7 @@
   "noSelectionLimit": "असीमित",
   "selectionHint_one": "(उत्तरदाता अधिकतम {{count}} विकल्प चुन सकते हैं)",
   "selectionHint_other": "(उत्तरदाता अधिकतम {{count}} विकल्प चुन सकते हैं)",
-  "selectionHintAny": "(जितने चाहें विकल्प चुन सकते हैं)",
+  "selectionHintAny": "(उत्तरदाता कितने भी विकल्प चुन सकते हैं)",
   "desktopOnlyEditing": "फ़ॉर्म संपादन केवल डेस्कटॉप पर होता है।",
   "moveDown": "नीचे ले जाएँ",
   "moveUp": "ऊपर ले जाएँ",

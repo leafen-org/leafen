@@ -93,7 +93,16 @@ func loadWorkspaceCSVMergeDestination(event *core.RequestEvent, userID string) (
 // workspaceCSVMergeDestinationOf is a workspace's database, when it takes
 // added rows (database_added_rows.go) and the user may add rows to the page
 // that holds it, as its own rows join it, or edits the database alone by its
-// own shares (authorizeImportedDatabaseAlone) — named then by none of the page's.
+// own shares (authorizeImportedDatabaseAlone). It is named by its source's
+// own name, as the targets' list names it and the screen names a source: a
+// database of one source goes by that name (databaseNameFrom — a full-page
+// one's page title is its source's, full_page_database_name.go), one of
+// several by its own after its database's. One without a name is named by
+// none, which the reader calls by what it is — "새 데이터베이스", one of
+// several "새 데이터 소스" — never by the page holding it, as Notion's CSV
+// window names it (seen 2026-12-07 in Chrome: an unnamed inline database's
+// field "새 데이터베이스" on a titled page, an unnamed source of two
+// "새 데이터 소스" in its field and list).
 func workspaceCSVMergeDestinationOf(app core.App, userID, workspaceID, dataSourceID string) (workspaceCSVMergeDestination, error) {
 	destination := workspaceCSVMergeDestination{WorkspaceID: workspaceID, DataSourceID: dataSourceID}
 	err := app.DB().NewQuery(`
@@ -111,14 +120,8 @@ func workspaceCSVMergeDestinationOf(app core.App, userID, workspaceID, dataSourc
 	}
 	// Its rows go in while the database's page takes changes
 	// (workspace_import_target_gone.go).
-	authorization, err := admitWorkspaceImportTarget(app, userID, destination.WorkspaceID, destination.PageID, destination.DataSourceID)
-	if err != nil {
-		return destination, err
-	}
-	if strings.TrimSpace(destination.Title) == "" && authorization.DatabaseOnly == "" {
-		destination.Title = authorization.Page.GetString("title")
-	}
-	return destination, nil
+	_, err = admitWorkspaceImportTarget(app, userID, destination.WorkspaceID, destination.PageID, destination.DataSourceID)
+	return destination, err
 }
 
 // readWorkspaceCSVMergeTarget is a database's properties a CSV column can

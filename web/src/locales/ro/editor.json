@@ -29,7 +29,7 @@
   "content": {
     "loadingPageBody": "Se încarcă corpul paginii",
     "pageBodyUnavailable": "Nu s-a putut deschide această pagină. Se deschide când revine conexiunea.",
-    "pageBodyAddressGone": "Nu s-a putut deschide această pagină: această adresă nu mai duce la Leafen. Introduceți adresa nouă în banda de sus pentru a o deschide acolo.",
+    "pageBodyAddressGone": "Nu s-a putut deschide această pagină: această adresă nu mai duce la Leafen. Introdu adresa nouă în banda de sus pentru a o deschide acolo.",
     "pageBody": "Corpul paginii"
   },
   "colors": {

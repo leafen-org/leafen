@@ -7,7 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"strconv"
 	"strings"
 	"time"
@@ -33,7 +32,7 @@ type notionMCPQueryDataSourcesInput struct {
 
 type notionMCPQueryDataSourcesData struct {
 	Mode           string              `json:"mode,omitempty" jsonschema:"Query mode: rows, sql or view (a saved view's rows, under its filters and sorts)"`
-	ViewURL        string              `json:"view_url,omitempty" jsonschema:"For view mode: the view, as a view:// URL from notion-fetch"`
+	ViewURL        string              `json:"view_url,omitempty" jsonschema:"For view mode: the view, its view:// URL from notion-fetch, its ID, or a page address with ?v=ID"`
 	PageSize       int                 `json:"page_size,omitzero" jsonschema:"For view mode: rows per answer; defaults to 100"`
 	DataSourceURL  string              `json:"data_source_url,omitempty" jsonschema:"Single Leafen data source URL in collection://ID form for rows mode"`
 	Limit          int                 `json:"limit,omitempty" jsonschema:"For rows mode: rows per answer; defaults to 50 and cannot exceed 100"`
@@ -156,15 +155,9 @@ func registerMCPDataSourceQueryTool(
 func queryMCPDataSourceView(
 	ctx context.Context, app core.App, input notionMCPQueryDataSourcesData,
 ) (*mcp.CallToolResult, notionMCPQueryDataSourcesOutput, error) {
-	raw := strings.TrimSpace(input.ViewURL)
-	if _, query, found := strings.Cut(raw, "?"); found && !strings.HasPrefix(raw, mcpViewURLPrefix) {
-		if values, err := url.ParseQuery(query); err == nil && values.Get("v") != "" {
-			raw = values.Get("v")
-		}
-	}
-	viewID, ok := parseMCPViewIdentifier(raw)
-	if !ok {
-		return nil, notionMCPQueryDataSourcesOutput{}, mcpInvalid("mode view takes view_url, a view:// URL from notion-fetch")
+	viewID, err := mcpViewID(app, "mode view's view_url", input.ViewURL)
+	if err != nil {
+		return nil, notionMCPQueryDataSourcesOutput{}, err
 	}
 	// A view of a data source in the trash reads its rows too, though fetch
 	// finds no such view (mcp_fetch_trash.go).
@@ -544,7 +537,7 @@ func mcpSQLSourceNames(app core.App, addresses []string) map[string]string {
 }
 
 func parseMCPDataSourceURL(raw string) (string, bool) {
-	raw = strings.TrimSpace(raw)
+	raw = mcpAddressUnwrapped(raw)
 	if !strings.HasPrefix(raw, mcpDataSourceURLPrefix) {
 		return "", false
 	}

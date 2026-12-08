@@ -40,6 +40,13 @@
     "movedCountTo_many": "تم نقل {{count}} من الصفحات إلى {{place}}",
     "movedCountTo_other": "تم نقل {{count}} من الصفحات إلى {{place}}",
     "movedTo": "تم نقل {{title}} إلى {{place}}",
+    "movedOne": "تم نقل {{title}}",
+    "movedCount_zero": "تم نقل {{count}} من الصفحات",
+    "movedCount_one": "تم نقل {{count}} صفحة",
+    "movedCount_two": "تم نقل {{count}} من الصفحات",
+    "movedCount_few": "تم نقل {{count}} من الصفحات",
+    "movedCount_many": "تم نقل {{count}} من الصفحات",
+    "movedCount_other": "تم نقل {{count}} من الصفحات",
     "go": "زيارة",
     "undo": "تراجع"
   },

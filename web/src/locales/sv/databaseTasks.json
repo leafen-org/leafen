@@ -25,7 +25,7 @@
   "turnOffSprintsQuestion": "Stäng av sprintar?",
   "turnOffSprintsConfirm": "Stäng av och radera",
   "turnOffSprintsDescription": "Sprinttavlan och sprintdatabasen raderas permanent och uppgifterna förlorar sin sprintegenskap. Det går inte att ångra. Om du slår på sprintar igen börjar du om från början.",
-  "turnOffSprintsLegalHold": "Ett aktivt rättsligt stopp skyddar sprintsidorna. Ta bort stoppet och slå sedan av sprintar.",
+  "turnOffSprintsLegalHold": "En aktiv arkiveringsskyldighet skyddar sprintsidorna. Ta bort arkiveringsskyldigheten och slå sedan av sprintar.",
   "sprintActionFailed": "Det gick inte att uppdatera sprintar. Försök igen.",
   "completeSprint": "Slutför sprint",
   "sprintTasksDone_one": "{{done}} / {{count}} uppgift",

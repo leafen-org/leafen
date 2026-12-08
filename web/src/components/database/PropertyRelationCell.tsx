@@ -82,8 +82,8 @@ export function PropertyRelationCell({ row, prop, onOpenPage, presentation, snap
     snapshotIdentity: `relation-picker:${prop.id}`, userId: snapshot.userId ?? undefined,
   }), [prop.id, snapshot.formulaBounds, snapshot.hydratedRelationTargetIds, snapshot.pagesById, snapshot.propertiesByDataSourceId, snapshot.userId]);
   const verificationIds = targetProperties.filter((property) => property.type === "verification").map((property) => property.id);
-  // The reader's visits, read once each time the picker opens.
-  const visited = useRelationPageVisits(open, context.workspaceId);
+  // The pages the reader opened on this browser, read once each time the picker opens.
+  const visited = useRelationPageVisits(open);
   // Notion's order (relationPagesInOrder), read while the picker is open
   // alone, and again when what it reads changes: a closed cell drew every
   // page the view had read each time it drew (2026-11-11, a view of 100,000
@@ -119,11 +119,7 @@ export function PropertyRelationCell({ row, prop, onOpenPage, presentation, snap
   // A relation limited to one page takes the page picked in place of its own.
   const single = prop.config?.limit === 1;
 
-  async function toggle(id: string) {
-    if (selectedSet.has(id)) {
-      commit(selectedIds.filter((item) => item !== id));
-      return;
-    }
+  async function link(id: string) {
     // A page whose other side takes one page, already related elsewhere, moves
     // here once asked, as Notion's (seen 2026-11-07: a task in another sprint).
     const dualId = typeof prop.config?.relatedPropertyId === "string" ? prop.config.relatedPropertyId : "";
@@ -228,9 +224,29 @@ export function PropertyRelationCell({ row, prop, onOpenPage, presentation, snap
     if (createLabel) choices.push({ id: CREATE_CHOICE, label: createLabel });
     return { chosen, others, choices };
   }, [createLabel, filtered, selectedKey, titleOf]);
+  // A page already chosen is opened when picked again, never taken off: its
+  // "−" alone does that. By a key it opens over the picker, in the middle,
+  // the picker and its search left under it; pressed, it opens as the cell's
+  // pages do, the picker closed — Notion's, seen 2026-12-07 in Chrome, two
+  // tabs at two times. A new name sharing a word with a chosen page finds
+  // that page first, lit, so Enter there once took it off the relation
+  // without a word instead of making the page named.
+  function openChosen(pageId: string, pressed: boolean) {
+    if (!pressed) { setPeekedOver(pageId); openRelated(pageId); return; }
+    closeMenu();
+    if (onOpenPage) onOpenPage(pageId); else openRelated(pageId);
+  }
+  // The page a key opened over the picker, which stands unseen under its peek till it goes.
+  const [peekedOver, setPeekedOver] = useState<string | null>(null);
+  useEffect(() => { if (!open) setPeekedOver(null); }, [open]);
+
   const picker = useNativeAutocomplete({ items: choices, query: queryText, onQuery: setQueryText, open, inputRef, listRef, popoverRef,
     keyOf: item => item.id, textOf: item => item.label,
-    onPick: item => { void (item.id === CREATE_CHOICE ? createRelatedPage() : toggle(item.id)); },
+    onPick: item => {
+      if (item.id === CREATE_CHOICE) void createRelatedPage();
+      else if (selectedSet.has(item.id)) openChosen(item.id, false);
+      else void link(item.id);
+    },
     onClose: () => closeMenu(true), label: t("searchRelatedPages") });
 
   // A related page is no link, as Notion's (seen 2026-11-12): in a table
@@ -284,6 +300,9 @@ export function PropertyRelationCell({ row, prop, onOpenPage, presentation, snap
       openMenu={openMenu}
       closeMenu={closeMenu}
       openPage={openPage}
+      openChosen={(pageId) => openChosen(pageId, true)}
+      underPeek={peekedOver}
+      onPeekGone={() => setPeekedOver(null)}
       startPage={targetDb?.kind === "database" ? startRelatedPage : undefined}
       removePage={(pageId) => commit(selectedIds.filter((id) => id !== pageId))}
       reorderPage={selectedIds.length > 1 ? (pageId, targetId, side) => {

@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { DoubleChevronRight, OpenAsPage } from "@/icons/leafen";
 import { RowPageBodyEditor, type OpenedRowPageDatabase } from "@/components/database/RowPageBodyEditor";
+import { PeekedInlineDatabaseContext } from "@/components/database/openedAloneDatabaseLock";
 import { inlineDatabasePlaceholderTitle } from "@/components/editor/databaseTitles";
 import { RowPeekViewOptions } from "@/components/database/RowPageTopBarItems";
 import type { DatabaseViewOpenMode } from "@/components/database/DatabaseView";
@@ -25,12 +26,14 @@ import type { PageTitleBase } from "@/lib/pageTitleFollow";
 import type { TextSpan } from "@/lib/types";
 import { CommentsPanel } from "../CommentsPanel";
 import { type DatabaseDescriptionSource, useDatabaseDescription } from "./DatabaseDescription";
+import { InlineDatabasePageTitle } from "./InlineDatabasePageTitle";
+import { databasePageNameWrite, linkedDatabasePageHead } from "./linkedDatabasePageHead";
 import { PageCover } from "./PageCover";
 import { PageHeader } from "./PageHeader";
 import type { PagePresentationChange } from "./pagePresentation";
 import { PagePeekActions } from "./PagePeekActions";
 import { PagePeekAddTo } from "./PagePeekAddTo";
-import { PagePeekLock } from "./PagePeekLock";
+import { PagePeekLock, PeekedDatabaseLock } from "./PagePeekLock";
 import { followFreshPageEdits, isFreshPage } from "./freshPages";
 import { PageVerifyControl } from "./PageVerification";
 import { usePageCommentSummary } from "./usePageCommentSummary";
@@ -38,9 +41,24 @@ import { usePageDiscussionPlace } from "./usePageDiscussionPlace";
 import { usePageColumn } from "./usePageColumn";
 import { sidePeekPressBeside } from "../database/rowOpenPress";
 import { useRowPageSuggesting } from "../database/useRowPageSuggesting";
-import { caretAtPeekTitle, PEEK_TITLE, peekFieldFocused, peekFocusReturn } from "../database/peekFocusReturn";
+import { caretAtPeekTitle, PEEK_TITLE, peekFieldFocused, peekFocusReturn, peekTitleTakesCaret } from "../database/peekFocusReturn";
 import { useSidebarLayout } from "../shell/AppShell";
 import { inlineSign, inlineStartKey } from "@/lib/readingDirection";
+
+/**
+ * A full-page database's title in its peek, as Notion's side peek opens one
+ * with the caret at its title's end (seen 2026-12-07 in Chrome, judged by the
+ * screen and one letter typed after it opened: its own database's name, and a
+ * linked one's — an unnamed one's empty, the name it goes by its placeholder;
+ * a tab that had not read that page yet opened it once with none, and its
+ * title waits here as a page's does). Its head is known once its body has
+ * read which database it heads (`data-database-head-read`): a linked one's
+ * swaps the page's plain title for its own (linkedDatabasePageHead), which a
+ * caret placed sooner left.
+ */
+const DATABASE_PEEK_TITLE = `[data-database-head-read] :is(${PEEK_TITLE}, [data-inline-database-page-name])`;
+// An inline database's name over its views, shown alone in the peek (InlineDatabasePeekTitle).
+const INLINE_DATABASE_PEEK_TITLE = "[data-inline-database-peek-title] [contenteditable='true']";
 
 /**
  * A page opened in a peek, as Notion's (seen 2026-10-01: ⌥Click on a page
@@ -165,6 +183,17 @@ export function PagePeek({
     readOnly: suggesting.active || readOnly && !lockedOnly, locked: lockedOnly, onChange: databaseSource?.onChange,
   });
 
+  // A linked database's page heads itself as on its own page: no large name
+  // till it has one of its own (linkedDatabasePageHead.ts).
+  const linkedHead = page.kind === "database" ? linkedDatabasePageHead(page, databaseSource,
+    databasePageNameWrite(page, databaseSource, onPageChange), { onTitleChange, onTitleTyped, onPresentationChange }) : undefined;
+  // An unnamed one's name field waits, unseen, for the caret its opening gives the title (InlineDatabasePageTitle nameAsked).
+  const [titleAsked] = useState(() => !phone && !inlineDatabaseBlockId && !holdingTyping() && peekTitleTakesCaret());
+  // Locked, the page still offers its verification to one who may edit it, as a page opened whole (PageView).
+  const verifyControl = suggesting.active || (readOnly && !(canEdit && lockedForMe)) ? undefined : (
+    <PageVerifyControl page={page} session={session} onChange={(change) => onPageChange({ ...page, ...change })} />
+  );
+
   // The page makes room for the peek beside it (Notion's, seen 2026-11-03).
   useSideRowPeekPlace(panelRef, mode === "side", sideWidth, page.id);
   useEffect(() => {
@@ -181,9 +210,12 @@ export function PagePeek({
     // the opening on waiting for it (caretAtPeekTitle); else the panel takes
     // focus a frame on, unless its title already has it, or typing is held for
     // its new page's title or body — a center one's first button the layer
-    // gave it too (peekFocusReturn.ts).
-    const titled = !phone && !inlineDatabaseBlockId && page.kind !== "database" && !holdingTyping() && !peekFieldFocused(panelRef.current);
-    const stopCaret = titled ? caretAtPeekTitle(panelRef.current, PEEK_TITLE, mode === "center", true) : () => undefined;
+    // gave it too (peekFocusReturn.ts). A full-page database's title takes it
+    // too, once its body has read which database heads it (DATABASE_PEEK_TITLE).
+    // An inline database's name takes it too, as it opens editable or is unlocked there (PeekedDatabaseLock).
+    const titled = !phone && !holdingTyping() && !peekFieldFocused(panelRef.current);
+    const stopCaret = titled ? caretAtPeekTitle(panelRef.current, inlineDatabaseBlockId ? INLINE_DATABASE_PEEK_TITLE
+      : page.kind === "database" ? DATABASE_PEEK_TITLE : PEEK_TITLE, true) : () => undefined;
     const frame = window.requestAnimationFrame(() => {
       setEntered(true);
       if (holdingTyping() || peekFieldFocused(panelRef.current)) return;
@@ -297,7 +329,9 @@ export function PagePeek({
             {addTo ? (
               <PagePeekAddTo page={page} pages={actions.pages} session={session} onPageChange={onPageChange} onStatus={actions.onStatus} />
             ) : null}
-            {lock && page.isLocked && !inlineDatabaseBlockId ? (
+            {inlineDatabaseBlockId ? <PeekedDatabaseLock blockId={inlineDatabaseBlockId} place={sheet.rowPeekTextAction}
+              onUnlocked={() => { if (!phone) caretAtPeekTitle(panelRef.current, INLINE_DATABASE_PEEK_TITLE, true); }} />
+              : lock && page.isLocked ? (
               <PagePeekLock page={page} lock={lock} canEdit={canEdit} place={sheet.rowPeekTextAction}
                 onUnlockForEveryone={actions.onPageMetadataChange
                   ? () => actions.onPageMetadataChange(page, { isLocked: false }, new AbortController().signal) : undefined} />
@@ -313,23 +347,28 @@ export function PagePeek({
             <div className={sheet.rowPeekDoc} data-inline-database-peek={inlineDatabaseBlockId}>
               <section className={sheet.rowPeekEditor} data-page-peek-body aria-label={title}>
                 {/* In the peek: its view press leaves the address and the window's title alone, as Notion's (useDatabaseViewController). */}
-                <RowPageBodyEditor key={`${page.id}:${inlineDatabaseBlockId}`} session={session} rowId={page.id} workspaceId={page.workspaceId}
-                  readOnly={readOnly} ownPage onlyBlockId={inlineDatabaseBlockId} peek={mode} onOpenedDatabase={setOpenedDatabase} />
+                <PeekedInlineDatabaseContext.Provider value={inlineDatabaseBlockId}>
+                  <RowPageBodyEditor key={`${page.id}:${inlineDatabaseBlockId}`} session={session} rowId={page.id} workspaceId={page.workspaceId}
+                    readOnly={readOnly} ownPage onlyBlockId={inlineDatabaseBlockId} peek={mode} onOpenedDatabase={setOpenedDatabase} />
+                </PeekedInlineDatabaseContext.Provider>
               </section>
             </div>
           ) : <>
           <PageCover page={page} compact readOnly={headReadOnly} onChange={onPresentationChange} />
           <div ref={docRef} className={sheet.rowPeekDoc} data-peek-mode={mode} data-has-cover={page.cover ? "true" : "false"}
-            data-database-peek={databasePeek}
+            data-database-peek={databasePeek} data-database-head-read={databasePeek !== "database" || databaseSource ? "" : undefined}
             data-font={page.font ?? "default"} data-small-text={Boolean(page.smallText)} data-full-width={Boolean(page.fullWidth)}>
-            <PageHeader page={page} readOnly={headReadOnly} onTitleChange={onTitleChange} onTitleTyped={onTitleTyped} compact={mode === "side"}
+            {linkedHead ? (
+              <InlineDatabasePageTitle title={linkedHead.title} titleSpans={linkedHead.titleSpans as TextSpan[] | undefined} icon={linkedHead.icon}
+                name="onceNamed" nameAsked={titleAsked} placeholder={linkedHead.placeholder} readOnly={headReadOnly}
+                onTitleChange={linkedHead.onTitleChange} onTitleShown={linkedHead.onTitleShown} onIconChange={linkedHead.onIconChange}
+                uploadTarget={{ workspaceId: page.workspaceId, pageId: page.id }} cover={{ current: page.cover ?? "", onChange: onPresentationChange }}
+                description={description} verifyControl={verifyControl} />
+            ) : <PageHeader page={page} readOnly={headReadOnly} onTitleChange={onTitleChange} onTitleTyped={onTitleTyped} compact={mode === "side"}
               databaseDescription={databasePeek ? description : undefined}
               onPresentationChange={onPresentationChange} onFocusBody={focusBody} commentsHostId={commentsHostId}
               onOpenComments={pageCommentsAllowed && !databasePeek && canComment && discussionPlace.addInHead ? () => setComposingPageComment(true) : undefined}
-              // Locked, the page still offers its verification to one who may edit it, as a page opened whole (PageView).
-              verifyControl={suggesting.active || (readOnly && !(canEdit && lockedForMe)) ? undefined : (
-                <PageVerifyControl page={page} session={session} onChange={(change) => onPageChange({ ...page, ...change })} />
-              )} />
+              verifyControl={verifyControl} />}
             {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/click-events-have-key-events -- Enter in the title does the same. */}
             <section className={sheet.rowPeekEditor} data-page-peek-body aria-label={title} {...writeFromRoom}>
               {/* Its block menus suggest edits and present from a block, as the page opened full (presentAs). */}
@@ -338,7 +377,7 @@ export function PagePeek({
                 fullPageDatabase={databasePeek === "database"} wiki={databasePeek === "wiki" ? page : undefined}
                 onDatabaseSource={databasePeek ? setDatabaseSource : undefined}
                 suggesting={suggesting.active} peek={mode} onSuggestingChange={suggesting.control?.onChange}
-                onCanSuggestChange={suggesting.onBodyCanSuggest} presentAs={page}
+                onCanSuggestChange={suggesting.onBodyCanSuggest} presentAs={page} onDatabaseStarted={() => onOpenMode("full")}
                 onContentChange={(hasContent) => {
                   setBodyEmpty(!hasContent);
                   // The page list's icons of it (an empty document or a lined one) follow, as the open page's do.

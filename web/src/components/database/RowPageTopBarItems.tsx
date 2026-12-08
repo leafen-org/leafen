@@ -96,7 +96,7 @@ export function RowPeekViewOptions({ mode, onOpenMode, onChangeDefault }: {
         // Turned between side and center, the peek's title takes the caret
         // once the menu has gone, what is typed meanwhile waiting for it (caretAtPeekTitle).
         if (item[0] === "side" || item[0] === "center") caretAtPeekTitle(
-          () => buttonRef.current?.closest<HTMLElement>("[data-page-peek], [data-row-peek-panel]") ?? null, PEEK_TITLE, true, true);
+          () => buttonRef.current?.closest<HTMLElement>("[data-page-peek], [data-row-peek-panel]") ?? null, PEEK_TITLE, true);
       }
     } });
   const Current = mode === "side" ? SidePeekIcon : mode === "center" ? CenterPeekIcon : FullPagePeekIcon;

@@ -7,8 +7,6 @@
     "ready": "Leafen {{version}} ya shirya. Zai yi aiki idan kun sake kunna manhajar.",
     "securityReady": "Sabuntawar tsaro, Leafen {{version}}, ta shirya. Sake kunna manhajar don yin ta aiki.",
     "restart": "Sake kunna yanzu",
-    "available": "Leafen {{version}} ya fito. Sabunta shi daga Microsoft Store, ko ku sauke sabon zip.",
-    "securityAvailable": "Sabuntawar tsaro, Leafen {{version}}, ta fito. Sabunta shi daga Microsoft Store, ko ku sauke sabon zip.",
     "openDownload": "Buɗe shafin saukewa",
     "securityOut": "An fitar da sabuntawar tsaro, Leafen {{version}}. Sauke ta, sannan sake kunna manhajar don ta yi aiki.",
     "fetch": "Sauke yanzu",
@@ -19,6 +17,7 @@
     "openStore": "Buɗe {{store}}",
     "rolledBack": "Leafen {{version}} bai fara ba, don haka manhajar ta koma sigar da ta gabata da bayanan da suka kasance kafin sabuntawa.",
     "moveToApplications": "An fitar da Leafen {{version}}. Leafen da aka buɗe daga hoton diski ko inda aka zazzage shi ba zai iya sabunta kansa ba: ku matsar da shi zuwa babban fayil ɗin Aikace-aikace sannan ku sake buɗe shi.",
+    "insideZip": "Leafen {{version}} ya fito. Leafen da aka buɗe daga cikin zip ɗinsa ba zai iya sabunta kansa ba: fitar da zip ɗin, sannan ka buɗe Leafen daga babban fayil ɗin da aka fitar.",
     "folderLocked": "An fitar da Leafen {{version}}. Wannan mai amfani ba zai iya canza babban fayil ɗin da Leafen yake ciki ba, don haka ku zazzage sabon sigar ku maye gurbinsa.",
     "dismiss": "Watsi"
   },

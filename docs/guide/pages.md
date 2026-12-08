@@ -66,7 +66,10 @@ workspace's members, **Add verification**.
     ([Self-hosting](../self-hosting.md#cover-image-search));
   - **Remove** takes the cover away.
 - **Add verification** marks the page as verified, for a number of days or
-  indefinitely, with its owners; Settings › **Verified pages** lists them. On
+  indefinitely, with its owners; Settings › **Verified pages** lists them.
+  When a verification ends, its owners hear of it in their inbox, and by
+  email when the server sends mail
+  ([Self-hosting](../self-hosting.md#server-settings)). On
   a phone it opens **Verification settings**: **Expiration** lists the
   periods, and choosing one verifies the page; **Remove verification** takes
   it away.
@@ -95,7 +98,11 @@ parent's sharing until its own is changed
   goes into its database beside it, and the page you are on stays open.
 - **Lock page** — stops accidental edits: the top bar shows **Locked**, and
   choosing it offers **Unlock for me** (for you, until **Re-lock**) or
-  **Unlock for everyone**.
+  **Unlock for everyone**. An inline database on a locked page still takes
+  edits opened alone or in a peek, its own lock aside, and its block menu
+  keeps **Add to Favorites**, **Lock database**, the ways to open it,
+  **Copy link** and **Move to Trash** — a locked database's only
+  **Add to Favorites**, the ways to open it and **Copy link**.
 - **Archive** — takes the page out of the sidebar and search without
   deleting it. The page shows a banner ("… archived this page on ….")
   with **Unarchive**, and the notice after archiving offers **Unarchive**

@@ -98,6 +98,10 @@ export function typedChangeKeeping() {
       collection.recordKey ||= typedChangeRecord(collection.mutationId);
       collection.turn = keepTypedChange(collection.recordKey, collection.mutationId, pageId, operations);
     },
+    /** The ID what is collected now goes out as (take). */
+    upcoming() {
+      return (collection ??= { mutationId: newId(), recordKey: "", turn: 0 }).mutationId;
+    },
     /** A name's saving that goes with the next change sent. */
     claimed(claim: TypedGraphClaim) {
       claims.push(claim);

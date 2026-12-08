@@ -24,9 +24,9 @@ type notionMCPMovePagesParent struct {
 }
 
 type notionMCPMovePagesInput struct {
-	NewParent         notionMCPMovePagesParent `json:"new_parent" jsonschema:"Destination page, a database's data source, a team's top (teamspace_id), or type workspace for the top of your private pages (database pages can't move to a top); exactly one; database_id parents are not supported by this Leafen vertical"`
+	NewParent         notionMCPMovePagesParent `json:"new_parent" jsonschema:"Where to, by exactly one of its fields (database pages can't move to a top); database_id parents are not supported by this Leafen vertical"`
 	PageOrDatabaseIDs []string                 `json:"page_or_database_ids" jsonschema:"One to 100 page or database IDs (a database's own ID or collection://…) moved atomically in the requested order; a database moves as its own page does"`
-	Confirmation      string                   `json:"confirmation,omitempty" jsonschema:"For a move that opens pages to more people (under a page on the web, or one shared outside the workspace) and waits for your person: the approvalId it gave, once they said yes in the conversation (with :hour after it where they said yes for an hour), the rest of the input the same"`
+	Confirmation      string                   `json:"confirmation,omitempty" jsonschema:"For a move that opens pages to more people and waits for your person: the approvalId it gave, once they said yes in the conversation (with :hour after it where they said yes for an hour), the rest of the input the same"`
 }
 
 // leafenMCPMovePagesInput is the Leafen-native endpoint's move: a database's
@@ -35,11 +35,11 @@ type notionMCPMovePagesInput struct {
 // keeps Notion's fields and its move, which makes such an item a page of its
 // own (measured 2026-11-16 through Notion's API), its answer saying so.
 type leafenMCPMovePagesInput struct {
-	NewParent         notionMCPMovePagesParent `json:"new_parent" jsonschema:"Destination page, a database's data source, a team's top (teamspace_id), or type workspace for the top of your private pages (database pages can't move to a top); exactly one; database_id parents are not supported by this Leafen vertical"`
+	NewParent         notionMCPMovePagesParent `json:"new_parent" jsonschema:"Where to, by exactly one of its fields (database pages can't move to a top); database_id parents are not supported by this Leafen vertical"`
 	PageOrDatabaseIDs []string                 `json:"page_or_database_ids" jsonschema:"One to 100 page or database IDs (a database's own ID or collection://…) moved atomically in the requested order; a database moves as its own page does"`
 	LeaveDatabase     bool                     `json:"leave_database,omitzero" jsonschema:"true to move a database's item under a page, out of its database as a page of its own; without it such a move is refused and nothing moves"`
 	DropValues        bool                     `json:"drop_values,omitzero" jsonschema:"true to move a database's item into another database even where that database has nowhere to hold some of its values, those left behind; without it such a move is refused, naming their properties, and nothing moves"`
-	Confirmation      string                   `json:"confirmation,omitempty" jsonschema:"For a move that opens pages to more people (under a page on the web, or one shared outside the workspace) and waits for your person: the approvalId it gave, once they said yes in the conversation (with :hour after it where they said yes for an hour), the rest of the input the same"`
+	Confirmation      string                   `json:"confirmation,omitempty" jsonschema:"For a move that opens pages to more people and waits for your person: the approvalId it gave, once they said yes in the conversation (with :hour after it where they said yes for an hour), the rest of the input the same"`
 }
 
 type notionMCPMovedPageParent struct {
@@ -66,9 +66,9 @@ func registerMCPPageMoveTool(server *mcp.Server, app core.App, surface mcpToolSu
 	tool := &mcp.Tool{
 		Name: "notion-move-pages", Title: "Move Leafen pages",
 		Description: "Move one to 100 authorized pages under one authorized destination page, atomically, into one database — a database's items too, as rows into another database — " +
-			"or to the top of a team (teamspace_id from notion-get-teams) or of your private pages, which leaves them shared with no one, within their workspace: to another, Leafen's API " +
+			"or to the top of a team (teamspace_id) or of your private pages, which leaves them shared with no one, within their workspace: to another, Leafen's API " +
 			"moves a page (POST /pages/{id}/workspace-move, leafen_call) or copies one (POST /pages/{id}/duplicate with destinationWorkspaceId). " +
-			"A database moves as a page does, named by its own ID or a data source's. A database page moved under a page leaves its database as a sub-page, its property values kept should it go back; each such move is its own change. " +
+			"A database page moved under a page leaves its database as a sub-page, its property values kept should it go back; each such move is its own change. " +
 			"A move that opens pages to more people — under a page on the web, or one shared with people outside the workspace — asks your person first, as sharing does, unless this connection hands it all over.",
 		Annotations: &mcp.ToolAnnotations{IdempotentHint: true},
 	}

@@ -81,7 +81,8 @@ export function useRootPageCreation({ session, selectedWorkspace, setCreatingPag
      *  was — Notion's app's create menus (their source, read 2026-11-13). */
     inNewTab?: boolean;
     /** Last among the private pages or the teamspace's rather than at their
-     *  top, as Notion's sidebar "새 페이지" shortcut puts its page. */
+     *  top, as Notion's sidebar "새 페이지" shortcut and its add window put
+     *  what they make. */
     atEnd?: boolean;
   } = {}) {
     if (!session) return null;
@@ -135,7 +136,7 @@ export function useRootPageCreation({ session, selectedWorkspace, setCreatingPag
       // from a template or a source shows here at once, the server making it
       // from what the outbox keeps (startChosenDatabaseHere).
       const place = {
-        siblings: listed.current, teamspaceId, title: options.title ?? "", workspaceId: selectedWorkspace.id, announce, isCurrent,
+        siblings: listed.current, teamspaceId, title: options.title ?? "", workspaceId: selectedWorkspace.id, atEnd: Boolean(options.atEnd), announce, isCurrent,
         refresh: refreshPages, listed: (change: (pages: Page[]) => Page[]) => setData((current) => ({ ...current, pages: change(current.pages) })),
       };
       const database = !options.database ? null : options.databaseChoice ? startChosenDatabaseHere(session, pageMutationOutbox, options.databaseChoice, place)
@@ -188,8 +189,9 @@ export function useRootPageCreation({ session, selectedWorkspace, setCreatingPag
       return null;
     } finally {
       window.clearTimeout(giveUp);
-      // A page not opened lets go of what was held for it.
-      if ((opening || newTab) && !opened) dropHeldTyping();
+      // A page not opened lets go of what was held for it; held for a new tab, it goes back where it was typed.
+      if (newTab && !opened) letGoOfTypingForNewTab();
+      else if (opening && !opened) dropHeldTyping();
       if (creating.current === context) creating.current = null;
       if (isCurrent()) setCreatingPage(false);
     }

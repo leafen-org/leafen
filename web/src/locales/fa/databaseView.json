@@ -1318,6 +1318,7 @@
     "year": "سال"
   },
   "scheduleNeverRuns": "این اتوماسیون هرگز اجرا نمی‌شود.",
+  "scheduleMissingField": "فیلدهای الزامی ناقص است",
   "scheduleChipTitle": "هر {{chip}}",
   "scheduleChip": {
     "pending": "تکرار",
@@ -1448,6 +1449,7 @@
   "newProject": "پروژه جدید",
   "newMeeting": "جلسه جدید",
   "newDoc": "سند جدید",
+  "newGoal": "هدف جدید",
   "untitledMeeting": "جلسه جدید",
   "dependencyShifted_one": "تاریخ {{count}} وظیفهٔ وابسته جابه‌جا شد.",
   "dependencyShifted_other": "تاریخ {{count}} وظیفهٔ وابسته جابه‌جا شد.",
@@ -1494,6 +1496,10 @@
       "title": "افزودن وظیفه جدید",
       "body": "برای افزودن آیتم به این نما، روی «جدید» کلیک کنید."
     },
+    "newGoal": {
+      "title": "افزودن هدف جدید",
+      "body": "برای افزودن موردی به این نما، روی «جدید» کلیک کنید."
+    },
     "views": {
       "title": "کاوش و ایجاد نماها",
       "body": "همان صفحه‌ها را در چیدمانی که مناسب کار است نشان دهید."
@@ -1522,5 +1528,6 @@
   "multiSourceRemoveSource": "حذف منبع",
   "multiSourceChangeIcon": "تغییر آیکون",
   "multiSourceName": "نام فیلتر",
-  "multiSourceEmptyPill": "فیلتر"
+  "multiSourceEmptyPill": "فیلتر",
+  "pasteLinesStayOut": "چند خط در یک خانه از این نوع جا نمی‌شود، بنابراین چیزی چسبانده نشد. ستونی که از یک برنامه صفحه‌گسترده کپی شود، خانه‌های زیر را خط‌به‌خط پر می‌کند."
 }

@@ -10,6 +10,7 @@ import { PropertyIcon } from "@/components/database/PropertyIcon";
 import type { DbProperty } from "@/lib/types";
 import { AutomationPhoneSheets } from "./AutomationActionMenus";
 import { AutomationChoiceSheet } from "./AutomationChoiceSheet";
+import { AutomationSearchNone } from "./AutomationSearchNone";
 
 /**
  * A property's mark in an automation's lists, as Notion's: its 16px mark drawn
@@ -54,8 +55,8 @@ export function AutomationChoicePopover(props: ChoicePopoverProps) {
  * arrows move the highlight.
  */
 function DesktopChoicePopover({ choices, label, title, searchPlaceholder, width = 266, align = "start", flush = false, stacked = false,
-  properties = false, tightRules = false, keepOpen = false, quiet = false, greyMarks = false, picked, clearLabel, onClear, emptyText, trigger, pickDropsFocus = false,
-  afterEmptyGroup = false, onPick, onClose }: {
+  properties = false, tightRules = false, keepOpen = false, quiet = false, greyMarks = false, picked, clearLabel, onClear, emptyText, noneRow, trigger,
+  pickDropsFocus = false, afterEmptyGroup = false, onPick, onClose }: {
   choices: AutomationChoice[];
   label: string;
   /** Its grey words over the search ("알림을 받을 사람:"). */
@@ -87,6 +88,8 @@ function DesktopChoicePopover({ choices, label, title, searchPlaceholder, width 
   onClear?(): void;
   /** What a search that finds nothing says in grey, as Notion's property lists' "결과 없음" (seen 2026-11-14). */
   emptyText?: string;
+  /** What a search that finds nothing says as a faded row of the list, as Notion's conditions to add (AutomationSearchNone). */
+  noneRow?: string;
   trigger: HTMLElement | null;
   /** A pick that removes its opener leaves the keys nowhere, as Notion's condition "삭제" (seen 2026-11-15 in two tabs). */
   pickDropsFocus?: boolean;
@@ -173,6 +176,7 @@ function DesktopChoicePopover({ choices, label, title, searchPlaceholder, width 
       ) : null}
       <div {...menu.menuProps} ref={listRef} className={styles.list}>
         {emptyText && !shown.length && query.trim() ? <div className={styles.group} role="status">{emptyText}</div> : null}
+        {noneRow && !shown.length && query.trim() ? <AutomationSearchNone>{noneRow}</AutomationSearchNone> : null}
         {shown.map((choice, index) => (
           <Fragment key={choice.key}>
             {choice.group && choice.group !== shown[index - 1]?.group ? (

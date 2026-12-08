@@ -30,7 +30,7 @@
   "automationsInTrash": "Hifadhidata hii iko kwenye Tupio, kwa hivyo haiwezekani kuongeza otomatiki.",
   "actionType": "Aina ya kitendo",
   "actionTypes": {
-    "insert_blocks": "Ingiza vitalu",
+    "insert_blocks": "Ingiza bloku",
     "edit_property": "Hariri sifa",
     "add_page": "Ongeza ukurasa kwenye…",
     "edit_pages": "Hariri kurasa katika…",
@@ -934,8 +934,8 @@
     "page_top": "Juu ya ukurasa",
     "page_bottom": "Chini ya ukurasa"
   },
-  "blockDraftTooLarge": "Rasimu hii haikuweza kuhifadhiwa. Punguza ukubwa wake au chagua kizuizi kinachoauniwa.",
-  "blockDraftHint": "Bofya ili kuhariri hii, au buruta vitalu ndani yake.",
+  "blockDraftTooLarge": "Rasimu hii haikuweza kuhifadhiwa. Punguza ukubwa wake au chagua bloku inayoauniwa.",
+  "blockDraftHint": "Bofya ili kuhariri hii, au buruta bloku ndani yake.",
   "chooseDataSource": "Chagua chanzo cha data",
   "slackChannelChoose": "Chagua chaneli ya Slack",
   "dataSourcesSection": "Vyanzo vya data",
@@ -1143,7 +1143,7 @@
   "conditionalColorBackgroundOf": "Usuli wa {{color}}",
   "filterActions": "Hariri vitendo vya kichujio",
   "actionMenuTypes": {
-    "insert_blocks": "Ingiza vitalu",
+    "insert_blocks": "Ingiza bloku",
     "edit_property": "Hariri sifa...",
     "add_page": "Ongeza ukurasa kwenye…",
     "edit_pages": "Hariri kurasa katika…",
@@ -1318,6 +1318,7 @@
     "year": "Mwaka"
   },
   "scheduleNeverRuns": "Otomatiki hii haitaendeshwa kamwe",
+  "scheduleMissingField": "Sehemu zinazohitajika hazipo",
   "scheduleChipTitle": "Kila {{chip}}",
   "scheduleChip": {
     "pending": "mzunguko",
@@ -1448,6 +1449,7 @@
   "newProject": "Mradi mpya",
   "newMeeting": "Mkutano mpya",
   "newDoc": "Hati mpya",
+  "newGoal": "Lengo jipya",
   "untitledMeeting": "Mkutano mpya",
   "dependencyShifted_one": "Tarehe za kazi tegemezi {{count}} zimehamishwa",
   "dependencyShifted_other": "Tarehe za kazi tegemezi {{count}} zimehamishwa",
@@ -1494,6 +1496,10 @@
       "title": "Ongeza kazi mpya",
       "body": "Bofya “Mpya” ili kuongeza kipengee kwenye mwonekano huu."
     },
+    "newGoal": {
+      "title": "Ongeza lengo jipya",
+      "body": "Bofya Mpya ili kuongeza kipengee kwenye mwonekano huu."
+    },
     "views": {
       "title": "Gundua na uunde mionekano",
       "body": "Onyesha kurasa zilezile katika mpangilio unaofaa kazi."
@@ -1504,7 +1510,7 @@
     }
   },
   "cardPreviewProperties": "Sifa za ukurasa",
-  "cardPreviewContentNote": "Tumia kizuizi cha kwanza kwenye ukurasa",
+  "cardPreviewContentNote": "Tumia bloku ya kwanza kwenye ukurasa",
   "newFilesProperty": "Sifa mpya ya faili na midia",
   "slackChannelSearch": "Tafuta chaneli",
   "slackChannelNone": "Hakuna matokeo",
@@ -1522,5 +1528,6 @@
   "multiSourceRemoveSource": "Ondoa chanzo",
   "multiSourceChangeIcon": "Badilisha aikoni",
   "multiSourceName": "Jina la kichujio",
-  "multiSourceEmptyPill": "Kichujio"
+  "multiSourceEmptyPill": "Kichujio",
+  "pasteLinesStayOut": "Mistari kadhaa haiwezi kuingia katika kisanduku kimoja cha aina hii, kwa hivyo hakuna kilichobandikwa. Safu iliyonakiliwa kutoka kwenye lahajedwali hujaza visanduku vilivyo chini, mstari mmoja kila kisanduku."
 }

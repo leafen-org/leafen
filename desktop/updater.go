@@ -21,17 +21,13 @@ import (
 )
 
 // The app reads the signed desktop update list when it starts and every six
-// hours. On macOS it updates itself (updater_darwin.go):
-// it fetches a newer version in the background, checks it and switches to it
-// the next time it starts, or now when the person restarts. Windows updates
-// only through the Microsoft Store (Leafen buys no
-// Windows code signing certificate, so nothing could tell Leafen's program
-// from another signed one): the store updates its app (packaged_windows.go),
-// and the zip outside the store only says a newer version is out and opens
-// the download page (updater_windows.go). Servers in Docker or on a NAS never
-// update themselves, nor does the Mac App Store's app.
-// LEAFEN_DESKTOP_AUTO_UPDATE=off, or the person's switch on macOS, keeps the
-// app as it is and says nothing.
+// hours. The Mac app and the Windows zip update themselves
+// (updater_switch.go): they fetch a newer version in the background, check it
+// and switch to it the next time they start, or now when the person
+// restarts. The Microsoft Store's app is the store's to update
+// (packaged_windows.go), as the Mac App Store's is; servers in Docker or on a
+// NAS never update themselves. LEAFEN_DESKTOP_AUTO_UPDATE=off, or the
+// person's switch, keeps the app as it is and says nothing.
 
 const (
 	autoUpdateEnv      = "LEAFEN_DESKTOP_AUTO_UPDATE"
@@ -42,7 +38,7 @@ const (
 )
 
 // Updater is the app's own updater, bound for the window. What it keeps
-// besides the lock and the app is its system's (updaterPlatform).
+// besides the lock and the app is the update's (updaterPlatform).
 type Updater struct {
 	mu  sync.Mutex
 	app *application.App
@@ -87,20 +83,14 @@ func writeJSON(path string, value any) error {
 	return os.WriteFile(path, data, 0o600)
 }
 
-// Enabled says whether the app looks for newer versions, whether the
+// Enabled says whether the app looks for newer versions, and whether the
 // environment decides it (a company's deployment) or a store updates the app,
-// which leaves the window no switch to show, and whether the person installs a
-// newer version themselves ("manual": the Windows zip, which only says one is
-// out).
+// which leaves the window no switch to show.
 func (updater *Updater) Enabled() (map[string]bool, error) {
 	if packagedApp() {
 		return map[string]bool{"enabled": false, "managed": true, "store": true}, nil
 	}
-	off := strings.EqualFold(strings.TrimSpace(os.Getenv(autoUpdateEnv)), "off")
-	if updatesNoticeOnly {
-		return map[string]bool{"enabled": !off, "managed": off, "manual": true}, nil
-	}
-	if off {
+	if strings.EqualFold(strings.TrimSpace(os.Getenv(autoUpdateEnv)), "off") {
 		return map[string]bool{"enabled": false, "managed": true}, nil
 	}
 	dir, err := updatesDir()
@@ -115,8 +105,8 @@ func (updater *Updater) Enabled() (map[string]bool, error) {
 // UpdateNow is the app band's button while the app's own server has found a
 // security release this app hasn't taken yet (web AppUpdateNotice): it does
 // what this install can do now. A store's app opens its page in the store,
-// which updates it once it has the version; the others take it their own
-// way (updateNow).
+// which updates it once it has the version; the others fetch it now, or
+// switch to it when it is ready (updateNow).
 func (updater *Updater) UpdateNow() error {
 	if packagedApp() {
 		return updater.openURL(storePageURL())

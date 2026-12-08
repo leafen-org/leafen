@@ -31,7 +31,7 @@
   "emptyViews": {
     "favorites": {
       "title": "Paginile tale favorite vor apărea aici",
-      "body": "Adăugați o pagină la favorite pentru a o deschide rapid de oriunde din spațiul de lucru"
+      "body": "Adaugă o pagină la favorite pentru a o deschide rapid de oriunde din spațiul de lucru"
     },
     "shared": {
       "title": "Paginile partajate vor apărea aici",
@@ -39,7 +39,7 @@
     },
     "recents": {
       "title": "Paginile vizitate recent vor apărea aici",
-      "body": "Paginile pe care le deschideți apar aici, ca să reveniți ușor la ele."
+      "body": "Paginile pe care le deschizi apar aici, ca să revii ușor la ele."
     },
     "private": {
       "title": "Paginile tale private vor apărea aici",
@@ -50,7 +50,7 @@
   "clearSearch": "Șterge căutarea",
   "editFilters": "Editează filtrele",
   "noResults": "Niciun rezultat",
-  "noResultsTip": "Această vizualizare nu are ce afișa, iar accesul nu vă permite să adăugați elemente.",
+  "noResultsTip": "Această vizualizare nu are ce afișa, iar accesul nu îți permite să adaugi elemente.",
   "showMore": "Afișează mai mult",
   "loadFailed": "Nu s-au putut încărca autorii paginilor și datele vizitelor tale.",
   "columnMenu": "Coloana {{name}}",
@@ -111,7 +111,7 @@
   "noJoinedTeamspaces": "Nu te-ai alăturat niciunui spațiu de echipă",
   "noTeamspacesToJoin": "Niciun spațiu de echipă la care să te alături",
   "moreTeamspaceSettings": "Alătură-te, vezi membrii sau duplică {{name}}",
-  "moreClosedTeamspaceSettings": "Cereți aderarea, vedeți membrii sau duplicați {{name}}",
+  "moreClosedTeamspaceSettings": "Cere aderarea, vezi membrii sau duplică {{name}}",
   "editView": "Editează vizualizarea",
   "hideSidebarSection": "Ascunde secțiunea în bara laterală",
   "showSidebarSection": "Afișează secțiunea în bara laterală",
@@ -164,8 +164,8 @@
       "recent": "Ultima modificare",
       "name": "Nume"
     },
-    "searchPlaceholder": "Căutați după nume și conținut…",
-    "empty": "Nu există fișiere de documente pe paginile pe care le puteți vedea.",
+    "searchPlaceholder": "Caută după nume și conținut…",
+    "empty": "Nu există fișiere de documente pe paginile pe care le poți vedea.",
     "noMatch": "Nu s-au găsit documente",
     "loadFailed": "Nu s-au putut încărca documentele.",
     "open": "Deschide {{name}}",
@@ -175,7 +175,7 @@
     "choosePage": "Caută o pagină…",
     "createFailed": "Nu s-a putut crea documentul.",
     "pageConflict": "Nu se poate crea un document în acea pagină.",
-    "pageLocked": "Pagina aceea este blocată, așa că nu se poate începe un document în ea. Deblocați-o mai întâi din „Blocat” din partea de sus a paginii.",
+    "pageLocked": "Pagina aceea este blocată, așa că nu se poate începe un document în ea. Deblocheaz-o mai întâi din „Blocat” din partea de sus a paginii.",
     "untitled": {
       "docx": "Document fără titlu",
       "xlsx": "Foaie de calcul fără titlu",

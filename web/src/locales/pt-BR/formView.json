@@ -25,7 +25,7 @@
   "selectionHint_one": "(O participante pode selecionar até {{count}} opção)",
   "selectionHint_many": "(Os participantes podem selecionar até {{count}} opções)",
   "selectionHint_other": "(Os participantes podem selecionar até {{count}} opções)",
-  "selectionHintAny": "(Qualquer número de escolhas permitido)",
+  "selectionHintAny": "(Os respondentes podem selecionar qualquer quantidade)",
   "desktopOnlyEditing": "A edição de formulários funciona apenas no desktop.",
   "moveDown": "Mover para baixo",
   "moveUp": "Mover para cima",

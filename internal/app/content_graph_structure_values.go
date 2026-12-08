@@ -118,6 +118,9 @@ type structuralMetadataView struct {
 	entries map[string]structuralBlockMetadata
 	absent  map[string]struct{}
 	whole   bool
+	// under is the blocks under each parent, built from the whole page when
+	// a deletion first asks for a subtree and kept by set and remove since.
+	under map[string]map[string]struct{}
 }
 
 func newStructuralMetadataView(doc *crdt.Doc) *structuralMetadataView {
@@ -145,11 +148,14 @@ func (view *structuralMetadataView) get(id string) (structuralBlockMetadata, boo
 }
 
 func (view *structuralMetadataView) set(id string, entry structuralBlockMetadata) {
+	view.unplace(id)
 	view.entries[id] = entry
 	delete(view.absent, id)
+	view.place(id, entry.ParentID)
 }
 
 func (view *structuralMetadataView) remove(id string) {
+	view.unplace(id)
 	delete(view.entries, id)
 	view.absent[id] = struct{}{}
 }

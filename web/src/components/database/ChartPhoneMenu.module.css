@@ -1,8 +1,8 @@
 /* A chart setting's menu on a phone (ChartPanelMenus.tsx ChartPhoneMenu), as
    Notion's (seen 2026-11-18 on a Galaxy A90 in Chrome at 411, light, in two
    tabs): a bottom list (PhoneSheetMenu) whose choices are bands across it 46
-   apart — a 1px parting, the row, a 2px line of the faint border, as the
-   other bottom lists' rows (PhoneSheet.module.css .menu .row) — their 16px
+   apart — a 1px parting, the row, its line, as the other bottom lists' rows
+   (PhoneSheetRows.module.css .menu .row) — their 16px
    words 50 in after a 16px place for their mark 20 in (the property's mark
    drawn 19.2 there, as Notion's), its ✓ or › 18px 16 from the end, the ›
    in the icons' grey; a choice without a mark starts its words 16 in;
@@ -25,10 +25,14 @@
   min-height: 46px;
   padding-block: 0;
   padding-inline: calc(16px + var(--phone-safe-start, 0px)) calc(16px + var(--phone-safe-end, 0px));
-  border-top: 1px solid var(--bg-app);
-  border-bottom: 2px solid var(--border-subtle);
   border-radius: 0;
   font-size: 16px;
+}
+
+.menu .body [data-chart-choice] {
+  padding-block-start: 1px;
+  border-bottom: var(--menu-row-line);
+  box-shadow: var(--menu-row-edges);
 }
 
 /* No line between a menu's kinds of choices, as Notion's lists there. */
@@ -79,7 +83,10 @@
    (seen 2026-11-18 on the A90, light) and the property settings' choices
    (PhoneSheetChoices.module.css): no head, its list straight under the grip
    on the page's ground, no taller than 70lvh and 10 round, its choices bands
-   45 high in the raised white with 1px of the ground between them. */
+   46 apart in the raised white, each a 1px parting of the ground, the row and
+   its line — a whole sheet list's (PhoneSheetRows.module.css) —, their words
+   17px where a bottom list's are 16 (Notion's, read 2026-12-08 on the A90 in
+   two tabs: "정렬 기준" and "색상" 17px, line 20.4). */
 .sheetBody {
   flex: 1;
   gap: 0;
@@ -97,7 +104,6 @@
 
 .sheetList {
   min-height: 0;
-  padding-block-start: 1px;
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -108,11 +114,15 @@
   background: var(--bg-elevated);
 }
 
-.sheetList .body [data-chart-choice] {
-  min-height: 45px;
+.sheetList .body [data-chart-choice],
+.sheetList .body [data-chart-group] {
+  min-height: 46px;
+  padding-block-start: 1px;
   border-top: 0;
-  border-bottom: 1px solid var(--bg-page);
+  border-bottom: var(--sheet-list-row-line);
+  box-shadow: var(--menu-row-edges);
   background: var(--bg-elevated);
+  font-size: 17px;
 }
 
 /* "정렬 기준"'s groups go on as the sorts' bands, an option's chip or a
@@ -123,10 +133,11 @@
 }
 
 .sheetList .body [data-chart-group] {
-  min-height: 45px;
   padding-inline: calc(16px + var(--phone-safe-start, 0px)) calc(16px + var(--phone-safe-end, 0px));
-  border-bottom: 1px solid var(--bg-page);
   border-radius: 0;
-  background: var(--bg-elevated);
-  font-size: 16px;
+}
+
+/* A hidden group's eye, struck through, in the icons' grey (ChartGroupsMenu). */
+.sheetList .body [data-chart-group][data-hidden="true"] button {
+  color: var(--icon-secondary);
 }

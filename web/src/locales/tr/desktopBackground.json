@@ -18,6 +18,7 @@
   "commandSearchHelp": "Uygulama kapalıyken bile bir kısayol Leafen aramasını açar.",
   "commandSearchShortcut": "Komut Araması kısayolu",
   "commandSearchShortcutHelp": "Komut Araması’nı açan kısayolu ayarlayın.",
+  "commandSearchShortcutShared": "Başka bir uygulama (örneğin Notion) aynı kısayolu kullanıyorsa kısayol o uygulamaya gider — çakışırlarsa farklı bir kısayol seçin.",
   "menuBarIcon": "Leafen'i menü çubuğunda göster",
   "menuBarIconHelp": "Ekranın sağ üstündeki simgeyle Leafen’e hızlıca ulaşırsınız.",
   "shortcutModifierMac": "Kısayolda Option, Control veya Command tuşlarından biri bulunmalı",

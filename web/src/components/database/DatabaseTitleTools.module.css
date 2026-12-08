@@ -33,3 +33,13 @@ div[data-view-title-menu="true"] [data-view-action] {
   min-height: 28px;
   padding: 0 8px;
 }
+/* After a name not to be written in — held by a lock, its box 4px wider each
+   side (EditorDatabaseBlocks.module.css) — "⋯" stands at the box's end, 4px
+   after the words as after a field's, as Notion's (seen 2026-12-08 in
+   Chrome, two tabs at two times: "컬렉션 작업" at the name's link's end). */
+[data-title-row="true"] > [data-inline-database-header]:has(> [data-read-only-name]) + [data-view-title-tools] {
+  margin-inline-start: -4px;
+}
+[data-read-only-name] + .slot {
+  margin-inline-start: -7px;
+}

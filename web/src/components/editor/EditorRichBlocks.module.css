@@ -147,18 +147,19 @@
   font-size: 16.8px;
   line-height: 16.8px;
 }
-/* An emoji draws as Notion's (measured 2026-11-14 and 2026-11-15): a 21.6px
-   line in the button's middle, 1.2px in from its edges, in the page's font,
-   the emoji on it in the emoji fonts and standing on its baseline. */
+/* An emoji draws as Notion's: its share of the button (typography.css
+   — 16.8px, seen 2026-12-08 and 2026-11-12; 21.6px in the larger share, seen
+   2026-11-14 and 2026-11-15) in the button's middle, as far in from each edge,
+   a record icon's line (typography.css [data-emoji-glyph]) in any page font. */
 .calloutIcon[data-emoji="true"] {
   display: block;
-  padding: 1.2px;
-  font-size: 21.6px;
-  line-height: 21.6px;
+  padding: calc(12px - 12px * var(--emoji-share));
+  font-size: calc(24px * var(--emoji-share));
+  line-height: calc(24px * var(--emoji-share));
   text-align: start;
 }
-.calloutIcon[data-emoji="true"] > * {
-  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
+.calloutIcon[data-emoji="true"] > [data-emoji-glyph] {
+  display: block;
 }
 /* Notion's icon isn't tinted under the pointer (seen 2026-10-31); a key's focus still shows. */
 .calloutIcon:focus-visible {

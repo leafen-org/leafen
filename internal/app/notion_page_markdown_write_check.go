@@ -155,7 +155,7 @@ func (request pageMarkdownReplacement) checkCreatedBody(
 	if markdown, _, _, err = request.readWritten(app, current, empty, markdown); err != nil {
 		return err
 	}
-	return request.checkBlocks(app, current, crdt.New(), request.readBefore(empty), markdown, allowDeleting)
+	return request.checkBlocks(app, current, crdt.New(), request.readBefore(app, empty), markdown, allowDeleting)
 }
 
 // notionMarkdownDatabasesAsPages is Markdown with each tag that asks for a

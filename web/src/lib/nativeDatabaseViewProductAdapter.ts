@@ -1,15 +1,7 @@
 import type { ProductStatusSink } from "@/lib/productStatus";
 import { blockInPlace, compareGraphOrder, createGraphProperty, withDataSourceChange } from "@/contentGraph";
 import type { Dispatch, SetStateAction } from "react";
-import type {
-  ContentGraph,
-  GraphBlock,
-  GraphDataSource,
-  GraphDataSourceWrite,
-  GraphOperation,
-  GraphView,
-  GraphViewType,
-} from "@/contentGraph";
+import type { ContentGraph, GraphBlock, GraphDataSource, GraphDataSourceWrite, GraphOperation, GraphView, GraphViewType } from "@/contentGraph";
 import { boardGroupDefault, newViewDefaults } from "@/components/database/viewLayoutDefaults";
 import { createDefaultStatusConfig } from "@/lib/statusPropertyDefaults";
 import { i18next } from "@/i18n";
@@ -19,8 +11,9 @@ import { newId } from "@/lib/ids";
 import { viewTakenAfter } from "@/lib/viewTakenAfter";
 import { persistGraphOperationRuns, saveShownAtOnce } from "@/lib/nativeGraphAuthority";
 import { graphPositionBetween } from "@/lib/nativeBoardProductAdapter";
-import { databaseBlockMembers, databaseBlockTabs, databaseLinksSource, withDatabaseBlockMembers } from "@/lib/nativeDataSourceManagement";
+import { databaseBlockMembers, databaseBlockTabs, databaseLinksSource, databasesNamedBy, withDatabaseBlockMembers } from "@/lib/nativeDataSourceManagement";
 import { withDatabaseTitleFollowed } from "@/lib/databaseTitleShown";
+import { typeDatabaseName, typeSourceName } from "@/lib/pageNames";
 import { createNativeDataSourceManager, type NativeDataSourceManager } from "@/lib/nativeDataSourceManager";
 import type { DatabaseContainerSource } from "@/lib/databaseContainerPicker";
 import {
@@ -71,6 +64,8 @@ export type NativeDatabaseViewProductAdapter = {
   setLinkedPresentation(block: GraphBlock, change: { title?: string; titleSpans?: GraphDataSource["titleSpans"]; icon?: DataSourceIcon }): void;
   /** Archives an inline database in place, or brings it back. */
   setArchived(block: GraphBlock, archived: boolean): void;
+  /** Takes an inline database off a page its lock holds, to the trash (heldDatabaseTrash.ts); the page is read again if refused. */
+  trashHeldDatabase?(block: GraphBlock): void;
   /** Keeps a template database page's "시작하기" band as it now is, or closes it for good (null). */
   setStarterBand?(block: GraphBlock, band: DatabaseStarterBand | null): void;
   /** Keeps a wiki's Home's own name or place on its database block, for everyone (wikiHome.ts). */
@@ -136,7 +131,6 @@ function viewName(type: GraphViewType) {
   return type === "form" ? i18next.t("databaseView:newFormName") : i18next.t(`databaseView:viewTypes.${type}`);
 }
 
-
 const DASHBOARD_KEYS = ["dashboardRows", "dashboardRowHeights", "dashboardWidgetWidths"] as const;
 
 /** A dashboard's write from the dashboard it was made from (saveDashboard). */
@@ -160,10 +154,10 @@ export function createNativeDatabaseViewProductAdapter({
     return persistGraphOperationRuns(graph, pageId, operations, persistGraphOperations);
   }
 
-  // A name is written as it is typed: its words and formatting alone, held with the page's typing until it pauses
-  // (the full-page title, an inline database's or one opened alone, its rename box).
+  // A name is written as it is typed, its words and formatting alone held with the page's typing until it pauses (a full
+  // page's title, an inline database's, its rename box), named so wherever shown, its databases' sidebar rows too.
   function changeTitle(source: GraphDataSource, title: string, spans?: GraphDataSource["titleSpans"]) {
-    return changeSource(source, { id: source.id, title, ...(spans ? { titleSpans: spans } : {}) }, true);
+    return typeSourceName(source, title, () => changeSource(source, { id: source.id, title, ...(spans ? { titleSpans: spans } : {}) }, true), databasesNamedBy(graph, source.id));
   }
 
   function changeIcon(source: GraphDataSource, icon: DataSourceIcon) {
@@ -220,7 +214,7 @@ export function createNativeDatabaseViewProductAdapter({
     const content = { ...block.content, pageTitleSpans: spans ?? [] };
     const next = { ...block, content };
     setGraph((current) => ({ ...current, blocks: current.blocks.map((item) => item.id === block.id ? next : item) }));
-    return writeBlockName(block, next);
+    return typeDatabaseName(block, spans, () => writeBlockName(block, next));
   }
 
   function setLocked(block: GraphBlock, locked: boolean) {

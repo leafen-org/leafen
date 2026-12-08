@@ -18,6 +18,7 @@
   "commandSearchHelp": "အက်ပ်ပိတ်ထားချိန်တွင်ပင် ဖြတ်လမ်းတစ်ခုဖြင့် Leafen ရှာဖွေမှုကို ဖွင့်နိုင်သည်။",
   "commandSearchShortcut": "ကွန်မန့် ရှာဖွေမှု ဖြတ်လမ်း",
   "commandSearchShortcutHelp": "Command Search ကို ဖွင့်သည့် ဖြတ်လမ်းကို သတ်မှတ်ပါ။",
+  "commandSearchShortcutShared": "အခြားအက်ပ် (ဥပမာ Notion) က တူညီသော ကီးဘုတ်အတိုကောက်ကို အသုံးပြုပါက ထိုအက်ပ်က ရယူမည် — တိုက်မိပါက အခြားကီးဘုတ်အတိုကောက်တစ်ခုကို ရွေးပါ။",
   "menuBarIcon": "မီနူးဘားတွင် Leafen ပြပါ",
   "menuBarIconHelp": "မျက်နှာပြင် ညာဘက်အပေါ်ထောင့်ရှိ အိုင်ကွန်က Leafen ကို လျင်မြန်စွာ ရောက်စေသည်။",
   "shortcutModifierMac": "ဖြတ်လမ်းတွင် Option၊ Control သို့မဟုတ် Command ပါဝင်ရန် လိုအပ်ပါသည်။",

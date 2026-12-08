@@ -25,6 +25,8 @@ export interface OutboxCrossTabInvalidation {
   dispose(): void;
   schedule(): void;
   subscribe(listener: () => void): () => void;
+  /** Hears only what another tab changed. */
+  subscribeElsewhere(listener: () => void): () => void;
 }
 
 function assertBounds(bounds: OutboxCrossTabInvalidationBounds): void {
@@ -87,6 +89,7 @@ export function createOutboxCrossTabInvalidation(
     ? createBrowserOutboxCrossTabInvalidationHost()
     : options.host;
   const listeners = new Set<() => void>();
+  const elsewhere = new Set<() => void>();
   let disposed = false;
   let sequence = 0;
   let timerActive = false;
@@ -99,8 +102,8 @@ export function createOutboxCrossTabInvalidation(
       // Observation cannot change durable behavior or channel availability.
     }
   };
-  const emit = () => {
-    for (const listener of [...listeners]) {
+  const emit = (heard = listeners) => {
+    for (const listener of [...heard]) {
       try {
         listener();
       } catch (error) {
@@ -112,7 +115,9 @@ export function createOutboxCrossTabInvalidation(
   if (host) {
     try {
       stopStorage = host.subscribeStorage((key) => {
-        if (!disposed && key === serverScopedName(OUTBOX_CHANGE_SIGNAL_KEY)) emit();
+        if (disposed || key !== serverScopedName(OUTBOX_CHANGE_SIGNAL_KEY)) return;
+        emit();
+        emit(elsewhere);
       });
     } catch (error) {
       observeError(error);
@@ -147,6 +152,7 @@ export function createOutboxCrossTabInvalidation(
       if (disposed) return;
       disposed = true;
       listeners.clear();
+      elsewhere.clear();
       if (host && timerActive) {
         try {
           host.cancelTimer(timerHandle);
@@ -187,6 +193,15 @@ export function createOutboxCrossTabInvalidation(
       }
       listeners.add(listener);
       return () => listeners.delete(listener);
+    },
+
+    subscribeElsewhere(listener) {
+      if (disposed) throw new Error("Outbox invalidation channel is disposed.");
+      if (elsewhere.size >= bounds.maxListeners && !elsewhere.has(listener)) {
+        throw new RangeError("Outbox invalidation listener bound exceeded.");
+      }
+      elsewhere.add(listener);
+      return () => elsewhere.delete(listener);
     },
   };
 }

@@ -29,6 +29,7 @@ export type PageTreeContextValue = {
   favoritePageIds: ReadonlySet<string>;
   pages: Page[];
   pagesById: Record<string, Page>;
+  /** The row open: the open page's, or a database opened alone (sidebarOpenRowId). */
   selectedPageId: string | null;
   session: Session;
   pageAccess: PageActionAccessReader;

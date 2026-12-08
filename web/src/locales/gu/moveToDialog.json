@@ -36,6 +36,9 @@
     "movedCountTo_one": "{{count}} પેજને {{place}} પર ખસેડ્યું",
     "movedCountTo_other": "{{count}} પેજોને {{place}} પર ખસેડ્યા",
     "movedTo": "{{title}}ને {{place}} પર ખસેડ્યું",
+    "movedOne": "{{title}} ખસેડાયું",
+    "movedCount_one": "{{count}} પેજ ખસેડાયું",
+    "movedCount_other": "{{count}} પેજ ખસેડાયાં",
     "go": "જુઓ",
     "undo": "પૂર્વવત્ કરો"
   },
