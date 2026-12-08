@@ -24,11 +24,28 @@ settings and updates. Keep the server's port closed to the internet until its
 first administrator is made ([First administrator](#first-administrator)).
 
 The image, `ghcr.io/leafen-org/leafen`, is published for amd64 and arm64 with
-each release. The container listens on port `8090`, runs as the non-root
-uid/gid `65532`, and stores durable state under `/data`. Preserve the complete
-`leafen-data` volume. Leafen's commands run in the container work on `/data`
-without `--dir`: `docker compose exec leafen leafen <command>` with Compose,
-`docker exec -it leafen leafen <command>` for the launcher's container (below).
+each release. The container listens on port `8090` and stores durable state
+under `/data`. Preserve the complete `leafen-data` volume. Leafen's commands
+run in the container work on `/data` without `--dir`: `docker compose exec
+leafen leafen <command>` with Compose, `docker exec -it leafen leafen
+<command>` for the launcher's container (below).
+
+A folder of the host can be mounted at `/data` (and at `/backups`) instead of
+a volume, whoever owns it and with any mode, as on Unraid, TrueNAS or
+Portainer: nothing needs setting up. The container starts as root only to
+take those folders, then runs as the data's owner, without privileges: a
+volume's user, uid/gid `65532`; a host folder's own owner where it isn't root
+(Unraid's `nobody:users`, `99:100`, or a NAS account), so the files are that
+account's; uid `65532` for a folder only root owns, such as one Docker made,
+which it gives to that user. Only the folders themselves change owner, never
+what is in them, and data already there keeps the owner it was written as
+(data written as root stays root's). Commands run with `docker exec` do the
+same, so what they write the server reads. With `--user`, or a platform's own
+user setting, the container runs as that user and changes nothing. Where a
+folder can't be written all the same (storage that keeps its owners, such as
+NFS with `root_squash`), the server stops with a log line that says what to
+change. On Kubernetes, a pod that sets `runAsNonRoot` also sets
+`runAsUser: 65532` (and `fsGroup: 65532`).
 
 ### Without Compose: the launcher in a copy of the repository
 
@@ -48,7 +65,7 @@ The published image is a release build (`LEAFEN_BUILD_TAGS=leafen_release` and
 the release's version): it trusts only the production signing keys, reads the
 update notice and sponsor list from Leafen's list address and lists the
 official app catalog. An image built from the source is a development build
-(version `0.8.1-dev`), which does none of these by itself:
+(version `0.8.2-dev`), which does none of these by itself:
 
 ```sh
 docker build -t leafen:local .
@@ -1285,9 +1302,8 @@ The command returns the absolute path, byte count, and SHA-256 receipt. Keep the
 archive and receipt together. Existing output paths are refused.
 
 In a container, write backups to `/backups`: `compose.yaml` and the launcher
-mount the `leafen-backups` volume there, beside the data and owned by the
-container's user (uid 65532), so it needs nothing set up and outlives the
-container. Where nothing is mounted there, as on a hosting platform that keeps
+mount the `leafen-backups` volume there, beside the data, so it needs nothing
+set up and outlives the container. Where nothing is mounted there, as on a hosting platform that keeps
 only the volume at `/data` ([Hosting templates](hosting-templates.md)), the
 folder goes with the next deploy: the backup screen then doesn't offer it and
 points to WebDAV, S3 or a backup file. Copy each one off the machine from there:
@@ -1302,17 +1318,19 @@ docker compose cp leafen:/backups/leafen-20260826-120000.zip .
 `docker cp leafen:/backups/… .`) A path elsewhere in the container, such as
 `/tmp`, is written as well but gone once the container is made again, as
 `docker compose up -d` does after an update. To have them in a folder of the
-host instead, mount that folder at `/backups` and give it to uid 65532
-(`sudo chown 65532:65532 <folder>`), or stop the container and back up the
-whole `leafen-data` volume with the host's storage tools. Never write a
-backup inside `/data`. On a NAS whose screens can't give a folder to uid
-65532, such as Synology's DSM, back up to the NAS over WebDAV instead, so the
-backups are one of its accounts' files ([On a Synology NAS](install.md#on-a-synology-nas)).
+host instead, mount that folder at `/backups`, whoever owns it: the container
+takes it as it starts, as it takes `/data` ([Docker](#docker)). Or stop the
+container and back up the whole `leafen-data` volume with the host's storage
+tools. Never write a backup inside `/data`. With the data in a volume, the
+backups are the container's user's (uid 65532); for them to be one of a NAS's
+accounts' files, as on Synology's DSM, back up to the NAS over WebDAV instead
+([On a Synology NAS](install.md#on-a-synology-nas)).
 
 A backup file can be read by its owner alone, as it holds everything. One
-copied out with `sudo` is root's, and one in a host folder is uid 65532's:
-copy it with `sudo` and give the copy to yourself before checking or moving
-it — `sudo chown "$USER" leafen-20260826-120000.zip`.
+copied out with `sudo` is root's, and one in a host folder belongs to the
+user Leafen runs as (uid 65532 with the data in a volume): copy it with `sudo`
+and give the copy to yourself before checking or moving it —
+`sudo chown "$USER" leafen-20260826-120000.zip`.
 
 A backup holds installed apps too: their packages, approvals, who may use
 them, their workspaces and data, schedules, usage and what they read, and their

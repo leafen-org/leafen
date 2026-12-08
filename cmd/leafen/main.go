@@ -11,6 +11,7 @@ import (
 
 	"leafen.org/leafen/internal/app"
 	"leafen.org/leafen/internal/commandline"
+	"leafen.org/leafen/internal/containerstart"
 	"leafen.org/leafen/internal/netproxy"
 )
 
@@ -21,6 +22,10 @@ func main() {
 // run runs the command line and says how it ended, once its output is all
 // written (commandline.Prepare).
 func run() int {
+	// In Leafen's image, started as root, the folders mounted for it become
+	// the data's owner's and the program that user, before anything opens
+	// a file in them (internal/containerstart).
+	containerstart.TakeFolders(os.Args[1:])
 	// Requests out go by the environment's proxy, as the desktop app's do
 	// where the person set none.
 	netproxy.Install()

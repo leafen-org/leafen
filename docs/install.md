@@ -500,10 +500,10 @@ runs as a project, with no command line:
 Later changes go in the project's **YAML Configurations**; updating is a few
 presses ([Updating](#updating)).
 
-Backups go to the `leafen-backups` volume, which needs nothing set up. DSM's
-screens can't give a shared folder to the container's user (uid 65532), and a
-backup the container writes in a folder of the NAS is readable by that user
-alone, so File Station can't open it. To keep the backups in a shared folder
+Backups go to the `leafen-backups` volume, which needs nothing set up. A
+backup the container writes in a folder of the NAS is readable by the
+container's user alone (uid 65532, with the data in its volume), so File
+Station can't open it. To keep the backups in a shared folder
 that the NAS's own accounts can read, back up to the NAS over WebDAV
 instead: in **WebDAV Server** (from Package Center), under
 **Settings** > **HTTP/HTTPS**, select **Enable HTTP** (port 5005) and click

@@ -31,9 +31,11 @@ moves its volume too, which takes a while and stops the service meanwhile
 | Routing | WebSockets passed through (collaboration and live updates use them) |
 | First administrator | `LEAFEN_SETUP_CODE` = a random code made at install (on Railway `${{secret(24, "0123456789")}}`): the platform shows it among the service's variables. The server also prints a one-time setup link as it starts (`LEAFEN_SETUP_OPEN_MODE=print`, the image's default), and `leafen setup link` prints it again |
 
-On Railway the template also sets `PORT=8090` and `RAILWAY_RUN_UID=0`: Railway
-mounts the volume owned by root, and the image runs as a non-root user, so
-without it Leafen can't write to `/data`. It also sets `LEAFEN_SETUP_LINK` to
+On Railway the template also sets `PORT=8090`. Railway mounts the volume
+owned by root, which the container takes as it starts
+([Docker](self-hosting.md#docker)), so it needs no `RAILWAY_RUN_UID`; a
+service that still sets `RAILWAY_RUN_UID=0` runs it as root from the start,
+which works as well. It also sets `LEAFEN_SETUP_LINK` to
 `https://${{RAILWAY_PUBLIC_DOMAIN}}/setup#code=${{LEAFEN_SETUP_CODE}}`, which
 Railway fills in: the first setup's link with its code in it, so opening it
 asks only for a name. Railway's Variables screen marks `LEAFEN_PUBLIC_URL` and

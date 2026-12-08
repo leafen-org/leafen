@@ -111,7 +111,7 @@ says which. More in [Differences from Notion](docs/guide/differences-from-notion
 
 ## Where it is now
 
-This is the 0.8.1 release. My company already runs on it: its Notion
+This is the 0.8.2 release. My company already runs on it: its Notion
 workspace came in through Leafen's Notion import, its staff use it, and
 agents work in it over MCP.
 

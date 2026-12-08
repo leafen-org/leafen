@@ -2,6 +2,9 @@
 # Runs Leafen's published image (or --image's) as one container with a finite
 # memory limit, the "leafen-data" volume and the "leafen-backups" volume its
 # backups go to (/backups; docs/self-hosting.md, "Docker" and "Backup").
+# --volume and --backups take another volume's name or a host folder's full path,
+# whoever owns it: the container takes the folders mounted for it as it
+# starts.
 # The container runs on its own, and this window shows what opens Leafen
 # once its server answers: the setup link on a new server (`leafen setup
 # link`), as the one-line Compose install does.

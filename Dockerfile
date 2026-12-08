@@ -3,9 +3,11 @@
 # Leafen in Docker: the server alone (cmd/leafen), without the desktop app's
 # window — Leafen runs no agents of its own, so nothing here needs a window's
 # libraries. One static executable on a distroless base: no shell, CA
-# certificates and time zones, one user without privileges (uid 65532, the
-# data's owner as before) and everything in /data. Agents come in from
-# outside, by MCP, with their person's rights.
+# certificates and time zones, and everything in /data. It starts as root
+# only to take the folders mounted for it and then runs as the data's owner,
+# a user without privileges (uid 65532 on a volume, as before; the owner of
+# a host folder; internal/containerstart). Agents come in from outside, by
+# MCP, with their person's rights.
 
 FROM --platform=$BUILDPLATFORM golang:1.27.4-bookworm AS go-toolchain
 
@@ -63,7 +65,7 @@ COPY cmd/leafen ./cmd/leafen
 # it is a development build, its version marked "-dev": a release version
 # without the tag would trust the development keys, and refuses to start.
 ARG LEAFEN_BUILD_TAGS=""
-ARG LEAFEN_VERSION="0.8.1-dev"
+ARG LEAFEN_VERSION="0.8.2-dev"
 RUN --mount=type=cache,target=/root/.cache/go-build --mount=type=cache,target=/go/pkg/mod \
     CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
     go build -trimpath -buildvcs=false -tags "$LEAFEN_BUILD_TAGS" \
@@ -98,7 +100,15 @@ ENV LEAFEN_CONTAINER_RUNTIME=1 \
 # /home/nonroot, had them leave a request in an empty folder there and wait
 # for a server that never answered.
 WORKDIR /
-USER 65532:65532
+# Root, so that a folder of the host mounted at /data or /backups works
+# whoever owns it (one Docker makes is root's, a NAS's is one of its
+# accounts'): the program takes those folders and becomes the data's owner
+# before it opens anything in them, for `docker exec … leafen <command>` too
+# (internal/containerstart). --user, or a platform's user setting, starts it
+# as that user instead, which then changes nothing. Kubernetes refuses a pod
+# with runAsNonRoot and no runAsUser for an image that starts as root: give
+# it runAsUser 65532 (and fsGroup 65532), as for any image (docs/self-hosting.md).
+USER 0:0
 VOLUME ["/data"]
 EXPOSE 8090
 STOPSIGNAL SIGTERM

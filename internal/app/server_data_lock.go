@@ -10,6 +10,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/hook"
+
+	"leafen.org/leafen/internal/containerstart"
 )
 
 // One server serves a data folder at a time (2026-11-06: two `serve`
@@ -44,12 +46,22 @@ func registerServerDataLock(pb *pocketbase.PocketBase) {
 			makeContainerTempDir()
 			if serveCommandLine {
 				if err := holdServerDataLock(event.App.DataDir()); err != nil {
-					return fmt.Errorf("the data folder %s: %w", event.App.DataDir(), err)
+					return fmt.Errorf("the data folder %s: %w%s", event.App.DataDir(), err, folderRefusalSaid(err))
 				}
 			}
 			return event.Next()
 		},
 	})
+}
+
+// folderRefusalSaid is what a folder the system refused a write in adds to
+// the error: why Leafen can't write there and what to do, a sentence after
+// the system's words (internal/containerstart); "" for any other error.
+func folderRefusalSaid(err error) string {
+	if refusal := containerstart.FolderRefusal(err); refusal != "" {
+		return ". " + refusal
+	}
+	return ""
 }
 
 // holdServerDataLock takes the folder's lock for the rest of the process; the

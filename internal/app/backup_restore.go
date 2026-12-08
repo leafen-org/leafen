@@ -73,7 +73,7 @@ func backupCommand(pb *pocketbase.PocketBase) *cobra.Command {
 			}
 			receipt, err := createExternalBackup(command.Context(), pb, output)
 			if err != nil {
-				return fmt.Errorf("%s: %w", errorCodeBackupFailed, err)
+				return fmt.Errorf("%s: %w%s", errorCodeBackupFailed, err, folderRefusalSaid(err))
 			}
 			return json.NewEncoder(command.OutOrStdout()).Encode(receipt)
 		},
