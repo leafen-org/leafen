@@ -379,6 +379,9 @@ Sharing apps or integrations you build on Leafen in Discussions is welcome too
 - [docmost-to-leafen](https://github.com/AbramPeterson/docmost-to-leafen) by
   [@AbramPeterson](https://github.com/AbramPeterson) — converts a Docmost
   Markdown export into a Leafen archive, right in your browser.
+- [Google Calendar Sync](https://github.com/noctjar/leafen-google-calendar-sync)
+  by [@noctjar](https://github.com/noctjar) — a Leafen app that keeps your
+  Google calendars and a private Leafen calendar database in sync, both ways.
 
 ## Sponsors
 
