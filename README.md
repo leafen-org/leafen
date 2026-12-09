@@ -37,7 +37,7 @@ My company has run its daily work on Leafen for several months.
   [![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/deploy/leafen?referralCode=clR_3T&utm_medium=integration&utm_source=template&utm_campaign=generic)<br>
   <sub>Leafen receives a share of Railway's revenue from this template; the price you pay is the same.</sub>
 
-- **Unraid:** in Apps (Community Applications), search for Leafen and press Install.
+- **Unraid:** [in Apps (Community Applications)](https://ca.unraid.net/apps/leafen-1bc12r20r7qmn6), search for Leafen and press Install.
 - **Let your agent do it:** it follows the same public install guide a person
   does and tells you what to click. Paste this to the agent you use:
   `Read https://github.com/leafen-org/leafen/blob/main/docs/install.md, install Leafen on this computer and take me through its setup.`

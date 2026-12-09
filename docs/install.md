@@ -514,7 +514,7 @@ DSM account that can write there. The backups are then that account's files.
 
 ### On Unraid
 
-Leafen is in Unraid's **Apps** (Community Applications), from its official
+Leafen is in Unraid's [**Apps**](https://ca.unraid.net/apps/leafen-1bc12r20r7qmn6) (Community Applications), from its official
 [template](https://github.com/leafen-org/unraid-templates):
 
 1. In **Apps**, search for Leafen and press **Install**.

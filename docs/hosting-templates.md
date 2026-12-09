@@ -9,7 +9,7 @@ may say "for Leafen", not "Leafen" ([TRADEMARKS.md](../TRADEMARKS.md)).
 | Platform | Template |
 | --- | --- |
 | Railway | [![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/deploy/leafen?referralCode=clR_3T&utm_medium=integration&utm_source=template&utm_campaign=generic)<br><sub>Leafen receives a share of Railway's revenue from this template; the price you pay is the same.</sub> |
-| Unraid | in Apps (Community Applications), search for Leafen and press Install ([the template](https://github.com/leafen-org/unraid-templates)) |
+| Unraid | [in Apps (Community Applications)](https://ca.unraid.net/apps/leafen-1bc12r20r7qmn6), search for Leafen and press Install ([the template](https://github.com/leafen-org/unraid-templates)) |
 
 On Railway, the service and its volume, where Leafen keeps its data, are
 created in your preferred region (Railway's account settings): US West
