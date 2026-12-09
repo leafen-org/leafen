@@ -9,6 +9,7 @@ may say "for Leafen", not "Leafen" ([TRADEMARKS.md](../TRADEMARKS.md)).
 | Platform | Template |
 | --- | --- |
 | Railway | [![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/deploy/leafen?referralCode=clR_3T&utm_medium=integration&utm_source=template&utm_campaign=generic)<br><sub>Leafen receives a share of Railway's revenue from this template; the price you pay is the same.</sub> |
+| Unraid | in Apps (Community Applications), search for Leafen and press Install ([the template](https://github.com/leafen-org/unraid-templates)) |
 
 On Railway, the service and its volume, where Leafen keeps its data, are
 created in your preferred region (Railway's account settings): US West
@@ -16,6 +17,13 @@ created in your preferred region (Railway's account settings): US West
 (Singapore). Choose the nearest before you deploy: moving the service later
 moves its volume too, which takes a while and stops the service meanwhile
 ([Railway's regions](https://docs.railway.com/reference/deployment-regions)).
+
+Unraid's template is for a server on your own network, so it sets less than
+the table below: Docker Hub's copy of the image (`leafenorg/leafen:latest`),
+port `8090`, the folder `/mnt/user/appdata/leafen` at `/data`, and optionally
+`/mnt/user/appdata/leafen-backups` at `/backups`. It sets no setup code: the
+first run is opened from a computer on that network, which asks none. The
+steps are in [On Unraid](install.md#on-unraid).
 
 ## What every template sets
 

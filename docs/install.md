@@ -512,6 +512,26 @@ Station; then in Leafen's Settings → Server → Backups choose a WebDAV server
 with `http://<the NAS's IP address>:5005/<shared folder>/<that folder>/` and a
 DSM account that can write there. The backups are then that account's files.
 
+### On Unraid
+
+Leafen is in Unraid's **Apps** (Community Applications), from its official
+[template](https://github.com/leafen-org/unraid-templates):
+
+1. In **Apps**, search for Leafen and press **Install**.
+2. Keep the defaults, or change them: port `8090` (**WebUI**), and
+   `/mnt/user/appdata/leafen` (**Data**), the folder mounted at `/data`,
+   where Leafen keeps everything. Press **Apply**.
+3. From a computer on the server's network, open
+   `http://<the server's IP address>:8090/` and enter the first
+   administrator's name; from that network the setup asks no code.
+
+If the page asks for the setup link instead, open the **Docker** tab, click
+Leafen's icon and choose **Logs**: the link is on the line after "Open the
+Leafen first-run setup URL in a browser". Open it with `127.0.0.1:8090`
+replaced by the server's address and its WebUI port;
+`docker exec Leafen leafen setup link` in Unraid's terminal prints it again.
+Updating is a press on the **Docker** tab ([Updating](#updating)).
+
 ### Updating
 
 When **Settings → Server → Updates** says a new version is out, update in
@@ -538,6 +558,10 @@ On a NAS the same is a few presses:
   the `latest` image alone shows **Update available** under **Image** once
   Container Manager has seen the new one; **Update** there makes it again
   with its settings.
+- **Unraid**, with Leafen from **Apps**: the template takes the `latest`
+  image, so once Unraid has seen the new one, the **Docker** tab shows
+  **update ready** beside Leafen; apply the update there, which makes the
+  container again with the same settings and appdata folder.
 - **Portainer**: **Stacks** → Leafen's stack → **Editor** → **Update the
   stack** with **Re-pull image and redeploy** on; a container made alone:
   **Containers** → Leafen's container → **Recreate** with **Re-pull image**
