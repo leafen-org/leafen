@@ -346,7 +346,7 @@ func (p *pocketBaseYgoPersistence) applyContentGraphMutationContext(
 			// (2026-11-05: a new sprint's ID stayed empty in its side peek until a reload).
 			var numbered int
 			input.Operations, runtimeWritablePropertyIDs, numbered, err = assignDatabaseRowUniqueIDs(
-				txApp, contentOwnerID, pageID, input.Operations, runtimeWritablePropertyIDs,
+				txApp, contentOwnerID, pageID, input.Operations, hooks.rowNumbersKept(input.Operations, runtimeWritablePropertyIDs),
 			)
 			if err != nil {
 				return false, err

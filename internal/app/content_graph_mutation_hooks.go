@@ -180,7 +180,8 @@ type contentGraphMutationHooks struct {
 	SkipRelationPairSync bool
 	// FileRestore marks a Leafen file's restore writing what the file holds:
 	// no one's edit now, as its pages, databases and data sources are given
-	// back the times the file carried (workspace_import_archive_database_times.go).
+	// back the times the file carried (workspace_import_archive_database_times.go),
+	// and its rows the numbers their ID properties gave them (rowNumbersKept).
 	FileRestore bool
 	// RelationPairsAsWritten writes two-way relations as the change has both
 	// their sides, with no work on the other side: an archive's import carries
